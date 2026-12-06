@@ -1,0 +1,38 @@
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap');
+
+body:dir(rtl) {
+  font-family: 'Vazirmatn', 'Manrope', 'Helvetica Neue', sans-serif;
+
+  app-header,
+  app-copy-button .filename,
+  app-newsletter,
+  .sponsors-wrapper,
+  footer {
+    direction: ltr;
+    font-family: 'Manrope', 'Helvetica Neue', sans-serif;
+  }
+
+  app-banner-courses,
+  app-banner-observe,
+  app-banner-enterprise,
+  app-banner-courses-auth,
+  app-banner-courses-graphql-cf,
+  app-banner-shop {
+    .banner {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        background: inherit;
+        transform: scaleX(-1);
+      }
+    }
+  }
+}

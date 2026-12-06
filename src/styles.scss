@@ -2,6 +2,7 @@
 @use './scss/variables';
 @use './scss/utils';
 @use './scss/theme.scss';
+@use './scss/rtl.scss';
 
 :root {
   // Centered page shell: the floating header, sidebar, and content column are
@@ -296,7 +297,7 @@ blockquote {
   background: var(--error-background);
   padding: 20px;
   border: 1px solid rgba(237, 41, 69, 0.18);
-  border-left: 4px solid variables.$red-color;
+  border-inline-start: 4px solid variables.$red-color;
   border-radius: var(--radius);
 
   strong {
@@ -323,7 +324,7 @@ blockquote {
   &.warning {
     background: var(--warning-background);
     border-color: rgba(255, 138, 61, 0.24);
-    border-left-color: var(--warning-color);
+    border-inline-start-color: var(--warning-color);
     strong,
     a {
       color: var(--warning-color) !important;
@@ -333,7 +334,7 @@ blockquote {
   &.info {
     background: var(--info-background);
     border-color: rgba(8, 148, 226, 0.22);
-    border-left-color: var(--info);
+    border-inline-start-color: var(--info);
     strong,
     a {
       color: var(--info-color) !important;
@@ -400,16 +401,16 @@ table {
   border-radius: var(--radius);
 
   th:first-of-type {
-    border-top-left-radius: var(--radius);
+    border-start-start-radius: var(--radius);
   }
   th:last-of-type {
-    border-top-right-radius: var(--radius);
+    border-start-end-radius: var(--radius);
   }
   tr:last-of-type td:first-of-type {
-    border-bottom-left-radius: var(--radius);
+    border-end-start-radius: var(--radius);
   }
   tr:last-of-type td:last-of-type {
-    border-bottom-right-radius: var(--radius);
+    border-end-end-radius: var(--radius);
   }
 }
 
@@ -427,7 +428,7 @@ tr {
 th {
   padding: 16px 20px;
   background: var(--background-1dp);
-  text-align: left;
+  text-align: start;
   text-transform: uppercase;
   font-size: 12px;
   font-weight: 700;
@@ -440,18 +441,18 @@ tr:nth-of-type(even) td {
 }
 
 tr:nth-of-type(odd) td:first-of-type {
-  border-right: 1px solid var(--background-2dp);
+  border-inline-end: 1px solid var(--background-2dp);
 
   @include utils.media(medium) {
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--background-2dp);
   }
 }
 
 tr:nth-of-type(even) td:first-of-type {
-  border-right: 1px solid var(--background);
+  border-inline-end: 1px solid var(--background);
   @include utils.media(medium) {
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--background);
   }
 }
@@ -472,6 +473,8 @@ tr td span.table-code-asterisk {
 }
 
 .file-tree {
+  direction: ltr;
+  text-align: left;
   background: var(--background-1dp);
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
@@ -532,7 +535,7 @@ tr td span.table-code-asterisk {
   background-repeat: no-repeat;
   background-size: cover;
   border-radius: var(--radius-lg);
-  text-align: left;
+  text-align: start;
 
   h2 {
     color: #fff !important;
@@ -579,7 +582,7 @@ tr td span.table-code-asterisk {
     position: relative;
     font-size: 12px;
     vertical-align: middle;
-    margin-right: 15px;
+    margin-inline-end: 15px;
   }
 
   li span svg {
@@ -706,7 +709,7 @@ app-menu::-webkit-scrollbar-thumb:hover {
 .skip-link {
   position: fixed;
   top: 8px;
-  left: 8px;
+  inset-inline-start: 8px;
   z-index: 1000;
   padding: 10px 18px;
   border-radius: var(--radius-btn);
@@ -724,4 +727,11 @@ app-menu::-webkit-scrollbar-thumb:hover {
     outline: 2px solid var(--primary-3dp);
     outline-offset: 2px;
   }
+}
+
+// RTL typography; code and technical identifiers retain their natural order.
+blockquote strong:first-of-type:dir(rtl),
+th:dir(rtl),
+.banner .btn-more:dir(rtl) {
+  letter-spacing: normal;
 }

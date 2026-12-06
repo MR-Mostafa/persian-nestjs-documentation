@@ -5,8 +5,10 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  ViewChild,
 } from '@angular/core';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { Directionality } from '@angular/cdk/bidi';
 import { MatIcon } from '@angular/material/icon';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -29,6 +31,22 @@ export class CopyMarkdownComponent implements OnInit, OnDestroy {
   private revertTimeout: ReturnType<typeof setTimeout> | null = null;
   private readonly router = inject(Router);
   private readonly cd = inject(ChangeDetectorRef);
+
+  private readonly directionality = inject(Directionality);
+
+  @ViewChild(CdkMenuTrigger)
+  private set menuTrigger(trigger: CdkMenuTrigger | undefined) {
+    if (trigger && this.directionality.value === 'rtl') {
+      // Prefer opening towards the article, not the TOC rail.
+      // Keep CDK's vertical and horizontal fallbacks near viewport edges.
+      trigger.menuPosition = [
+        { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top' },
+        { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
+        { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom' },
+        { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
+      ];
+    }
+  }
 
   public ngOnInit(): void {
     this.update(this.router.url);

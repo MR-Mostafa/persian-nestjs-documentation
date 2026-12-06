@@ -1,5 +1,7 @@
 :host {
   display: block;
+  direction: ltr;
+  text-align: left;
   position: relative;
   
   &.with-heading .clipboard {

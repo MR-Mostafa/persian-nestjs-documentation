@@ -19,7 +19,7 @@
 .copy-markdown-group {
   position: absolute;
   top: 26px;
-  right: 0;
+  inset-inline-end: 0;
   z-index: 1;
   display: inline-flex;
   align-items: stretch;
@@ -54,8 +54,8 @@
 .copy-markdown {
   gap: 6px;
   padding: 6px 10px;
-  border-top-left-radius: var(--radius-btn);
-  border-bottom-left-radius: var(--radius-btn);
+  border-start-start-radius: var(--radius-btn);
+  border-end-start-radius: var(--radius-btn);
 
   &.copied {
     color: var(--primary-3dp);
@@ -66,8 +66,8 @@
   position: relative;
   justify-content: center;
   padding: 6px 4px;
-  border-top-right-radius: var(--radius-btn);
-  border-bottom-right-radius: var(--radius-btn);
+  border-start-end-radius: var(--radius-btn);
+  border-end-end-radius: var(--radius-btn);
 
   // The divider stops short of the outline, so no pixel is painted twice.
   &::before {
@@ -75,7 +75,7 @@
     position: absolute;
     top: 1px;
     bottom: 1px;
-    left: 0;
+    inset-inline-start: 0;
     width: 1px;
     background-color: var(--border-color-strong);
   }
@@ -100,7 +100,7 @@
     border: 0;
     border-radius: 6px;
     background: none;
-    text-align: left;
+    text-align: start;
     text-decoration: none;
     color: var(--color-1dp);
     cursor: pointer;

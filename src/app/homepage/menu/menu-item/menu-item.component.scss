@@ -16,6 +16,9 @@ h3 {
   -webkit-text-fill-color: var(--color-1dp);
   font-size: 13px;
   letter-spacing: 0.08em;
+  &:dir(rtl) {
+    letter-spacing: normal;
+  }
   margin: 10px 0;
   // Solid colour rather than text-gradient(): a background-clip gradient
   // requires a transparent text-fill, and transitioning that fill in or out
@@ -29,7 +32,13 @@ h3 {
 }
 
 app-new-badge {
-  margin-right: 5px;
+  margin-inline-end: 5px;
+
+  &:dir(rtl) {
+    order: 1;
+    margin-inline-end: 0;
+    margin-inline-start: 5px;
+  }
 }
 
 .active h3 {
@@ -38,7 +47,7 @@ app-new-badge {
 }
 
 .material-icons {
-  margin-right: 5px;
+  margin-inline-end: 5px;
 }
 
 // Phosphor caret; points down when collapsed, up when expanded.
@@ -47,7 +56,7 @@ app-new-badge {
 
   position: absolute;
   top: 2px;
-  right: 20px;
+  inset-inline-end: 20px;
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
@@ -70,7 +79,7 @@ li {
     cursor: pointer;
     display: block;
     padding: 5px 10px;
-    margin-left: -10px;
+    margin-inline-start: -10px;
     border-radius: var(--radius-sm);
     background-color: var(--hover-surface-0);
     // Only color/background animate. `all` would also transition the
@@ -121,12 +130,12 @@ li {
 }
 
 ul {
-  padding-left: 15px;
+  padding-inline-start: 15px;
 }
 
 .material-icons {
   font-size: 14px;
-  margin-left: 3px;
+  margin-inline-start: 3px;
   vertical-align: middle;
   padding-bottom: 4px;
 }

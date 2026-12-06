@@ -70,12 +70,12 @@
 
     &--prev {
       align-items: flex-start;
-      text-align: left;
+      text-align: start;
     }
 
     &--next {
       align-items: flex-end;
-      text-align: right;
+      text-align: end;
     }
   }
 
@@ -84,6 +84,9 @@
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: 0.1em;
+    &:dir(rtl) {
+      letter-spacing: normal;
+    }
     text-transform: uppercase;
     // Matches `.toc-label`. Kept above 0.75 opacity-equivalent so the 11.5px
     // uppercase text clears WCAG AA against --background-1dp in both themes.
@@ -121,12 +124,20 @@
   // title cannot leave them stranded beside a ragged first line.
   &__link--prev &__label::before {
     content: '←';
-    margin-right: 6px;
+    margin-inline-end: 6px;
   }
 
   &__link--next &__label::after {
     content: '→';
-    margin-left: 6px;
+    margin-inline-start: 6px;
+  }
+
+  &__link--prev &__label:dir(rtl)::before {
+    content: '→';
+  }
+
+  &__link--next &__label:dir(rtl)::after {
+    content: '←';
   }
 
   @include utils.media(medium) {

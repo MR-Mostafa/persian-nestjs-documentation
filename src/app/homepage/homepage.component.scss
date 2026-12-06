@@ -19,7 +19,7 @@
 .container {
   @extend .transition;
   @extend .box-sizing;
-  margin-left: calc(var(--shell-offset, 12px) + 280px);
+  margin-inline-start: calc(var(--shell-offset, 12px) + 280px);
   width: calc(100% - var(--shell-offset, 12px) * 2 - 280px);
   padding: 106px 85px 0;
   display: inline-block;
@@ -27,29 +27,29 @@
   position: relative;
 
   &.wide {
-    margin-left: var(--shell-offset, 12px);
+    margin-inline-start: var(--shell-offset, 12px);
     width: calc(100% - var(--shell-offset, 12px) * 2);
     display: block;
   }
 
   @include utils.media(large) {
-    margin-left: 292px;
+    margin-inline-start: 292px;
     width: calc(100% - 292px);
     padding: 106px 50px 0;
     &.wide {
-      margin-left: 0;
+      margin-inline-start: 0;
       width: 100%;
     }
   }
   @include utils.media(medium) {
     //@include transform(translateX(0));
-    margin-left: 0;
+    margin-inline-start: 0;
     width: 100%;
     padding: 106px 20px 0;
   }
 
   @media print {
-    margin-left: 0;
+    margin-inline-start: 0;
     width: 100%;
     padding: 0 20px 0;
   }
@@ -137,6 +137,9 @@
   h6 {
     color: var(--color-1dp);
     letter-spacing: -0.01em;
+    &:dir(rtl) {
+      letter-spacing: normal;
+    }
   }
   h3 {
     font-size: 21px;
@@ -152,7 +155,7 @@
   h5 {
     a {
       @include utils.opacity(0);
-      margin-left: 0.1em;
+      margin-inline-start: 0.1em;
       padding: 0 0.25rem;
     }
     span:hover + a,
@@ -183,7 +186,10 @@
     line-height: 1.25;
     font-weight: 800;
     letter-spacing: -0.02em;
-    padding-right: 140px;
+    &:dir(rtl) {
+      letter-spacing: normal;
+    }
+    padding-inline-end: 140px;
   }
   h3 + h5 {
     margin-top: -10px !important;
@@ -240,11 +246,11 @@
   .logo-sponsor-container {
     display: inline-block;
     margin-top: 10px;
-    margin-right: 15px;
+    margin-inline-end: 15px;
     margin-bottom: 5px;
 
     &:last-of-type {
-      margin-right: 0;
+      margin-inline-end: 0;
       margin-bottom: 0;
     }
     @media (max-width: 480px) {
@@ -275,7 +281,7 @@
     width: auto;
     max-height: 60px;
     @media (max-width: 480px) {
-      margin-left: 0;
+      margin-inline-start: 0;
     }
   }
 
@@ -348,7 +354,7 @@
   width: 50%;
   vertical-align: top;
   margin: 0;
-  float: left;
+  float: inline-start;
 
   @include utils.media(normal) {
     width: 100%;
@@ -398,18 +404,18 @@
     }
 
     &.p-l-30 img {
-      padding-left: 30px;
+      padding-inline-start: 30px;
 
       @include utils.media(normal) {
-        padding-left: 0;
+        padding-inline-start: 0;
       }
     }
 
     &.p-r-30 img {
-      padding-right: 30px;
+      padding-inline-end: 30px;
 
       @include utils.media(normal) {
-        padding-right: 0;
+        padding-inline-end: 0;
       }
     }
   }
@@ -451,7 +457,7 @@
       box-sizing: border-box;
       padding: 9px 18px;
       border-radius: var(--radius-btn);
-      float: right;
+      float: inline-end;
       display: block;
       text-align: center;
       font-weight: 700;
@@ -480,7 +486,7 @@
     }
     .column-text {
       flex-grow: 3;
-      margin-right: 20px;
+      margin-inline-end: 20px;
     }
   }
 }
@@ -569,6 +575,9 @@
   display: block;
   font-size: 10px;
   letter-spacing: 1px;
+  &:dir(rtl) {
+    letter-spacing: normal;
+  }
   line-height: 1;
 }
 
@@ -579,7 +588,7 @@
     position: fixed;
     z-index: 11;
     display: block;
-    right: var(--rail-right);
+    inset-inline-end: var(--rail-right);
     bottom: 20px;
     width: var(--rail-column);
     box-sizing: border-box;
@@ -595,9 +604,10 @@
 
   @include utils.media(large) {
     #carbonads {
-      margin: 64px 0 16px 16px;
+      margin-block: 64px 16px;
+      margin-inline: 16px 0;
       padding: 12px;
-      float: right;
+      float: inline-end;
       position: static;
       width: auto;
       max-width: 130px;
@@ -607,7 +617,7 @@
   @include utils.media(normal) {
     #carbonads {
       padding: 12px;
-      text-align: left;
+      text-align: start;
     }
   }
 

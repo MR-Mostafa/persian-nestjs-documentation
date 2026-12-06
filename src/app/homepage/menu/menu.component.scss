@@ -4,9 +4,11 @@
 :host {
   @extend .transition;
   @extend .box-sizing;
-  @include utils.transform(translateX(calc(-100% - var(--shell-offset-vw, 12px))));
+  @include utils.transform(translateX(var(--menu-closed-offset)));
 
-  padding: 28px 22px 40px 28px;
+  --menu-closed-offset: calc(-100% - var(--shell-offset-vw, 12px));
+  padding-block: 28px 40px;
+  padding-inline: 28px 22px;
   width: 280px;
   // Glass panel: translucent dark base + frosted blur, with soft red corner
   // glows as the "lights". Deliberately no white sheen layer — that made the
@@ -21,7 +23,7 @@
   position: fixed !important;
   bottom: 12px;
   top: 94px;
-  left: var(--shell-offset, 12px);
+  inset-inline-start: var(--shell-offset, 12px);
   z-index: 1000;
   overflow: overlay;
 
@@ -34,7 +36,7 @@
   // covers the article.
   @media only screen and (max-width: 768px) {
     &.prerendered {
-      @include utils.transform(translateX(calc(-100% - var(--shell-offset-vw, 12px))));
+      @include utils.transform(translateX(var(--menu-closed-offset)));
     }
   }
   @include  utils.media(large) {
@@ -58,6 +60,10 @@
   }
 }
 
+:host(:dir(rtl)) {
+  --menu-closed-offset: calc(100% + var(--shell-offset-vw, 12px));
+}
+
 .nav-item {
   margin: 0 -10px;
   padding: 0 10px;
@@ -79,6 +85,9 @@
   font-size: 12.5px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  &:dir(rtl) {
+    letter-spacing: normal;
+  }
   text-align: center;
   width: calc(100% - 10px);
   display: block;
