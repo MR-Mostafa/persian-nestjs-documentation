@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "humanizer": {
+      "commit": "a32f24407364c74c812b43c15926d638bee1e072",
+      "computedHash": "6da5d71e32eb66770b4c1ebe38b7e5c271bfca6290c9248aeb8449a84dbfe914",
+      "skillPath": "SKILL.md",
+      "source": "blader/humanizer",
+      "sourceType": "github"
+    },
+    "persian": {
+      "commit": "eaf24a7808a01cd294562aa78c66ab83e98de823",
+      "computedHash": "977f7ed490714e9a80840504643df3ed8ec9162a01f9764a44b7a6fae2587eba",
+      "skillPath": "skills/persian/SKILL.md",
+      "source": "jwiegley/claude-prompts",
+      "sourceType": "github"
+    },
+    "persian-writing": {
+      "commit": "75fcdf313fab65d6d205500ca50f9cb52db25783",
+      "computedHash": "720341d05bbc396d8355e68aa5c21d447a3ab401891aa887aef59d9c3b081990",
+      "skillPath": "SKILL.md",
+      "source": "ali2000hos/persian-writing",
+      "sourceType": "github"
+    },
+    "persian-writing-mastery": {
+      "commit": "02683dba5a455c4e7168f5c4d4d4bb2cb221e800",
+      "computedHash": "f628e70d81d9b706e7aa50a1fefa50b04abac44149705b4c2acea7cc73d65c84",
+      "skillPath": "persian-writing-mastery/SKILL.md",
+      "source": "SamanQasempour/persian-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
