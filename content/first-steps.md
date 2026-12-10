@@ -1,45 +1,45 @@
-### First steps
+### گام‌های نخست
 
-This set of articles covers the **core fundamentals** of Nest. To introduce the essential building blocks of a Nest application, we'll build a basic CRUD application whose features cover a lot of ground at an introductory level.
+این مجموعه از مقالات، **مبانی اصلی** Nest را پوشش می‌دهد. برای معرفی اجزای سازندهٔ اساسی یک برنامهٔ Nest، یک برنامهٔ CRUD پایه می‌سازیم که قابلیت‌های آن بخش بزرگی از مباحث را در سطح مقدماتی پوشش می‌دهد.
 
-#### Language
+#### زبان
 
-Nest is written in [TypeScript](https://www.typescriptlang.org/) and runs on [Node.js](https://nodejs.org/en/), and it supports both TypeScript and plain JavaScript. Because Nest relies on the latest language features, using it with plain JavaScript requires [Babel](https://babeljs.io/).
+Nest با [TypeScript](https://www.typescriptlang.org/) نوشته شده است، روی [Node.js](https://nodejs.org/en/) اجرا می‌شود و از هر دو زبان TypeScript و JavaScript خالص پشتیبانی می‌کند. از آنجا که Nest به جدیدترین قابلیت‌های زبان متکی است، استفاده از آن با JavaScript خالص به [Babel](https://babeljs.io/) نیاز دارد.
 
-Most examples in this documentation use TypeScript, but you can **switch any code snippet** to plain JavaScript syntax with the language toggle in the upper-right corner of the snippet.
+بیشتر مثال‌های این مستندات از TypeScript استفاده می‌کنند، اما می‌توانید **هر قطعه کد را** با کلید تغییر زبان در گوشهٔ بالای سمت راست آن، به Syntax زبان JavaScript خالص تغییر دهید.
 
-#### Prerequisites
+#### پیش‌نیازها
 
-Make sure that [Node.js](https://nodejs.org) is installed on your operating system. Running a Nest application requires **v20.19 or later** (or **v22.12+** on the 22.x line). The Nest CLI's generators (such as `nest new` and `nest generate`) require **v22.22.3+, v24.15+, or v26+**. We recommend the latest active LTS release, which satisfies both requirements.
+مطمئن شوید که [Node.js](https://nodejs.org) روی سیستم‌عامل شما نصب شده است. اجرای یک برنامهٔ Nest به نسخهٔ **v20.19 یا جدیدتر** (یا **v22.12+** در شاخهٔ 22.x) نیاز دارد. Generatorهای Nest CLI (مانند `nest new` و `nest generate`) به نسخهٔ **v22.22.3+، v24.15+ یا v26+** نیاز دارند. توصیه می‌کنیم از آخرین نسخهٔ فعال LTS استفاده کنید که هر دو پیش‌نیاز را برآورده می‌کند.
 
-#### Setup
+#### راه‌اندازی
 
-The quickest way to set up a new project is with the [Nest CLI](/cli/overview). With [npm](https://www.npmjs.com/) installed, run the following commands in your terminal:
+سریع‌ترین راه برای راه‌اندازی یک پروژهٔ جدید، استفاده از [Nest CLI](/cli/overview) است. با نصب بودن [npm](https://www.npmjs.com/)، دستورهای زیر را در Terminal خود اجرا کنید:
 
 ```bash
 $ npm i -g @nestjs/cli
 $ nest new project-name
 ```
 
-The CLI asks which module system to use: ESM (the default), which uses Vitest as the test runner, or CommonJS, which uses Jest. Pass `--type esm` or `--type cjs` to choose without being asked.
+CLI می‌پرسد از کدام Module System استفاده شود: ESM (حالت پیش‌فرض) که از Vitest به‌عنوان Test Runner استفاده می‌کند، یا CommonJS که از Jest استفاده می‌کند. برای انتخاب بدون نمایش این پرسش، گزینهٔ `--type esm` یا `--type cjs` را ارسال کنید.
 
-It also asks whether to set up [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe'), the official observability platform for Nest. If you answer yes, the generated project includes the `@nestjs/observe` SDK, already wired into `AppModule` and `NestFactory.create()`. In an interactive terminal, the prompt defaults to yes; without one, such as in CI or a coding agent's shell, it is skipped and Observe is added, sending nothing until you link the project. Pass `--observe` or `--no-observe` to skip the prompt either way. See the [Observability](/observability/overview) chapter for what Observe covers.
+همچنین CLI می‌پرسد که آیا [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe')، یعنی Platform رسمی Observability برای Nest، راه‌اندازی شود یا خیر. اگر پاسخ مثبت دهید، پروژهٔ تولیدشده شامل SDK مربوط به `@nestjs/observe` خواهد بود که از پیش به `AppModule` و `NestFactory.create()` متصل شده است. در یک Terminal تعاملی، پاسخ پیش‌فرض این پرسش مثبت است؛ بدون Terminal تعاملی، مانند محیط CI یا Shell یک Coding Agent، از این پرسش عبور می‌شود و Observe به پروژه اضافه می‌شود، اما تا زمانی که پروژه را Link نکنید هیچ داده‌ای ارسال نمی‌کند. برای عبور از این پرسش با هر یک از این دو انتخاب، گزینهٔ `--observe` یا `--no-observe` را ارسال کنید. برای آشنایی با قابلیت‌هایی که Observe پوشش می‌دهد، به فصل [Observability](/observability/overview) مراجعه کنید.
 
-If you set up Observe, the CLI then offers to link the new project to it, once the dependencies are installed. Accepting prints a code to approve at [observe.nestjs.com/link](https://www.observe.nestjs.com/link 'Link a project to NestJS Observe') (signing up first if you don't have an account; the free plan needs no payment details), and the CLI then writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, and `start:debug`) load it. Requests, background jobs, errors, and distributed traces start reporting the next time you start the application. To link later, or when the CLI doesn't offer it (without a terminal, or with `--skip-install`), run `npx @nestjs/observe link` in the project directory - see [Linking from the terminal](/observability/sdk#linking-from-the-terminal).
+در صورتی که Observe را راه‌اندازی کنید، CLI پس از نصب وابستگی‌ها پیشنهاد می‌دهد پروژهٔ جدید را به آن Link کنید. با پذیرش این پیشنهاد، کدی چاپ می‌شود تا آن را در نشانی [observe.nestjs.com/link](https://www.observe.nestjs.com/link 'Link a project to NestJS Observe') تأیید کنید (اگر حساب کاربری ندارید، ابتدا ثبت‌نام کنید؛ طرح رایگان نیازی به اطلاعات پرداخت ندارد). سپس CLI مقادیر App Key و Secret را در فایل `.env` می‌نویسد و تمام Scriptهای `nest start` (`start`، `start:dev` و `start:debug`) را طوری تنظیم می‌کند که آن را بارگذاری کنند. از دفعهٔ بعدی که برنامه را اجرا کنید، گزارش‌دهی Requestها، Background Jobها، خطاها و Distributed Traceها آغاز می‌شود. برای Link کردن پروژه در زمان دیگر، یا در مواردی که CLI این پیشنهاد را نمایش نمی‌دهد (در نبود Terminal یا هنگام استفاده از `--skip-install`)، دستور `npx @nestjs/observe link` را در دایرکتوری پروژه اجرا کنید؛ به بخش [Link کردن از طریق Terminal](/observability/sdk#linking-from-the-terminal) مراجعه کنید.
 
-It also asks which coding agents should get the official NestJS agent skills (all of them by default). See [Coding agents](/first-steps#coding-agents).
+علاوه بر این، CLI می‌پرسد کدام‌یک از Coding Agentها باید Agent Skillهای رسمی NestJS را دریافت کنند (به‌صورت پیش‌فرض همهٔ آن‌ها). به بخش [Coding Agentها](/first-steps#coding-agents) مراجعه کنید.
 
-To create the project in the current folder instead, from a script or a coding agent's shell, run:
+در عوض، برای ایجاد پروژه در پوشهٔ فعلی از داخل یک Script یا Shell یک Coding Agent، دستور زیر را اجرا کنید:
 
 ```bash
 $ npx @nestjs/cli new . --skip-git --package-manager npm
 ```
 
-Without a terminal, the CLI asks nothing and uses the defaults described above: ESM, Observe, and the agent skills for Codex, Cursor and Claude Code.
+در نبود Terminal، CLI هیچ پرسشی نمایش نمی‌دهد و از مقادیر پیش‌فرض گفته‌شده در بالا استفاده می‌کند: ESM، Observe و Agent Skillها برای Codex، Cursor و Claude Code.
 
-> info **Hint** New projects are generated with TypeScript's [strict](https://www.typescriptlang.org/tsconfig#strict) mode enabled. To opt out, set `"strict": false` in the generated `tsconfig.json`.
+> info **نکته** پروژه‌های جدید با فعال بودن حالت [strict](https://www.typescriptlang.org/tsconfig#strict) در TypeScript تولید می‌شوند. برای انصراف از آن، مقدار `"strict": false` را در فایل تولیدشدهٔ `tsconfig.json` قرار دهید.
 
-The CLI creates a `project-name` directory, installs the dependencies, generates a few boilerplate files, and populates a `src/` directory with several core files.
+CLI یک دایرکتوری به نام `project-name` می‌سازد، وابستگی‌ها را نصب می‌کند، چند فایل Boilerplate تولید می‌کند و چندین فایل اصلی را داخل دایرکتوری `src/` قرار می‌دهد.
 
 <div class="file-tree">
   <div class="item">src</div>
@@ -52,17 +52,17 @@ The CLI creates a `project-name` directory, installs the dependencies, generates
   </div>
 </div>
 
-The following table describes these core files:
+جدول زیر این فایل‌های اصلی را شرح می‌دهد:
 
 |                          |                                                                                                 |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `app.controller.ts`      | A basic controller with a single route.                                                         |
-| `app.controller.spec.ts` | The unit tests for the controller.                                                              |
-| `app.module.ts`          | The root module of the application.                                                             |
-| `app.service.ts`         | A basic service with a single method.                                                           |
-| `main.ts`                | The entry file of the application. It uses `NestFactory` to create a Nest application instance. |
+| `app.controller.ts`      | یک Controller پایه با تنها یک Route.                                                            |
+| `app.controller.spec.ts` | Unit Testهای مربوط به Controller.                                                               |
+| `app.module.ts`          | Root Module برنامه.                                                                             |
+| `app.service.ts`         | یک Service پایه با تنها یک Method.                                                              |
+| `main.ts`                | فایل ورودی برنامه. این فایل از `NestFactory` برای ایجاد یک Instance از برنامهٔ Nest استفاده می‌کند. |
 
-The `main.ts` file contains an async function that **bootstraps** the application:
+فایل `main.ts` شامل یک تابع Async است که برنامه را **Bootstrap** می‌کند:
 
 ```typescript
 @@filename(main)
@@ -86,41 +86,41 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-To create a Nest application instance, use `NestFactory` from `@nestjs/core`, which exposes a few methods for this purpose. The `create()` method returns an application object that implements the `INestApplication` interface. The methods of this object are described in the following chapters. In the `main.ts` example above, the application starts an HTTP listener and waits for inbound HTTP requests.
+برای ایجاد یک Instance از برنامهٔ Nest، از `NestFactory` در `@nestjs/core` استفاده کنید که چند Method برای این منظور در دسترس قرار می‌دهد. Method مربوط به `create()` یک شیء برنامه برمی‌گرداند که Interface مربوط به `INestApplication` را پیاده‌سازی می‌کند. Methodهای این شیء در فصل‌های بعدی شرح داده می‌شوند. در مثال `main.ts` بالا، برنامه یک HTTP Listener راه‌اندازی می‌کند و منتظر Requestهای ورودی HTTP می‌ماند.
 
-The project structure generated by the Nest CLI encourages the convention of keeping each module in its own dedicated directory.
+ساختار پروژهٔ تولیدشده توسط Nest CLI این قرارداد را ترویج می‌کند که هر Module در دایرکتوری اختصاصی خودش نگهداری شود.
 
-> info **Hint** By default, if an error occurs while the application is being created, the process exits with code `1`. To have the error thrown instead, disable the `abortOnError` option (e.g., `NestFactory.create(AppModule, {{ '{' }} abortOnError: false {{ '}' }})`).
+> info **نکته** به‌صورت پیش‌فرض، اگر هنگام ایجاد برنامه خطایی رخ دهد، Process با کد `1` خاتمه می‌یابد. اگر می‌خواهید به‌جای خروج از برنامه، خطا پرتاب شود، گزینهٔ `abortOnError` را غیرفعال کنید (برای مثال: `NestFactory.create(AppModule, {{ '{' }} abortOnError: false {{ '}' }})`).
 
 <app-banner-courses></app-banner-courses>
 
 #### Platform
 
-Nest is designed to be platform-agnostic. Platform independence lets you create reusable logical parts that can be used across several different types of applications. Nest can work with any Node.js HTTP framework once an adapter is created for it. Three HTTP platforms are supported out of the box: [Express](https://expressjs.com/), [Fastify](https://www.fastify.io), and the [`node:http`](https://nodejs.org/api/http.html) module built into Node.js. Choose the one that best suits your needs (see [HTTP adapters](/http/performance)).
+Nest به‌گونه‌ای طراحی شده است که مستقل از Platform عمل کند. استقلال از Platform این امکان را می‌دهد که بخش‌های منطقی قابل‌استفادهٔ مجددی بسازید و آن‌ها را در انواع مختلفی از برنامه‌ها به کار ببرید. برای هر HTTP Framework در Node.js که یک Adapter ساخته شود، Nest می‌تواند با آن کار کند. سه Platform مبتنی بر HTTP به‌صورت آماده پشتیبانی می‌شوند: [Express](https://expressjs.com/)، [Fastify](https://www.fastify.io) و Module داخلی [`node:http`](https://nodejs.org/api/http.html) در Node.js. گزینه‌ای را انتخاب کنید که بیشترین تناسب را با نیازهای شما دارد (به [HTTP Adapterها](/http/performance) مراجعه کنید).
 
 |                    |                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform-express` | [Express](https://expressjs.com/) is a well-known, minimalist web framework for Node.js. It is a battle-tested, production-ready library with extensive community resources. Nest uses the `@nestjs/platform-express` package by default, so no setup is required.                                                                                                                  |
-| `platform-fastify` | [Fastify](https://www.fastify.io/) is a high-performance, low-overhead framework focused on efficiency and speed. To learn how to use it, see [Fastify adapter](/http/performance#fastify-adapter).                                                                                                                                                                                 |
-| `platform-node`    | The `NodeAdapter` runs Nest directly on the `node:http` module of Node.js, and is the fastest of the three. Its request and response objects come with the Express-style helpers, so most Express middleware works with it. We recommend it starting with v12.3, and it will become the default in v13. To learn how to use it, see [Node adapter](/http/performance#node-adapter). |
+| `platform-express` | [Express](https://expressjs.com/) یک Web Framework شناخته‌شده و مینیمال برای Node.js است. این Library امتحان‌پس‌داده و آمادهٔ محیط Production، منابع گسترده‌ای در جامعهٔ توسعه‌دهندگان دارد. Nest به‌صورت پیش‌فرض از Package مربوط به `@nestjs/platform-express` استفاده می‌کند؛ بنابراین نیازی به تنظیمات اولیه نیست.                                                               |
+| `platform-fastify` | [Fastify](https://www.fastify.io/) یک Framework با کارایی بالا و سربار کم است که بر بهره‌وری و سرعت تمرکز دارد. برای یادگیری نحوهٔ استفاده از آن، به [Fastify Adapter](/http/performance#fastify-adapter) مراجعه کنید.                                                                                                                                                              |
+| `platform-node`    | `NodeAdapter` برنامهٔ Nest را مستقیماً روی Module داخلی `node:http` در Node.js اجرا می‌کند و سریع‌ترین گزینه در میان این سه مورد است. اشیای Request و Response آن همراه با Helperهایی به سبک Express عرضه می‌شوند؛ بنابراین بیشتر Middlewareهای Express با آن کار می‌کنند. از v12.3 به بعد استفاده از آن را توصیه می‌کنیم و در v13 به گزینهٔ پیش‌فرض تبدیل خواهد شد. برای یادگیری نحوهٔ استفاده از آن، به [Node Adapter](/http/performance#node-adapter) مراجعه کنید. |
 
-Each platform exposes its own application interface: `NestExpressApplication`, `NestFastifyApplication`, and `NestNodeApplication`, respectively.
+هر Platform یک Interface مخصوص به خود برای برنامه ارائه می‌دهد: به ترتیب `NestExpressApplication`، `NestFastifyApplication` و `NestNodeApplication`.
 
-Starting with v12.6, when you pass an adapter instance to the `NestFactory.create()` method, the type of the `app` object is inferred from it, so it exposes the methods that are available only on that platform. Without an adapter, Nest runs on Express, and the `app` object exposes the Express methods once you pass a type, as in the example below. You don't **need** to specify a type **unless** you want to access the underlying platform API.
+از v12.6 به بعد، زمانی که یک Instance از Adapter را به Method مربوط به `NestFactory.create()` بدهید، Type مربوط به شیء `app` از روی آن استنتاج می‌شود و در نتیجه Methodهایی را در دسترس قرار می‌دهد که فقط روی همان Platform وجود دارند. بدون ارسال Adapter، برنامهٔ Nest روی Express اجرا می‌شود و شیء `app` زمانی Methodهای Express را در دسترس قرار می‌دهد که مانند مثال زیر، یک Type مشخص کنید. مشخص کردن Type **ضروری نیست**، **مگر آنکه** بخواهید به API مربوط به Platform زیربنایی دسترسی داشته باشید.
 
 ```typescript
 const app = await NestFactory.create<NestExpressApplication>(AppModule);
 ```
 
-##### Using the Node adapter
+##### استفاده از Node Adapter
 
-Starting with v12.3, we recommend running new applications on the Node adapter. It is not the default yet, so install the package:
+از v12.3 به بعد، توصیه می‌کنیم برنامه‌های جدید را روی Node Adapter اجرا کنید. از آنجا که این Adapter هنوز گزینهٔ پیش‌فرض نیست، ابتدا Package آن را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/platform-node
 ```
 
-Then pass a `NodeAdapter` instance to `NestFactory.create()` in the `main.ts` file:
+سپس در فایل `main.ts`، یک Instance از `NodeAdapter` را به `NestFactory.create()` بدهید:
 
 ```typescript
 @@filename(main)
@@ -146,37 +146,37 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-Nothing else in the application changes: controllers, providers, and most Express middleware work as they are. See [Node adapter](/http/performance#node-adapter) for the few places where it differs from Express.
+هیچ بخش دیگری از برنامه تغییر نمی‌کند: Controllerها، Providerها و بیشتر Middlewareهای Express همان‌طور که هستند کار می‌کنند. برای مشاهدهٔ معدود جاهایی که رفتار آن با Express تفاوت دارد، به بخش [Node Adapter](/http/performance#node-adapter) مراجعه کنید.
 
-The end-to-end test that the CLI generated (`test/app.e2e-spec.ts`) creates its own application, which runs on Express unless you pass an adapter. Pass `new NodeAdapter()` to its `createNestApplication()` call as well, so that the test runs on the same adapter as the application.
+End-to-end Test تولیدشده توسط CLI (`test/app.e2e-spec.ts`) نمونهٔ برنامهٔ مستقل خودش را می‌سازد که اگر Adapter مشخص نکنید، روی Express اجرا می‌شود. به فراخوانی `createNestApplication()` در آن فایل هم `new NodeAdapter()` را بدهید تا تست روی همان Adapter برنامه اجرا شود.
 
-#### Running the application
+#### اجرای برنامه
 
-Once the installation is complete, run the following command to start the application and listen for inbound HTTP requests:
+پس از پایان مراحل نصب، دستور زیر را اجرا کنید تا برنامه راه‌اندازی شود و به Requestهای ورودی HTTP گوش دهد:
 
 ```bash
 $ npm run start
 ```
 
-> info **Hint** To speed up development builds, use the [SWC builder](/recipes/swc) by passing the `-b swc` flag to the `start` script: `npm run start -- -b swc`.
+> info **نکته** برای افزایش سرعت Buildهای محیط توسعه، با ارسال `-b swc` به‌عنوان Flag به Script مربوط به `start`، از [SWC Builder](/recipes/swc) استفاده کنید: `npm run start -- -b swc`.
 
-This command starts the HTTP server on the port defined in the `src/main.ts` file (`3000`, unless the `PORT` environment variable is set). Once the application is running, open your browser and navigate to `http://localhost:3000/`. You should see the `Hello World!` message.
+این دستور HTTP Server را روی پورت تعریف‌شده در فایل `src/main.ts` راه‌اندازی می‌کند (`3000`، مگر آنکه Environment Variable مربوط به `PORT` تنظیم شده باشد). پس از اجرای برنامه، مرورگر خود را باز کنید و به نشانی `http://localhost:3000/` بروید. باید پیام `Hello World!` را مشاهده کنید.
 
-To watch your files for changes, start the application with the following command instead:
+برای پایش تغییرات فایل‌ها، برنامه را به‌جای دستور بالا با دستور زیر راه‌اندازی کنید:
 
 ```bash
 $ npm run start:dev
 ```
 
-This command watches your files and, whenever they change, recompiles and restarts the server.
+این دستور فایل‌های شما را زیر نظر می‌گیرد و هر زمان که تغییر کنند، کد را دوباره Compile و Server را مجدداً راه‌اندازی می‌کند.
 
-#### Linting and formatting
+#### Linting و Formatting
 
-The [Nest CLI](/cli/overview) aims to scaffold a reliable development workflow that scales. For a fast default workflow, generated TypeScript projects come with a code **linter** and a **formatter** preinstalled: [oxlint](https://oxc.rs/docs/guide/usage/linter.html) and [Prettier](https://prettier.io/), respectively.
+هدف [Nest CLI](/cli/overview) ایجاد ساختار اولیه برای یک گردش کار توسعهٔ قابل‌اعتماد و مقیاس‌پذیر است. برای فراهم کردن یک گردش کار پیش‌فرض و سریع، پروژه‌های TypeScript تولیدشده از پیش دارای یک **Linter** و یک **Formatter** کد هستند: به ترتیب [oxlint](https://oxc.rs/docs/guide/usage/linter.html) و [Prettier](https://prettier.io/).
 
-> info **Hint** Not sure how formatters and linters differ? See Prettier's [comparison](https://prettier.io/docs/en/comparison.html).
+> info **نکته** مطمئن نیستید Formatterها و Linterها چه تفاوتی با هم دارند؟ بخش [مقایسه](https://prettier.io/docs/en/comparison.html) در مستندات Prettier را ببینید.
 
-For headless environments where an IDE is not involved (continuous integration, Git hooks, etc.), the project includes ready-to-use `npm` scripts that run [`oxlint`](https://www.npmjs.com/package/oxlint) and [`prettier`](https://www.npmjs.com/package/prettier):
+برای محیط‌های Headless که در آن‌ها از IDE استفاده نمی‌شود (مانند Continuous Integration، Git Hookها و غیره)، پروژه شامل Scriptهای آمادهٔ `npm` است که [`oxlint`](https://www.npmjs.com/package/oxlint) و [`prettier`](https://www.npmjs.com/package/prettier) را اجرا می‌کنند:
 
 ```bash
 # Lint with oxlint
@@ -186,27 +186,27 @@ $ npm run lint
 $ npm run format
 ```
 
-#### Coding agents
+#### Coding Agentها
 
-Projects generated by `nest new` are set up for coding agents such as Codex, Cursor and Claude Code. They include an `AGENTS.md` file, which tells agents about the project and points them to this documentation, and the official [NestJS agent skills](https://github.com/nestjs/agent-skills). These [Agent Skills](https://agentskills.io) cover starting a project, adding features, authentication and authorization, data, testing and production, with the current APIs and the mistakes that still pass tests. An agent loads a skill on its own when the task matches it. Agents can also read this documentation as markdown: [llms.txt](https://docs.nestjs.com/llms.txt) indexes every chapter.
+پروژه‌هایی که با دستور `nest new` تولید می‌شوند، برای Coding Agentهایی مانند Codex، Cursor و Claude Code آماده شده‌اند. این پروژه‌ها شامل یک فایل `AGENTS.md` (که پروژه را به Agentها معرفی می‌کند و آن‌ها را به همین مستندات ارجاع می‌دهد) و همچنین [Agent Skillهای رسمی NestJS](https://github.com/nestjs/agent-skills) هستند. این [Agent Skillها](https://agentskills.io) مباحث شروع پروژه، افزودن قابلیت‌ها، Authentication و Authorization، داده، تست‌نویسی و محیط Production را همراه با APIهای فعلی و اشتباهاتی که با وجود آن‌ها تست‌ها همچنان با موفقیت اجرا می‌شوند پوشش می‌دهند. هر زمان که کار موردنظر با یک Skill هم‌خوانی داشته باشد، Agent خودبه‌خود آن را بارگذاری می‌کند. همچنین Agentها می‌توانند این مستندات را در قالب Markdown بخوانند: فایل [llms.txt](https://docs.nestjs.com/llms.txt) فهرست تمام فصل‌ها را نمایه‌سازی کرده است.
 
-By default, `nest new` adds the skills to `.agents/skills` and `.claude/skills`, for Codex, Cursor and Claude Code. To choose the agents, pass `--skills` (for example, `--skills cursor` or `--skills claude,agents`), or pass `--skip-skills` to leave the skills out. See [the `new` command's options](/cli/usages#nest-new).
+به‌صورت پیش‌فرض، دستور `nest new` این Skillها را برای Codex، Cursor و Claude Code به مسیرهای `.agents/skills` و `.claude/skills` اضافه می‌کند. برای انتخاب Agentها، گزینهٔ `--skills` را ارسال کنید (برای نمونه، `--skills cursor` یا `--skills claude,agents`) یا برای کنار گذاشتن Skillها، گزینهٔ `--skip-skills` را بدهید. بخش [گزینه‌های دستور `new`](/cli/usages#nest-new) را ببینید.
 
-When an agent runs `nest new`, nobody answers the prompts, so the project gets the defaults: [NestJS Observe](/observability/overview) is set up but not linked, and sends nothing until it is. The CLI's output and the generated `AGENTS.md` ask the agent to tell you to run `npx @nestjs/observe link`, which links the project once you approve a code in the browser. Pass `--no-observe` to leave Observe out.
+هنگامی که یک Agent دستور `nest new` را اجرا می‌کند، کسی به پرسش‌ها پاسخ نمی‌دهد؛ بنابراین پروژه با تنظیمات پیش‌فرض ساخته می‌شود: [NestJS Observe](/observability/overview) راه‌اندازی می‌شود اما Link نمی‌شود و تا زمان Link شدن هیچ داده‌ای ارسال نمی‌کند. خروجی CLI و فایل تولیدشدهٔ `AGENTS.md` از Agent می‌خواهند به شما اطلاع دهد که دستور `npx @nestjs/observe link` را اجرا کنید؛ این دستور پس از آنکه کدی را در مرورگر تأیید کنید، پروژه را Link می‌کند. برای کنار گذاشتن Observe، گزینهٔ `--no-observe` را ارسال کنید.
 
-To add the skills to an existing project, or to update them to the latest version, run:
+برای افزودن این Skillها به یک پروژهٔ موجود یا به‌روزرسانی آن‌ها به آخرین نسخه، دستور زیر را اجرا کنید:
 
 ```bash
 $ npx @nestjs/skills@latest add
 ```
 
-This copies the skills into `.agents/skills`, which Codex and Cursor read. Pass `--agent claude` to copy them into `.claude/skills` for Claude Code, `--agent all` for both, or `--global` to install them for every project on your machine. In Claude Code, the skills are also available as a plugin:
+این دستور Skillها را در مسیر `.agents/skills` کپی می‌کند که Codex و Cursor از آن می‌خوانند. برای کپی کردن آن‌ها در مسیر `.claude/skills` ویژهٔ Claude Code گزینهٔ `--agent claude`، برای هر دو مسیر گزینهٔ `--agent all` و برای نصب روی تمام پروژه‌های دستگاه خود گزینهٔ `--global` را ارسال کنید. در Claude Code، این Skillها به‌صورت Plugin هم در دسترس هستند:
 
 ```bash
 $ claude plugin marketplace add nestjs/agent-skills
 $ claude plugin install nestjs@nestjs
 ```
 
-#### Adding features
+#### افزودن قابلیت‌ها
 
-Sign-in, a database, background jobs, email, file storage and most other features come from first-party packages: install one with npm and import its module. [Batteries included](/faq/batteries-included) lists the package for each need, and the [tutorials](/tutorials/overview) build complete applications with them, one step at a time.
+ورود کاربران، پایگاه داده، Background Jobها، ایمیل، File Storage و بیشتر قابلیت‌های دیگر از طریق Packageهای First-Party ارائه می‌شوند: کافی است یکی از آن‌ها را با npm نصب و Module آن را Import کنید. صفحهٔ [Batteries included](/faq/batteries-included) Package مربوط به هر نیاز را فهرست می‌کند و بخش [آموزش‌ها](/tutorials/overview) با استفاده از آن‌ها برنامه‌های کاملی را گام‌به‌گام می‌سازد.
