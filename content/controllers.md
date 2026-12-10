@@ -1,18 +1,18 @@
-### Controllers
+### Controllerها
 
-Controllers are responsible for handling incoming **requests** and sending **responses** back to the client.
+Controllerها مسئول مدیریت **Request**های ورودی و ارسال **Response** به سمت Client هستند.
 
 <figure><img class="illustrative-image" src="/assets/Controllers_1.png" /></figure>
 
-A controller's purpose is to handle specific requests for the application. The **routing** mechanism determines which controller handles each request. A controller often has multiple routes, and each route can perform a different action.
+هدف یک Controller، مدیریت Requestهای مشخصی برای برنامه است. سازوکار **Routing** تعیین می‌کند که کدام Controller هر Request را مدیریت کند. هر Controller اغلب چندین Route دارد و هر Route می‌تواند عملیات متفاوتی را انجام دهد.
 
-To create a basic controller, you use classes and **decorators**. Decorators associate classes with the required metadata, which Nest uses to build a routing map that connects requests to their corresponding controllers.
+برای ایجاد یک Controller پایه، از Classها و **Decorator**ها استفاده می‌کنید. Decoratorها Classها را به Metadata لازم پیوند می‌دهند و Nest از این اطلاعات برای ساخت نقشهٔ Routing استفاده می‌کند تا Requestها را به Controllerهای متناظرشان متصل کند.
 
-> info **Hint** To create a CRUD controller with built-in [validation](https://docs.nestjs.com/application/validation), use the CLI's [CRUD generator](https://docs.nestjs.com/recipes/crud-generator#crud-generator): `nest g resource [name]`.
+> info **نکته** برای ایجاد یک CRUD Controller همراه با قابلیت داخلی [Validation](https://docs.nestjs.com/application/validation)، از [CRUD Generator](https://docs.nestjs.com/recipes/crud-generator#crud-generator) در CLI استفاده کنید: `nest g resource [name]`.
 
 #### Routing
 
-The following example uses the `@Controller()` decorator, which is **required** to define a basic controller, with an optional route path prefix of `cats`. A path prefix in the `@Controller()` decorator groups related routes and reduces repetitive code. For example, to group the routes that manage cat entities under the `/cats` path, specify the `cats` prefix in the `@Controller()` decorator. You then don't need to repeat that portion of the path for each route in the file.
+در مثال زیر از `@Controller()` استفاده شده است؛ این Decorator برای تعریف یک Controller پایه **الزامی** است و در اینجا یک پیشوند مسیر اختیاری به نام `cats` نیز می‌گیرد. تعیین پیشوند مسیر در `@Controller()` باعث دسته‌بندی Routeهای مرتبط می‌شود و کدهای تکراری را کاهش می‌دهد. برای نمونه، اگر بخواهید Routeهایی را که موجودیت‌های گربه را مدیریت می‌کنند زیر مسیر `/cats` دسته‌بندی کنید، کافی است پیشوند `cats` را در `@Controller()` مشخص کنید. به این ترتیب نیازی نیست آن بخش از مسیر را برای تک‌تک Routeهای موجود در فایل تکرار کنید.
 
 ```typescript
 @@filename(cats.controller)
@@ -37,43 +37,43 @@ export class CatsController {
 }
 ```
 
-> info **Hint** To create a controller using the CLI, run the `$ nest g controller [name]` command.
+> info **نکته** برای ایجاد یک Controller با استفاده از CLI، دستور `$ nest g controller [name]` را اجرا کنید.
 
-The `@Get()` HTTP request method decorator placed before the `findAll()` method tells Nest to create a handler for a specific endpoint. An endpoint is defined by the HTTP request method (GET in this case) and the route path. The route path of a handler combines the (optional) prefix declared for the controller **and** any path specified in the method's decorator. Since the example sets a prefix (`cats`) and no path in the method decorator, Nest maps `GET /cats` requests to this handler.
+قرار گرفتن `@Get()` (که یک Decorator برای HTTP Request Method است) پیش از Method تعریف‌شدهٔ `findAll()` به Nest اعلام می‌کند که یک Handler برای یک Endpoint مشخص بسازد. هر Endpoint با HTTP Request Method (در اینجا GET) و مسیر Route تعریف می‌شود. مسیر Route یک Handler از ترکیب پیشوند (اختیاری) تعریف‌شده برای Controller **و** هر مسیری که در Decorator آن Method مشخص شده باشد به دست می‌آید. از آنجا که در این مثال پیشوند `cats` روی Controller تنظیم شده و هیچ مسیری در Decorator خود Method قرار نگرفته است، Nest تمام Requestهای `GET /cats` را به این Handler نگاشت می‌کند.
 
-If the method decorator also specified a path, such as `@Get('breed')`, the resulting route would be `GET /cats/breed`.
+اگر در Decorator این Method نیز مسیری مانند `@Get('breed')` مشخص می‌شد، Route حاصل `GET /cats/breed` می‌شد.
 
-When a `GET /cats` request arrives, Nest routes it to the user-defined `findAll()` method. The method name is arbitrary: you must declare a method to bind the route to, but Nest attaches no significance to its name.
+هنگامی که یک Request از نوع `GET /cats` دریافت می‌شود، Nest آن را به Method تعریف‌شدهٔ کاربر (`findAll()`) هدایت می‌کند. نام این Method دلخواه است: شما باید یک Method تعریف کنید تا Route به آن متصل شود، اما Nest هیچ اهمیت خاصی برای نام آن قائل نیست.
 
-This method returns a 200 status code along with the associated response, which in this case is a string. To explain why, we need to introduce the two **different** options Nest provides for manipulating responses:
+این Method مقدار Status Code برابر با 200 را همراه با Response متناظر (که در این مثال یک رشته است) برمی‌گرداند. برای توضیح علت این رفتار، ابتدا باید دو گزینهٔ **متفاوتی** را معرفی کنیم که Nest برای مدیریت و شکل‌دهی Responseها در اختیار می‌گذارد:
 
 <table>
   <tr>
-    <td>Standard (recommended)</td>
+    <td>استاندارد (توصیه‌شده)</td>
     <td>
-      With this built-in method, when a route handler returns a JavaScript object or array, it is <strong>automatically</strong>
-      serialized to JSON. When it returns a JavaScript primitive type (e.g., <code>string</code>, <code>number</code>, <code>boolean</code>), Nest sends the value without attempting to serialize it. Response handling is therefore straightforward: return the value, and Nest takes care of the rest.
+      در این روش داخلی، هنگامی که یک Route Handler یک Object یا Array در JavaScript برمی‌گرداند، آن مقدار <strong>به‌صورت خودکار</strong>
+      به JSON Serialize می‌شود. اما زمانی که یک نوع دادهٔ Primitive در JavaScript (مانند <code>string</code>، <code>number</code> یا <code>boolean</code>) برمی‌گرداند، Nest همان مقدار را بدون تلاش برای Serialize کردن ارسال می‌کند. بنابراین مدیریت Response سرراست است: فقط مقدار را برگردانید تا Nest بقیهٔ کارها را انجام دهد.
       <br />
-      <br /> The response's <strong>status code</strong> is 200 by default, except for POST
-      requests, which use 201. You can change this behavior by adding the <code>@HttpCode(...)</code>
-      decorator at the handler level (see <a href='controllers#status-code'>Status code</a>).
+      <br /> مقدار <strong>Status Code</strong> در Response به‌صورت پیش‌فرض 200 است، به‌جز در Requestهای POST
+      که از کد 201 استفاده می‌کنند. با افزودن <code>@HttpCode(...)</code>
+      در سطح Handler می‌توانید این رفتار را تغییر دهید (به بخش <a href='controllers#status-code'>Status Code</a> مراجعه کنید).
     </td>
   </tr>
   <tr>
-    <td>Library-specific</td>
+    <td>اختصاصی Library</td>
     <td>
-      You can use the library-specific (e.g., Express) <a href="https://expressjs.com/en/api.html#res" rel="nofollow" target="_blank">response object</a>, injected with the <code>@Res()</code> decorator in the route handler signature (e.g., <code>findAll(@Res() response)</code>). This approach lets you use the native response handling methods exposed by that object. For example, with Express, you can construct responses with code like <code>response.status(200).send()</code>.
+      می‌توانید از <a href="https://expressjs.com/en/api.html#res" rel="nofollow" target="_blank">شیء Response</a> اختصاصی Library (مانند Express) استفاده کنید و آن را با <code>@Res()</code> در امضای Route Handler تزریق کنید (مانند <code>findAll(@Res() response)</code>). این رویکرد امکان استفاده از Methodهای بومی مدیریت Response در آن شیء را فراهم می‌کند. برای نمونه، در Express می‌توانید Responseها را با کدی مانند <code>response.status(200).send()</code> بسازید.
     </td>
   </tr>
 </table>
 
-> warning **Warning** Nest detects when a handler uses either `@Res()` or `@Next()`, which indicates that you have chosen the library-specific option. If both approaches are used at the same time, the standard approach is **automatically disabled** for that route and no longer works as expected. To combine them (for example, to inject the response object only to set cookies or headers while leaving the rest to the framework), set the `passthrough` option to `true` in the `@Res({{ '{' }} passthrough: true {{ '}' }})` decorator.
+> warning **هشدار** Nest تشخیص می‌دهد که چه زمانی یک Handler از `@Res()` یا `@Next()` استفاده کرده است؛ این موضوع نشان می‌دهد شما گزینهٔ اختصاصی Library را انتخاب کرده‌اید. اگر هر دو رویکرد هم‌زمان به کار بروند، رویکرد استاندارد برای آن Route **به‌طور خودکار غیرفعال می‌شود** و دیگر مطابق انتظار کار نمی‌کند. برای ترکیب این دو رویکرد (مثلاً زمانی که شیء Response را فقط برای تنظیم Cookieها یا Headerها تزریق می‌کنید و بقیهٔ کارها را به عهدهٔ Framework می‌گذارید)، گزینهٔ `passthrough` را در `@Res({{ '{' }} passthrough: true {{ '}' }})` برابر با `true` قرار دهید.
 
 <app-banner-observe></app-banner-observe>
 
-#### Request object
+#### شیء Request
 
-Handlers often need access to the client's **request** details. Nest provides access to the [request object](https://expressjs.com/en/api.html#req) of the underlying platform (Express by default). To access it, add the `@Req()` decorator to the handler's signature, which instructs Nest to inject it.
+Handlerها اغلب به جزئیات **Request** ارسالی از سمت Client نیاز دارند. Nest دسترسی به [شیء Request](https://expressjs.com/en/api.html#req) در Platform زیربنایی (به‌صورت پیش‌فرض Express) را فراهم می‌کند. برای دسترسی به آن، `@Req()` را به امضای Handler اضافه کنید تا Nest شیء Request را تزریق کند.
 
 ```typescript
 @@filename(cats.controller)
@@ -100,9 +100,9 @@ export class CatsController {
 }
 ```
 
-> info **Hint** To take advantage of `express` typings (as in the `request: Request` parameter above), install the `@types/express` package.
+> info **نکته** برای بهره‌گیری از تعریف Typeهای `express` (مانند پارامتر `request: Request` در مثال بالا)، Package مربوط به `@types/express` را نصب کنید.
 
-The request object represents the HTTP request and has properties for the query string, route parameters, HTTP headers, and body (see the [Express documentation](https://expressjs.com/en/api.html#req)). In most cases, you don't need to access these properties manually. Instead, use dedicated decorators such as `@Body()` or `@Query()`, which are available out of the box. The following table lists the provided decorators and the platform-specific objects they represent.
+شیء Request نمایندهٔ درخواست HTTP است و Propertyهایی برای Query String، Route Parameterها، HTTP Headerها و Body دارد (به [مستندات Express](https://expressjs.com/en/api.html#req) مراجعه کنید). در بیشتر موارد نیازی نیست به‌صورت دستی به این Propertyها دسترسی پیدا کنید؛ به‌جای آن، از Decoratorهای اختصاصی مانند `@Body()` یا `@Query()` استفاده کنید که به‌صورت آماده در دسترس هستند. جدول زیر Decoratorهای ارائه‌شده و اشیای متناظرشان در Platform زیربنایی را نشان می‌دهد.
 
 <table>
   <tbody>
@@ -139,11 +139,11 @@ The request object represents the HTTP request and has properties for the query 
     </tr>
     <tr>
       <td><code>@Cookies(name?: string)</code></td>
-      <td>request cookies / the cookie named <code>name</code> (see <a routerLink="/techniques/cookies">Cookies</a>)</td>
+      <td>Cookieهای Request / مقدار Cookie با نام <code>name</code> (به <a routerLink="/techniques/cookies">Cookieها</a> مراجعه کنید)</td>
     </tr>
     <tr>
       <td><code>@SignedCookies(name?: string)</code></td>
-      <td>verified signed cookies / the signed cookie named <code>name</code></td>
+      <td>Signed Cookieهای تأییدشده / مقدار Signed Cookie با نام <code>name</code></td>
     </tr>
     <tr>
       <td><code>@Ip()</code></td>
@@ -156,9 +156,9 @@ The request object represents the HTTP request and has properties for the query 
   </tbody>
 </table>
 
-<sup>\* </sup>For compatibility with typings across underlying HTTP platforms (e.g., Express and Fastify), Nest provides the `@Res()` and `@Response()` decorators. `@Res()` is an alias for `@Response()`. Both directly expose the native `response` object of the underlying platform. When using them, also install the typings for the underlying library (e.g., `@types/express`) to take full advantage of them. When you inject either `@Res()` or `@Response()` in a route handler, you put Nest into **library-specific mode** for that handler, and you become responsible for managing the response. You must then send a response by calling a method on the `response` object (e.g., `res.json(...)` or `res.send(...)`); otherwise, the request will hang.
+<sup>\* </sup>برای سازگاری با تعریف Typeها در Platformهای مختلف HTTP زیربنایی (مانند Express و Fastify)، Nest دو Decorator به نام‌های `@Res()` و `@Response()` ارائه می‌دهد. `@Res()` یک Alias برای `@Response()` است و هر دو مستقیماً شیء بومی `response` مربوط به Platform زیربنایی را در دسترس قرار می‌دهند. هنگام استفاده از آن‌ها، تعریف Typeهای مربوط به Library زیربنایی (مانند `@types/express`) را نیز نصب کنید تا بتوانید به‌طور کامل از قابلیت‌های Type بهره‌مند شوید. توجه داشته باشید که با تزریق `@Res()` یا `@Response()` در یک Route Handler، Nest برای آن Handler وارد **حالت اختصاصی Library** می‌شود و مسئولیت مدیریت Response بر عهدهٔ خودتان قرار می‌گیرد. در این وضعیت، باید با فراخوانی یک Method روی شیء `response` (مانند `res.json(...)` یا `res.send(...)`) پاسخ را ارسال کنید؛ در غیر این صورت Request بی‌پاسخ و معلق می‌ماند.
 
-`@Body()`, `@Query()`, `@Param()`, and `@RawBody()` also accept an options object with `schema` and `pipes` properties. This lets you attach [Standard Schema](https://standardschema.dev/) compatible schemas, such as those created with Zod, Valibot, or ArkType, directly to route parameters.
+Decoratorهای `@Body()`، `@Query()`، `@Param()` و `@RawBody()` یک شیء تنظیمات دارای Propertyهای `schema` و `pipes` نیز می‌پذیرند. این قابلیت اجازه می‌دهد Schemaهای سازگار با [Standard Schema](https://standardschema.dev/) (مانند موارد ساخته‌شده با Zod، Valibot یا ArkType) را مستقیماً به Route Parameterها متصل کنید.
 
 ```typescript
 @Post()
@@ -172,13 +172,13 @@ findOne(@Param('id', { schema: z.coerce.number().int().positive() }) id: number)
 }
 ```
 
-On their own, these decorators only attach the schema as metadata. To validate against it, register the built-in `StandardSchemaValidationPipe` or a custom pipe that reads `metadata.schema`.
+این Decoratorها به‌تنهایی فقط Schema را به‌عنوان Metadata پیوست می‌کنند. برای اعتبارسنجی داده‌ها بر اساس آن، `StandardSchemaValidationPipe` داخلی یا یک Pipe سفارشی را ثبت کنید که `metadata.schema` را می‌خواند.
 
-> info **Hint** To learn how to create your own decorators, see the [Custom route decorators](/custom-decorators) chapter.
+> info **نکته** برای یادگیری نحوهٔ ساخت Decoratorهای اختصاصی خودتان، فصل [Decoratorهای سفارشی Route](/custom-decorators) را ببینید.
 
-#### Resources
+#### Resourceها
 
-Earlier, we defined an endpoint to fetch the cats resource (**GET** route). Typically, we also want an endpoint that creates new records. Let's add a **POST** handler:
+پیش‌تر یک Endpoint برای دریافت Resource مربوط به گربه‌ها (**GET** Route) تعریف کردیم. معمولاً به یک Endpoint برای ایجاد رکوردهای جدید هم نیاز داریم. بیایید یک Handler برای **POST** اضافه کنیم:
 
 ```typescript
 @@filename(cats.controller)
@@ -213,11 +213,11 @@ export class CatsController {
 }
 ```
 
-Nest provides decorators for all standard HTTP methods: `@Get()`, `@Post()`, `@Put()`, `@Delete()`, `@Patch()`, `@Options()`, `@Head()`, and `@QueryMethod()`. The last one maps to the `QUERY` method; it is named `QueryMethod` to avoid a clash with the `@Query()` parameter decorator. In addition, `@All()` defines an endpoint that handles all of them.
+Nest برای تمام HTTP Methodهای استاندارد، Decorator فراهم کرده است: `@Get()`، `@Post()`، `@Put()`، `@Delete()`، `@Patch()`، `@Options()`، `@Head()` و `@QueryMethod()`. مورد آخر به HTTP Method با نام `QUERY` نگاشت می‌شود و برای جلوگیری از تداخل نام با `@Query()` (که یک Parameter Decorator است)، به شکل `QueryMethod` نام‌گذاری شده است. علاوه بر این، `@All()` یک Endpoint تعریف می‌کند که همهٔ این Methodها را مدیریت می‌کند.
 
-#### Route wildcards
+#### Wildcardهای Route
 
-Nest also supports pattern-based routes. For example, an asterisk (`*`) at the end of a path acts as a wildcard that matches any combination of characters. In the following example, the `findAll()` method is executed for any route that starts with `abcd/`, regardless of the number of characters that follow.
+Nest از Routeهای مبتنی بر الگو نیز پشتیبانی می‌کند. برای مثال، علامت ستاره (`*`) در انتهای یک مسیر به‌عنوان Wildcard عمل می‌کند و با هر ترکیبی از کاراکترها مطابقت می‌یابد. در مثال زیر، Method تعریف‌شدهٔ `findAll()` برای هر Route که با `abcd/` شروع شود اجرا خواهد شد، صرف‌نظر از اینکه چند کاراکتر پس از آن بیاید.
 
 ```typescript
 @Get('abcd/*')
@@ -226,15 +226,15 @@ findAll() {
 }
 ```
 
-The `'abcd/*'` route path matches `abcd/`, `abcd/123`, `abcd/abc`, and so on. In string-based paths, the hyphen (`-`) and the dot (`.`) are interpreted literally.
+مسیر `'abcd/*'` با `abcd/`، `abcd/123`، `abcd/abc` و موارد مشابه مطابقت دارد. در مسیرهای مبتنی بر رشته، خط تیره (`-`) و نقطه (`.`) به‌صورت کاراکترهای عادی تفسیر می‌شوند.
 
-This approach works with Express, Fastify, and the Node adapter. Express v5, however, made its routing stricter: in plain Express, a wildcard must be named for the route to work (e.g., `abcd/{{ '{' }}*splat&#125;`, where `splat` is an arbitrary name for the wildcard parameter with no special meaning). Because Nest provides a compatibility layer for Express, you can still use an unnamed asterisk (`*`) as a wildcard.
+این رویکرد با Express، Fastify و Node Adapter کار می‌کند. با این حال، Express v5 قوانین Routing خود را سخت‌گیرانه‌تر کرده است: در Express خالص، برای کار کردن Route باید Wildcard دارای نام باشد (مانند `abcd/{{ '{' }}*splat&#125;` که در آن `splat` یک نام دلخواه برای پارامتر Wildcard است و معنای ویژه‌ای ندارد). از آنجا که Nest یک لایهٔ سازگاری برای Express فراهم می‌کند، همچنان می‌توانید از علامت ستارهٔ بدون نام (`*`) به‌عنوان Wildcard استفاده کنید.
 
-For asterisks in the **middle of a route**, Express requires named wildcards (e.g., `ab{{ '{' }}*splat&#125;cd`), while Fastify does not support them at all. The Node adapter follows the Express syntax.
+اما برای ستاره‌هایی که در **میانهٔ یک Route** قرار می‌گیرند، Express نیازمند Wildcardهای نام‌گذاری‌شده است (مانند `ab{{ '{' }}*splat&#125;cd`)، در حالی که Fastify اصلاً از آن‌ها پشتیبانی نمی‌کند. Node Adapter نیز از همان Syntax مربوط به Express پیروی می‌کند.
 
-#### Route conflicts and resolution order
+#### تداخل Routeها و ترتیب Resolve شدن آن‌ها
 
-Nest registers routes in declaration order. On order-sensitive adapters, such as the default Express adapter, a parametric route can therefore silently shadow a more specific one:
+Nest همهٔ Routeها را به ترتیب تعریف شدنشان ثبت می‌کند. در نتیجه، روی Adapterهایی که به ترتیب ثبت حساس هستند (مانند Adapter پیش‌فرض Express)، یک Route پارامتریک می‌تواند بدون هیچ هشداری یک Route مشخص‌تر را Shadow کند:
 
 ```typescript
 @Controller('users')
@@ -247,11 +247,11 @@ export class UsersController {
 }
 ```
 
-This is easy to miss: the application boots without a warning, and the problem only surfaces at runtime, when a request is dispatched to the wrong handler. Pipes such as `ParseIntPipe` do not help here, because routing selects the handler *before* any pipe runs.
+چنین خطایی به‌سادگی از چشم دور می‌ماند: برنامه بدون هیچ هشداری راه‌اندازی می‌شود و مشکل تنها در Runtime آشکار می‌شود؛ یعنی زمانی که یک Request به Handler اشتباه تحویل داده می‌شود. استفاده از Pipeهایی مانند `ParseIntPipe` هم در اینجا کمکی نمی‌کند، زیرا سازوکار Routing، Handler را *پیش از* اجرای هرگونه Pipe انتخاب می‌کند.
 
-NestJS v12 adds two opt-in `NestApplicationOptions` properties that guard against this. Both default to the previous behavior, so existing applications are unaffected unless you set them.
+NestJS v12 دو Property اختیاری به `NestApplicationOptions` اضافه کرده است که از بروز این مشکل جلوگیری می‌کنند. مقدار پیش‌فرض هر دو مورد همان رفتار قبلی است؛ بنابراین برنامه‌های موجود تا زمانی که این تنظیمات را تغییر ندهید، تحت تأثیر قرار نمی‌گیرند.
 
-**`routeConflictPolicy`** enables bootstrap-time diagnostics. For each kind of conflict, it takes a severity of `'off'` (the default), `'warn'`, or `'error'`:
+گزینهٔ **`routeConflictPolicy`** عیب‌یابی در زمان Bootstrap را فعال می‌کند. این گزینه برای هر نوع تداخل، یکی از سطوح شدت `'off'` (مقدار پیش‌فرض)، `'warn'` یا `'error'` را می‌پذیرد:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -262,17 +262,17 @@ const app = await NestFactory.create(AppModule, {
 <table>
   <tr>
     <td><code>duplicate</code></td>
-    <td>Two routes share an identical method, path, host, and version.</td>
+    <td>دو Route دارای Method، مسیر، Host و نسخهٔ کاملاً یکسانی هستند.</td>
   </tr>
   <tr>
     <td><code>shadow</code></td>
-    <td>Two route patterns can match the same request (e.g., <code>/users/me</code> and <code>/users/:id</code>).</td>
+    <td>دو الگوی Route می‌توانند با یک Request واحد مطابقت پیدا کنند (مانند <code>/users/me</code> و <code>/users/:id</code>).</td>
   </tr>
 </table>
 
-With `'error'`, all offending pairs are aggregated into a single `RouteConflictException`, thrown when the application initializes (in `app.init()`, or in `app.listen()` if you don't call `init()` explicitly). This way, you see every conflict at once rather than one per restart.
+با انتخاب `'error'`، تمام جفت‌های متداخل در یک `RouteConflictException` واحد تجمیع می‌شوند و این Exception هنگام مقداردهی اولیهٔ برنامه (در `app.init()`، یا در `app.listen()` اگر `init()` را صریحاً فراخوانی نکنید) پرتاب می‌شود. به این ترتیب، همهٔ تداخل‌ها را یکجا می‌بینید و مجبور نیستید در هر بار راه‌اندازی مجدد فقط یکی از آن‌ها را کشف کنید.
 
-**`routeResolutionStrategy`** controls registration order. Setting it to `'specificity'` registers the most specific routes first (literal segments take precedence over parametric segments, which take precedence over wildcards), so the example above works regardless of declaration order:
+گزینهٔ **`routeResolutionStrategy`** ترتیب ثبت Routeها را کنترل می‌کند. قرار دادن آن روی `'specificity'` باعث می‌شود ابتدا دقیق‌ترین Routeها ثبت شوند (بخش‌های ثابت بر بخش‌های پارامتریک تقدم دارند و بخش‌های پارامتریک نیز بر Wildcardها تقدم دارند)؛ در نتیجه، مثال بالا صرف‌نظر از ترتیب تعریف در کد به‌درستی کار می‌کند:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -280,13 +280,13 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-The default is `'declaration'`, which preserves the previous behavior.
+مقدار پیش‌فرض `'declaration'` است که همان رفتار پیشین را حفظ می‌کند.
 
-> info **Hint** Apart from the `duplicate` policy, these options only matter on adapters where registration order affects matching. `ExpressAdapter` is order-sensitive; `FastifyAdapter` and `NodeAdapter` are not, because their routers already rank routes by specificity. On those two adapters, `'specificity'` sorting has no effect and the `shadow` policy only reports routes that differ by their parameter names alone (such as `/users/:id` and `/users/:username`), while the `duplicate` policy is honored on all three adapters. The `RouteConflictPolicy`, `RouteConflictPolicyLevel`, and `RouteResolutionStrategy` types are exported from `@nestjs/common`.
+> info **نکته** به‌جز سیاست `duplicate`، این گزینه‌ها تنها روی Adapterهایی اهمیت دارند که ترتیب ثبت در آن‌ها بر تطبیق مسیر اثر می‌گذارد. `ExpressAdapter` به ترتیب ثبت حساس است، اما `FastifyAdapter` و `NodeAdapter` چنین نیستند، زیرا Router داخلی آن‌ها از قبل Routeها را بر پایهٔ میزان دقیق بودن رتبه‌بندی می‌کند. روی این دو Adapter، مرتب‌سازی با `'specificity'` اثری ندارد و سیاست `shadow` فقط Routeهایی را گزارش می‌کند که تنها در نام پارامتر با هم تفاوت دارند (مانند `/users/:id` و `/users/:username`)؛ در حالی که سیاست `duplicate` روی هر سه Adapter اعمال می‌شود. Typeهای `RouteConflictPolicy`، `RouteConflictPolicyLevel` و `RouteResolutionStrategy` از `@nestjs/common` Export شده‌اند.
 
-#### Status code
+#### Status Code
 
-As mentioned, the default response **status code** is **200**, except for POST requests, which default to **201**. You can change this behavior with the `@HttpCode(...)` decorator at the handler level.
+همان‌طور که اشاره شد، **Status Code** پیش‌فرض برای Response برابر با **200** است، مگر برای Requestهای POST که مقدار پیش‌فرض آن‌ها **201** است. می‌توانید این رفتار را با استفاده از `@HttpCode(...)` در سطح Handler تغییر دهید.
 
 ```typescript
 @Post()
@@ -296,13 +296,13 @@ create() {
 }
 ```
 
-> info **Hint** Import `HttpCode` from the `@nestjs/common` package.
+> info **نکته** `HttpCode` را از `@nestjs/common` به برنامه Import کنید.
 
-Often, the status code isn't static but depends on various factors. In that case, use a library-specific **response** object (injected with `@Res()`) or, in case of an error, throw an exception.
+در بسیاری از مواقع، Status Code ثابت نیست و به عوامل مختلفی بستگی دارد. در چنین حالتی، از شیء **Response** اختصاصی Library (تزریق‌شده با `@Res()`) استفاده کنید یا در صورت بروز خطا، یک Exception پرتاب کنید.
 
-#### Response headers
+#### Headerهای Response
 
-To set a custom response header, use either the `@Header()` decorator or a library-specific response object (and call `res.header()` directly).
+برای تنظیم یک Response Header سفارشی، از `@Header()` یا شیء Response اختصاصی Library استفاده کنید (و مستقیماً `res.header()` را فراخوانی کنید).
 
 ```typescript
 @Post()
@@ -312,22 +312,22 @@ create() {
 }
 ```
 
-> info **Hint** Import `Header` from the `@nestjs/common` package.
+> info **نکته** `Header` را از `@nestjs/common` به برنامه Import کنید.
 
 #### Redirection
 
-To redirect a response to a specific URL, use either the `@Redirect()` decorator or a library-specific response object (and call `res.redirect()` directly).
+برای Redirect کردن یک Response به یک URL مشخص، می‌توانید از `@Redirect()` یا شیء Response اختصاصی Library استفاده کنید (و مستقیماً `res.redirect()` را فراخوانی کنید).
 
-`@Redirect()` takes two optional arguments, `url` and `statusCode`. If omitted, `statusCode` defaults to `302` (`Found`).
+`@Redirect()` دو آرگومان اختیاری `url` و `statusCode` می‌گیرد. در صورت مشخص نکردن `statusCode`، مقدار پیش‌فرض آن `302` (`Found`) خواهد بود.
 
 ```typescript
 @Get()
 @Redirect('https://nestjs.com', 301)
 ```
 
-> info **Hint** To determine the HTTP status code or the redirect URL dynamically, return an object that follows the `HttpRedirectResponse` interface (exported from `@nestjs/common`).
+> info **نکته** برای تعیین پویای HTTP Status Code یا URL مقصد Redirect، یک شیء برگردانید که از Interface مربوط به `HttpRedirectResponse` (که از `@nestjs/common` Export شده است) پیروی کند.
 
-Returned values override any arguments passed to the `@Redirect()` decorator. For example:
+مقادیر بازگشتی بر هر آرگومانی که به `@Redirect()` داده شده باشد مقدم هستند و آن را بازنویسی می‌کنند. برای مثال:
 
 ```typescript
 @@filename()
@@ -349,11 +349,11 @@ getDocs(version) {
 }
 ```
 
-#### Route parameters
+#### Route Parameterها
 
-Routes with static paths don't work when you need to accept **dynamic data** as part of the request (e.g., `GET /cats/1` to get the cat with id `1`). To define a route with parameters, add route parameter **tokens** to the route path to capture the dynamic values from the URL, as the `@Get()` decorator in the example below shows. You can then access these route parameters with the `@Param()` decorator, added to the method signature.
+زمانی که باید **داده‌های پویا** را به‌عنوان بخشی از Request بپذیرید (مثلاً `GET /cats/1` برای دریافت گربه با شناسهٔ `1`)، Routeهای دارای مسیر ثابت کارساز نیستند. برای تعریف یک Route دارای پارامتر، **Token**های Route Parameter را به مسیر اضافه کنید تا مقادیر پویا از URL استخراج شوند؛ همان‌طور که در `@Get()` در مثال زیر دیده می‌شود. سپس می‌توانید با افزودن `@Param()` به‌عنوان Decorator به امضای Method، به این Route Parameterها دسترسی پیدا کنید.
 
-> info **Hint** Declare routes with parameters after any static paths, so that the parameterized path doesn't intercept traffic destined for the static one. See [Route conflicts and resolution order](/controllers#route-conflicts-and-resolution-order) for the options that detect this at bootstrap or resolve it for you.
+> info **نکته** Routeهای دارای پارامتر را پس از مسیرهای ثابت تعریف کنید تا مسیر پارامتریک، ترافیک مربوط به مسیر ثابت را زودتر جذب نکند. برای آشنایی با گزینه‌هایی که این تداخل را در زمان Bootstrap تشخیص می‌دهند یا به‌طور خودکار حل می‌کنند، بخش [تداخل Routeها و ترتیب Resolve شدن آن‌ها](/controllers#route-conflicts-and-resolution-order) را ببینید.
 
 ```typescript
 @@filename()
@@ -371,9 +371,9 @@ findOne(params) {
 }
 ```
 
-The `@Param()` decorator decorates a method parameter (`params` in the example above), making the **route** parameters available as properties of that parameter inside the method. As the code shows, you access the `id` parameter as `params.id`. Alternatively, pass a specific parameter token to the decorator and reference the route parameter directly by name in the method body.
+در این کد، `@Param()` روی یکی از پارامترهای Method (`params` در مثال بالا) قرار می‌گیرد و **Route** Parameterها را در قالب Propertyهای همان پارامتر در داخل Method در دسترس می‌گذارد. همان‌طور که در کد مشخص است، می‌توانید به پارامتر `id` به شکل `params.id` دسترسی داشته باشید. در روشی دیگر، می‌توانید یک Token پارامتر مشخص را به این Decorator بدهید و در بدنهٔ Method مستقیماً با نام متغیر به آن Route Parameter ارجاع دهید.
 
-> info **Hint** Import `Param` from the `@nestjs/common` package.
+> info **نکته** `Param` را از `@nestjs/common` به برنامه Import کنید.
 
 ```typescript
 @@filename()
@@ -389,9 +389,9 @@ findOne(id) {
 }
 ```
 
-#### Sub-domain routing
+#### Sub-domain Routing
 
-The `@Controller()` decorator can take a `host` option to require that the HTTP host of incoming requests matches a specific value.
+Decorator مربوط به `@Controller()` می‌تواند یک گزینهٔ `host` بگیرد تا شرط کند که HTTP Host در Requestهای ورودی با مقدار مشخصی مطابقت داشته باشد.
 
 ```typescript
 @@filename(admin.controller)
@@ -412,9 +412,9 @@ export class AdminController {
 }
 ```
 
-> warning **Warning** Since **Fastify** does not support nested routers, use the default Express adapter or the Node adapter if you rely on sub-domain routing.
+> warning **هشدار** از آنجا که **Fastify** از Routerهای تودرتو پشتیبانی نمی‌کند، در صورت استفاده از Sub-domain Routing باید از Adapter پیش‌فرض Express یا از Node Adapter استفاده کنید.
 
-Like a route `path`, the `host` option can use tokens to capture the dynamic value at that position in the host name, as the host parameter token in the `@Controller()` decorator below shows. You can access host parameters declared this way with the `@HostParam()` decorator, added to the method signature.
+همانند `path` در یک Route، گزینهٔ `host` هم می‌تواند با استفاده از Tokenها مقدار پویای قرارگرفته در آن موقعیت از نام Host را استخراج کند؛ مشابه Token مربوط به Host Parameter که در `@Controller()` در مثال زیر آمده است. برای دسترسی به Host Parameterهایی که به این شکل تعریف شده‌اند، `@HostParam()` را به امضای Method اضافه کنید.
 
 ```typescript
 @@filename(account.controller)
@@ -436,15 +436,15 @@ export class AccountController {
 }
 ```
 
-#### State sharing
+#### اشتراک‌گذاری State
 
-Developers coming from other programming languages may be surprised to learn that in Nest, nearly everything is shared across incoming requests. This includes resources such as the database connection pool, singleton services with global state, and more. Node.js doesn't follow the request/response multi-threaded stateless model, in which each request is handled by a separate thread. As a result, using singleton instances in Nest is fully **safe**.
+توسعه‌دهندگانی که از سایر زبان‌های برنامه‌نویسی می‌آیند ممکن است با شنیدن این نکته شگفت‌زده شوند که در Nest تقریباً همه‌چیز میان Requestهای ورودی به اشتراک گذاشته می‌شود. این شامل منابعی مانند Connection Pool پایگاه داده، Serviceهای Singleton دارای State سراسری و موارد دیگر است. Node.js از مدل Multi-threaded و Stateless برای چرخهٔ Request/Response (مدلی که در آن هر Request توسط یک Thread جداگانه پردازش می‌شود) پیروی نمی‌کند. در نتیجه، استفاده از Instanceهای Singleton در برنامهٔ Nest کاملاً **ایمن** است.
 
-That said, some edge cases may require request-based lifetimes for controllers, such as per-request caching in GraphQL applications, request tracking, or multi-tenancy. To learn how to control this, see [Injection scopes](/fundamentals/injection-scopes).
+با این حال، در برخی موارد خاص ممکن است طول عمر وابسته به هر Request برای Controllerها موردنیاز باشد؛ مثلاً برای Cache کردن در سطح هر Request در برنامه‌های GraphQL، رهگیری Requestها یا Multi-tenancy. برای آشنایی با نحوهٔ کنترل این رفتار، فصل [Injection Scopeها](/fundamentals/injection-scopes) را ببینید.
 
-#### Asynchronicity
+#### اجرای Asynchronous
 
-Modern JavaScript relies heavily on **asynchronous** data handling, and Nest fully supports `async` functions. An `async` function always returns a `Promise`, so a route handler can return a deferred value that Nest resolves automatically:
+JavaScript مدرن تکیهٔ فراوانی بر مدیریت **Asynchronous** داده‌ها دارد و Nest نیز به‌طور کامل از توابع `async` پشتیبانی می‌کند. هر تابع `async` همواره یک `Promise` برمی‌گرداند؛ بنابراین یک Route Handler می‌تواند مقداری معوق را برگرداند که Nest به‌صورت خودکار آن را Resolve می‌کند:
 
 ```typescript
 @@filename(cats.controller)
@@ -459,7 +459,7 @@ async findAll() {
 }
 ```
 
-Route handlers can also return RxJS [observable streams](https://rxjs.dev/guide/observable). Nest subscribes to the stream internally and resolves the last emitted value once the stream completes.
+همچنین Route Handlerها می‌توانند [Streamهای Observable](https://rxjs.dev/guide/observable) در RxJS را برگردانند. Nest به‌طور داخلی روی Stream موردنظر Subscribe می‌کند و پس از پایان یافتن Stream، آخرین مقداری را که Emit شده است Resolve می‌کند.
 
 ```typescript
 @@filename(cats.controller)
@@ -474,15 +474,15 @@ findAll() {
 }
 ```
 
-Both approaches are valid; choose the one that best suits your needs.
+هر دو رویکرد معتبر هستند؛ رویکردی را انتخاب کنید که بیشترین تناسب را با نیازهای شما دارد.
 
-#### Request payloads
+#### Payloadهای Request
 
-The POST route handler in the previous example didn't accept any client parameters. Let's fix that by adding the `@Body()` decorator.
+Route Handler مربوط به POST در مثال پیشین هیچ پارامتری از سمت Client نمی‌پذیرفت. بیایید با افزودن `@Body()` این مورد را کامل کنیم.
 
-Before we proceed (if you're using TypeScript), we need to define the **DTO** (Data Transfer Object) schema. A DTO is an object that defines the shape of data sent over the network. You could define the DTO schema using **TypeScript** interfaces or plain classes, but **classes** are the recommended choice. Classes are part of the JavaScript ES6 standard, so they are preserved as real entities in the compiled JavaScript. TypeScript interfaces, by contrast, are removed during transpilation, so Nest can't reference them at runtime. This matters because features such as **pipes** rely on access to the metatype of variables at runtime, which is only possible with classes.
+پیش از ادامه (در صورتی که از TypeScript استفاده می‌کنید)، باید Schema مربوط به **DTO** (مخفف Data Transfer Object) را تعریف کنیم. DTO یک شیء است که قالب داده‌های ارسالی در شبکه را مشخص می‌کند. می‌توان Schema مربوط به DTO را با استفاده از Interfaceهای **TypeScript** یا Classهای ساده تعریف کرد، اما استفاده از **Classها** گزینهٔ توصیه‌شده است. Classها بخشی از استاندارد ES6 در JavaScript هستند و به همین دلیل در کد JavaScript پس از Compile به‌عنوان موجودیت‌های واقعی حفظ می‌شوند. در مقابل، Interfaceهای TypeScript در فرایند Transpilation حذف می‌شوند و Nest نمی‌تواند در Runtime به آن‌ها دسترسی داشته باشد. این تفاوت از آن جهت اهمیت دارد که قابلیت‌هایی مانند **Pipeها** نیازمند دسترسی به Metatype متغیرها در Runtime هستند و این امکان تنها با Classها فراهم می‌شود.
 
-Create the `CreateCatDto` class:
+یک Class به نام `CreateCatDto` ایجاد کنید:
 
 ```typescript
 @@filename(create-cat.dto)
@@ -493,7 +493,7 @@ export class CreateCatDto {
 }
 ```
 
-It has three basic properties. We can now use the new DTO inside the `CatsController`:
+این Class سه Property پایه دارد. اکنون می‌توانیم از این DTO جدید در داخل `CatsController` استفاده کنیم:
 
 ```typescript
 @@filename(cats.controller)
@@ -509,13 +509,13 @@ async create(createCatDto) {
 }
 ```
 
-> info **Hint** The `ValidationPipe` can filter out properties that the route handler should not receive. You whitelist the acceptable properties, and any property not in the whitelist is automatically stripped from the resulting object. In the `CreateCatDto` example, the whitelist consists of the `name`, `age`, and `breed` properties. Learn more in [Stripping properties](https://docs.nestjs.com/application/validation#stripping-properties).
+> info **نکته** `ValidationPipe` می‌تواند Propertyهایی را که Route Handler نباید دریافت کند فیلتر کند. کافی است Propertyهای مجاز را در Whitelist قرار دهید تا هر Property خارج از Whitelist به‌طور خودکار از شیء نهایی حذف شود. در مثال `CreateCatDto`، این Whitelist شامل سه Property به نام‌های `name`، `age` و `breed` است. جزئیات بیشتر را در بخش [حذف Propertyهای اضافی](https://docs.nestjs.com/application/validation#stripping-properties) بخوانید.
 
-#### Query parameters
+#### Query Parameterها
 
-To extract query parameters from incoming requests, use the `@Query()` decorator.
+برای استخراج Query Parameterها از Requestهای ورودی، از Decorator مربوط به `@Query()` استفاده کنید.
 
-Consider a route that filters a list of cats by query parameters such as `age` and `breed`. First, define the query parameters in the `CatsController`:
+یک Route را در نظر بگیرید که فهرستی از گربه‌ها را بر پایهٔ Query Parameterهایی مانند `age` و `breed` فیلتر می‌کند. ابتدا Query Parameterها را در `CatsController` تعریف کنید:
 
 ```typescript
 @@filename(cats.controller)
@@ -531,22 +531,22 @@ async findAll(age, breed) {
 }
 ```
 
-In this example, the `@Query()` decorator extracts the values of `age` and `breed` from the query string. For example, a request to:
+در این مثال، Decorator مربوط به `@Query()` مقادیر `age` و `breed` را از Query String استخراج می‌کند. برای نمونه، ارسال یک Request به مسیر زیر:
 
 ```plaintext
 GET /cats?age=2&breed=Persian
 ```
 
-results in `age` being `'2'` and `breed` being `'Persian'`. Query parameter values arrive as strings, and the `number` type annotation alone doesn't convert them. To receive a number, apply a pipe such as `ParseIntPipe` (see [Pipes](/pipes)).
+باعث می‌شود مقدار `age` برابر با `'2'` و مقدار `breed` برابر با `'Persian'` شود. مقادیر Query Parameter به‌صورت رشته دریافت می‌شوند و نوشتن Type Annotation به شکل `number` به‌تنهایی آن‌ها را به عدد تبدیل نمی‌کند. برای دریافت مقدار عددی، یک Pipe مانند `ParseIntPipe` را اعمال کنید (به فصل [Pipeها](/pipes) مراجعه کنید).
 
-If your application needs to handle more complex query parameters, such as nested objects or arrays:
+اگر برنامهٔ شما باید Query Parameterهای پیچیده‌تری مانند اشیای تودرتو یا آرایه‌ها را پردازش کند:
 
 ```plaintext
 ?filter[where][name]=John&filter[where][age]=30
 ?item[]=1&item[]=2
 ```
 
-configure your HTTP adapter (Express, Fastify, or Node) to use an appropriate query parser. In Express, use the `extended` parser, which supports rich query objects:
+HTTP Adapter خود (Express، Fastify یا Node) را طوری پیکربندی کنید که از یک Query Parser مناسب استفاده کند. در Express، از Parser نوع `extended` استفاده کنید که از اشیای Query پیچیده پشتیبانی می‌کند:
 
 ```typescript
 @@filename(main)
@@ -557,7 +557,7 @@ const app = await NestFactory.create(AppModule);
 app.set('query parser', 'extended');
 ```
 
-In Fastify, use the `querystringParser` router option:
+در Fastify، از گزینهٔ `querystringParser` در تنظیمات Router استفاده کنید:
 
 ```typescript
 @@filename(main)
@@ -580,7 +580,7 @@ const app = await NestFactory.create(
 );
 ```
 
-The Node adapter takes the `querystringParser` option directly:
+Node Adapter نیز گزینهٔ `querystringParser` را مستقیماً می‌پذیرد:
 
 ```typescript
 @@filename(main)
@@ -599,17 +599,17 @@ const app = await NestFactory.create(
 );
 ```
 
-> info **Hint** `qs` is a query string parser that supports nesting and arrays. Install it with `npm install qs`.
+> info **نکته** `qs` یک Query String Parser است که از ساختارهای تودرتو و آرایه‌ها پشتیبانی می‌کند. آن را با دستور `npm install qs` نصب کنید.
 
-#### Handling errors
+#### مدیریت خطاها
 
-Handling errors (i.e., working with exceptions) is covered in the [Exception filters](/exception-filters) chapter.
+مبحث مدیریت خطاها (یعنی کار با Exceptionها) در فصل [Exception Filterها](/exception-filters) پوشش داده شده است.
 
-#### Observing routes in production
+#### پایش Routeها در محیط Production
 
-A controller that behaves perfectly on your machine can behave very differently under real traffic. In production, the question is never "does this route work?" but "why did `GET /cats/:id` go from 40 ms to 900 ms after Tuesday's deploy, and is it every request or one unlucky tenant?"
+یک Controller که روی سیستم شما بی‌نقص کار می‌کند، ممکن است زیر بار ترافیک واقعی رفتار کاملاً متفاوتی نشان دهد. در محیط Production، پرسش اصلی هرگز این نیست که «آیا این Route کار می‌کند؟»، بلکه این است که «چرا زمان پاسخ‌دهی `GET /cats/:id` پس از استقرار روز سه‌شنبه از 40 ms به 900 ms رسید، و آیا این مشکل برای تمام Requestها رخ می‌دهد یا تنها مربوط به یک Tenant خاص است؟»
 
-Route handlers are the natural unit for answering that question, and [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') reports on exactly that unit. Because the `@nestjs/observe` SDK hooks into Nest's own request lifecycle rather than wrapping the HTTP server, every measurement is labeled with the route pattern you declared (`GET /cats/:id`, not 10,000 distinct URLs). Each route is therefore a single line you can sort, chart, and alert on:
+Route Handlerها واحد طبیعی برای پاسخ دادن به این پرسش هستند و [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') دقیقاً در سطح همین واحد گزارش می‌دهد. از آنجا که SDK مربوط به `@nestjs/observe` به‌جای پوشش دادن لایهٔ بیرونی HTTP Server مستقیماً به Lifecycle مربوط به Request در خود Nest متصل می‌شود، هر اندازه‌گیری با همان الگوی Route که تعریف کرده‌اید برچسب‌گذاری می‌شود (`GET /cats/:id`، نه 10,000 آدرس URL مجزا). در نتیجه، هر Route تنها یک سطر است که می‌توانید آن را مرتب‌سازی کنید، روی نمودار ببرید و برایش هشدار تنظیم کنید:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -617,13 +617,13 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-Together with importing `ObserveModule.forRoot()` into your root module, that is the whole integration. From there, a slow route is three clicks away: sort the route list by p95; open the operation to see whether the regression is constant or spiky and whether it started with a release; then open one slow execution and read its waterfall to see which controller, service method, or query held the time. Time is attributed per **class and method**, with awaited time subtracted, so `CatsService.findOne()` spending 800 ms in its own code is immediately distinguishable from `CatsService.findOne()` waiting 800 ms on the database.
+این تنظیم در کنار Import کردن `ObserveModule.forRoot()` در Root Module، تمام کاری است که برای یکپارچه‌سازی لازم دارید. از آنجا به بعد، پیدا کردن علت کندی یک Route تنها سه کلیک فاصله دارد: فهرست Routeها را بر اساس p95 مرتب کنید؛ عملیات موردنظر را باز کنید تا ببینید افت کارایی ثابت است یا جهشی و آیا هم‌زمان با انتشار نسخهٔ جدیدی آغاز شده است یا خیر؛ سپس یکی از اجراهای کند را باز کنید و نمودار Waterfall آن را بخوانید تا مشخص شود کدام Controller، کدام Method از Service یا کدام Query زمان را به خود اختصاص داده است. زمان صرف‌شده به تفکیک هر **Class و Method** و با کسر زمان سپری‌شده در حالت انتظار محاسبه می‌شود؛ بنابراین حالتی که `CatsService.findOne()` مدت 800 ms را صرف اجرای کدهای داخلی خودش می‌کند، بلافاصله از حالتی که `CatsService.findOne()` به مدت 800 ms منتظر پاسخ پایگاه داده می‌ماند قابل تشخیص است.
 
-See the [Observability](/observability/overview) chapter to get set up, and [Dashboard](/observability/dashboard) for the full walk from an alert down to a single request.
+برای راه‌اندازی به فصل [Observability](/observability/overview) و برای مشاهدهٔ روند کامل پیگیری از یک هشدار تا یک Request مشخص، به بخش [Dashboard](/observability/dashboard) مراجعه کنید.
 
-#### Full resource sample
+#### نمونهٔ کامل یک Resource
 
-The following example uses several of the available decorators to create a basic controller. The controller exposes a few methods to access and manipulate internal data.
+مثال زیر از چندین Decorator موجود برای ساخت یک Controller پایه بهره می‌گیرد. این Controller چند Method را برای دسترسی به داده‌های داخلی و تغییر آن‌ها در دسترس قرار می‌دهد.
 
 ```typescript
 @@filename(cats.controller)
@@ -694,13 +694,13 @@ export class CatsController {
 }
 ```
 
-> info **Hint** The Nest CLI provides a generator (schematic) that automatically creates **all the boilerplate code**, so you don't have to write it manually. Learn more in the [CRUD generator](/recipes/crud-generator) recipe.
+> info **نکته** Nest CLI یک Generator (یا Schematic) ارائه می‌دهد که **تمام کدهای Boilerplate** را به‌صورت خودکار تولید می‌کند تا نیازی به نوشتن دستی آن‌ها نداشته باشید. جزئیات بیشتر را در راهنمای [CRUD Generator](/recipes/crud-generator) بخوانید.
 
-#### Getting up and running
+#### راه‌اندازی
 
-Even with `CatsController` fully defined, Nest doesn't know about it yet and won't create an instance of the class.
+حتی پس از تعریف کامل `CatsController`، Nest هنوز از وجود آن باخبر نیست و یک Instance از این Class ایجاد نمی‌کند.
 
-Controllers must always belong to a module, which is why we include the `controllers` array in the `@Module()` decorator. Since we haven't defined any modules other than the root `AppModule`, we'll use it to register `CatsController`:
+Controllerها همیشه باید متعلق به یک Module باشند؛ به همین دلیل آرایهٔ `controllers` را درون `@Module()` قرار می‌دهیم. از آنجا که تا اینجا به‌جز Root Module یعنی `AppModule` هیچ Module دیگری تعریف نکرده‌ایم، از همان برای ثبت `CatsController` استفاده می‌کنیم:
 
 ```typescript
 @@filename(app.module)
@@ -713,11 +713,11 @@ import { CatsController } from './cats/cats.controller.js';
 export class AppModule {}
 ```
 
-With this metadata attached to the module class through the `@Module()` decorator, Nest can determine which controllers to mount.
+با پیوست شدن این Metadata به Class این Module از طریق `@Module()`، اکنون Nest می‌تواند تشخیص دهد کدام Controllerها باید Mount شوند.
 
-#### Library-specific approach
+#### رویکرد اختصاصی Library
 
-So far, we've covered the standard Nest way of manipulating responses. The alternative is to use a library-specific [response object](https://expressjs.com/en/api.html#res), injected with the `@Res()` decorator. To highlight the differences, let's rewrite `CatsController` as follows:
+تا اینجا روش استاندارد Nest برای مدیریت Responseها را بررسی کردیم. راه جایگزین، استفاده از [شیء Response](https://expressjs.com/en/api.html#res) اختصاصی Library است که با Decorator مربوط به `@Res()` تزریق می‌شود. برای نمایش تفاوت‌ها، بیایید `CatsController` را به شکل زیر بازنویسی کنیم:
 
 ```typescript
 @@filename()
@@ -755,9 +755,9 @@ export class CatsController {
 }
 ```
 
-This approach offers more flexibility by giving full control over the response object (e.g., header manipulation and access to library-specific features), but it should be used with caution. It is generally less clear and has some downsides. The main disadvantage is that your code becomes platform-dependent, since different underlying libraries may expose different APIs on the response object. It also makes testing harder, as you need to mock the response object, among other things.
+این رویکرد با دادن کنترل کامل روی شیء Response (مانند دست‌کاری Headerها و دسترسی به امکانات اختصاصی Library)، انعطاف‌پذیری بیشتری فراهم می‌کند؛ اما باید با احتیاط از آن استفاده کرد. این روش معمولاً خوانایی کمتری دارد و با معایبی همراه است. مهم‌ترین عیب آن وابسته شدن کد شما به Platform است، زیرا Libraryهای زیربنایی مختلف ممکن است APIهای متفاوتی روی شیء Response داشته باشند. همچنین تست‌نویسی را دشوارتر می‌کند؛ زیرا در کنار سایر موارد، باید شیء Response را هم Mock کنید.
 
-In addition, this approach loses compatibility with Nest features that rely on standard response handling, such as interceptors and the `@HttpCode()` / `@Header()` decorators. To address this, enable the `passthrough` option:
+علاوه بر این، در این رویکرد سازگاری با قابلیت‌های Nest که به مدیریت استاندارد Response متکی هستند (مانند Interceptorها و Decoratorهای `@HttpCode()` / `@Header()`) از دست می‌رود. برای برطرف کردن این محدودیت، گزینهٔ `passthrough` را فعال کنید:
 
 ```typescript
 @@filename()
@@ -775,4 +775,4 @@ findAll(res) {
 }
 ```
 
-This way, you can interact with the native response object (for example, to set cookies or headers based on specific conditions) while leaving the rest to the framework.
+به این ترتیب، می‌توانید با شیء Response بومی تعامل داشته باشید (برای مثال، بر اساس شرایط خاصی Cookieها یا Headerها را تنظیم کنید) و بقیهٔ فرایند را به عهدهٔ Framework بگذارید.
