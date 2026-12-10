@@ -1,26 +1,25 @@
 ### Middleware
 
-Middleware is a function that is called **before** the route handler. Middleware functions have access to the [request](https://expressjs.com/en/4x/api.html#req) and [response](https://expressjs.com/en/4x/api.html#res) objects, and to the `next()` middleware function in the application's request-response cycle. The **next** middleware function is commonly denoted by a variable named `next`.
+Middleware تابعی است که **پیش از** Route Handler فراخوانی می‌شود. توابع Middleware در چرخهٔ Request-Response برنامه، به اشیای [Request](https://expressjs.com/en/4x/api.html#req) و [Response](https://expressjs.com/en/4x/api.html#res) و همچنین به تابع Middleware بعدی یعنی `next()` دسترسی دارند. تابع Middleware **بعدی** معمولاً با متغیری به نام `next` مشخص می‌شود.
 
 <figure><img class="illustrative-image" src="/assets/Middlewares_1.png" /></figure>
 
-By default, Nest middleware is equivalent to [Express](https://expressjs.com/en/guide/using-middleware.html) middleware. The official Express documentation describes the capabilities of middleware as follows:
+Middlewareهای Nest به‌صورت پیش‌فرض معادل Middlewareهای [Express](https://expressjs.com/en/guide/using-middleware.html) هستند. مستندات رسمی Express قابلیت‌های Middleware را به این صورت شرح می‌دهد:
 
 <blockquote class="external">
-  Middleware functions can perform the following tasks:
+  توابع Middleware می‌توانند کارهای زیر را انجام دهند:
   <ul>
-    <li>execute any code.</li>
-    <li>make changes to the request and the response objects.</li>
-    <li>end the request-response cycle.</li>
-    <li>call the next middleware function in the stack.</li>
-    <li>if the current middleware function does not end the request-response cycle, it must call <code>next()</code> to
-      pass control to the next middleware function. Otherwise, the request will be left hanging.</li>
+    <li>اجرای هرگونه کد.</li>
+    <li>اعمال تغییر در اشیای Request و Response.</li>
+    <li>پایان دادن به چرخهٔ Request-Response.</li>
+    <li>فراخوانی تابع Middleware بعدی در Stack.</li>
+    <li>اگر تابع Middleware فعلی به چرخهٔ Request-Response پایان ندهد، باید <code>next()</code> را فراخوانی کند تا کنترل را به تابع Middleware بعدی بسپارد؛ در غیر این صورت، Request معلق می‌ماند.</li>
   </ul>
 </blockquote>
 
-You implement custom Nest middleware either as a function or as a class with the `@Injectable()` decorator. A class should implement the `NestMiddleware` interface, while a function has no special requirements. Let's start by implementing a simple middleware class.
+می‌توانید Middleware سفارشی Nest را به‌صورت یک تابع یا یک Class دارای Decorator `@Injectable()` پیاده‌سازی کنید. بهتر است این Class، Interface `NestMiddleware` را پیاده‌سازی کند، در حالی که تابع الزام خاصی ندارد. بیایید با پیاده‌سازی یک Class ساده برای Middleware شروع کنیم.
 
-> warning **Warning** Express and Fastify handle middleware differently and provide different method signatures, while the Node adapter uses the Express signature. See the [HTTP adapters](/http/performance#middleware) chapter for details.
+> warning **هشدار** Express و Fastify به شیوه‌های متفاوتی Middleware را مدیریت می‌کنند و امضای Method متفاوتی ارائه می‌دهند، در حالی که Node Adapter از همان امضای Express استفاده می‌کند. برای جزئیات بیشتر، به فصل [HTTP Adapterها](/http/performance#middleware) مراجعه کنید.
 
 ```typescript
 @@filename(logger.middleware)
@@ -46,13 +45,13 @@ export class LoggerMiddleware {
 }
 ```
 
-#### Dependency injection
+#### Dependency Injection
 
-Nest middleware fully supports dependency injection. Like providers and controllers, middleware classes can **inject dependencies** that are available within the same module. As usual, dependencies are injected through the `constructor`.
+Middleware در Nest به‌طور کامل از Dependency Injection پشتیبانی می‌کند. درست مانند Providerها و Controllerها، Classهای Middleware نیز می‌توانند **وابستگی‌هایی را تزریق کنند** که در همان Module در دسترس هستند. طبق معمول، وابستگی‌ها از طریق `constructor` تزریق می‌شوند.
 
-#### Applying middleware
+#### اعمال کردن Middleware
 
-Middleware is not registered in the `@Module()` decorator. Instead, you set it up in the `configure()` method of the module class. Modules that include middleware must implement the `NestModule` interface. Let's set up the `LoggerMiddleware` at the `AppModule` level.
+Middleware در Decorator `@Module()` ثبت نمی‌شود؛ در عوض، آن را در Method `configure()` از Class مربوط به Module تنظیم می‌کنید. Moduleهایی که شامل Middleware هستند باید Interface `NestModule` را پیاده‌سازی کنند. بیایید `LoggerMiddleware` را در سطح `AppModule` تنظیم کنیم.
 
 ```typescript
 @@filename(app.module)
@@ -87,7 +86,7 @@ export class AppModule {
 }
 ```
 
-In the example above, the `LoggerMiddleware` is applied to the `/cats` route handlers defined in the `CatsController`. To restrict middleware to a particular request method, pass an object containing the route `path` and the request `method` to the `forRoutes()` method. The example below imports the `RequestMethod` enum to reference the desired request method.
+در مثال بالا، `LoggerMiddleware` روی Route Handlerهای مسیر `/cats` که در `CatsController` تعریف شده‌اند اعمال شده است. برای محدود کردن Middleware به یک Request Method مشخص، شیئی شامل `path` مسیر و `method` درخواست را به Method `forRoutes()` بدهید. در مثال زیر، Enum `RequestMethod` برای اشاره به Request Method موردنظر Import شده است.
 
 ```typescript
 @@filename(app.module)
@@ -122,13 +121,13 @@ export class AppModule {
 }
 ```
 
-> info **Hint** The `configure()` method can be asynchronous. Declare it with `async` to `await` the completion of an asynchronous operation inside the method body.
+> info **نکته** Method `configure()` می‌تواند Asynchronous باشد. آن را با `async` تعریف کنید تا بتوانید درون بدنهٔ Method، با `await` منتظر تکمیل یک عملیات Asynchronous بمانید.
 
-> warning **Warning** With the Express and Node adapters, Nest registers the `json` and `urlencoded` body parsers (`express.json()` and `express.urlencoded()` on Express, the adapter's built-in parsers on Node) by default. To customize these parsers through the `MiddlewareConsumer`, disable the defaults by setting the `bodyParser` option to `false` when creating the application with `NestFactory.create()`.
+> warning **هشدار** هنگام استفاده از Adapterهای Express و Node، به‌صورت پیش‌فرض Nest دو Body Parser مربوط به `json` و `urlencoded` را ثبت می‌کند (`express.json()` و `express.urlencoded()` روی Express، و Parserهای داخلی خود Adapter روی Node). برای سفارشی‌سازی این Parserها از طریق `MiddlewareConsumer`، هنگام ایجاد برنامه با `NestFactory.create()` گزینهٔ `bodyParser` را برابر با `false` قرار دهید تا Parserهای پیش‌فرض غیرفعال شوند.
 
-#### Route wildcards
+#### Wildcardهای Route
 
-Middleware also supports pattern-based routes. For example, the named wildcard (`*splat`) matches any combination of characters in a route. In the following example, the middleware runs for any route that starts with `abcd/`, regardless of how many characters follow.
+Middleware از Routeهای مبتنی بر الگو نیز پشتیبانی می‌کند. برای نمونه، Wildcard نام‌گذاری‌شده (`*splat`) با هر ترکیبی از کاراکترها در یک Route مطابقت دارد. در مثال زیر، Middleware برای هر Route که با `abcd/` شروع شود، صرف‌نظر از تعداد کاراکترهای پس از آن، اجرا می‌شود.
 
 ```typescript
 forRoutes({
@@ -137,9 +136,9 @@ forRoutes({
 });
 ```
 
-> info **Hint** `splat` is only the name of the wildcard parameter and has no special meaning. You can use any name, e.g., `*wildcard`.
+> info **نکته** `splat` صرفاً نام پارامتر Wildcard است و هیچ معنای ویژه‌ای ندارد. می‌توانید از هر نام دلخواهی استفاده کنید، مانند `*wildcard`.
 
-The `'abcd/*splat'` route path matches `abcd/1`, `abcd/123`, `abcd/abc`, and so on. String-based paths interpret the hyphen (`-`) and the dot (`.`) literally. However, `abcd/` with no additional characters does not match. To match it as well, wrap the wildcard in braces to make it optional:
+مسیر `'abcd/*splat'` با `abcd/1`، `abcd/123`، `abcd/abc` و موارد مشابه مطابقت دارد. در مسیرهای مبتنی بر رشته، خط تیره (`-`) و نقطه (`.`) به‌صورت کاراکترهای عادی تفسیر می‌شوند. با این حال، مسیر `abcd/` بدون هیچ کاراکتر اضافی با این الگو مطابقت ندارد. برای پوشش دادن آن نیز، Wildcard را درون آکولاد قرار دهید تا اختیاری شود:
 
 ```typescript
 forRoutes({
@@ -148,11 +147,11 @@ forRoutes({
 });
 ```
 
-> warning **Warning** A plain string path matches subpaths differently across adapters. With Express and the Node adapter, `forRoutes('cats')` also runs the middleware for subpaths like `/cats/breed`. With Fastify, it matches only `/cats`. To match `/cats` and its subpaths on every adapter, put the slash inside the optional wildcard: `forRoutes('cats{{ '{' }}/*splat&#125;')`.
+> warning **هشدار** یک مسیر رشته‌ای ساده، زیرمسیرها را در Adapterهای مختلف به شکل متفاوتی تطبیق می‌دهد. در Express و Node Adapter، عبارت `forRoutes('cats')` باعث اجرای Middleware برای زیرمسیرهایی مانند `/cats/breed` نیز می‌شود؛ اما در Fastify فقط با `/cats` مطابقت دارد. برای تطبیق `/cats` و زیرمسیرهای آن در همهٔ Adapterها، کاراکتر اسلش را داخل Wildcard اختیاری قرار دهید: `forRoutes('cats{{ '{' }}/*splat&#125;')`.
 
-#### Middleware consumer
+#### Middleware Consumer
 
-The `MiddlewareConsumer` is a helper class that provides several built-in methods to manage middleware. All of them can be **chained** in the [fluent style](https://en.wikipedia.org/wiki/Fluent_interface). The `forRoutes()` method accepts a single string, multiple strings, a `RouteInfo` object, a controller class, or multiple controller classes. In most cases, you'll pass a comma-separated list of **controllers**. Below is an example with a single controller:
+`MiddlewareConsumer` یک Class کمکی است که چندین Method داخلی برای مدیریت Middleware ارائه می‌دهد. همهٔ این Methodها را می‌توان به [سبک Fluent](https://en.wikipedia.org/wiki/Fluent_interface) به‌صورت **زنجیره‌ای** فراخوانی کرد. Method `forRoutes()` یک رشته، چند رشته، یک شیء `RouteInfo`، یک Class از نوع Controller یا چند Class از نوع Controller می‌پذیرد. در بیشتر موارد، فهرستی از **Controllerها** را که با ویرگول از هم جدا شده‌اند به آن می‌دهید. در ادامه مثالی با یک Controller آمده است:
 
 ```typescript
 @@filename(app.module)
@@ -189,11 +188,11 @@ export class AppModule {
 }
 ```
 
-> info **Hint** The `apply()` method accepts either a single middleware or multiple arguments to specify <a href="/middleware#multiple-middleware">multiple middleware</a>.
+> info **نکته** Method `apply()` یک Middleware یا چندین آرگومان برای مشخص کردن <a href="/middleware#multiple-middleware">چند Middleware</a> می‌پذیرد.
 
-#### Excluding routes
+#### مستثنا کردن Routeها
 
-To **exclude** certain routes from having middleware applied, use the `exclude()` method. It accepts a single string, multiple strings, or a `RouteInfo` object that identifies the routes to exclude:
+برای **مستثنا کردن** برخی Routeها از اعمال Middleware، از Method `exclude()` استفاده کنید. این Method یک رشته، چند رشته یا یک شیء `RouteInfo` می‌پذیرد که مشخص می‌کند کدام Routeها باید مستثنا شوند:
 
 ```typescript
 consumer
@@ -206,11 +205,11 @@ consumer
   .forRoutes(CatsController);
 ```
 
-With the example above, `LoggerMiddleware` is bound to all routes defined inside `CatsController` **except** those matching the three entries passed to the `exclude()` method.
+در مثال بالا، `LoggerMiddleware` به تمام Routeهای تعریف‌شده درون `CatsController` متصل می‌شود، **به‌جز** مواردی که با سه ورودی ارسال‌شده به Method `exclude()` مطابقت دارند.
 
-> info **Hint** The `exclude()` method supports wildcard parameters using the [path-to-regexp](https://github.com/pillarjs/path-to-regexp#parameters) package.
+> info **نکته** Method `exclude()` با استفاده از Package [path-to-regexp](https://github.com/pillarjs/path-to-regexp#parameters) از پارامترهای Wildcard پشتیبانی می‌کند.
 
-Paths passed to `exclude()` are declared without the [global prefix](/faq/global-prefix), which Nest adds unless the route is excluded from it. If an exclusion matches a path that is excluded from the global prefix and has no parameters or wildcards, the middleware is also skipped for that path, which is served without the prefix. This match follows the case sensitivity of the router.
+مسیرهای ارسال‌شده به `exclude()` بدون [Global Prefix](/faq/global-prefix) تعریف می‌شوند؛ پیشوندی که Nest خودش آن را اضافه می‌کند، مگر آنکه Route از آن مستثنا شده باشد. اگر یک مورد استثنا با مسیری مطابقت داشته باشد که از Global Prefix مستثنا شده و فاقد پارامتر یا Wildcard است، Middleware برای آن مسیر نیز (که بدون پیشوند ارائه می‌شود) اجرا نخواهد شد. این تطبیق از حساسیت Router به بزرگی و کوچکی حروف پیروی می‌کند.
 
 ```typescript
 // main.ts
@@ -223,13 +222,13 @@ consumer
   .forRoutes('*splat');
 ```
 
-Here, `health/*splat` also skips the middleware for `/health/ready`. It doesn't match `/health` itself, so `health` is listed as well.
+در اینجا، `health/*splat` باعث می‌شود Middleware برای `/health/ready` نیز اجرا نشود. از آنجا که این الگو با خود `/health` مطابقت ندارد، مسیر `health` هم جداگانه در فهرست قرار گرفته است.
 
-A path that starts with a parameter, such as `:lang/login`, is matched against the whole path of the request, including the global prefix and the version, so it may exclude more routes than you expect. Start the path with static text where you can. Starting with NestJS v12.7, of the paths that start with a wildcard, only a single wildcard (`*path` or `{{ '{' }}*path{{ '}' }}`) is matched without the global prefix and the version.
+مسیری که با یک پارامتر آغاز می‌شود، مانند `:lang/login`، با کل مسیر Request (شامل Global Prefix و نسخه) تطبیق داده می‌شود؛ بنابراین ممکن است Routeهای بیشتری از آنچه انتظار دارید مستثنا کند. تا جای ممکن مسیر را با متن ثابت آغاز کنید. از NestJS v12.7 به بعد، از میان مسیرهایی که با یک Wildcard آغاز می‌شوند، تنها یک Wildcard منفرد (`*path` یا `{{ '{' }}*path{{ '}' }}`) بدون Global Prefix و نسخه تطبیق داده می‌شود.
 
-#### Functional middleware
+#### Functional Middleware
 
-The `LoggerMiddleware` class we've been using is minimal: it has no members, no additional methods, and no dependencies. Middleware like this can be defined as a plain function instead of a class. This type of middleware is called **functional middleware**. Let's convert the logger middleware from a class into a function to illustrate the difference:
+Class `LoggerMiddleware` که تا اینجا استفاده کردیم حداقلی است: هیچ Member، هیچ Method اضافی و هیچ وابستگی‌ای ندارد. چنین Middlewareهایی را می‌توان به‌جای Class، به‌صورت یک تابع ساده تعریف کرد. به این نوع Middleware، **Functional Middleware** می‌گویند. بیایید برای نمایش تفاوت، Logger Middleware را از یک Class به یک تابع تبدیل کنیم:
 
 ```typescript
 @@filename(logger.middleware)
@@ -246,7 +245,7 @@ export function logger(req, res, next) {
 }
 ```
 
-Then use it within the `AppModule`:
+سپس در `AppModule` از آن استفاده کنید:
 
 ```typescript
 @@filename(app.module)
@@ -255,19 +254,19 @@ consumer
   .forRoutes(CatsController);
 ```
 
-> info **Hint** Consider using **functional middleware** whenever your middleware doesn't need any dependencies.
+> info **نکته** هرگاه Middleware شما به هیچ وابستگی‌ای نیاز ندارد، بهتر است از **Functional Middleware** استفاده کنید.
 
-#### Multiple middleware
+#### استفاده از چند Middleware
 
-To bind multiple middleware that execute sequentially, pass a comma-separated list to the `apply()` method:
+برای اتصال چند Middleware که به‌ترتیب اجرا شوند، فهرستی جداشده با ویرگول را به Method `apply()` بدهید:
 
 ```typescript
 consumer.apply(cors(), helmet(), logger).forRoutes(CatsController);
 ```
 
-#### Global middleware
+#### Global Middleware
 
-To bind middleware to every registered route at once, use the `use()` method of the `INestApplication` instance:
+برای اتصال یکبارهٔ Middleware به تمام Routeهای ثبت‌شده، از Method `use()` روی Instance مربوط به `INestApplication` استفاده کنید:
 
 ```typescript
 @@filename(main)
@@ -276,11 +275,11 @@ app.use(logger);
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-> info **Hint** Global middleware registered with `app.use()` cannot access the DI container, so use [functional middleware](middleware#functional-middleware) there. Alternatively, use a class middleware and bind it with `.forRoutes('*')` within the `AppModule` (or any other module).
+> info **نکته** Global Middleware ثبت‌شده با `app.use()` به DI Container دسترسی ندارد؛ بنابراین در این حالت از [Functional Middleware](middleware#functional-middleware) استفاده کنید. در عوض، می‌توانید از یک Class Middleware استفاده کنید و آن را با `.forRoutes('*')` درون `AppModule` (یا هر Module دیگری) متصل کنید.
 
-#### Error handling
+#### مدیریت خطاها
 
-When middleware throws an exception, Nest's [exceptions layer](/exception-filters) catches it and sends an appropriate response, just as it does for exceptions thrown from a route handler. The recommended approach is to throw an `HttpException` (or a built-in subclass such as `UnauthorizedException`):
+هنگامی که یک Middleware یک Exception پرتاب می‌کند، [لایهٔ Exceptionها](/exception-filters) در Nest آن را دریافت می‌کند و درست مانند Exceptionهای پرتاب‌شده از یک Route Handler، پاسخ مناسبی ارسال می‌کند. رویکرد توصیه‌شده این است که یک `HttpException` (یا یکی از Subclassهای داخلی آن مانند `UnauthorizedException`) پرتاب کنید:
 
 ```typescript
 @@filename(auth.middleware)
@@ -314,7 +313,7 @@ export class AuthMiddleware {
 }
 ```
 
-If the middleware is asynchronous, declare `use()` as `async` (or return a `Promise`) so that a rejected promise is forwarded to the exceptions layer:
+اگر Middleware به‌صورت Asynchronous عمل می‌کند، Method `use()` را با `async` تعریف کنید (یا یک `Promise` برگردانید) تا در صورت Reject شدن Promise، خطا به لایهٔ Exceptionها هدایت شود:
 
 ```typescript
 @@filename(auth.middleware)
@@ -333,7 +332,7 @@ export class AuthMiddleware implements NestMiddleware {
 }
 ```
 
-You can also pass the error to `next()`. This is useful when wrapping existing Express-style middleware that reports failures through the callback:
+همچنین می‌توانید خطا را به `next()` بدهید. این کار هنگام Wrap کردن Middlewareهای موجود به سبک Express که خطاها را از طریق Callback گزارش می‌کنند، مفید است:
 
 ```typescript
 use(req: Request, res: Response, next: NextFunction) {
@@ -344,6 +343,6 @@ use(req: Request, res: Response, next: NextFunction) {
 }
 ```
 
-> warning **Warning** Because middleware runs before a route handler is selected, only **global** exception filters (registered with `app.useGlobalFilters()` or the `APP_FILTER` token) catch exceptions thrown from middleware. Method-scoped and controller-scoped filters are not invoked, and binding filters to a middleware class with `@UseFilters()` is not supported.
+> warning **هشدار** از آنجا که Middleware پیش از انتخاب Route Handler اجرا می‌شود، تنها Exception Filterهای **سراسری** (ثبت‌شده با `app.useGlobalFilters()` یا Token `APP_FILTER`) قادر به دریافت Exceptionهای پرتاب‌شده از Middleware هستند. Filterهای Method-scoped و Controller-scoped فراخوانی نمی‌شوند و اتصال Filter به Class مربوط به Middleware با استفاده از `@UseFilters()` نیز پشتیبانی نمی‌شود.
 
-> info **Hint** Middleware registered with `app.use()` is handled by the underlying HTTP platform (Express or Fastify), not by Nest's `MiddlewareModule`. Prefer throwing errors (or calling `next(err)`) from middleware bound with the `MiddlewareConsumer`, so that the exceptions layer can process them.
+> info **نکته** Middleware ثبت‌شده با `app.use()` توسط Platform زیربنایی HTTP (Express یا Fastify) مدیریت می‌شود، نه توسط `MiddlewareModule` در Nest. ترجیحاً پرتاب خطاها (یا فراخوانی `next(err)`) را از داخل Middlewareهایی انجام دهید که با `MiddlewareConsumer` متصل شده‌اند تا لایهٔ Exceptionها بتواند این خطاها را پردازش کند.
