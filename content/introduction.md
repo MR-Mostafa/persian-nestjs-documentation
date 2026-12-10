@@ -1,39 +1,39 @@
-### Introduction
+### مقدمه
 
-Nest (NestJS) is a framework for building efficient, scalable [Node.js](https://nodejs.org/) server-side applications, from a small API in one file to enterprise-grade systems with many teams. It uses progressive JavaScript, is built with and fully supports [TypeScript](https://www.typescriptlang.org/) (while still letting you write plain JavaScript), and combines elements of OOP (object-oriented programming), FP (functional programming), and FRP (functional reactive programming).
+Nest (NestJS) یک Framework برای ساخت برنامه‌های کارآمد و مقیاس‌پذیر سمت Server با [Node.js](https://nodejs.org/) است؛ از یک API کوچک در یک فایل گرفته تا سیستم‌های سطح Enterprise با تیم‌های متعدد. این Framework از Progressive JavaScript بهره می‌برد، با [TypeScript](https://www.typescriptlang.org/) ساخته شده و به‌طور کامل از آن پشتیبانی می‌کند (در عین حال به شما اجازه می‌دهد با JavaScript خالص هم کدنویسی کنید) و عناصری از OOP (برنامه‌نویسی شیءگرا)، FP (برنامه‌نویسی تابعی) و FRP (برنامه‌نویسی واکنشی تابعی) را با هم ترکیب می‌کند.
 
-Under the hood, Nest uses robust HTTP server frameworks such as [Express](https://expressjs.com/) (the default), and can optionally be configured to use [Fastify](https://github.com/fastify/fastify) or Node's own `node:http` instead (see [HTTP adapters](/http/performance)). To compare Nest with these frameworks and with Hono, see [Nest vs Fastify, Express and Hono](/faq/nest-vs-fastify-express-hono).
+در لایهٔ زیرین، Nest از Frameworkهای پایدار HTTP Server مانند [Express](https://expressjs.com/) (به‌صورت پیش‌فرض) استفاده می‌کند و در صورت نیاز می‌توان آن را طوری پیکربندی کرد که به‌جای Express از [Fastify](https://github.com/fastify/fastify) یا `node:http` داخلی خود Node استفاده کند (به [HTTP Adapterها](/http/performance) مراجعه کنید). برای مقایسهٔ Nest با این Frameworkها و همچنین Hono، به [Nest در برابر Fastify، Express و Hono](/faq/nest-vs-fastify-express-hono) مراجعه کنید.
 
-On `node:http`, through the [`NodeAdapter`](/http/performance#node-adapter), Nest handles about 3% fewer requests per second than plain Fastify and about 50% more than Express ([benchmark](/faq/nest-vs-fastify-express-hono#performance)).
+روی `node:http` و از طریق [`NodeAdapter`](/http/performance#node-adapter)، Nest در هر ثانیه حدود 3% Request کمتر از Fastify خالص و حدود 50% بیشتر از Express پردازش می‌کند ([Benchmark](/faq/nest-vs-fastify-express-hono#performance)).
 
-Nest provides a level of abstraction above these common Node.js frameworks (Express and Fastify), but also exposes their APIs directly to the developer. This gives you the freedom to use the myriad third-party modules available for the underlying platform.
+Nest سطحی از Abstraction را روی این Frameworkهای رایج Node.js (Express و Fastify) فراهم می‌کند، اما APIهای آن‌ها را نیز مستقیماً در اختیار توسعه‌دهنده قرار می‌دهد. این ویژگی دست شما را باز می‌گذارد تا از مجموعهٔ گستردهٔ Moduleهای Third-Party موجود برای Platform زیربنایی استفاده کنید.
 
-#### Philosophy
+#### فلسفه
 
-In recent years, thanks to Node.js, JavaScript has become the "lingua franca" of the web for both frontend and backend applications. This has given rise to projects like [Angular](https://angular.dev/), [React](https://github.com/facebook/react), and [Vue](https://github.com/vuejs/core), which improve developer productivity and enable the creation of fast, testable, and extensible frontend applications. However, while plenty of excellent libraries, helpers, and tools exist for Node.js (and server-side JavaScript), none of them effectively solves the main problem of **architecture**.
+در سال‌های اخیر، به لطف Node.js، زبان JavaScript به «زبان مشترک» وب هم برای برنامه‌های Frontend و هم Backend تبدیل شده است. این روند به شکل‌گیری پروژه‌هایی مانند [Angular](https://angular.dev/)، [React](https://github.com/facebook/react) و [Vue](https://github.com/vuejs/core) انجامیده است که بهره‌وری توسعه‌دهندگان را بالا می‌برند و ساخت برنامه‌های Frontend سریع، Testable و توسعه‌پذیر را ممکن می‌سازند. با این حال، هرچند تعداد زیادی Library، Helper و ابزار عالی برای Node.js (و JavaScript سمت Server) وجود دارد، هیچ‌یک از آن‌ها مسئلهٔ اصلی یعنی **معماری** را به‌طور مؤثر حل نمی‌کند.
 
-Nest provides an out-of-the-box application architecture that lets developers and teams create highly testable, scalable, loosely coupled, and maintainable applications. The architecture is heavily inspired by Angular.
+Nest یک معماری آماده برای برنامه فراهم می‌کند که به توسعه‌دهندگان و تیم‌ها امکان می‌دهد برنامه‌هایی بسیار Testable، مقیاس‌پذیر، Loosely Coupled و قابل‌نگهداری بسازند. این معماری به‌شدت از Angular الهام گرفته است.
 
-Around that architecture, the Nest team maintains first-party packages for what most backends need: authentication and authorization, data access, queues and scheduling, mail, file storage, translations, webhooks, workflows, GraphQL, WebSockets, microservices, observability and AI. They plug in the same way, so Nest is a batteries-included framework. See [Batteries included](/faq/batteries-included) for the package for each need.
+پیرامون این معماری، تیم Nest برای آنچه بیشتر Backendها به آن نیاز دارند، Packageهای First-Party نگهداری می‌کند: Authentication و Authorization، دسترسی به داده، Queueها و زمان‌بندی، ایمیل، File Storage، ترجمه، Webhookها، Workflowها، GraphQL، WebSockets، Microserviceها، Observability و AI. تمام این Packageها با الگوی یکسانی به برنامه متصل می‌شوند؛ بنابراین Nest یک Framework از نوع Batteries-Included است. برای مشاهدهٔ Package مربوط به هر نیاز، به [Batteries included](/faq/batteries-included) مراجعه کنید.
 
-#### Installation
+#### نصب
 
-To get started, you can either scaffold the project with the [Nest CLI](/cli/overview) or [clone a starter project](#alternatives). Both produce the same outcome.
+برای شروع، می‌توانید ساختار اولیهٔ پروژه را با [Nest CLI](/cli/overview) ایجاد کنید یا [یک پروژهٔ Starter را Clone کنید](#alternatives). هر دو روش نتیجهٔ یکسانی دارند.
 
-To scaffold the project with the Nest CLI, run the following commands. They create a new project directory and populate it with the initial core Nest files and supporting modules, giving your project a conventional base structure. We recommend the **Nest CLI** for first-time users, and the [First steps](/first-steps) chapter continues with this approach.
+برای ایجاد ساختار اولیهٔ پروژه با Nest CLI، دستورهای زیر را اجرا کنید. این دستورها یک دایرکتوری جدید برای پروژه ایجاد می‌کنند و فایل‌های اصلی اولیهٔ Nest و Moduleهای پشتیبان را در آن قرار می‌دهند تا ساختار پایهٔ متعارفی برای پروژهٔ شما شکل بگیرد. استفاده از **Nest CLI** را به کاربرانی که برای نخستین بار سراغ Nest می‌آیند توصیه می‌کنیم؛ فصل [گام‌های نخست](/first-steps) نیز با همین رویکرد ادامه می‌یابد.
 
 ```bash
 $ npm i -g @nestjs/cli
 $ nest new project-name
 ```
 
-For a small project or a first version, `nest new project-name --minimal` generates an application whose code is [one file](/cli/usages#one-file-projects).
+برای یک پروژهٔ کوچک یا نسخهٔ اولیه، دستور `nest new project-name --minimal` برنامه‌ای تولید می‌کند که کد آن در [یک فایل](/cli/usages#one-file-projects) قرار دارد.
 
-Nest also has first-party packages for what most backends need, such as [authentication](/security/authentication), [mail](/application/mail), [file storage](/application/file-storage), [webhooks](/http/webhooks), [queues](/application/queues), [AI](/ai/overview) and [MCP](/mcp/overview), so check them before adding another library.
+همچنین Nest برای نیازهای رایج بیشتر Backendها دارای Packageهای First-Party است؛ از جمله [Authentication](/security/authentication)، [ایمیل](/application/mail)، [File Storage](/application/file-storage)، [Webhookها](/http/webhooks)، [Queueها](/application/queues)، [AI](/ai/overview) و [MCP](/mcp/overview). بنابراین پیش از افزودن یک Library دیگر، ابتدا آن‌ها را بررسی کنید.
 
-#### Alternatives
+#### روش‌های جایگزین
 
-Alternatively, you can install the TypeScript starter project with **Git**:
+به‌عنوان روش جایگزین، می‌توانید پروژهٔ Starter مربوط به TypeScript را با **Git** نصب کنید:
 
 ```bash
 $ git clone https://github.com/nestjs/typescript-starter.git project
@@ -42,10 +42,10 @@ $ npm install
 $ npm run start
 ```
 
-> info **Hint** To clone the repository without its Git history, use [degit](https://github.com/Rich-Harris/degit).
+> info **نکته** برای Clone کردن Repository بدون تاریخچهٔ Git آن، از [degit](https://github.com/Rich-Harris/degit) استفاده کنید.
 
-Open your browser and navigate to [`http://localhost:3000/`](http://localhost:3000/).
+مرورگر خود را باز کنید و به نشانی [`http://localhost:3000/`](http://localhost:3000/) بروید.
 
-To install the JavaScript flavor of the starter project, use `javascript-starter.git` in the command sequence above.
+برای نصب نسخهٔ JavaScript این پروژهٔ Starter، در مجموعهٔ دستورهای بالا از `javascript-starter.git` استفاده کنید.
 
-You can also start a new project from scratch by installing the core and supporting packages yourself. In that case, you need to set up the project boilerplate files on your own. At a minimum, you need these dependencies: `@nestjs/core`, `@nestjs/common`, `rxjs`, and `reflect-metadata`. For a walkthrough of creating a complete project this way, see [5 steps to create a bare minimum NestJS app from scratch](https://dev.to/micalevisk/5-steps-to-create-a-bare-minimum-nestjs-app-from-scratch-5c3b).
+همچنین می‌توانید یک پروژهٔ جدید را از صفر و با نصب دستی Packageهای اصلی و پشتیبان شروع کنید. در این حالت، باید فایل‌های Boilerplate پروژه را خودتان تنظیم کنید. دست‌کم به این وابستگی‌ها نیاز دارید: `@nestjs/core`، `@nestjs/common`، `rxjs` و `reflect-metadata`. برای مطالعهٔ راهنمای گام‌به‌گام ساخت یک پروژهٔ کامل به این روش، به مقالهٔ [5 steps to create a bare minimum NestJS app from scratch](https://dev.to/micalevisk/5-steps-to-create-a-bare-minimum-nestjs-app-from-scratch-5c3b) مراجعه کنید.
