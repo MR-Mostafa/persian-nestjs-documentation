@@ -1,16 +1,16 @@
-### Providers
+### Providerها
 
-Providers are a core concept in Nest. Many of the basic Nest classes, such as services, repositories, factories, and helpers, can be treated as providers. The main idea behind a provider is that it can be **injected** as a dependency, which lets objects form relationships with each other. The Nest runtime takes care of "wiring up" these objects.
+Providerها یکی از مفاهیم بنیادی در Nest هستند. بسیاری از Classهای پایهٔ Nest، مانند Serviceها، Repositoryها، Factoryها و Helperها، می‌توانند به‌عنوان Provider در نظر گرفته شوند. ایدهٔ اصلی Provider این است که می‌توان آن را به‌عنوان یک وابستگی **تزریق** کرد تا اشیا بتوانند با یکدیگر ارتباط برقرار کنند. در این میان، Runtime خود Nest مسئولیت «متصل کردن» این اشیا به یکدیگر را بر عهده می‌گیرد.
 
 <figure><img class="illustrative-image" src="/assets/Components_1.png" /></figure>
 
-In the previous chapter, we built a basic `CatsController`. Controllers should handle HTTP requests and delegate more complex tasks to **providers**. In their simplest form, providers are plain JavaScript classes listed in the `providers` array of a module. For more details, see the [Modules](/modules) chapter.
+در فصل پیشین، یک `CatsController` پایه ساختیم. بهتر است Controllerها Requestهای HTTP را مدیریت کنند و کارهای پیچیده‌تر را به **Providerها** بسپارند. در ساده‌ترین شکل، Providerها همان Classهای معمولی JavaScript هستند که در آرایهٔ `providers` یک Module فهرست شده‌اند. برای جزئیات بیشتر، به فصل [Moduleها](/modules) مراجعه کنید.
 
-> info **Hint** Nest lets you design and organize dependencies in an object-oriented way, so it's good practice to follow the [SOLID principles](https://en.wikipedia.org/wiki/SOLID).
+> info **نکته** Nest امکان طراحی و سازمان‌دهی وابستگی‌ها را به شیوه‌ای شیءگرا فراهم می‌کند؛ بنابراین پیروی از [اصول SOLID](https://en.wikipedia.org/wiki/SOLID) رویکرد مناسبی است.
 
-#### Services
+#### Serviceها
 
-Let's start by creating a `CatsService`. This service handles data storage and retrieval for the `CatsController`. Because it encapsulates application logic, it's a natural candidate for a provider.
+بیایید کار را با ساخت یک `CatsService` آغاز کنیم. این Service ذخیره‌سازی و بازیابی داده‌ها را برای `CatsController` مدیریت می‌کند. از آنجا که منطق برنامه را کپسوله می‌کند، گزینهٔ طبیعی و مناسبی برای تعریف به‌عنوان یک Provider است.
 
 ```typescript
 @@filename(cats.service)
@@ -48,11 +48,11 @@ export class CatsService {
 }
 ```
 
-> info **Hint** To create a service with the CLI, run `$ nest g service cats`.
+> info **نکته** برای ایجاد یک Service با استفاده از CLI، دستور `$ nest g service cats` را اجرا کنید.
 
-`CatsService` is a basic class with one property and two methods. The key addition is the `@Injectable()` decorator. It attaches metadata to the class, declaring that `CatsService` can be managed by the Nest [IoC](https://en.wikipedia.org/wiki/Inversion_of_control) container.
+`CatsService` یک Class پایه با یک Property و دو Method است. بخش کلیدی جدید در آن، استفاده از `@Injectable()` است. این Decorator با پیوست کردن Metadata به Class اعلام می‌کند که `CatsService` می‌تواند توسط [IoC](https://en.wikipedia.org/wiki/Inversion_of_control) Container در Nest مدیریت شود.
 
-The example also uses a `Cat` interface:
+این مثال از یک Interface به نام `Cat` نیز استفاده می‌کند:
 
 ```typescript
 @@filename(interfaces/cat.interface)
@@ -63,7 +63,7 @@ export interface Cat {
 }
 ```
 
-Now that we have a service to store and retrieve cats, let's use it in the `CatsController`:
+اکنون که یک Service برای ذخیره و بازیابی گربه‌ها داریم، بیایید از آن در `CatsController` استفاده کنیم:
 
 ```typescript
 @@filename(cats.controller)
@@ -110,40 +110,40 @@ export class CatsController {
 }
 ```
 
-`CatsService` is **injected** through the class constructor. The next section explains how Nest resolves it.
+`CatsService` از طریق Constructor این Class **تزریق** می‌شود. بخش بعدی چگونگی Resolve شدن آن توسط Nest را شرح می‌دهد.
 
-#### Dependency injection
+#### Dependency Injection
 
-Nest is built around the **dependency injection** design pattern. For an introduction to the concept, see the [Angular documentation](https://angular.dev/guide/di).
+ساختار Nest حول محور **Dependency Injection** به‌عنوان یک Design Pattern بنا شده است. برای آشنایی مقدماتی با این مفهوم، به [مستندات Angular](https://angular.dev/guide/di) مراجعه کنید.
 
-Nest resolves dependencies by their type. In the example below, Nest resolves `catsService` by supplying an instance of `CatsService`. With the default (singleton) scope, Nest creates the instance once and shares it with every class that depends on it. Nest then passes the instance to the controller's constructor:
+Nest وابستگی‌ها را بر اساس Type آن‌ها Resolve می‌کند. در مثال زیر، Nest با تأمین یک Instance از `CatsService`، وابستگی `catsService` را Resolve می‌کند. با استفاده از Scope پیش‌فرض (Singleton)، Nest این Instance را یک بار می‌سازد و آن را میان تمام Classهایی که به آن وابسته‌اند به اشتراک می‌گذارد. سپس Nest آن Instance را به Constructor این Controller تحویل می‌دهد:
 
 ```typescript
 constructor(private catsService: CatsService) {}
 ```
 
-This single line does two things:
+همین تک‌خط دو کار انجام می‌دهد:
 
-- The `private` keyword makes `catsService` a TypeScript **parameter property**: it declares a `catsService` member on the class and assigns the constructor argument to it, so you don't have to write `this.catsService = catsService` yourself.
-- The `CatsService` type annotation is what Nest resolves against. At compile time, TypeScript emits the constructor's parameter types as metadata, and the container reads that metadata to determine which provider to supply.
+- کلیدواژهٔ `private` پارامتر `catsService` را به یک **Parameter Property** در TypeScript تبدیل می‌کند: یعنی عضوی به نام `catsService` روی Class تعریف می‌کند و آرگومان ورودی Constructor را به آن نسبت می‌دهد؛ بنابراین نیازی نیست خودتان عبارت `this.catsService = catsService` را بنویسید.
+- Type Annotation مربوط به `CatsService` همان چیزی است که Nest بر اساس آن وابستگی را Resolve می‌کند. TypeScript در زمان Compile، Typeهای پارامترهای Constructor را در قالب Metadata خروجی می‌دهد و Container با خواندن آن Metadata تشخیص می‌دهد کدام Provider را تأمین کند.
 
-> warning **Warning** Because resolution relies on the emitted type, the annotation must refer to something that exists at runtime, that is, a **class**. Interfaces and type aliases are erased during compilation. If `AppConfig` is an interface, `constructor(private config: AppConfig)` leaves Nest with no token to look up, and the application fails at startup with a "Nest can't resolve dependencies" error. The same happens when you import a class with `import type`, because the import is erased as well. To inject something that isn't a class, register it under a token and inject it explicitly with `@Inject()`, as described in [Custom providers](/fundamentals/custom-providers#interfaces-and-abstract-classes).
+> warning **هشدار** از آنجا که فرایند Resolve کردن به Type خروجی‌داده‌شده متکی است، Type Annotation باید به چیزی اشاره کند که در Runtime وجود داشته باشد؛ یعنی یک **Class**. همهٔ Interfaceها و Type Aliasها در جریان Compile حذف می‌شوند. اگر `AppConfig` یک Interface باشد، نوشتن `constructor(private config: AppConfig)` هیچ Token برای جست‌وجو در اختیار Nest نمی‌گذارد و برنامه هنگام راه‌اندازی با خطای "Nest can't resolve dependencies" متوقف می‌شود. همین اتفاق هنگام Import کردن یک Class با `import type` رخ می‌دهد، زیرا آن Import نیز حذف می‌شود. برای تزریق چیزی که Class نیست، آن را تحت یک Token ثبت کنید و به‌شکل صریح با `@Inject()` تزریق کنید؛ همان‌طور که در بخش [Providerهای سفارشی](/fundamentals/custom-providers#interfaces-and-abstract-classes) توضیح داده شده است.
 
-#### Scopes
+#### Scopeها
 
-By default, a provider's lifetime ("scope") matches the application lifecycle. When the application bootstraps, Nest resolves every dependency, which means every provider is instantiated. Likewise, when the application shuts down, every provider is destroyed. You can also give a provider a different scope, for example, make it **request-scoped** so that its lifetime is tied to an individual request. See the [Injection scopes](/fundamentals/injection-scopes) chapter for details.
+به‌صورت پیش‌فرض، طول عمر («Scope») هر Provider با Lifecycle برنامه منطبق است. هنگامی که برنامه Bootstrap می‌شود، Nest تمام وابستگی‌ها را Resolve می‌کند؛ به این معنا که از تک‌تک Providerها نمونه‌سازی می‌شود. به همین ترتیب، هنگام متوقف شدن برنامه نیز تمام Providerها از بین می‌روند. همچنین می‌توانید Scope متفاوتی به یک Provider بدهید؛ برای مثال، آن را **Request-scoped** کنید تا طول عمرش به یک Request منفرد گره بخورد. برای جزئیات بیشتر، به فصل [Injection Scopeها](/fundamentals/injection-scopes) مراجعه کنید.
 
 <app-banner-courses></app-banner-courses>
 
-#### Custom providers
+#### Providerهای سفارشی
 
-Nest has a built-in inversion of control (IoC) container that manages the relationships between providers. The container underpins dependency injection and supports more than the class-based providers shown so far: you can also define providers with plain values, classes, and synchronous or asynchronous factories. For examples, see the [Custom providers](/fundamentals/custom-providers) chapter.
+Nest دارای یک Container داخلی برای Inversion of Control (IoC) است که روابط میان Providerها را مدیریت می‌کند. این Container زیربنای Dependency Injection است و فراتر از Providerهای مبتنی بر Class که تا اینجا دیدیم عمل می‌کند: همچنین می‌توانید Providerها را با مقادیر ساده، Classها و Factoryهای Synchronous یا Asynchronous تعریف کنید. برای مشاهدهٔ مثال‌ها، به فصل [Providerهای سفارشی](/fundamentals/custom-providers) مراجعه کنید.
 
-#### Optional providers
+#### Providerهای اختیاری
 
-Some dependencies are not always required. For example, a class might depend on a **configuration object** but fall back to default values when none is provided. Such a dependency is optional, and its absence should not cause an error.
+برخی وابستگی‌ها همیشه الزامی نیستند. برای مثال، یک Class ممکن است به یک **Object پیکربندی** وابسته باشد، اما در صورت ارائه نشدن آن به سراغ مقادیر پیش‌فرض برود. چنین وابستگی‌ای اختیاری است و نبود آن نباید باعث بروز خطا شود.
 
-To mark a dependency as optional, apply the `@Optional()` decorator to the constructor parameter:
+برای علامت‌گذاری یک وابستگی به‌عنوان اختیاری، `@Optional()` را روی پارامتر Constructor اعمال کنید:
 
 ```typescript
 import { Injectable, Optional, Inject } from '@nestjs/common';
@@ -154,13 +154,13 @@ export class HttpService<T> {
 }
 ```
 
-This example injects a custom provider, so it passes the `HTTP_OPTIONS` custom **token** to `@Inject()`. The previous examples used constructor-based injection, where each dependency is identified by its class in the constructor signature. For more on custom providers and their tokens, see the [Custom providers](/fundamentals/custom-providers) chapter.
+این مثال یک Provider سفارشی را تزریق می‌کند و به همین دلیل **Token** سفارشی `HTTP_OPTIONS` را به `@Inject()` می‌دهد. مثال‌های پیشین از تزریق مبتنی بر Constructor استفاده می‌کردند که در آن هر وابستگی از روی Class خودش در امضای Constructor شناسایی می‌شد. برای مطالعهٔ بیشتر دربارهٔ Providerهای سفارشی و Tokenهای آن‌ها، به فصل [Providerهای سفارشی](/fundamentals/custom-providers) مراجعه کنید.
 
-`@Optional()` only affects what happens when the provider is _missing_: if nothing is registered under `HTTP_OPTIONS`, Nest injects `undefined` instead of failing at startup. The class is therefore responsible for the fallback, typically by merging the injected value, if any, over a set of defaults.
+`@Optional()` فقط بر رفتار برنامه در زمانی که آن Provider _موجود نباشد_ اثر می‌گذارد: اگر چیزی تحت `HTTP_OPTIONS` ثبت نشده باشد، Nest به‌جای متوقف شدن با خطا در زمان راه‌اندازی، مقدار `undefined` را تزریق می‌کند. بنابراین خود Class مسئول مدیریت حالت جایگزین است؛ معمولاً با ادغام مقدار تزریق‌شده (در صورت وجود) با مجموعه‌ای از مقادیر پیش‌فرض و اولویت دادن به آن.
 
-#### Property-based injection
+#### تزریق مبتنی بر Property
 
-The examples so far use constructor-based injection, where providers are injected through the constructor. In some cases, **property-based injection** is more convenient. For example, if a base class depends on one or more providers, passing them up through `super()` from every subclass becomes cumbersome. Instead, you can apply the `@Inject()` decorator directly to a property:
+مثال‌های ارائه‌شده تا اینجا از تزریق مبتنی بر Constructor استفاده می‌کنند که در آن Providerها از طریق Constructor تزریق می‌شوند. در برخی موارد، **تزریق مبتنی بر Property** راحت‌تر است. برای مثال، اگر یک Class پایه به یک یا چند Provider وابسته باشد، ارسال آن‌ها به Class پایه از طریق `super()` در تک‌تک Subclassها دست‌وپاگیر می‌شود. به‌جای این کار، می‌توانید `@Inject()` را مستقیماً روی یک Property اعمال کنید:
 
 ```typescript
 import { Injectable, Inject } from '@nestjs/common';
@@ -172,11 +172,11 @@ export class HttpService<T> {
 }
 ```
 
-> warning **Warning** If your class doesn't extend another class, prefer **constructor-based** injection. The constructor states explicitly which dependencies the class requires, which makes the code easier to follow than properties annotated with `@Inject()`.
+> warning **هشدار** اگر Class شما از Class دیگری ارث‌بری نمی‌کند، تزریق **مبتنی بر Constructor** را ترجیح دهید. Constructor به‌شکل صریح مشخص می‌کند که Class به کدام وابستگی‌ها نیاز دارد و این کار دنبال کردن کد را نسبت به Propertyهایی که با `@Inject()` علامت‌گذاری شده‌اند ساده‌تر می‌کند.
 
-#### Provider registration
+#### ثبت Provider
 
-With a provider (`CatsService`) and a consumer (`CatsController`) in place, you need to register the service with Nest so that it can perform the injection. To do so, add the service to the `providers` array of the `@Module()` decorator in the module file (`app.module.ts`):
+اکنون که یک Provider (`CatsService`) و یک مصرف‌کننده (`CatsController`) آماده است، باید این Service را در Nest ثبت کنید تا بتواند تزریق را انجام دهد. برای این کار، Service را به آرایهٔ `providers` درون `@Module()` در فایل Module (`app.module.ts`) اضافه کنید:
 
 ```typescript
 @@filename(app.module)
@@ -191,9 +191,9 @@ import { CatsService } from './cats/cats.service.js';
 export class AppModule {}
 ```
 
-Nest can now resolve the dependencies of the `CatsController` class.
+اکنون Nest می‌تواند وابستگی‌های `CatsController` را Resolve کند.
 
-The directory structure now looks like this:
+ساختار دایرکتوری اکنون به این شکل است:
 
 <div class="file-tree">
 <div class="item">src</div>
@@ -216,9 +216,9 @@ The directory structure now looks like this:
 </div>
 </div>
 
-#### Manual instantiation
+#### نمونه‌سازی دستی
 
-So far, Nest has resolved dependencies automatically. In some cases, you may need to step outside the dependency injection system and retrieve or instantiate providers manually. Two techniques cover these cases:
+تا اینجا، Nest وابستگی‌ها را به‌صورت خودکار Resolve کرده است. اما در برخی شرایط ممکن است لازم باشد از سیستم Dependency Injection خارج شوید و Providerها را به‌صورت دستی بازیابی یا نمونه‌سازی کنید. دو روش این موارد را پوشش می‌دهد:
 
-- To retrieve existing instances or instantiate providers dynamically, use `ModuleRef`, described in the [Module reference](/fundamentals/module-ref) chapter.
-- To get providers within the `bootstrap()` function (e.g., for standalone applications or to use a configuration service during bootstrapping), see [Standalone applications](/standalone-applications).
+- برای بازیابی Instanceهای موجود یا نمونه‌سازی پویا از Providerها، از `ModuleRef` استفاده کنید که در فصل [Module Reference](/fundamentals/module-ref) شرح داده شده است.
+- برای دریافت Providerها در داخل تابع `bootstrap()` (مثلاً برای برنامه‌های Standalone یا برای استفاده از یک Service پیکربندی در حین Bootstrap شدن)، بخش [برنامه‌های Standalone](/standalone-applications) را ببینید.
