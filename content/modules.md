@@ -1,25 +1,25 @@
-### Modules
+### Moduleها
 
-A module is a class annotated with the `@Module()` decorator. The decorator provides metadata that **Nest** uses to organize and manage the application structure.
+یک Module، یک Class است که `@Module()` به‌عنوان Decorator روی آن قرار گرفته است. این Decorator اطلاعات Metadata لازم را فراهم می‌کند تا **Nest** بتواند ساختار برنامه را سازمان‌دهی و مدیریت کند.
 
 <figure><img class="illustrative-image" src="/assets/Modules_1.png" /></figure>
 
-Every Nest application has at least one module, the **root module**. It is the starting point from which Nest builds the **application graph**, the internal structure Nest uses to resolve relationships and dependencies between modules and providers. A very small application may have only a root module, but most applications have multiple modules, each encapsulating a closely related set of **capabilities**. Modules are the **recommended** way to organize your components.
+هر برنامهٔ Nest دست‌کم یک Module دارد که همان **Root Module** است. Root Module نقطهٔ شروعی است که Nest از روی آن **Application Graph** را می‌سازد؛ یعنی ساختار داخلی‌ای که Nest برای Resolve کردن روابط و وابستگی‌ها میان Moduleها و Providerها به کار می‌گیرد. یک برنامهٔ بسیار کوچک ممکن است تنها یک Root Module داشته باشد، اما بیشتر برنامه‌ها دارای چندین Module هستند که هرکدام مجموعه‌ای نزدیک و مرتبط از **قابلیت‌ها** را کپسوله می‌کنند. استفاده از Moduleها روش **توصیه‌شده** برای سازمان‌دهی Componentهای شما است.
 
-The `@Module()` decorator takes a single object with properties that describe the module:
+`@Module()` یک شیء واحد می‌گیرد که Propertyهای آن، Module را توصیف می‌کنند:
 
 |               |                                                                                                                                                                                                          |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `providers`   | the providers that will be instantiated by the Nest injector and that may be shared at least across this module                                                                                          |
-| `controllers` | the set of controllers defined in this module that must be instantiated                                                                                                                                  |
-| `imports`     | the list of imported modules that export the providers required in this module                                                                                                                           |
-| `exports`     | the subset of `providers` that this module provides and that should be available to other modules importing it. You can use either the provider itself or its token (the `provide` value)                |
+| `providers`   | Providerهایی که توسط Injector در Nest نمونه‌سازی می‌شوند و ممکن است دست‌کم در سراسر همین Module به اشتراک گذاشته شوند                                                                                      |
+| `controllers` | مجموعهٔ Controllerهای تعریف‌شده در این Module که باید نمونه‌سازی شوند                                                                                                                                    |
+| `imports`     | فهرست Moduleهای Import شده که Providerهای موردنیاز در این Module را Export می‌کنند                                                                                                                        |
+| `exports`     | زیرمجموعه‌ای از `providers` که توسط این Module تأمین می‌شوند و باید در دسترس سایر Moduleهایی که این Module را Import می‌کنند قرار بگیرند. می‌توانید خود Provider یا Token آن (مقدار `provide`) را قرار دهید |
 
-A module **encapsulates** its providers by default: you can inject only providers that are part of the current module or that are explicitly exported by an imported module. A module's exported providers form its public interface, or API.
+هر Module به‌صورت پیش‌فرض Providerهای خود را **کپسوله می‌کند**: یعنی فقط می‌توانید Providerهایی را تزریق کنید که بخشی از Module فعلی باشند یا به‌طور صریح توسط یکی از Moduleهای Import شده، Export شده باشند. Providerهایی که یک Module آن‌ها را Export می‌کند، رابط عمومی یا همان API آن Module را تشکیل می‌دهند.
 
-#### Root module from metadata
+#### Root Module از روی Metadata
 
-A small application can skip the root module class and pass its metadata straight to `NestFactory.create()`:
+یک برنامهٔ کوچک می‌تواند از تعریف Class برای Root Module صرف‌نظر کند و Metadata آن را مستقیماً به `NestFactory.create()` بدهد:
 
 ```typescript
 @@filename(main)
@@ -34,15 +34,15 @@ const app = await NestFactory.create({
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-Nest applies `@Module()` to a class it creates, named `AppModule`, so the object takes the same properties as the decorator, `imports` included, and an unknown property fails at startup the same way. `NestFactory.createApplicationContext()` and `NestFactory.createMicroservice()` accept it too.
+در این حالت، Nest خودش یک Class به نام `AppModule` می‌سازد و `@Module()` را روی آن اعمال می‌کند؛ بنابراین این شیء دقیقاً همان Propertyهای Decorator (از جمله `imports`) را می‌پذیرد و وجود هر Property ناشناخته به همان شیوه هنگام راه‌اندازی با خطا مواجه می‌شود. دو Method دیگر یعنی `NestFactory.createApplicationContext()` و `NestFactory.createMicroservice()` نیز همین ساختار را می‌پذیرند.
 
-Write the class yourself when the root module needs [middleware](/middleware) (its `configure()` method) or [lifecycle hooks](/fundamentals/lifecycle-events) of its own, when you want to refer to it, as in `app.select(AppModule)`, or when `nest generate` should register what it creates in it.
+زمانی Class را خودتان بنویسید که خودِ Root Module به [Middleware](/middleware) (از طریق Method خود یعنی `configure()`) یا [Lifecycle Hookهای](/fundamentals/lifecycle-events) مخصوص به خود نیاز دارد، یا زمانی که می‌خواهید به آن ارجاع دهید (مانند `app.select(AppModule)`)، یا هنگامی که قرار است دستور `nest generate` موارد ساخته‌شده را در آن ثبت کند.
 
-#### Feature modules
+#### Feature Moduleها
 
-In our example, `CatsController` and `CatsService` are closely related and serve the same application domain, so it makes sense to group them into a feature module. A feature module organizes the code for a specific feature, which keeps boundaries clear. This becomes more important as the application or team grows, and it aligns with the [SOLID](https://en.wikipedia.org/wiki/SOLID) principles.
+در مثال ما، `CatsController` و `CatsService` ارتباط نزدیکی با هم دارند و به یک دامنهٔ واحد از برنامه اختصاص دارند؛ بنابراین منطقی است که آن‌ها را در قالب یک Feature Module دسته‌بندی کنیم. یک Feature Module کدهای مربوط به یک قابلیت مشخص را سازمان‌دهی می‌کند و مرزها را شفاف نگه می‌دارد. اهمیت این کار هم‌زمان با رشد برنامه یا بزرگ‌تر شدن تیم بیشتر می‌شود و با اصول [SOLID](https://en.wikipedia.org/wiki/SOLID) هم‌راستا است.
 
-Next, we'll create a `CatsModule` that groups the controller and the service:
+در گام بعد، `CatsModule` را می‌سازیم تا Controller و Service را کنار هم گروه‌بندی کند:
 
 ```typescript
 @@filename(cats/cats.module)
@@ -57,9 +57,9 @@ import { CatsService } from './cats.service.js';
 export class CatsModule {}
 ```
 
-> info **Hint** To create a module with the CLI, run `$ nest g module cats`.
+> info **نکته** برای ایجاد یک Module با استفاده از CLI، دستور `$ nest g module cats` را اجرا کنید.
 
-Above, we defined `CatsModule` in the `cats.module.ts` file and moved everything related to it into the `cats` directory. The last step is to import this module into the root module (`AppModule`, defined in the `app.module.ts` file):
+در کد بالا، `CatsModule` را در فایل `cats.module.ts` تعریف کردیم و همهٔ فایل‌های مرتبط با آن را به دایرکتوری `cats` انتقال دادیم. آخرین گام آن است که این Module را در Root Module (یعنی `AppModule` که در فایل `app.module.ts` تعریف شده است) Import کنیم:
 
 ```typescript
 @@filename(app.module)
@@ -72,7 +72,7 @@ import { CatsModule } from './cats/cats.module.js';
 export class AppModule {}
 ```
 
-The directory structure now looks like this:
+ساختار دایرکتوری اکنون به این شکل است:
 
 <div class="file-tree">
   <div class="item">src</div>
@@ -96,13 +96,13 @@ The directory structure now looks like this:
   </div>
 </div>
 
-#### Shared modules
+#### Shared Moduleها
 
-In Nest, modules are **singletons** by default, so you can share the same instance of any provider between multiple modules.
+در Nest، همهٔ Moduleها به‌صورت پیش‌فرض **Singleton** هستند؛ بنابراین می‌توانید یک Instance یکسان از هر Provider را میان چندین Module به اشتراک بگذارید.
 
 <figure><img class="illustrative-image" src="/assets/Shared_Module_1.png" /></figure>
 
-Every module is automatically a **shared module**: once created, it can be reused by any other module. Suppose you want to share an instance of `CatsService` between several other modules. To do so, first **export** the `CatsService` provider by adding it to the module's `exports` array:
+هر Module به‌طور خودکار یک **Shared Module** محسوب می‌شود: به‌محض ساخته شدن، هر Module دیگری می‌تواند دوباره از آن استفاده کند. فرض کنید می‌خواهید یک Instance از `CatsService` را میان چند Module دیگر به اشتراک بگذارید. برای این کار، ابتدا Provider موردنظر یعنی `CatsService` را با افزودن به آرایهٔ `exports` آن Module، **Export** کنید:
 
 ```typescript
 @@filename(cats.module)
@@ -118,17 +118,17 @@ import { CatsService } from './cats.service.js';
 export class CatsModule {}
 ```
 
-Any module that imports `CatsModule` now has access to `CatsService` and shares the same instance with every other module that imports it.
+اکنون هر Module که `CatsModule` را Import کند، به `CatsService` دسترسی دارد و همان Instance واحد را با تمام Moduleهای دیگری که آن را Import کرده‌اند به اشتراک می‌گذارد.
 
-Registering `CatsService` directly in every module that needs it would also work, but each module would then get its own separate instance of the service. Multiple instances increase memory usage and can cause unexpected behavior, such as inconsistent state if the service holds internal state.
+ثبت مستقیم `CatsService` در تک‌تک Moduleهایی که به آن نیاز دارند نیز کار می‌کند، اما در آن حالت هر Module یک Instance مجزا از آن Service دریافت خواهد کرد. ساخت چندین Instance مصرف حافظه را افزایش می‌دهد و اگر آن Service دارای State داخلی باشد، می‌تواند رفتارهای پیش‌بینی‌نشده‌ای مانند ناسازگاری State پدید آورد.
 
-Encapsulating `CatsService` in a module such as `CatsModule` and exporting it ensures that every module importing `CatsModule` reuses the same instance. This reduces memory consumption and makes behavior more predictable, because shared state and resources are managed in one place. Sharing services efficiently across the application is one of the key benefits of modularity and dependency injection.
+کپسوله کردن `CatsService` در یک Module مانند `CatsModule` و Export کردن آن تضمین می‌کند که هر Module که `CatsModule` را Import می‌کند، از همان Instance مشترک استفاده کند. این کار مصرف حافظه را کاهش می‌دهد و رفتار برنامه را پیش‌بینی‌پذیرتر می‌کند، زیرا State و منابع مشترک در یک نقطه مدیریت می‌شوند. اشتراک‌گذاری بهینهٔ Serviceها در سراسر برنامه یکی از مزایای کلیدی Modularity و Dependency Injection است.
 
 <app-banner-observe></app-banner-observe>
 
-#### Module re-exporting
+#### Re-export کردن Module
 
-As shown above, modules can export their internal providers. They can also re-export modules that they import. In the example below, `CommonModule` is both imported into **and** exported from `CoreModule`, which makes it available to any module that imports `CoreModule`.
+همان‌طور که در بالا دیدیم، Moduleها می‌توانند Providerهای داخلی خود را Export کنند. علاوه بر آن، می‌توانند Moduleهایی را که Import کرده‌اند Re-export کنند. در مثال زیر، `CommonModule` هم به داخل `CoreModule` Import شده **و** هم از آن Export شده است؛ در نتیجه برای هر Module که `CoreModule` را Import کند در دسترس خواهد بود.
 
 ```typescript
 @Module({
@@ -138,9 +138,9 @@ As shown above, modules can export their internal providers. They can also re-ex
 export class CoreModule {}
 ```
 
-#### Dependency injection
+#### Dependency Injection
 
-A module class can also **inject** providers (e.g., for configuration purposes):
+Class یک Module نیز می‌تواند Providerها را **تزریق** کند (مثلاً برای پیکربندی):
 
 ```typescript
 @@filename(cats.module)
@@ -172,13 +172,13 @@ export class CatsModule {
 }
 ```
 
-However, module classes themselves cannot be injected as providers due to [circular dependencies](/fundamentals/circular-dependency).
+با این حال، خود Classهای Module را به دلیل ایجاد [Circular Dependencyها](/fundamentals/circular-dependency) نمی‌توان به‌عنوان Provider تزریق کرد.
 
-#### Global modules
+#### Global Moduleها
 
-Importing the same set of modules everywhere can become tedious. In [Angular](https://angular.dev), `providers` are registered in the global scope and, once defined, are available everywhere. Nest, by contrast, encapsulates providers inside the module scope: you can't use a module's providers elsewhere without first importing the module that encapsulates them.
+Import کردن مجموعهٔ ثابتی از Moduleها در همهٔ بخش‌های برنامه می‌تواند خسته‌کننده شود. در [Angular](https://angular.dev)، `providers` در Scope سراسری ثبت می‌شوند و پس از تعریف، در همه‌جا در دسترس هستند. در مقابل، Nest هر Provider را در Scope همان Module کپسوله می‌کند: بدون Import کردن Module دربرگیرندهٔ آن‌ها، نمی‌توانید از Providerهای یک Module در جای دیگری استفاده کنید.
 
-To make a set of providers available everywhere out of the box (e.g., helpers or database connections), make the module **global** with the `@Global()` decorator:
+اگر می‌خواهید مجموعه‌ای از Providerها به‌صورت آماده در همه‌جای برنامه در دسترس باشند (مانند Helperها یا اتصال‌های پایگاه داده)، آن Module را با `@Global()` به یک Module **سراسری** تبدیل کنید:
 
 ```typescript
 import { Module, Global } from '@nestjs/common';
@@ -194,13 +194,13 @@ import { CatsService } from './cats.service.js';
 export class CatsModule {}
 ```
 
-The `@Global()` decorator makes the module global-scoped. Register global modules **only once**, typically in the root or core module. In the example above, the `CatsService` provider is available everywhere, and modules that inject it don't need to add `CatsModule` to their `imports` array.
+`@Global()` آن Module را Global-scoped می‌کند. Global Moduleها را **فقط یک بار** ثبت کنید؛ معمولاً در Root Module یا در Core Module. در مثال بالا، این Provider یعنی `CatsService` در همه‌جا در دسترس خواهد بود و Moduleهایی که آن را تزریق می‌کنند نیازی ندارند `CatsModule` را به آرایهٔ `imports` خود اضافه کنند.
 
-> info **Hint** Making everything global is not a recommended design practice. Global modules reduce boilerplate, but the `imports` array makes a module's API available to other modules in a controlled, explicit way. This keeps the application structure maintainable, shares only the parts of a module that others need, and avoids unnecessary coupling between unrelated parts of the application.
+> info **نکته** سراسری کردن همه‌چیز یک الگوی طراحی توصیه‌شده نیست. Global Moduleها کدهای Boilerplate را کاهش می‌دهند، اما استفاده از آرایهٔ `imports` باعث می‌شود API یک Module به شکلی کنترل‌شده و صریح در اختیار سایر Moduleها قرار بگیرد. این کار قابلیت نگهداری ساختار برنامه را حفظ می‌کند، تنها بخش‌هایی از هر Module را که دیگران واقعاً نیاز دارند به اشتراک می‌گذارد و از وابستگی غیرضروری میان بخش‌های نامرتبط برنامه جلوگیری می‌کند.
 
-#### Dynamic modules
+#### Dynamic Moduleها
 
-Dynamic modules let you create modules that are configured at runtime. They are useful when a module's providers depend on options supplied by the module that imports it. For example, the following `FeatureFlagsModule` receives the application's feature flags through its static `forRoot()` method:
+Dynamic Moduleها اجازه می‌دهند Moduleهایی بسازید که در Runtime پیکربندی می‌شوند. این قابلیت زمانی کاربردی است که Providerهای یک Module به گزینه‌هایی وابسته باشند که توسط Module دیگر (هنگام Import کردن آن) تأمین می‌شوند. برای مثال، `FeatureFlagsModule` در کد زیر، Feature Flagهای برنامه را از طریق Method ایستای خود یعنی `forRoot()` دریافت می‌کند:
 
 ```typescript
 @@filename(feature-flags.module)
@@ -239,11 +239,11 @@ export class FeatureFlagsModule {
 }
 ```
 
-The `FEATURE_FLAGS` injection token is a plain constant (`export const FEATURE_FLAGS = 'FEATURE_FLAGS';`), as described in [Non-class-based provider tokens](/fundamentals/custom-providers#non-class-based-provider-tokens).
+Injection Token با نام `FEATURE_FLAGS` یک ثابت ساده است (`export const FEATURE_FLAGS = 'FEATURE_FLAGS';`)؛ همان‌طور که در بخش [Tokenهای Provider غیرمبتنی بر Class](/fundamentals/custom-providers#non-class-based-provider-tokens) توضیح داده شده است.
 
-> info **Hint** The `forRoot()` method may return a dynamic module either synchronously or asynchronously (i.e., via a `Promise`).
+> info **نکته** این Method یعنی `forRoot()` می‌تواند یک Dynamic Module را به‌صورت Synchronous یا Asynchronous (یعنی از طریق یک `Promise`) برگرداند.
 
-The properties returned by `forRoot()` **extend** (rather than override) the metadata defined in the `@Module()` decorator. The resulting module therefore has both the statically declared `FeatureFlagsService` and the dynamically registered `FEATURE_FLAGS` provider. Because they belong to the same module, the service can inject the flags:
+Propertyهای بازگردانده‌شده توسط `forRoot()` مقادیر Metadata تعریف‌شده در `@Module()` را **گسترش می‌دهند** (نه اینکه جایگزین آن‌ها شوند). بنابراین Module نهایی هم دارای `FeatureFlagsService` تعریف‌شده به‌صورت ایستا و هم دارای Provider ثبت‌شده به‌صورت پویا یعنی `FEATURE_FLAGS` است. از آنجا که هر دو به یک Module تعلق دارند، این Service می‌تواند Flagها را تزریق کند:
 
 ```typescript
 @@filename(feature-flags.service)
@@ -277,9 +277,9 @@ export class FeatureFlagsService {
 }
 ```
 
-The module exports only `FeatureFlagsService`, so the flags themselves stay an implementation detail of the module.
+این Module فقط `FeatureFlagsService` را Export می‌کند؛ در نتیجه خود Flagها در حد جزئیات پیاده‌سازی داخلی Module باقی می‌مانند.
 
-Import and configure the `FeatureFlagsModule` as follows:
+`FeatureFlagsModule` را به شکل زیر Import و پیکربندی کنید:
 
 ```typescript
 @@filename(app.module)
@@ -297,7 +297,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module.js';
 export class AppModule {}
 ```
 
-Only the module that imports `FeatureFlagsModule.forRoot()` can inject `FeatureFlagsService`. Calling `forRoot()` again in another module would create a second, separately configured instance. To share a single instance, configure the module once and re-export it. To re-export a dynamic module, list the module class in the `exports` array, without calling `forRoot()` again:
+تنها همان Module که `FeatureFlagsModule.forRoot()` را Import می‌کند می‌تواند `FeatureFlagsService` را تزریق کند. فراخوانی دوبارهٔ `forRoot()` در یک Module دیگر، یک Instance دوم با پیکربندی مجزا ایجاد می‌کند. برای اشتراک‌گذاری یک Instance واحد، Module را یک بار پیکربندی کنید و آن را Re-export کنید. برای Re-export کردن یک Dynamic Module، خود Class آن Module را بدون فراخوانی دوبارهٔ `forRoot()` در آرایهٔ `exports` قرار دهید:
 
 ```typescript
 @@filename(core.module)
@@ -316,9 +316,9 @@ import { FeatureFlagsModule } from '../feature-flags/feature-flags.module.js';
 export class CoreModule {}
 ```
 
-Every module that imports `CoreModule` can now inject `FeatureFlagsService`, and all of them share the same flags.
+اکنون هر Module که `CoreModule` را Import کند می‌تواند `FeatureFlagsService` را تزریق کند و همهٔ آن‌ها از همان Flagهای مشترک استفاده خواهند کرد.
 
-Alternatively, to register a dynamic module in the global scope, set the `global` property to `true` in the object returned by `forRoot()`. `FeatureFlagsService` then becomes injectable everywhere, without importing any module:
+در روشی دیگر، برای ثبت یک Dynamic Module در Scope سراسری، Property با نام `global` را در شیء بازگشتی از `forRoot()` برابر با `true` قرار دهید. با این کار، `FeatureFlagsService` بدون نیاز به Import کردن هیچ Module دیگری در همه‌جا قابل‌تزریق می‌شود:
 
 ```typescript
 return {
@@ -328,8 +328,8 @@ return {
 };
 ```
 
-> warning **Warning** As mentioned above, making everything global **is not a good design decision**.
+> warning **هشدار** همان‌طور که پیش‌تر اشاره شد، سراسری کردن همه‌چیز **تصمیم طراحی مناسبی نیست**.
 
-Options known only at runtime, such as values read by `ConfigService`, call for an asynchronous variant of `forRoot()`. The [Dynamic modules](/fundamentals/dynamic-modules) chapter covers this and more.
+گزینه‌هایی که مقدارشان تنها در Runtime مشخص می‌شود (مانند مقادیر خوانده‌شده توسط `ConfigService`) به نسخهٔ Asynchronous از `forRoot()` نیاز دارند. فصل [Dynamic Moduleها](/fundamentals/dynamic-modules) این موضوع و جزئیات بیشتری را پوشش می‌دهد.
 
-> info **Hint** To learn how to build highly customizable dynamic modules with `ConfigurableModuleBuilder`, see the [Configurable module builder](/fundamentals/dynamic-modules#configurable-module-builder) section.
+> info **نکته** برای یادگیری نحوهٔ ساخت Dynamic Moduleهای بسیار قابل‌سفارشی‌سازی با `ConfigurableModuleBuilder`، بخش [Configurable Module Builder](/fundamentals/dynamic-modules#configurable-module-builder) را ببینید.
