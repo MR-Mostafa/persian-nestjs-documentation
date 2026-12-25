@@ -491,6 +491,17 @@
   }
 }
 
+.article-source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  direction: rtl;
+
+  .github-links:last-child {
+    margin-inline-start: auto;
+  }
+}
+
 .github-links {
   display: inline-flex;
   align-items: center;

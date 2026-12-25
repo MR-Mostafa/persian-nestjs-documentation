@@ -54,8 +54,8 @@ export class PageNavComponent implements OnInit, OnDestroy {
     const { prev, next } = findAdjacentPages(NAV_ITEMS, url);
     this.prev = prev;
     this.next = next;
-    this.prevLabel = this.buildLabel('Previous', prev);
-    this.nextLabel = this.buildLabel('Next', next);
+    this.prevLabel = this.buildLabel('قبلی', prev);
+    this.nextLabel = this.buildLabel('بعدی', next);
   }
 
   /**
@@ -69,7 +69,7 @@ export class PageNavComponent implements OnInit, OnDestroy {
       return '';
     }
     return page.section
-      ? `${direction} page: ${page.title}, in ${page.section}`
-      : `${direction} page: ${page.title}`;
+      ? `صفحهٔ ${direction}: ${page.title}، از بخش ${page.section}`
+      : `صفحهٔ ${direction}: ${page.title}`;
   }
 }

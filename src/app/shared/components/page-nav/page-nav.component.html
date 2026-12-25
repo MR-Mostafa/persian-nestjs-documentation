@@ -1,12 +1,12 @@
 @if (prev || next) {
-  <nav class="page-nav" aria-label="Article navigation">
+  <nav class="page-nav" aria-label="پیمایش مقاله">
     @if (prev) {
       <a
         class="page-nav__link page-nav__link--prev"
         [routerLink]="prev.path"
         [attr.aria-label]="prevLabel"
       >
-        <span class="page-nav__label">Previous</span>
+        <span class="page-nav__label">قبلی</span>
         @if (prev.section) {
           <span class="page-nav__section">{{ prev.section }}</span>
         }
@@ -21,7 +21,7 @@
         [routerLink]="next.path"
         [attr.aria-label]="nextLabel"
       >
-        <span class="page-nav__label">Next</span>
+        <span class="page-nav__label">بعدی</span>
         @if (next.section) {
           <span class="page-nav__section">{{ next.section }}</span>
         }

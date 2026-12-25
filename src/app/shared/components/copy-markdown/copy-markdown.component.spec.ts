@@ -106,7 +106,7 @@ describe('CopyMarkdownComponent', () => {
     expect(labels.join(' ')).not.toContain('View as Markdown');
   });
 
-  it('opens claude with the absolute markdown url', async () => {
+  it('opens claude with the official documentation URL', async () => {
     const open = vi.fn();
     vi.stubGlobal('open', open);
     await renderAt('/controllers');
@@ -115,14 +115,14 @@ describe('CopyMarkdownComponent', () => {
 
     expect(open).toHaveBeenCalledWith(
       `https://claude.ai/new?q=${encodeURIComponent(
-        `Read from ${location.origin}/controllers.md so I can ask questions about it.`,
+        `Read from https://docs.nestjs.com/controllers so I can ask questions about it.`,
       )}`,
       '_blank',
       'noopener,noreferrer',
     );
   });
 
-  it('opens chatgpt with the same markdown url', async () => {
+  it('opens chatgpt with the official documentation URL', async () => {
     const open = vi.fn();
     vi.stubGlobal('open', open);
     await renderAt('/controllers');
@@ -131,7 +131,7 @@ describe('CopyMarkdownComponent', () => {
 
     expect(open).toHaveBeenCalledWith(
       `https://chatgpt.com/?q=${encodeURIComponent(
-        `Read from ${location.origin}/controllers.md so I can ask questions about it.`,
+        `Read from https://docs.nestjs.com/controllers so I can ask questions about it.`,
       )}`,
       '_blank',
       'noopener,noreferrer',
@@ -146,10 +146,10 @@ describe('CopyMarkdownComponent', () => {
     fixture.componentInstance.openIn('claude');
 
     expect(open.mock.calls[0][0]).toContain(
-      encodeURIComponent(`${location.origin}/index.md`),
+      encodeURIComponent(`https://docs.nestjs.com/`),
     );
     expect(open.mock.calls[0][0]).not.toContain(
-      encodeURIComponent('//index.md'),
+      encodeURIComponent('https://docs.nestjs.com//'),
     );
   });
 

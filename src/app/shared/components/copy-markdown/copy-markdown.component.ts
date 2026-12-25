@@ -97,7 +97,8 @@ export class CopyMarkdownComponent implements OnInit, OnDestroy {
     if (!this.markdownUrl) {
       return;
     }
-    const url = new URL(this.markdownUrl, window.location.origin).toString();
+    const path = this.markdownUrl === '/index.md' ? '/' : this.markdownUrl.slice(0, -3);
+    const url = `https://docs.nestjs.com${path}`;
     const prompt = encodeURIComponent(
       `Read from ${url} so I can ask questions about it.`,
     );
