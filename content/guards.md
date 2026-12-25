@@ -1,18 +1,18 @@
-### Guards
+### Guardها
 
-A guard is a class annotated with the `@Injectable()` decorator that implements the `CanActivate` interface.
+یک Guard، یک Class است که Decorator `@Injectable()` روی آن قرار گرفته و Interface `CanActivate` را پیاده‌سازی می‌کند.
 
 <figure><img class="illustrative-image" src="/assets/Guards_1.png" /></figure>
 
-Guards have a **single responsibility**: they determine whether a given request will be handled by the route handler, based on conditions present at runtime (such as permissions, roles, or ACLs). This is often referred to as **authorization**. In traditional Express applications, authorization (and its close relative, **authentication**, with which it usually collaborates) has typically been handled by [middleware](/middleware). Middleware is a good fit for authentication, because tasks such as validating a token and attaching properties to the `request` object are not tied to a particular route context (and its metadata).
+Guardها یک **مسئولیت واحد** دارند: آن‌ها بر پایهٔ شرایط موجود در Runtime (مانند دسترسی‌ها، نقش‌ها یا ACLها) تعیین می‌کنند که آیا یک Request مشخص توسط Route Handler پردازش شود یا خیر. به این فرایند اغلب **Authorization** گفته می‌شود. در برنامه‌های سنتی Express، Authorization (و مفهوم نزدیک آن، یعنی **Authentication** که معمولاً در کنار هم کار می‌کنند) اغلب توسط [Middleware](/middleware) مدیریت می‌شد. Middleware گزینهٔ مناسبی برای Authentication است، زیرا کارهایی مانند اعتبارسنجی یک Token و اضافه کردن Propertyها به شیء `request` به یک Route Context خاص (و Metadata آن) وابسته نیستند.
 
-Middleware, however, is context-blind by nature: it doesn't know which handler will be executed after it calls `next()`. **Guards**, on the other hand, have access to the `ExecutionContext` instance, so they know exactly what will be executed next. Like exception filters, pipes, and interceptors, guards let you interpose processing logic at exactly the right point in the request/response cycle, and do so declaratively. This helps keep your code DRY.
+با این حال، Middleware ذاتاً از Context بی‌اطلاع است: نمی‌داند پس از فراخوانی `next()` کدام Handler اجرا خواهد شد. در مقابل، **Guardها** به Instance مربوط به `ExecutionContext` دسترسی دارند و بنابراین دقیقاً می‌دانند چه چیزی در ادامه اجرا می‌شود. Guardها نیز مانند Exception Filterها، Pipeها و Interceptorها به شما امکان می‌دهند منطق پردازشی را به‌صورت Declarative و دقیقاً در نقطهٔ مناسب از چرخهٔ Request/Response قرار دهید. این ویژگی به DRY ماندن کد شما کمک می‌کند.
 
-> info **Hint** Guards are executed **after** all middleware, but **before** any interceptor or pipe.
+> info **نکته** Guardها **پس از** تمام Middlewareها، اما **پیش از** هر Interceptor یا Pipe اجرا می‌شوند.
 
-#### Authorization guard
+#### Authorization Guard
 
-As mentioned, **authorization** is a common use case for guards, because specific routes should be available only when the caller (usually a specific authenticated user) has sufficient permissions. The `AuthGuard` we'll build now assumes an authenticated user, and therefore a token attached to the request headers. It extracts and validates the token, and uses the extracted information to determine whether the request can proceed.
+همان‌طور که اشاره شد، **Authorization** یکی از کاربردهای رایج Guardها است، زیرا Routeهای مشخص باید تنها زمانی در دسترس باشند که فراخوانی‌کننده (معمولاً یک کاربر احراز هویت‌شدهٔ مشخص) دسترسی‌های کافی داشته باشد. `AuthGuard` که اکنون می‌سازیم، فرض می‌کند کاربر احراز هویت شده و در نتیجه یک Token در Headerهای Request قرار دارد. این Guard، Token را استخراج و اعتبارسنجی می‌کند و بر اساس اطلاعات استخراج‌شده تصمیم می‌گیرد که آیا Request می‌تواند ادامه یابد یا خیر.
 
 ```typescript
 @@filename(auth.guard)
@@ -40,26 +40,26 @@ export class AuthGuard {
 }
 ```
 
-> info **Hint** For a real-world example of an authentication mechanism, see the [authentication](/security/authentication) chapter. For a more sophisticated authorization example, see the [authorization](/security/authorization) chapter.
+> info **نکته** برای مشاهدهٔ یک مثال واقعی از سازوکار Authentication، به فصل [Authentication](/security/authentication) مراجعه کنید. برای یک مثال پیشرفته‌تر از Authorization نیز فصل [Authorization](/security/authorization) را ببینید.
 
-The logic inside the `validateRequest()` function can be as simple or as sophisticated as needed. The point of this example is to show how guards fit into the request/response cycle.
+منطق درون تابع `validateRequest()` می‌تواند به هر اندازه که نیاز است ساده یا پیچیده باشد. هدف این مثال نشان دادن جایگاه Guardها در چرخهٔ Request/Response است.
 
-Every guard must implement a `canActivate()` method. It returns a boolean indicating whether the current request is allowed, either synchronously or asynchronously (via a `Promise` or an `Observable`). Nest uses the return value to decide what happens next:
+هر Guard باید Method `canActivate()` را پیاده‌سازی کند. این Method یک مقدار Boolean (به‌صورت Synchronous یا Asynchronous از طریق `Promise` یا `Observable`) برمی‌گرداند که نشان می‌دهد آیا Request فعلی مجاز است یا نه. Nest از مقدار بازگشتی برای تصمیم‌گیری دربارهٔ گام بعدی استفاده می‌کند:
 
-- if it returns `true`, the request is processed.
-- if it returns `false`, Nest denies the request.
+- اگر `true` برگرداند، Request پردازش می‌شود.
+- اگر `false` برگرداند، Nest این Request را رد می‌کند.
 
 <app-banner-enterprise></app-banner-enterprise>
 
-#### Execution context
+#### Execution Context
 
-The `canActivate()` method takes a single argument, the `ExecutionContext` instance. `ExecutionContext` extends `ArgumentsHost`, which we covered in the exception filters chapter. The sample above uses the same helper methods defined on `ArgumentsHost` to get a reference to the `Request` object. See the **Arguments host** section of the [exception filters](/exception-filters#arguments-host) chapter for more on this topic.
+Method `canActivate()` یک آرگومان می‌گیرد که همان Instance مربوط به `ExecutionContext` است. `ExecutionContext` از `ArgumentsHost` ارث‌بری می‌کند که پیش‌تر در فصل Exception Filterها آن را بررسی کردیم. نمونهٔ بالا از همان Methodهای کمکی تعریف‌شده روی `ArgumentsHost` برای دریافت ارجاعی به شیء `Request` استفاده می‌کند. برای اطلاعات بیشتر دربارهٔ این موضوع، به بخش **Arguments Host** در فصل [Exception Filterها](/exception-filters#arguments-host) مراجعه کنید.
 
-By extending `ArgumentsHost`, `ExecutionContext` adds several helper methods that provide additional details about the current execution process. These details help you build more generic guards that work across a broad set of controllers, methods, and execution contexts. See the [execution context](/fundamentals/execution-context) chapter to learn more about `ExecutionContext`.
+`ExecutionContext` با ارث‌بری از `ArgumentsHost` چندین Method کمکی اضافه می‌کند که جزئیات بیشتری دربارهٔ فرایند اجرای فعلی فراهم می‌کنند. این جزئیات به شما کمک می‌کنند Guardهای عمومی‌تری بسازید که در مجموعهٔ گسترده‌ای از Controllerها، Methodها و Execution Contextها کار کنند. برای آشنایی بیشتر با `ExecutionContext`، به فصل [Execution Context](/fundamentals/execution-context) مراجعه کنید.
 
-#### Role-based authentication
+#### Authentication مبتنی بر نقش
 
-Let's build a more functional guard that permits access only to users with a specific role. We'll start with a basic guard template and build on it in the following sections. For now, it allows all requests to proceed:
+بیایید یک Guard کاربردی‌تر بسازیم که تنها به کاربران دارای یک نقش مشخص اجازهٔ دسترسی بدهد. ابتدا یک قالب پایه برای Guard می‌سازیم و در بخش‌های بعدی آن را تکمیل می‌کنیم. فعلاً این Guard به تمام Requestها اجازهٔ عبور می‌دهد:
 
 ```typescript
 @@filename(roles.guard)
@@ -85,9 +85,9 @@ export class RolesGuard {
 }
 ```
 
-#### Binding guards
+#### اتصال Guardها
 
-Like pipes and exception filters, guards can be controller-scoped, method-scoped, or global-scoped. Below, we set up a controller-scoped guard using the `@UseGuards()` decorator. The decorator accepts a single guard or a comma-separated list of guards, so you can apply a whole set of guards with one declaration.
+Guardها نیز مانند Pipeها و Exception Filterها می‌توانند Controller-scoped، Method-scoped یا Global-scoped باشند. در ادامه، با استفاده از Decorator `@UseGuards()` یک Guard به‌صورت Controller-scoped تنظیم می‌کنیم. این Decorator یک Guard یا فهرستی جداشده با ویرگول از Guardها را می‌پذیرد؛ بنابراین می‌توانید مجموعه‌ای از Guardها را با یک اعلان اعمال کنید.
 
 ```typescript
 @@filename()
@@ -96,9 +96,9 @@ Like pipes and exception filters, guards can be controller-scoped, method-scoped
 export class CatsController {}
 ```
 
-> info **Hint** The `@UseGuards()` decorator is imported from the `@nestjs/common` package.
+> info **نکته** Decorator `@UseGuards()` از Package `@nestjs/common` Import می‌شود.
 
-Above, we passed the `RolesGuard` class (instead of an instance), leaving responsibility for instantiation to the framework and enabling dependency injection. As with pipes and exception filters, you can also pass an in-place instance:
+در کد بالا، Class `RolesGuard` را (به‌جای یک Instance) ارسال کردیم و مسئولیت نمونه‌سازی را بر عهدهٔ Framework گذاشتیم تا استفاده از Dependency Injection ممکن شود. درست مانند Pipeها و Exception Filterها، می‌توانید به‌طور مستقیم یک Instance ایجاد و ارسال کنید:
 
 ```typescript
 @@filename()
@@ -107,9 +107,9 @@ Above, we passed the `RolesGuard` class (instead of an instance), leaving respon
 export class CatsController {}
 ```
 
-The construction above attaches the guard to every handler declared by this controller. To apply the guard to a single method only, use the `@UseGuards()` decorator at the **method level**.
+ساختار بالا، Guard را به تمام Handlerهای تعریف‌شده در این Controller متصل می‌کند. برای اعمال Guard تنها روی یک Method مشخص، از Decorator `@UseGuards()` در **سطح Method** استفاده کنید.
 
-To set up a global guard, use the `useGlobalGuards()` method of the Nest application instance:
+برای تنظیم یک Guard سراسری، از Method `useGlobalGuards()` روی Instance برنامهٔ Nest استفاده کنید:
 
 ```typescript
 @@filename()
@@ -117,9 +117,9 @@ const app = await NestFactory.create(AppModule);
 app.useGlobalGuards(new RolesGuard());
 ```
 
-> warning **Notice** In a hybrid application, `useGlobalGuards()` doesn't set up guards for connected microservices by default (see [Hybrid application](/faq/hybrid-application) to change this behavior). In a standard (non-hybrid) microservice application, `useGlobalGuards()` does mount the guards globally.
+> warning **توجه** در یک برنامهٔ Hybrid، Method `useGlobalGuards()` به‌صورت پیش‌فرض Guardها را برای Microserviceهای متصل تنظیم نمی‌کند (برای تغییر این رفتار به [برنامهٔ Hybrid](/faq/hybrid-application) مراجعه کنید). در یک برنامهٔ Microservice استاندارد (غیر Hybrid)، Method `useGlobalGuards()`، Guardها را به‌صورت سراسری ثبت می‌کند.
 
-Global guards apply to every controller and every route handler in the application. However, a global guard registered outside of any module (with `useGlobalGuards()`, as in the example above) cannot inject dependencies, because the registration happens outside the context of any module. To solve this, register the guard directly from any module using the following construction:
+Guardهای سراسری برای تمام Controllerها و همهٔ Route Handlerهای برنامه اعمال می‌شوند. با این حال، یک Guard سراسری که بیرون از هر Module ثبت شود (مانند مثال بالا با `useGlobalGuards()`) نمی‌تواند وابستگی‌ها را تزریق کند، زیرا ثبت آن خارج از Context هرگونه Module انجام می‌شود. برای حل این مسئله، Guard را با استفاده از ساختار زیر مستقیماً از درون هر Module ثبت کنید:
 
 ```typescript
 @@filename(app.module)
@@ -137,19 +137,19 @@ import { APP_GUARD } from '@nestjs/core';
 export class AppModule {}
 ```
 
-> info **Hint** When you use this approach to perform dependency injection for the guard, the guard is global regardless of the module in which you register it. We recommend registering it in the module where the guard (`RolesGuard` in the example above) is defined. Also, `useClass` is not the only way to register a custom provider. See [Custom providers](/fundamentals/custom-providers) to learn more.
+> info **نکته** هنگامی که از این رویکرد برای انجام Dependency Injection در Guard استفاده می‌کنید، صرف‌نظر از اینکه آن را در کدام Module ثبت کرده باشید، Guard سراسری خواهد بود. توصیه می‌کنیم آن را در همان Module محل تعریف Guard (`RolesGuard` در مثال بالا) ثبت کنید. همچنین `useClass` تنها راه ثبت یک Provider سفارشی نیست. برای اطلاعات بیشتر به [Providerهای سفارشی](/fundamentals/custom-providers) مراجعه کنید.
 
-> info **Hint** You can register the `APP_GUARD` token multiple times (in the same or different modules); every registered guard runs for each request, in registration order. `APP_GUARD` (like the other `APP_*` tokens) is a pseudo-provider that the framework consumes during bootstrap: it cannot be retrieved later with `app.get()` or injected elsewhere.
+> info **نکته** می‌توانید Token `APP_GUARD` را چندین بار (در یک Module یا در Moduleهای مختلف) ثبت کنید؛ هر Guard ثبت‌شده برای هر Request و به ترتیب ثبت اجرا می‌شود. `APP_GUARD` (مانند سایر Tokenهای `APP_*`) یک Pseudo-provider است که Framework آن را هنگام Bootstrap مصرف می‌کند: بعداً نمی‌توان آن را با `app.get()` بازیابی کرد یا در جای دیگری تزریق کرد.
 
-> info **Hint** Request-scoped and transient guards registered with `APP_GUARD` (and other enhancers registered with the `APP_*` tokens) apply to controllers, gateways, and resolvers. Handlers that an integration finds on other providers, such as queue consumers, only get the default-scoped ones.
+> info **نکته** Guardهای Request-scoped و Transient که با `APP_GUARD` ثبت می‌شوند (و سایر Enhancerهای ثبت‌شده با Tokenهای `APP_*`) روی Controllerها، Gatewayها و Resolverها اعمال می‌شوند. Handlerهایی که یک Integration روی سایر Providerها پیدا می‌کند، مانند Queue Consumerها، تنها موارد Default-scoped را دریافت می‌کنند.
 
-#### Setting roles per handler
+#### تعیین نقش‌ها برای هر Handler
 
-Our `RolesGuard` works, but it isn't very smart yet: it doesn't take advantage of the most important guard feature, the [execution context](/fundamentals/execution-context). It doesn't know about roles, or which roles are allowed for each handler. The `CatsController`, for example, could have different permission schemes for different routes. Some routes might be available only to admin users, while others are open to everyone. How can we match roles to routes in a flexible and reusable way?
+`RolesGuard` ما کار می‌کند، اما هنوز چندان هوشمند نیست: از مهم‌ترین قابلیت Guard، یعنی [Execution Context](/fundamentals/execution-context)، بهره نمی‌برد. این Guard اطلاعی از نقش‌ها یا اینکه کدام نقش‌ها برای هر Handler مجاز هستند ندارد. برای نمونه، `CatsController` ممکن است برای Routeهای مختلف، سیاست‌های دسترسی متفاوتی داشته باشد. برخی Routeها ممکن است تنها برای کاربران مدیر در دسترس باشند، در حالی که برخی دیگر در دسترس همه هستند. چگونه می‌توانیم نقش‌ها را به‌شیوه‌ای انعطاف‌پذیر و قابل استفادهٔ مجدد به Routeها متصل کنیم؟
 
-This is where **custom metadata** comes into play (see [Reflection and metadata](/fundamentals/execution-context#reflection-and-metadata)). Nest lets you attach custom **metadata** to route handlers, either through decorators created with the static `Reflector.createDecorator()` method or through the built-in `@SetMetadata()` decorator.
+در اینجا **Metadata سفارشی** به کار می‌آید (به [Reflection و Metadata](/fundamentals/execution-context#reflection-and-metadata) مراجعه کنید). Nest به شما امکان می‌دهد **Metadata** سفارشی را از طریق Decoratorهای ساخته‌شده با Static Method `Reflector.createDecorator()` یا از طریق Decorator توکار `@SetMetadata()` به Route Handlerها پیوست کنید.
 
-For example, let's create a `@Roles()` decorator with the `Reflector.createDecorator()` method that attaches the metadata to the handler. `Reflector` is provided by the framework out of the box and exported from the `@nestjs/core` package.
+برای نمونه، بیایید با Method `Reflector.createDecorator()` یک Decorator به نام `@Roles()` بسازیم که Metadata را به Handler پیوست کند. `Reflector` به‌صورت آماده توسط Framework فراهم شده و از Package `@nestjs/core` Export شده است.
 
 ```ts
 @@filename(roles.decorator)
@@ -158,9 +158,9 @@ import { Reflector } from '@nestjs/core';
 export const Roles = Reflector.createDecorator<string[]>();
 ```
 
-The `Roles` decorator is a function that takes a single argument of type `string[]`.
+Decorator `Roles` تابعی است که یک آرگومان از نوع `string[]` می‌گیرد.
 
-To use this decorator, annotate the handler with it:
+برای استفاده از این Decorator، آن را روی Handler قرار دهید:
 
 ```typescript
 @@filename(cats.controller)
@@ -178,13 +178,13 @@ async create(createCatDto) {
 }
 ```
 
-Here we've attached the `Roles` decorator metadata to the `create()` method, indicating that only users with the `admin` role should be allowed to access this route.
+در اینجا Metadata مربوط به Decorator `Roles` را به Method `create()` پیوست کردیم تا نشان دهیم تنها کاربران دارای نقش `admin` باید اجازهٔ دسترسی به این Route را داشته باشند.
 
-Alternatively, instead of using the `Reflector.createDecorator()` method, you can use the built-in `@SetMetadata()` decorator. See the [low-level approach](/fundamentals/execution-context#low-level-approach) to learn more.
+همچنین می‌توانید به‌جای استفاده از Method `Reflector.createDecorator()`، از Decorator توکار `@SetMetadata()` استفاده کنید. برای اطلاعات بیشتر، بخش [رویکرد سطح پایین](/fundamentals/execution-context#low-level-approach) را ببینید.
 
-#### Putting it all together
+#### کنار هم قرار دادن همهٔ اجزا
 
-Let's now tie this together with our `RolesGuard`. Currently, it returns `true` in all cases, allowing every request to proceed. We want to make the return value conditional, based on comparing the **roles assigned to the current user** with the roles required by the route being processed. To access the route's role(s) (custom metadata), we use the `Reflector` class again, as follows:
+اکنون بیایید این بخش‌ها را در `RolesGuard` کنار هم بگذاریم. در حال حاضر، این Guard در همهٔ حالت‌ها `true` برمی‌گرداند و اجازه می‌دهد هر Request ادامه یابد. می‌خواهیم مقدار بازگشتی را بر اساس مقایسهٔ **نقش‌های اختصاص‌یافته به کاربر فعلی** با نقش‌های مورد نیاز برای Route در حال پردازش، شرطی کنیم. برای دسترسی به نقش یا نقش‌های Route (Metadata سفارشی)، دوباره از Class `Reflector` به شکل زیر استفاده می‌کنیم:
 
 ```typescript
 @@filename(roles.guard)
@@ -230,13 +230,13 @@ export class RolesGuard {
 }
 ```
 
-> info **Hint** In Node.js applications, it's common practice to attach the authorized user to the `request` object. The sample above therefore assumes that `request.user` contains the user instance and its roles. In your app, you will probably make that association in a custom **authentication guard** (or middleware). See the [authentication](/security/authentication) chapter for more information on this topic.
+> info **نکته** در برنامه‌های Node.js، رویهٔ رایج این است که کاربر مجاز را به شیء `request` پیوست کنند. بنابراین نمونهٔ بالا فرض می‌کند `request.user` حاوی Instance کاربر و نقش‌های او است. در برنامهٔ خودتان، احتمالاً این کار را در یک **Authentication Guard** سفارشی (یا Middleware) انجام می‌دهید. برای اطلاعات بیشتر دربارهٔ این موضوع، به فصل [Authentication](/security/authentication) مراجعه کنید.
 
-> warning **Warning** The `matchRoles()` function is not provided by Nest. Its logic can be as simple or as sophisticated as your application requires; the point of this example is to show how guards fit into the request/response cycle.
+> warning **هشدار** تابع `matchRoles()` توسط Nest فراهم نشده است. منطق آن می‌تواند به هر اندازه که برنامهٔ شما نیاز دارد ساده یا پیچیده باشد؛ هدف این مثال نشان دادن جایگاه Guardها در چرخهٔ Request/Response است.
 
-See the [Reflection and metadata](/fundamentals/execution-context#reflection-and-metadata) section of the **Execution context** chapter for more details on using `Reflector` in a context-sensitive way.
+برای جزئیات بیشتر دربارهٔ استفاده از `Reflector` متناسب با Context، به بخش [Reflection و Metadata](/fundamentals/execution-context#reflection-and-metadata) در فصل **Execution Context** مراجعه کنید.
 
-When a user with insufficient privileges requests an endpoint, Nest automatically returns the following response:
+هنگامی که کاربری با دسترسی‌های ناکافی به یک Endpoint درخواست ارسال می‌کند، Nest به‌طور خودکار Response زیر را برمی‌گرداند:
 
 ```json
 {
@@ -246,12 +246,12 @@ When a user with insufficient privileges requests an endpoint, Nest automaticall
 }
 ```
 
-Behind the scenes, when a guard returns `false`, the framework throws a `ForbiddenException`. To return a different error response, throw your own exception instead. For example:
+در پس‌زمینه، هنگامی که یک Guard مقدار `false` برمی‌گرداند، Framework یک `ForbiddenException` پرتاب می‌کند. برای برگرداندن پاسخ خطای متفاوت، به‌جای آن Exception مورد نظر خودتان را پرتاب کنید. برای نمونه:
 
 ```typescript
 throw new UnauthorizedException();
 ```
 
-Any exception thrown by a guard is handled by the [exceptions layer](/exception-filters) (the global exception filter and any exception filters applied to the current context).
+هر Exception پرتاب‌شده از سوی یک Guard، توسط [لایهٔ Exceptionها](/exception-filters) (Exception Filter سراسری و هر Exception Filter اعمال‌شده روی Context فعلی) مدیریت می‌شود.
 
-> info **Hint** For a real-world example of how to implement authorization, see the [authorization](/security/authorization) chapter.
+> info **نکته** برای مشاهدهٔ یک مثال واقعی از نحوهٔ پیاده‌سازی Authorization، به فصل [Authorization](/security/authorization) مراجعه کنید.
