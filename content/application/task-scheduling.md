@@ -1,16 +1,16 @@
-### Task scheduling
+### زمان‌بندی وظایف
 
-Task scheduling lets you run arbitrary code (methods or functions) at a fixed date and time, at recurring intervals, or once after a specified delay. In the Linux world, this is often handled at the OS level by tools like [cron](https://en.wikipedia.org/wiki/Cron). For Node.js apps, several packages emulate cron-like functionality. Nest provides the `@nestjs/schedule` package, which integrates with the popular Node.js [cron](https://github.com/kelektiv/node-cron) package. This chapter covers the `@nestjs/schedule` package.
+زمان‌بندی وظایف به شما امکان می‌دهد کد دلخواه (متد‌ها یا توابع) را در یک تاریخ و ساعت مشخص، در بازه‌های تکرارشونده، یا یک بار پس از تأخیر معین اجرا کنید. در دنیای Linux، این کار اغلب در سطح سیستم‌عامل توسط ابزارهایی مانند [cron](https://en.wikipedia.org/wiki/Cron) انجام می‌شود. برای برنامه‌های Node.js نیز چند پکیج وجود دارد که عملکردی مشابه cron را شبیه‌سازی می‌کنند. Nest پکیج `@nestjs/schedule` را ارائه می‌دهد که با پکیج محبوب [cron](https://github.com/kelektiv/node-cron) در Node.js یکپارچه شده است. این فصل به معرفی پکیج `@nestjs/schedule` می‌پردازد.
 
-#### Installation
+#### نصب
 
-To begin using it, install the required dependencies.
+برای شروع استفاده از آن، وابستگی‌های مورد نیاز را نصب کنید.
 
 ```bash
 $ npm install --save @nestjs/schedule
 ```
 
-To activate job scheduling, import the `ScheduleModule` into the root `AppModule` and call the `forRoot()` static method, as shown below:
+برای فعال کردن زمان‌بندی Jobها، `ScheduleModule` را در Module ریشهٔ `AppModule` Import کنید و Static متد `forRoot()` را مطابق زیر فراخوانی کنید:
 
 ```typescript
 @@filename(app.module)
@@ -25,18 +25,18 @@ import { ScheduleModule } from '@nestjs/schedule';
 export class AppModule {}
 ```
 
-The `forRoot()` call initializes the scheduler and registers any declarative <a href="application/task-scheduling#declarative-cron-jobs">cron jobs</a>, <a href="application/task-scheduling#declarative-timeouts">timeouts</a>, and <a href="application/task-scheduling#declarative-intervals">intervals</a> that exist within your app. The scheduled jobs start in the `onApplicationBootstrap` lifecycle hook, which ensures that all modules have loaded and declared their scheduled jobs.
+فراخوانی `forRoot()`، Scheduler را مقداردهی اولیه می‌کند و تمام <a href="/application/task-scheduling#declarative-cron-jobs">Cron Jobها</a>، <a href="/application/task-scheduling#declarative-timeouts">Timeoutها</a> و <a href="/application/task-scheduling#declarative-intervals">Intervalهای</a> Declarative موجود در برنامه را ثبت می‌کند. Jobهای زمان‌بندی‌شده در Lifecycle Hook `onApplicationBootstrap` آغاز می‌شوند و این تضمین می‌کند که تمام Moduleها بارگذاری شده‌اند و Jobهای زمان‌بندی‌شدهٔ خود را تعریف کرده‌اند.
 
-> warning **Warning** Call `forRoot()` in one module only. Each additional import registers every `@Cron()`, `@Interval()` and `@Timeout()` handler in your app again, so importing it in three modules makes each job run three times.
+> warning **هشدار** متد `forRoot()` را فقط در یک Module فراخوانی کنید. هر Import اضافی تمام Handlerهای `@Cron()`، `@Interval()` و `@Timeout()` موجود در برنامه را دوباره ثبت می‌کند؛ بنابراین Import کردن آن در سه Module باعث می‌شود هر Job سه بار اجرا شود.
 
-#### Declarative cron jobs
+#### Cron Jobهای Declarative
 
-A cron job schedules an arbitrary function (method call) to run automatically. Cron jobs can run:
+یک Cron Job اجرای خودکار یک تابع دلخواه (فراخوانی متد) را زمان‌بندی می‌کند. Cron Jobها می‌توانند به دو شکل اجرا شوند:
 
-- Once, at a specified date and time.
-- On a recurring basis. Recurring jobs can run at a specified instant within a specified interval (e.g., once per hour, once per week, once every 5 minutes).
+- یک بار، در یک تاریخ و ساعت مشخص.
+- به‌صورت تکرارشونده. Jobهای تکرارشونده می‌توانند در یک لحظهٔ مشخص درون یک بازهٔ معین اجرا شوند (برای مثال، یک بار در ساعت، یک بار در هفته، یا هر 5 دقیقه یک بار).
 
-Declare a cron job by applying the `@Cron()` decorator to the method that contains the code to execute, as follows:
+برای تعریف یک Cron Job، Decorator `@Cron()` را مطابق زیر روی یک متد قرار دهید که حاوی کد مورد نظر برای اجراست:
 
 ```typescript
 import { Injectable, Logger } from '@nestjs/common';
@@ -53,15 +53,15 @@ export class TasksService {
 }
 ```
 
-In this example, the `handleCron()` method is called each time the current second is `45`. In other words, the method runs once per minute, at the 45-second mark.
+در این مثال، متد `handleCron()` هر بار که ثانیهٔ فعلی برابر `45` باشد فراخوانی می‌شود. به عبارت دیگر، این متد یک بار در هر دقیقه، در ثانیهٔ 45 اجرا می‌شود.
 
-The `@Cron()` decorator supports the following standard [cron patterns](https://man7.org/linux/man-pages/man5/crontab.5.html):
+Decorator `@Cron()` از [الگوهای استاندارد Cron](https://man7.org/linux/man-pages/man5/crontab.5.html) زیر پشتیبانی می‌کند:
 
-- Asterisks (e.g., `*`)
-- Ranges and lists (e.g., `1-3,5`)
-- Steps (e.g., `*/2`)
+- ستاره (برای مثال، `*`)
+- بازه‌ها و فهرست‌ها (برای مثال، `1-3,5`)
+- گام‌ها (برای مثال، `*/2`)
 
-In the example above, we passed `45 * * * * *` to the decorator. The following key shows how each position in the cron pattern string is interpreted:
+در مثال بالا، رشتهٔ `45 * * * * *` را به Decorator ارسال کردیم. راهنمای زیر نشان می‌دهد هر جایگاه در رشتهٔ الگوی Cron چگونه تفسیر می‌شود:
 
 <pre class="language-javascript"><code class="language-javascript">
 * * * * * *
@@ -74,34 +74,34 @@ In the example above, we passed `45 * * * * *` to the decorator. The following k
 seconds (optional)
 </code></pre>
 
-Some sample cron patterns are:
+چند نمونه از الگوهای Cron عبارت‌اند از:
 
 <table>
   <tbody>
     <tr>
       <td><code>* * * * * *</code></td>
-      <td>every second</td>
+      <td>هر ثانیه</td>
     </tr>
     <tr>
       <td><code>45 * * * * *</code></td>
-      <td>every minute, on the 45th second</td>
+      <td>هر دقیقه، در ثانیهٔ 45</td>
     </tr>
     <tr>
       <td><code>0 10 * * * *</code></td>
-      <td>every hour, at the start of the 10th minute</td>
+      <td>هر ساعت، در ابتدای دقیقهٔ 10</td>
     </tr>
     <tr>
       <td><code>0 */30 9-17 * * *</code></td>
-      <td>every 30 minutes between 9am and 5pm</td>
+      <td>هر 30 دقیقه، از ساعت 9 صبح تا 5 عصر</td>
     </tr>
    <tr>
       <td><code>0 30 11 * * 1-5</code></td>
-      <td>Monday to Friday at 11:30am</td>
+      <td>دوشنبه تا جمعه، ساعت 11:30 صبح</td>
     </tr>
   </tbody>
 </table>
 
-The `@nestjs/schedule` package provides the `CronExpression` enum with commonly used cron patterns. You can use this enum as follows:
+پکیج `@nestjs/schedule` یک Enum به نام `CronExpression` با الگوهای پرکاربرد Cron ارائه می‌دهد. می‌توانید مطابق زیر از این Enum استفاده کنید:
 
 ```typescript
 import { Injectable, Logger } from '@nestjs/common';
@@ -118,44 +118,44 @@ export class TasksService {
 }
 ```
 
-In this example, the `handleCron()` method is called every `30` seconds. Every method annotated with `@Cron()` is automatically wrapped in a `try-catch` block, so if an exception occurs, it's logged to the console.
+در این مثال، متد `handleCron()` هر `30` ثانیه یک بار فراخوانی می‌شود. هر متد که با `@Cron()` علامت‌گذاری شده باشد، به‌صورت خودکار درون یک بلوک `try-catch` قرار می‌گیرد؛ بنابراین در صورت بروز Exception، خطا در Console ثبت می‌شود.
 
-Alternatively, you can supply a JavaScript `Date` object to the `@Cron()` decorator. This causes the job to execute exactly once, at the specified date.
+به‌جای آن، می‌توانید یک شیء `Date` از JavaScript به Decorator `@Cron()` ارسال کنید. این کار باعث می‌شود Job دقیقاً یک بار، در تاریخ مشخص‌شده اجرا شود.
 
-> info **Hint** Use JavaScript date arithmetic to schedule jobs relative to the current date. For example, `@Cron(new Date(Date.now() + 10 * 1000))` schedules a job to run 10 seconds after the app starts.
+> info **نکته** برای زمان‌بندی Jobها نسبت به تاریخ فعلی، از محاسبات تاریخ در JavaScript استفاده کنید. برای مثال، `@Cron(new Date(Date.now() + 10 * 1000))` یک Job را طوری زمان‌بندی می‌کند که 10 ثانیه پس از شروع برنامه اجرا شود.
 
-You can also supply additional options as the second parameter to the `@Cron()` decorator.
+همچنین می‌توانید گزینه‌های اضافی را به‌عنوان پارامتر دوم به Decorator `@Cron()` ارسال کنید.
 
 <table>
   <tbody>
     <tr>
       <td><code>name</code></td>
       <td>
-        Lets you access and control a cron job after it's been declared.
+        به شما امکان می‌دهد پس از تعریف یک Cron Job به آن دسترسی داشته باشید و آن را کنترل کنید.
       </td>
     </tr>
     <tr>
       <td><code>timeZone</code></td>
       <td>
-        Specifies the time zone for the execution. This modifies the actual time relative to your time zone. If the time zone is invalid, an error is thrown. You can check all available time zones on the <a href="http://momentjs.com/timezone/">Moment Timezone</a> website.
+        منطقهٔ زمانی اجرا را مشخص می‌کند. این گزینه زمان واقعی اجرا را نسبت به منطقهٔ زمانی شما تنظیم می‌کند. اگر منطقهٔ زمانی نامعتبر باشد، خطایی پرتاب می‌شود. تمام مناطق زمانی موجود را می‌توانید در وب‌سایت <a href="http://momentjs.com/timezone/">Moment Timezone</a> بررسی کنید.
       </td>
     </tr>
     <tr>
       <td><code>utcOffset</code></td>
       <td>
-        Specifies the offset of your time zone instead of using the <code>timeZone</code> option. Don't combine it with <code>timeZone</code>.
+        به‌جای استفاده از گزینهٔ <code>timeZone</code>، مقدار Offset منطقهٔ زمانی شما را مشخص می‌کند. آن را با <code>timeZone</code> ترکیب نکنید.
       </td>
     </tr>
     <tr>
       <td><code>waitForCompletion</code></td>
       <td>
-        If <code>true</code>, no additional instances of the cron job run until the current <code>onTick</code> callback completes. Any new scheduled executions that occur while the current cron job is running are skipped entirely.
+        اگر <code>true</code> باشد، تا زمانی که Callback فعلی <code>onTick</code> به پایان نرسد، هیچ نمونهٔ دیگری از Cron Job اجرا نمی‌شود. هر اجرای زمان‌بندی‌شدهٔ جدیدی که در حین اجرای Cron Job فعلی رخ دهد، به‌طور کامل نادیده گرفته می‌شود.
       </td>
     </tr>
     <tr>
       <td><code>disabled</code></td>
       <td>
-        If <code>true</code>, the job is not executed at all (defaults to <code>false</code>).
+        اگر <code>true</code> باشد، Job اصلاً اجرا نمی‌شود (پیش‌فرض <code>false</code> است).
       </td>
     </tr>
   </tbody>
@@ -175,11 +175,11 @@ export class NotificationService {
 }
 ```
 
-With the <a href="/application/task-scheduling#dynamic-schedule-module-api">dynamic API</a>, you can access and control a cron job after it's been declared, or create a cron job dynamically (with its cron pattern defined at runtime). To access a declarative cron job via the API, you must associate the job with a name by passing the `name` property in the options object (the decorator's optional second argument).
+با استفاده از <a href="/application/task-scheduling#dynamic-schedule-module-api">API پویا</a> می‌توانید پس از تعریف یک Cron Job به آن دسترسی داشته باشید و آن را کنترل کنید، یا یک Cron Job را به‌صورت پویا ایجاد کنید (به‌طوری که الگوی Cron آن در Runtime تعیین شود). برای دسترسی به یک Cron Job Declarative از طریق API، باید با ارسال ویژگی `name` در شیء گزینه‌ها (آرگومان دوم اختیاری Decorator)، نامی به Job اختصاص دهید.
 
-#### Declarative intervals
+#### Intervalهای Declarative
 
-To declare that a method should run at a specified (recurring) interval, prefix the method definition with the `@Interval()` decorator. Pass the interval value to the decorator as a number in milliseconds, as shown below:
+برای مشخص کردن اینکه یک متد باید در یک بازهٔ مشخص (تکرارشونده) اجرا شود، Decorator `@Interval()` را پیش از تعریف متد قرار دهید. مقدار بازه را به‌صورت عددی بر حسب میلی‌ثانیه مطابق زیر به Decorator ارسال کنید:
 
 ```typescript
 @Interval(10000)
@@ -188,24 +188,24 @@ handleInterval() {
 }
 ```
 
-> info **Hint** This mechanism uses the JavaScript `setInterval()` function under the hood. You can also use a cron job to schedule recurring jobs.
+> info **نکته** این سازوکار در لایهٔ زیرین از تابع `setInterval()` در JavaScript استفاده می‌کند. همچنین می‌توانید برای زمان‌بندی Jobهای تکرارشونده از یک Cron Job استفاده کنید.
 
-To control your declarative interval from outside the declaring class via the <a href="/application/task-scheduling#dynamic-schedule-module-api">dynamic API</a>, associate the interval with a name using the following construction:
+برای کنترل Interval Declarative خود از بیرون کلاس تعریف‌کننده از طریق <a href="/application/task-scheduling#dynamic-schedule-module-api">API پویا</a>، با ساختار زیر نامی به Interval اختصاص دهید:
 
 ```typescript
 @Interval('notifications', 2500)
 handleInterval() {}
 ```
 
-Every method annotated with `@Interval()` is automatically wrapped in a `try-catch` block, so if an exception occurs, it's logged to the console.
+هر متد که با `@Interval()` علامت‌گذاری شده باشد، به‌صورت خودکار درون یک بلوک `try-catch` قرار می‌گیرد؛ بنابراین در صورت بروز Exception، خطا در Console ثبت می‌شود.
 
-The <a href="application/task-scheduling#dynamic-intervals">dynamic API</a> also enables **creating** dynamic intervals, where the interval's properties are defined at runtime, and **listing and deleting** them.
+<a href="/application/task-scheduling#dynamic-intervals">API پویا</a> همچنین امکان **ایجاد** Intervalهای پویا (که ویژگی‌های آن‌ها در Runtime تعیین می‌شود) و **فهرست کردن و حذف** آن‌ها را فراهم می‌کند.
 
 <app-banner-enterprise></app-banner-enterprise>
 
-#### Declarative timeouts
+#### Timeoutهای Declarative
 
-To declare that a method should run once after a specified timeout, prefix the method definition with the `@Timeout()` decorator. Pass the time offset from application startup (in milliseconds) to the decorator, as shown below:
+برای مشخص کردن اینکه یک متد باید یک بار پس از یک تأخیر مشخص اجرا شود، Decorator `@Timeout()` را پیش از تعریف متد قرار دهید. فاصلهٔ زمانی از شروع برنامه را (بر حسب میلی‌ثانیه) مطابق زیر به Decorator ارسال کنید:
 
 ```typescript
 @Timeout(5000)
@@ -214,34 +214,34 @@ handleTimeout() {
 }
 ```
 
-> info **Hint** This mechanism uses the JavaScript `setTimeout()` function under the hood.
+> info **نکته** این سازوکار در لایهٔ زیرین از تابع `setTimeout()` در JavaScript استفاده می‌کند.
 
-Every method annotated with `@Timeout()` is automatically wrapped in a `try-catch` block, so if an exception occurs, it's logged to the console.
+هر متد که با `@Timeout()` علامت‌گذاری شده باشد، به‌صورت خودکار درون یک بلوک `try-catch` قرار می‌گیرد؛ بنابراین در صورت بروز Exception، خطا در Console ثبت می‌شود.
 
-To control your declarative timeout from outside the declaring class via the <a href="/application/task-scheduling#dynamic-schedule-module-api">dynamic API</a>, associate the timeout with a name using the following construction:
+برای کنترل Timeout Declarative خود از بیرون کلاس تعریف‌کننده از طریق <a href="/application/task-scheduling#dynamic-schedule-module-api">API پویا</a>، با ساختار زیر نامی به Timeout اختصاص دهید:
 
 ```typescript
 @Timeout('notifications', 2500)
 handleTimeout() {}
 ```
 
-The <a href="application/task-scheduling#dynamic-timeouts">dynamic API</a> also enables **creating** dynamic timeouts, where the timeout's properties are defined at runtime, and **listing and deleting** them.
+<a href="/application/task-scheduling#dynamic-timeouts">API پویا</a> همچنین امکان **ایجاد** Timeoutهای پویا (که ویژگی‌های آن‌ها در Runtime تعیین می‌شود) و **فهرست کردن و حذف** آن‌ها را فراهم می‌کند.
 
-#### Dynamic schedule module API
+#### API پویای Module زمان‌بندی
 
-The `@nestjs/schedule` module provides a dynamic API for managing declarative <a href="application/task-scheduling#declarative-cron-jobs">cron jobs</a>, <a href="application/task-scheduling#declarative-timeouts">timeouts</a>, and <a href="application/task-scheduling#declarative-intervals">intervals</a>. The API also lets you create and manage **dynamic** cron jobs, timeouts, and intervals, whose properties are defined at runtime.
+Module `@nestjs/schedule` یک API پویا برای مدیریت <a href="/application/task-scheduling#declarative-cron-jobs">Cron Jobها</a>، <a href="/application/task-scheduling#declarative-timeouts">Timeoutها</a> و <a href="/application/task-scheduling#declarative-intervals">Intervalهای</a> Declarative فراهم می‌کند. این API همچنین به شما امکان می‌دهد Cron Jobها، Timeoutها و Intervalهای **پویا** ایجاد و مدیریت کنید که ویژگی‌های آن‌ها در Runtime تعریف می‌شود.
 
-#### Dynamic cron jobs
+#### Cron Jobهای پویا
 
-Obtain a reference to a `CronJob` instance by name from anywhere in your code using the `SchedulerRegistry` API. First, inject `SchedulerRegistry` using standard constructor injection:
+با استفاده از API مربوط به `SchedulerRegistry` می‌توانید از هر جای کد بر اساس نام به یک نمونهٔ `CronJob` دسترسی پیدا کنید. ابتدا `SchedulerRegistry` را به‌شکل استاندارد از طریق Constructor تزریق کنید:
 
 ```typescript
 constructor(private schedulerRegistry: SchedulerRegistry) {}
 ```
 
-> info **Hint** Import the `SchedulerRegistry` from the `@nestjs/schedule` package.
+> info **نکته** `SchedulerRegistry` را از پکیج `@nestjs/schedule` Import کنید.
 
-Then use it in a class. Assume a cron job was created with the following declaration:
+سپس در یک کلاس از آن استفاده کنید. فرض کنید یک Cron Job با تعریف زیر ساخته شده است:
 
 ```typescript
 @Cron('* * 8 * * *', {
@@ -250,7 +250,7 @@ Then use it in a class. Assume a cron job was created with the following declara
 triggerNotifications() {}
 ```
 
-Access this job using the following:
+به شکل زیر به این Job دسترسی پیدا کنید:
 
 ```typescript
 const job = this.schedulerRegistry.getCronJob('notifications');
@@ -259,18 +259,18 @@ job.stop();
 console.log(job.lastDate());
 ```
 
-The `getCronJob()` method returns the named cron job. The returned `CronJob` object has the following methods:
+متد `getCronJob()`، Cron Job نام‌گذاری‌شده را برمی‌گرداند. شیء بازگشتی `CronJob` دارای متد‌های زیر است:
 
-- `stop()` - stops a job that is scheduled to run.
-- `start()` - restarts a job that has been stopped.
-- `setTime(time: CronTime)` - updates the schedule and restarts the job only if it was already running. If the job was stopped, call `start()` to run it on the new schedule.
-- `lastDate()` - returns a JavaScript `Date` representing the last execution of the job, or `null` if it hasn't run yet.
-- `nextDate()` - returns a `DateTime` representation of the date when the next execution of the job is scheduled.
-- `nextDates(count: number)` - returns an array (of size `count`) of `DateTime` representations for the next set of dates that will trigger job execution. `count` defaults to 0, which returns an empty array.
+- `stop()` - یک Job زمان‌بندی‌شده برای اجرا را متوقف می‌کند.
+- `start()` - Job متوقف‌شده را دوباره راه‌اندازی می‌کند.
+- `setTime(time: CronTime)` - زمان‌بندی را به‌روزرسانی می‌کند و تنها در صورتی Job را دوباره راه‌اندازی می‌کند که از پیش در حال اجرا بوده باشد. اگر Job متوقف بوده است، برای اجرای آن با زمان‌بندی جدید `start()` را فراخوانی کنید.
+- `lastDate()` - زمان آخرین اجرای Job را در قالب یک شیء `Date` در JavaScript برمی‌گرداند. اگر Job هنوز اجرا نشده باشد، `null` برمی‌گرداند.
+- `nextDate()` - نمایشی از نوع `DateTime` برای تاریخی که اجرای بعدی Job در آن زمان‌بندی شده است، برمی‌گرداند.
+- `nextDates(count: number)` - آرایه‌ای با `count` عضو از نوع `DateTime` برمی‌گرداند که زمان‌های بعدی اجرای Job را نشان می‌دهند. مقدار پیش‌فرض `count` برابر 0 است و در این حالت متد آرایه‌ای خالی برمی‌گرداند.
 
-> info **Hint** Call `toJSDate()` on a `DateTime` object (a [Luxon](https://moment.github.io/luxon/) type) to convert it to the equivalent JavaScript `Date`.
+> info **نکته** برای تبدیل یک شیء `DateTime` (از نوع [Luxon](https://moment.github.io/luxon/)) به معادل `Date` در JavaScript، متد `toJSDate()` را روی آن فراخوانی کنید.
 
-**Create** a new cron job dynamically using the `SchedulerRegistry#addCronJob` method, as follows:
+با استفاده از متد `SchedulerRegistry#addCronJob` مطابق زیر یک Cron Job جدید به‌صورت پویا **ایجاد** کنید:
 
 ```typescript
 addCronJob(name: string, seconds: string) {
@@ -287,11 +287,11 @@ addCronJob(name: string, seconds: string) {
 }
 ```
 
-This code uses the `CronJob` class from the `cron` package to create the cron job. The `CronJob` constructor takes a cron pattern (like the `@Cron()` <a href="application/task-scheduling#declarative-cron-jobs">decorator</a>) as its first argument, and a callback to execute when the cron timer fires as its second argument. The `SchedulerRegistry#addCronJob` method takes two arguments: a name for the `CronJob`, and the `CronJob` object itself.
+این کد از کلاس `CronJob` در پکیج `cron` برای ایجاد Cron Job استفاده می‌کند. Constructor مربوط به کلاس `CronJob`، مانند <a href="/application/task-scheduling#declarative-cron-jobs">Decorator</a> `@Cron()`، یک الگوی Cron را به‌عنوان آرگومان اول می‌پذیرد. آرگومان دوم یک Callback است که هنگام فعال شدن Timer مربوط به Cron اجرا می‌شود. متد `SchedulerRegistry#addCronJob` دو آرگومان می‌گیرد: نامی برای `CronJob` و خود شیء `CronJob`.
 
-> warning **Warning** Remember to inject the `SchedulerRegistry` before accessing it. Import `CronJob` from the `cron` package.
+> warning **هشدار** فراموش نکنید که پیش از دسترسی به `SchedulerRegistry`، آن را تزریق کنید. `CronJob` را از پکیج `cron` Import کنید.
 
-**Delete** a named cron job using the `SchedulerRegistry#deleteCronJob` method, as follows:
+با استفاده از متد `SchedulerRegistry#deleteCronJob` مطابق زیر یک Cron Job نام‌گذاری‌شده را **حذف** کنید:
 
 ```typescript
 deleteCron(name: string) {
@@ -300,7 +300,7 @@ deleteCron(name: string) {
 }
 ```
 
-**List** all cron jobs using the `SchedulerRegistry#getCronJobs` method, as follows:
+با استفاده از متد `SchedulerRegistry#getCronJobs` مطابق زیر تمام Cron Jobها را **فهرست** کنید:
 
 ```typescript
 getCrons() {
@@ -317,24 +317,24 @@ getCrons() {
 }
 ```
 
-The `getCronJobs()` method returns a `Map`. This code iterates over the map and calls the `nextDate()` method of each `CronJob`. In the `CronJob` API, `nextDate()` throws an exception if a job has already fired and has no future firing date.
+متد `getCronJobs()` یک `Map` برمی‌گرداند. این کد روی Map پیمایش می‌کند و متد `nextDate()` هر `CronJob` را فراخوانی می‌کند. در API مربوط به `CronJob`، اگر Job قبلاً اجرا شده باشد و تاریخ اجرای بعدی نداشته باشد، `nextDate()` یک Exception پرتاب می‌کند.
 
-#### Dynamic intervals
+#### Intervalهای پویا
 
-Obtain a reference to an interval with the `SchedulerRegistry#getInterval` method. As above, inject `SchedulerRegistry` using standard constructor injection:
+با متد `SchedulerRegistry#getInterval` ارجاعی به یک Interval دریافت کنید. مانند بخش بالا، `SchedulerRegistry` را به‌شکل استاندارد از طریق Constructor تزریق کنید:
 
 ```typescript
 constructor(private schedulerRegistry: SchedulerRegistry) {}
 ```
 
-Then use it as follows:
+سپس مطابق زیر از آن استفاده کنید:
 
 ```typescript
 const interval = this.schedulerRegistry.getInterval('notifications');
 clearInterval(interval);
 ```
 
-**Create** a new interval dynamically using the `SchedulerRegistry#addInterval` method, as follows:
+با استفاده از متد `SchedulerRegistry#addInterval` مطابق زیر یک Interval جدید به‌صورت پویا **ایجاد** کنید:
 
 ```typescript
 addInterval(name: string, milliseconds: number) {
@@ -347,10 +347,10 @@ addInterval(name: string, milliseconds: number) {
 }
 ```
 
-This code creates a standard JavaScript interval, then passes it to the `SchedulerRegistry#addInterval` method.
-That method takes two arguments: a name for the interval, and the interval itself.
+این کد یک Interval استاندارد JavaScript ایجاد می‌کند و سپس آن را به متد `SchedulerRegistry#addInterval` ارسال می‌کند.
+این متد دو آرگومان می‌گیرد: نامی برای Interval و خود Interval.
 
-**Delete** a named interval using the `SchedulerRegistry#deleteInterval` method, as follows:
+با استفاده از متد `SchedulerRegistry#deleteInterval` مطابق زیر یک Interval نام‌گذاری‌شده را **حذف** کنید:
 
 ```typescript
 deleteInterval(name: string) {
@@ -359,7 +359,7 @@ deleteInterval(name: string) {
 }
 ```
 
-**List** the names of all intervals using the `SchedulerRegistry#getIntervals` method, as follows:
+با استفاده از متد `SchedulerRegistry#getIntervals` مطابق زیر نام تمام Intervalها را **فهرست** کنید:
 
 ```typescript
 getIntervals() {
@@ -368,22 +368,22 @@ getIntervals() {
 }
 ```
 
-#### Dynamic timeouts
+#### Timeoutهای پویا
 
-Obtain a reference to a timeout with the `SchedulerRegistry#getTimeout` method. As above, inject `SchedulerRegistry` using standard constructor injection:
+با متد `SchedulerRegistry#getTimeout` ارجاعی به یک Timeout دریافت کنید. مانند بخش بالا، `SchedulerRegistry` را به‌شکل استاندارد از طریق Constructor تزریق کنید:
 
 ```typescript
 constructor(private readonly schedulerRegistry: SchedulerRegistry) {}
 ```
 
-Then use it as follows:
+سپس مطابق زیر از آن استفاده کنید:
 
 ```typescript
 const timeout = this.schedulerRegistry.getTimeout('notifications');
 clearTimeout(timeout);
 ```
 
-**Create** a new timeout dynamically using the `SchedulerRegistry#addTimeout` method, as follows:
+با استفاده از متد `SchedulerRegistry#addTimeout` مطابق زیر یک Timeout جدید به‌صورت پویا **ایجاد** کنید:
 
 ```typescript
 addTimeout(name: string, milliseconds: number) {
@@ -396,10 +396,10 @@ addTimeout(name: string, milliseconds: number) {
 }
 ```
 
-This code creates a standard JavaScript timeout, then passes it to the `SchedulerRegistry#addTimeout` method.
-That method takes two arguments: a name for the timeout, and the timeout itself.
+این کد یک Timeout استاندارد JavaScript ایجاد می‌کند و سپس آن را به متد `SchedulerRegistry#addTimeout` ارسال می‌کند.
+این متد دو آرگومان می‌گیرد: نامی برای Timeout و خود Timeout.
 
-**Delete** a named timeout using the `SchedulerRegistry#deleteTimeout` method, as follows:
+با استفاده از متد `SchedulerRegistry#deleteTimeout` مطابق زیر یک Timeout نام‌گذاری‌شده را **حذف** کنید:
 
 ```typescript
 deleteTimeout(name: string) {
@@ -408,7 +408,7 @@ deleteTimeout(name: string) {
 }
 ```
 
-**List** the names of all timeouts using the `SchedulerRegistry#getTimeouts` method, as follows:
+با استفاده از متد `SchedulerRegistry#getTimeouts` مطابق زیر نام تمام Timeoutها را **فهرست** کنید:
 
 ```typescript
 getTimeouts() {
@@ -417,11 +417,11 @@ getTimeouts() {
 }
 ```
 
-#### Running on several instances
+#### اجرا روی چند نمونه
 
-The scheduler runs every job in every process of your application. With three instances behind a load balancer, a job scheduled with `@Cron('0 2 * * *')` runs three times a night: three invoice exports, three batches of reminder emails.
+Scheduler هر Job را در تمام فرایندهای برنامهٔ شما اجرا می‌کند. با وجود سه نمونه پشت یک Load Balancer، یک Job زمان‌بندی‌شده با `@Cron('0 2 * * *')` هر شب سه بار اجرا می‌شود: سه خروجی فاکتور، سه دسته ایمیل یادآوری.
 
-To run a job on one instance per tick, add `@OnOneInstance()` from [`@nestjs/locks`](/reliability/locks) next to its `@Cron()`, `@Interval()` or `@Timeout()` decorator:
+برای اجرای یک Job فقط روی یک نمونه در هر Tick، Decorator `@OnOneInstance()` از [`@nestjs/locks`](/reliability/locks) را کنار Decorator `@Cron()`، `@Interval()` یا `@Timeout()` آن اضافه کنید:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -438,18 +438,18 @@ export class InvoicesJob {
 }
 ```
 
-The instances coordinate through a lock store they share, such as your PostgreSQL database or Redis. The first instance to fire the job takes a lease on it and keeps renewing it while it's up, and the other instances skip their ticks instead of queuing them. If the owner stops, another instance takes the job over at its next tick. A job that can take longer than its interval also gets `@WithoutOverlapping()`, which skips a tick while the previous run is still going. [Distributed locks](/reliability/locks) shows how to register the module and the store.
+نمونه‌ها از طریق یک Lock Store مشترک، مانند Database PostgreSQL یا Redis شما، هماهنگ می‌شوند. اولین نمونه‌ای که Job را اجرا می‌کند، یک Lease روی آن می‌گیرد و تا زمانی که فعال است آن را تمدید می‌کند، و سایر نمونه‌ها به‌جای قرار دادن Tickهای خود در Queue، آن‌ها را رد می‌کنند. اگر مالک متوقف شود، نمونهٔ دیگری در Tick بعدی مسئولیت Job را بر عهده می‌گیرد. هر Job که ممکن است اجرای آن بیشتر از بازهٔ خود طول بکشد، از `@WithoutOverlapping()` نیز استفاده می‌کند تا در حالی که اجرای قبلی هنوز ادامه دارد، هر Tick جدید را رد کند. فصل [Distributed Lockها](/reliability/locks) نحوهٔ ثبت Module و Store را نشان می‌دهد.
 
-#### Knowing a cron job actually ran
+#### اطمینان از اجرای واقعی یک Cron Job
 
-A scheduled job that throws is a problem you will hear about. A scheduled job that silently *stops being scheduled* (the process crashed, the container was descheduled, a deploy shipped a `@Cron()` expression with a typo) is a problem nobody hears about until the report it generates is missing.
+یک Job زمان‌بندی‌شده که خطا پرتاب می‌کند، مشکلی است که از آن باخبر خواهید شد. اما یک Job زمان‌بندی‌شده که بی‌سروصدا *دیگر زمان‌بندی نمی‌شود* (فرایند Crash کرده، Container از زمان‌بندی خارج شده، یا در یک Deployment عبارت `@Cron()` با غلط املایی منتشر شده است) مشکلی است که تا زمانی که نبود گزارش تولیدی آن مشخص نشود، کسی از آن باخبر نمی‌شود.
 
-This is the failure mode cron monitoring exists for, and [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') covers it without a third-party ping service or a heartbeat URL for the job to call on its way out. Scheduled runs are reported as **jobs**, alongside queue consumers, each with its duration, outcome, and failure reason. A **job silence** alert rule fires when a named job hasn't reported within a tolerance you set, anywhere from 2 minutes to 7 days: *"alert me if `daily-invoices` has not reported in the last 26 hours"*.
+پایش Cron دقیقاً برای همین نوع خرابی به وجود آمده است و [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') بدون نیاز به Service Ping شخص ثالث یا Heartbeat URL که Job هنگام خروج فراخوانی کند، آن را پوشش می‌دهد. اجراهای زمان‌بندی‌شده در کنار Queue Consumerها به‌عنوان **Job** گزارش می‌شوند و هر یک شامل مدت‌زمان، نتیجه و دلیل شکست است. یک قاعدهٔ هشدار **Job Silence** زمانی فعال می‌شود که یک Job نام‌گذاری‌شده در مهلتی که تعیین کرده‌اید (از 2 دقیقه تا 7 روز) گزارشی ارسال نکرده باشد: *«اگر `daily-invoices` در 26 ساعت گذشته گزارشی ارسال نکرده است، به من هشدار بده»*.
 
-Two details make this practical rather than noisy. A scope that has never reported anything doesn't fire, so you can add the rule before the job ships without being paged for something that isn't integrated yet. And rules carry a recurring mute schedule, so a job that legitimately doesn't run at weekends doesn't wake anyone on Saturday.
+دو نکته باعث می‌شود این قابلیت به‌جای ایجاد نویز، واقعاً کاربردی باشد. یک Scope که هرگز هیچ گزارشی ارسال نکرده است، هشدار نمی‌دهد؛ بنابراین می‌توانید قاعده را پیش از انتشار Job اضافه کنید بدون اینکه برای چیزی که هنوز یکپارچه نشده هشدار بگیرید. همچنین قواعد دارای برنامهٔ بی‌صدا کردن دوره‌ای هستند تا یک Job که به‌طور طبیعی در آخر هفته اجرا نمی‌شود، روز شنبه کسی را بیدار نکند.
 
-A handler that needs to report its own progress can inject `TracerService` and record spans or custom metrics from inside the run. Metrics in particular aren't tied to a trace, so they can be reported from cron jobs and lifecycle hooks alike. See [Manual instrumentation](/observability/manual-instrumentation) for that, and the [Observability](/observability/overview) chapter for setup.
+هر Handler که نیاز دارد پیشرفت خود را گزارش دهد می‌تواند `TracerService` را تزریق کند و از درون اجرا، Spanها یا Metricهای سفارشی ثبت کند. Metricها به‌طور خاص به یک Trace وابسته نیستند؛ بنابراین می‌توان آن‌ها را هم از درون Cron Jobها و هم از Lifecycle Hookها گزارش کرد. برای این موضوع بخش [Manual Instrumentation](/observability/manual-instrumentation) و برای راه‌اندازی فصل [مشاهده‌پذیری](/observability/overview) را ببینید.
 
-#### Example
+#### مثال
 
-A working example is available in the [27-scheduling sample](https://github.com/nestjs/nest/tree/master/sample/27-scheduling).
+یک مثال عملی در [نمونهٔ 27-scheduling](https://github.com/nestjs/nest/tree/master/sample/27-scheduling) موجود است.

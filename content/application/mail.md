@@ -1,36 +1,36 @@
-### Mail
+### ایمیل
 
-`@nestjs/mail` sends email from a Nest application: mail classes rendered from escaped HTML templates, sent over SMTP or an email API, and read back in tests.
+با پکیج `@nestjs/mail` می‌توانید از برنامهٔ Nest ایمیل بفرستید. ایمیل‌ها را به‌صورت کلاس تعریف می‌کنید، با قالب‌های HTML که مقادیر را Escape می‌کنند رندر می‌کنید، از طریق SMTP یا API ایمیل می‌فرستید و در تست‌ها دوباره می‌خوانید.
 
-> info **Hint** To send email from a queue in a complete application, with retries and no duplicate sends, follow [Send emails and run background jobs in Node.js](/tutorials/background-jobs).
+> info **نکته** برای ارسال ایمیل از یک Queue در یک برنامهٔ کامل، همراه با تلاش مجدد و بدون ارسال تکراری، آموزش [ارسال ایمیل و اجرای Jobهای پس‌زمینه در Node.js](/tutorials/background-jobs) را دنبال کنید.
 
-When a customer places an order at an online store for cat food and supplies, they expect a confirmation email within a minute: the items, the total, a link to the order, and the invoice as a PDF. Sending that email well takes more than a call to an SMTP library:
+وقتی مشتری سفارشی در یک فروشگاه آنلاین غذای گربه و لوازم مرتبط ثبت می‌کند، انتظار دارد ظرف یک دقیقه ایمیل تأیید دریافت کند: فهرست اقلام، مبلغ کل، لینک سفارش و فاکتور به‌صورت PDF. ارسال درست این ایمیل فراتر از فراخوانی یک کتابخانه SMTP است:
 
-- **The HTML must be safe.** A product name or a customer name ends up in the markup. Unescaped, a name like `<script>` or a stray `&` breaks the layout, or worse.
-- **The mail must survive failures.** Mail servers greylist, rate-limit and go down. A send that fails inside the request either fails an order that already committed, or loses the email.
-- **Tests must see what was sent.** A test for "the customer gets a confirmation with a link to the order" needs the rendered mail and its links, not a mocked method call.
+- **HTML باید ایمن باشد.** نام محصول یا نام مشتری در نشانه‌گذاری قرار می‌گیرد. بدون Escape، نامی مانند `<script>` یا یک `&` سرگردان چیدمان صفحه را خراب می‌کند یا مشکلات بدتری به بار می‌آورد.
+- **ایمیل باید در برابر خطاها مقاوم باشد.** Serverهای ایمیل Greylist می‌کنند، Rate-limit اعمال می‌کنند و از دسترس خارج می‌شوند. اگر ارسال ایمیل هنگام پردازش Request ناموفق باشد، یا سفارشی که قبلاً Commit شده است ناموفق اعلام می‌شود یا ایمیل از دست می‌رود.
+- **تست‌ها باید ببینند چه چیزی ارسال شده است.** تست سناریوی «مشتری تأییدیه‌ای با لینک سفارش دریافت می‌کند» به ایمیل رندرشده و لینک‌های آن نیاز دارد، نه به فراخوانی یک متد Mock.
 
-`@nestjs/mail` covers these. Mail classes are injectable providers that render a subject and a body from typed data, so they can inject your other providers, such as a repository or a PDF renderer. The body comes from an HTML template file, rendered by a small built-in engine that escapes every value it inserts, or by Handlebars or any other engine you plug in. Transports deliver the result: SMTP, written on `node:net` and `node:tls`, and Resend, Postmark, SendGrid and Amazon SES over their HTTP APIs. Tests swap the transport for an in-memory one and read the mails it received. The package has no dependencies beyond Nest itself.
+پکیج `@nestjs/mail` این موارد را پوشش می‌دهد. کلاس‌های ایمیل Providerهای قابل‌تزریق هستند که موضوع و بدنه را از داده‌های دارای نوع رندر می‌کنند؛ بنابراین می‌توانند سایر Providerهای شما مانند یک Repository یا تولیدکنندهٔ PDF را تزریق کنند. بدنه از یک فایل قالب HTML می‌آید که توسط یک موتور داخلی کوچک (که هر مقدار درج‌شده را Escape می‌کند)، یا توسط Handlebars یا هر موتور دیگری که متصل کنید رندر می‌شود. Transportها نتیجه را تحویل می‌دهند: SMTP (نوشته‌شده روی `node:net` و `node:tls`) و Resend، Postmark، SendGrid و Amazon SES از طریق APIهای HTTP آن‌ها. تست‌ها Transport را با یک نسخهٔ درون‌حافظه جایگزین می‌کنند و ایمیل‌های دریافتی آن را می‌خوانند. این پکیج هیچ وابستگی‌ای فراتر از خود Nest ندارد.
 
-In this tutorial, you'll add order confirmation emails to the store's order API:
+در این آموزش، ایمیل‌های تأیید سفارش را به API سفارش‌های فروشگاه اضافه می‌کنید:
 
-- Development writes every mail to an `.eml` file instead of sending it.
-- The confirmation is a mail class that renders an HTML template, in a layout that every mail shares, with the invoice attached and the logo inline.
-- A preview route shows the mail in a browser without sending it.
-- Mail goes out after the order commits, through the outbox, with retries and dead letters.
-- Production sends through SMTP or Resend, picked by an environment variable.
+- محیط توسعه به‌جای ارسال، هر ایمیل را در یک فایل `.eml` می‌نویسد.
+- تأییدیه یک کلاس ایمیل است که یک قالب HTML را درون یک Layout مشترک میان همهٔ ایمیل‌ها، همراه با فاکتور پیوست‌شده و لوگوی درون‌خطی رندر می‌کند.
+- یک Route پیش‌نمایش ایمیل را بدون ارسال آن در مرورگر نشان می‌دهد.
+- ایمیل پس از Commit شدن سفارش، از طریق Outbox، با تلاش مجدد و Dead-letter ارسال می‌شود.
+- محیط Production ایمیل‌ها را از طریق SMTP یا Resend (به‌انتخاب یک متغیر محیطی) ارسال می‌کند.
 
-#### Installation
+#### نصب
 
-To get started, install the required dependency:
+برای شروع، وابستگی مورد نیاز را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/mail
 ```
 
-#### Register the mail module
+#### ثبت Module ایمیل
 
-Register `MailModule` in the root module, next to `DrizzleModule`. The mail tutorial needs the database for the customers and their orders, and for the outbox's tables, through which the mail is [sent after the order commits](/application/mail#send-after-the-order-commits). In development, `FileMailTransport` writes each mail to a file in `var/mail` instead of sending it, and `FileTemplateEngine` renders the mail bodies from HTML files in `mail/templates`. The feature modules it imports are built in the following sections:
+`MailModule` را در Module ریشه، کنار `DrizzleModule` ثبت کنید. آموزش ایمیل به Database برای مشتریان و سفارش‌هایشان و همچنین برای جدول‌های Outbox نیاز دارد که ایمیل از طریق آن‌ها [پس از Commit شدن سفارش ارسال می‌شود](/application/mail#send-after-the-order-commits). در محیط توسعه، `FileMailTransport` به‌جای ارسال، هر ایمیل را در فایلی درون `var/mail` می‌نویسد و `FileTemplateEngine` بدنه‌های ایمیل را از فایل‌های HTML در `mail/templates` رندر می‌کند. Feature Moduleهایی که این Module آن‌ها را Import می‌کند در بخش‌های بعدی ساخته می‌شوند:
 
 ```typescript
 @@filename(app.module)
@@ -68,11 +68,11 @@ import { OrdersModule } from './orders/orders.module.js';
 export class AppModule {}
 ```
 
-- `transport`: how mail leaves the application. Every transport extends the abstract `MailTransport` class, which is also its injection token, so tests replace it with `overrideProvider(MailTransport)`. `FileMailTransport` is for development: open the `.eml` files in any mail client to see exactly what would be sent. It writes to the local disk and reaches nobody, so [in production](/application/mail#send-in-production) the application switches to SMTP or Resend.
-- `templates`: renders the mails that name a template. `FileTemplateEngine` reads `.html` files from `dir`, and wraps every mail in the `layout` template, `mail/templates/layout.html`. A relative `dir` is resolved against the working directory; built from `import.meta.dirname`, it points next to the compiled `app.module.js`, wherever the application is started. Compiled templates are cached. With `cache` off, as here outside production, every mail reads the files again, so an edited template shows up in the next mail without a restart.
-- `from`: the default sender. A message can override it.
+- `transport`: نحوهٔ خروج ایمیل از برنامه. هر Transport از کلاس انتزاعی `MailTransport` ارث می‌برد که Injection Token آن نیز هست؛ بنابراین تست‌ها آن را با `overrideProvider(MailTransport)` جایگزین می‌کنند. `FileMailTransport` برای محیط توسعه است: فایل‌های `.eml` را در هر Client ایمیلی باز کنید تا دقیقاً ببینید چه چیزی ارسال می‌شد. این Transport روی دیسک محلی می‌نویسد و به کسی نمی‌رسد؛ بنابراین [در محیط Production](/application/mail#send-in-production) برنامه به SMTP یا Resend جابه‌جا می‌شود.
+- `templates`: ایمیل‌هایی را که یک قالب مشخص می‌کنند رندر می‌کند. `FileTemplateEngine` فایل‌های `.html` را از `dir` می‌خواند و هر ایمیل را درون قالب `layout` یعنی `mail/templates/layout.html` قرار می‌دهد. مسیر نسبی `dir` نسبت به دایرکتوری کاری Resolve می‌شود؛ وقتی با `import.meta.dirname` ساخته شود، صرف‌نظر از محل اجرای برنامه، به مسیری در کنار فایل Compileشدهٔ `app.module.js` اشاره می‌کند. قالب‌ها پس از Compile در Cache نگه داشته می‌شوند. با خاموش بودن `cache`، مانند اینجا بیرون از Production، هر ایمیل فایل‌ها را دوباره می‌خواند تا ویرایش قالب بدون راه‌اندازی مجدد در ایمیل بعدی دیده شود.
+- `from`: فرستندهٔ پیش‌فرض. هر پیام می‌تواند آن را جایگزین کند.
 
-The TypeScript compiler doesn't copy HTML files to `dist`. Add the templates to the [assets](/cli/monorepo#assets) in `nest-cli.json`, so they land in `dist/mail/templates`, next to the compiled `app.module.js`:
+Compiler زبان TypeScript فایل‌های HTML را به `dist` کپی نمی‌کند. قالب‌ها را به [Assets](/cli/monorepo#assets) در `nest-cli.json` اضافه کنید تا در `dist/mail/templates` کنار `app.module.js` قرار گیرند:
 
 ```json
 {
@@ -83,15 +83,15 @@ The TypeScript compiler doesn't copy HTML files to `dist`. Add the templates to 
 }
 ```
 
-With `watchAssets`, `nest start --watch` copies a template to `dist` whenever you save it.
+با `watchAssets`، دستور `nest start --watch` هر بار که قالبی را ذخیره کنید آن را به `dist` کپی می‌کند.
 
-> info **Hint** The tutorial reads `process.env` directly, to stay short. In an application, load the environment through [`@nestjs/config`](/application/configuration) with a validation schema, so a missing `DATABASE_URL` or `SMTP_URL` stops the application at startup, and read the values from `ConfigService` in the factories.
+> info **نکته** این آموزش برای کوتاه ماندن مستقیماً `process.env` را می‌خواند. در یک برنامهٔ واقعی، محیط را از طریق [`@nestjs/config`](/application/configuration) با یک Schema اعتبارسنجی بارگذاری کنید تا نبود `DATABASE_URL` یا `SMTP_URL` برنامه را هنگام راه‌اندازی متوقف کند، و مقادیر را در Factoryها از `ConfigService` بخوانید.
 
-`MailModule` is global and provides `Mailer`, which sends mail, and `MailEvents`, which reports what was sent and what failed. A missing `transport` or an invalid `from` stops the application at startup, with a message that names the option.
+`MailModule` سراسری است و `Mailer` (برای ارسال ایمیل) و `MailEvents` (برای گزارش موارد ارسال‌شده و ناموفق) را ارائه می‌دهد. نبود `transport` یا نامعتبر بودن `from` برنامه را هنگام راه‌اندازی با پیامی که نام گزینه را ذکر می‌کند متوقف می‌کند.
 
-#### Write the order confirmation mail
+#### نوشتن ایمیل تأیید سفارش
 
-The mail's body is an HTML template. Values go between double braces, and a block such as `#each` repeats its part of the template for every item of a list:
+بدنهٔ ایمیل یک قالب HTML است. مقادیر میان آکولادهای دوتایی قرار می‌گیرند و بلوکی مانند `#each` بخش خود از قالب را برای هر عضو فهرست تکرار می‌کند:
 
 ```html
 @@filename(mail/templates/order-confirmation.html)
@@ -111,7 +111,7 @@ The mail's body is an HTML template. Values go between double braces, and a bloc
 <p><a href="{{ '{' }}{{ '{' }} orderUrl {{ '}' }}{{ '}' }}">View your order</a></p>
 ```
 
-Every mail is wrapped in the layout. It places the rendered mail with triple braces around `body`, and includes the signature, a partial that lives in `mail/templates/partials/signature.html`:
+هر ایمیل درون Layout قرار می‌گیرد. Layout ایمیل رندرشده را با آکولادهای سه‌تایی دور `body` جای‌گذاری می‌کند و امضا را که یک Partial در `mail/templates/partials/signature.html` است وارد می‌کند:
 
 ```html
 @@filename(mail/templates/layout.html)
@@ -129,7 +129,7 @@ Every mail is wrapped in the layout. It places the rendered mail with triple bra
 <p>The customer care team</p>
 ```
 
-A mail class implements `Mailable<TData>`. Its `render()` method gets the data and returns the subject, the template's name and its context, the values the template reads:
+یک کلاس ایمیل Interface `Mailable<TData>` را پیاده‌سازی می‌کند. متد `render()` آن داده‌ها را می‌گیرد و موضوع، نام قالب و Context آن (مقادیری که قالب می‌خواند) را برمی‌گرداند:
 
 ```typescript
 @@filename(notifications/order-confirmation.mail)
@@ -169,22 +169,22 @@ export class OrderConfirmationMail implements Mailable<OrderConfirmation> {
 }
 ```
 
-The template is logic-less. It has values, `#if`, `#unless` and `#each` blocks, partials and comments, but no helpers and no expressions: what needs code, such as formatting a price or building a link, happens in the mail class, in TypeScript, where it's typed and tested. The syntax is a subset of Handlebars (see [Template syntax](/application/mail#template-syntax)), so the templates move to [another engine](/application/mail#use-another-template-engine) as they are.
+این قالب منطق اجرایی ندارد. می‌توانید در آن از مقادیر، بلوک‌های `#if`، `#unless` و `#each`، Partialها و Commentها استفاده کنید، اما قالب از Helper یا Expression پشتیبانی نمی‌کند: کارهایی مانند قالب‌بندی قیمت یا ساخت لینک که به کد نیاز دارند، در کلاس ایمیل انجام می‌شوند. این کد در TypeScript نوع مشخصی دارد و تست می‌شود. این Syntax زیرمجموعه‌ای از Handlebars است (بخش [Syntax قالب](/application/mail#syntax-قالب) را ببینید)؛ بنابراین قالب‌ها بدون تغییر به [موتور دیگری](/application/mail#use-another-template-engine) منتقل می‌شوند.
 
-Double braces escape the value. A product named `Feather wand toy <limited edition>` becomes `Feather wand toy &lt;limited edition&gt;`, and the customer's name can't inject markup. Two rules make it hard to get wrong:
+آکولادهای دوتایی مقدار را Escape می‌کنند. محصولی با نام `Feather wand toy <limited edition>` به `Feather wand toy &lt;limited edition&gt;` تبدیل می‌شود و نام مشتری نمی‌تواند نشانه‌گذاری تزریق کند. دو قاعده اشتباه کردن را دشوار می‌کنند:
 
-- Escaping protects element content and quoted attribute values, so those are the only places a double-braced value may go. A value inside a tag anywhere else is a compile error: `href=` followed directly by the value, or a value standing between attributes. Escaping can't protect either place (unquoted, a space in the value would start a new attribute). Quote attribute values, as the link above does. A partial's values are checked where the partial is included, so the same rule holds across partials, and an HTML template wrapped in the layout must end in element content, not inside a tag, a comment or a `<style>` element.
-- Triple braces insert a value as it is, for HTML you produced yourself. In this tutorial, only the layout's `body` needs them.
+- Escape کردن از محتوای عنصر و مقادیر Attribute داخل نقل‌قول محافظت می‌کند؛ بنابراین این‌ها تنها جاهایی هستند که یک مقدار داخل آکولاد دوتایی می‌تواند قرار گیرد. قرار دادن مقدار در هر جای دیگری درون یک تگ خطای Compile است: مانند `href=` که مستقیماً به مقدار وصل شود، یا مقداری که میان Attributeها قرار گیرد. Escape نمی‌تواند از هیچ‌یک از این دو محل محافظت کند (بدون نقل‌قول، یک فاصله در مقدار باعث شروع Attribute جدید می‌شود). مقادیر Attribute را مانند لینک بالا درون نقل‌قول بگذارید. مقادیر یک Partial در محلی که Partial وارد می‌شود بررسی می‌شوند؛ بنابراین همین قاعده در Partialها نیز برقرار است و یک قالب HTML درون Layout باید در محتوای عنصر پایان یابد، نه درون یک تگ، یک Comment یا عنصر `<style>`.
+- آکولادهای سه‌تایی مقدار را عیناً درج می‌کنند و برای محتوای HTML که خودتان تولید کرده‌اید به کار می‌روند. در این آموزش فقط `body` در Layout به آن نیاز دارد.
 
-A missing value renders as nothing, as in Handlebars. Inside `#each`, `this` is the item, `@index`, `@first` and `@last` describe its position, and a name the item doesn't have is looked up in the template's context, so a row can show a value from outside the list. A template that doesn't compile fails the mail with a permanent `MailTemplateError`, which names the file and the position:
+یک مقدار ناموجود مانند Handlebars به‌صورت خالی رندر می‌شود. درون `#each`، `this` همان عضو فعلی است و `@index`، `@first` و `@last` موقعیت آن را توصیف می‌کنند و نامی که عضو نداشته باشد در Context قالب جست‌وجو می‌شود تا یک ردیف بتواند مقداری از بیرون فهرست نشان دهد. قالبی که Compile نشود، ایمیل را با خطای دائمی `MailTemplateError` ناموفق می‌کند که نام فایل و موقعیت را ذکر می‌کند:
 
 ```text
 order-confirmation.html:5:3: {{ '{' }}{{ '{' }}#each items{{ '}' }}{{ '}' }} is never closed (expected {{ '{' }}{{ '{' }}/each{{ '}' }}{{ '}' }})
 ```
 
-There is no text template. The mailer derives the plain-text part from the HTML: paragraphs, table rows, and links as `View your order (https://shop.example.com/orders/…)`. Mail clients that don't show HTML, and spam filters, read that part. To write it yourself, add `order-confirmation.txt` next to the HTML: the engine renders it as the text part, with the same syntax, without escaping.
+قالب متنی وجود ندارد. Mailer بخش متن ساده را از HTML استخراج می‌کند: پاراگراف‌ها، ردیف‌های جدول و لینک‌ها به‌صورت `View your order (https://shop.example.com/orders/…)`. Clientهای ایمیلی که HTML نشان نمی‌دهند و فیلترهای هرزنامه آن بخش را می‌خوانند. برای اینکه خودتان آن را بنویسید، فایل `order-confirmation.txt` را کنار فایل HTML قرار دهید: موتور آن را با همان Syntax و بدون Escape به‌عنوان بخش متنی رندر می‌کند.
 
-Register the class as a provider, like any other injectable:
+این کلاس را مانند هر Injectable دیگری به‌عنوان Provider ثبت کنید:
 
 ```typescript
 @@filename(notifications/notifications.module)
@@ -197,7 +197,7 @@ import { OrderConfirmationMail } from './order-confirmation.mail.js';
 export class NotificationsModule {}
 ```
 
-Then send it when an order is placed. `mailer.send()` takes the mail class and the recipient, and the type of `data` comes from the class's `render()`:
+سپس هنگام ثبت سفارش آن را ارسال کنید. `mailer.send()` کلاس ایمیل و گیرنده را می‌گیرد و نوع `data` از متد `render()` آن کلاس می‌آید:
 
 ```typescript
 @@filename(orders/orders.service)
@@ -222,11 +222,11 @@ async placeOrder({ customerId, items }: PlaceOrderDto): Promise<Order> {
 }
 ```
 
-The recipient is an object with a `name` and an `address`, so a name with a comma or quotes stays one display name. A string works too, as in `'Ada Lovelace <ada@example.com>'`, but a string must hold exactly one address: a comma-separated list throws, so a name typed by a user can never add a recipient. Lists of recipients are arrays.
+گیرنده شیئی با `name` و `address` است تا نامی که ویرگول یا علامت نقل‌قول دارد به‌صورت یک نام نمایشی واحد باقی بماند. رشته نیز کار می‌کند، مانند `'Ada Lovelace <ada@example.com>'`، اما یک رشته باید دقیقاً یک آدرس داشته باشد: فهرست جداشده با ویرگول خطا پرتاب می‌کند تا نام تایپ‌شده توسط کاربر هرگز نتواند گیرنده‌ای اضافه کند. فهرست گیرنده‌ها آرایه است.
 
-Place an order and a file appears in `var/mail`. This works, but it sends the mail from the request, after the commit. [Send after the order commits](/application/mail#send-after-the-order-commits) explains why that isn't good enough, and fixes it.
+سفارشی ثبت کنید تا فایلی در `var/mail` ظاهر شود. این روش کار می‌کند، اما ایمیل را از درون Request و پس از Commit ارسال می‌کند. بخش [ارسال پس از Commit شدن سفارش](/application/mail#ارسال-پس-از-commit-شدن-سفارش) توضیح می‌دهد چرا این روش کافی نیست و آن را اصلاح می‌کند.
 
-**Mails written inline.** A mail small enough to write in TypeScript doesn't need a template file. `render()` returns `html` in place of `template` and `context`, built with the `html` tagged template:
+**ایمیل‌های نوشته‌شده به‌صورت درون‌خطی.** ایمیلی که آن‌قدر کوتاه باشد که در TypeScript نوشته شود نیازی به فایل قالب ندارد. `render()` به‌جای `template` و `context`، مقدار `html` ساخته‌شده با Tagged Template `html` را برمی‌گرداند:
 
 ```typescript
 @@filename(notifications/order-confirmation.mail)
@@ -249,11 +249,11 @@ return {
 };
 ```
 
-`html` escapes every value you interpolate, by the same rules as a template: a value inside a tag must be in a quoted attribute value, or it throws. Nested `html` templates and arrays of them, like the table rows, are inserted as they are, and `unsafeHtml()` inserts HTML you produced yourself; the name is the warning. `mailer.send()` takes `html` too, for a message sent without a mail class.
+`html` هر مقداری را که درج می‌کنید با همان قواعد قالب Escape می‌کند: مقداری که درون یک تگ باشد باید داخل مقدار نقل‌قول‌شدهٔ یک Attribute قرار گیرد، وگرنه خطا پرتاب می‌کند. قالب‌های تودرتوی `html` و آرایه‌هایی از آن‌ها (مانند ردیف‌های جدول) عیناً درج می‌شوند و `unsafeHtml()`، HTML تولیدشده توسط خودتان را درج می‌کند؛ نام آن خود هشدار است. `mailer.send()` نیز `html` را برای پیامی که بدون کلاس ایمیل ارسال می‌شود می‌پذیرد.
 
-#### Attach the invoice and preview the mail
+#### پیوست کردن فاکتور و پیش‌نمایش ایمیل
 
-The invoice is a PDF, rendered by a small provider. It writes the PDF by hand with a built-in font, to keep the example free of dependencies. A real application uses a PDF library or a rendering service here. The mail only needs the bytes:
+فاکتور یک PDF است که توسط یک Provider کوچک رندر می‌شود. این Provider برای بی‌نیازی مثال از وابستگی خارجی، PDF را به‌صورت دستی با یک فونت داخلی می‌نویسد. یک برنامهٔ واقعی در اینجا از یک کتابخانه PDF یا یک Service رندر استفاده می‌کند. ایمیل فقط به بایت‌ها نیاز دارد:
 
 ```typescript
 @@filename(notifications/invoice-pdf)
@@ -275,7 +275,7 @@ export class InvoicePdf {
 }
 ```
 
-`render()` returns attachments along with the template. The invoice is a regular attachment. The logo is an inline image: its `cid` makes it part of the HTML, which references it as `cid:logo@example.com`. The logo heads every mail, so the reference goes in the layout:
+`render()` پیوست‌ها را در کنار قالب برمی‌گرداند. فاکتور یک پیوست عادی است. لوگو یک تصویر درون‌خطی است: `cid` آن را بخشی از HTML می‌کند که به‌صورت `cid:logo@example.com` به آن ارجاع می‌دهد. لوگو در ابتدای هر ایمیل می‌آید؛ بنابراین ارجاع آن در Layout قرار می‌گیرد:
 
 ```html
 @@filename(mail/templates/layout.html)
@@ -289,7 +289,7 @@ export class InvoicePdf {
 </html>
 ```
 
-The mail class attaches the logo and the invoice:
+کلاس ایمیل لوگو و فاکتور را پیوست می‌کند:
 
 ```typescript
 @@filename(notifications/order-confirmation.mail)
@@ -316,13 +316,13 @@ export class OrderConfirmationMail implements Mailable<OrderConfirmation> {
 }
 ```
 
-Every mail rendered in this layout attaches the logo the same way, or its header shows a broken image. The template gets one more line after the link, `<p>Your invoice is attached.</p>`.
+هر ایمیلی که در این Layout رندر شود لوگو را به همین شکل پیوست می‌کند، وگرنه در سربرگ آن تصویر شکسته نمایش داده می‌شود. یک خط دیگر پس از لینک به قالب اضافه می‌شود: `<p>Your invoice is attached.</p>`.
 
-An attachment's content is a `Buffer`, a string, or a stream, or it's read from a local `path` when the mail is sent. The content type comes from the file name, and a non-ASCII file name is encoded so that every mail client shows it. The mailer arranges the parts the way mail clients expect: the logo sits next to the HTML, so a client that shows the text version doesn't list it as an attachment.
+محتوای یک پیوست می‌تواند `Buffer`، رشته یا Stream باشد، یا هنگام ارسال ایمیل از یک `path` محلی خوانده شود. نوع محتوا از نام فایل تعیین می‌شود و نام فایل غیر ASCII طوری Encode می‌شود که هر Client ایمیلی آن را نمایش دهد. Mailer بخش‌ها را همان‌طور که Clientهای ایمیل انتظار دارند می‌چیند: لوگو کنار HTML قرار می‌گیرد تا Client ایمیلی که نسخهٔ متنی را نشان می‌دهد آن را به‌عنوان پیوست فهرست نکند.
 
-> warning **Warning** Never build an attachment `path` from user input. The file at that path is attached, whatever it is. URLs are refused, not fetched.
+> warning **هشدار** هرگز `path` یک پیوست را از ورودی کاربر نسازید. فایل موجود در آن مسیر، هرچه باشد، پیوست می‌شود. URLها رد می‌شوند و واکشی نمی‌شوند.
 
-While you work on the template, you don't want to place an order for every change. `mailer.render()` renders a mail class without sending it. A development-only route shows the result in the browser. With the template cache off, it shows an edited template on the next refresh:
+هنگام کار روی قالب، نمی‌خواهید برای هر تغییر سفارشی ثبت کنید. `mailer.render()` یک کلاس ایمیل را بدون ارسال آن رندر می‌کند. یک Route مخصوص محیط توسعه نتیجه را در مرورگر نشان می‌دهد. با خاموش بودن Cache قالب، با بارگذاری مجدد صفحه، قالب ویرایش‌شده نمایش داده می‌شود:
 
 ```typescript
 @@filename(notifications/mail-preview.controller)
@@ -372,7 +372,7 @@ export class MailPreviewController {
 }
 ```
 
-`render()` returns the finished `MailMessage`: the subject, the HTML and the derived text, the attachments, and `toMime()` for the raw message. Recipients are optional here. `render()` also takes a message written inline, such as a subject, a `template` and its `context`, to preview a template without a mail class. Register the controller only outside production:
+`render()` شیء نهایی `MailMessage` را برمی‌گرداند: موضوع، HTML و متن استخراج‌شده، پیوست‌ها و `toMime()` برای پیام خام. گیرنده‌ها در اینجا اختیاری هستند. `render()` همچنین یک پیام نوشته‌شده به‌صورت درون‌خطی (مانند موضوع، `template` و `context` آن) را برای پیش‌نمایش قالب بدون کلاس ایمیل می‌پذیرد. این Controller را فقط بیرون از Production ثبت کنید:
 
 ```typescript
 @@filename(notifications/notifications.module)
@@ -384,15 +384,15 @@ export class MailPreviewController {
 export class NotificationsModule {}
 ```
 
-#### Send a calendar invitation
+#### ارسال دعوت‌نامهٔ تقویم
 
-A delivery slot, a booking or a meeting is easier to keep when it lands in the customer's calendar. Give the message a `calendar`: an iCalendar object (RFC 5545) that your application builds, and the mailer sends it the way mail clients look for an invitation, so they show the event with its accept and decline buttons. `@nestjs/mail` has no dependencies, so it doesn't generate the event. [`ical-generator`](https://github.com/sebbo2002/ical-generator) does, and is what the example uses:
+بازهٔ تحویل، رزرو یا یک جلسه زمانی راحت‌تر پیگیری می‌شود که مستقیماً در تقویم مشتری بنشیند. به پیام گزینهٔ `calendar` بدهید: یک شیء iCalendar (RFC 5545) که برنامهٔ شما می‌سازد و Mailer آن را به شکلی که Clientهای ایمیل برای دعوت‌نامه انتظار دارند ارسال می‌کند تا رویداد را همراه با دکمه‌های پذیرش و رد نشان دهند. `@nestjs/mail` هیچ وابستگی ندارد و خودش رویداد را تولید نمی‌کند. کتابخانه [`ical-generator`](https://github.com/sebbo2002/ical-generator) این کار را انجام می‌دهد و در این مثال استفاده شده است:
 
 ```bash
 $ npm i --save ical-generator
 ```
 
-The mail class builds the event with `ical-generator` in `render()`, and returns the calendar's `toString()`, the iCalendar text with its line breaks and folded lines, as `calendar`:
+کلاس ایمیل رویداد را در `render()` با `ical-generator` می‌سازد و خروجی `toString()` تقویم (متن iCalendar با شکست خطوط و خطوط تاشده) را به‌عنوان `calendar` برمی‌گرداند:
 
 ```typescript
 @@filename(notifications/delivery-slot.mail)
@@ -439,17 +439,17 @@ export class DeliverySlotMail implements Mailable<DeliverySlotChange> {
 }
 ```
 
-`calendar` is also an option of a message written inline and passed to `mailer.send()`, and a template-based mail returns it beside `template` and `context`. It takes:
+`calendar` همچنین یکی از گزینه‌های پیام درون‌خطی ارسال‌شده به `mailer.send()` است و یک ایمیل مبتنی بر قالب آن را در کنار `template` و `context` برمی‌گرداند. فیلدهای آن عبارت‌اند از:
 
-| Field | Description |
+| فیلد | توضیحات |
 | --- | --- |
-| `content` | The iCalendar object, as a string or UTF-8 bytes. It must contain a `BEGIN:VCALENDAR`. |
-| `method` | The iTIP method (RFC 5546): `PUBLISH`, `REQUEST`, `REPLY`, `ADD`, `CANCEL`, `REFRESH`, `COUNTER` or `DECLINECOUNTER`. It defaults to the `METHOD` in `content`, and when `content` has one, the two must agree. |
-| `filename` | The name of the attached copy. It defaults to `invite.ics`. |
+| `content` | شیء iCalendar به‌صورت رشته یا بایت‌های UTF-8. باید شامل `BEGIN:VCALENDAR` باشد. |
+| `method` | متد iTIP (RFC 5546): یکی از `PUBLISH`، `REQUEST`، `REPLY`، `ADD`، `CANCEL`، `REFRESH`، `COUNTER` یا `DECLINECOUNTER`. به‌صورت پیش‌فرض برابر `METHOD` موجود در `content` است و اگر `content` این فیلد را داشته باشد، مقدار هر دو باید یکسان باشد. |
+| `filename` | نام نسخهٔ پیوست‌شده. به‌صورت پیش‌فرض `invite.ics` است. |
 
-A calendar that disagrees with itself is refused with a `MailMessageError`, before anything is sent: a mail client drops an invitation whose method doesn't match, and tells nobody. The mailer writes the event into the message twice, the way nodemailer's `icalEvent` does, which mail clients have long been tested against: as a `text/calendar` part with its method, last in the `multipart/alternative` next to the text and the HTML, where Gmail looks for it, and as an attached `.ics` file, for clients that only read attachments. Some clients list the first one as an attachment too, without a name.
+تقویمی که با خودش ناسازگار باشد، پیش از ارسال هر چیزی با `MailMessageError` رد می‌شود: Client ایمیل دعوت‌نامه‌ای را که متد آن هم‌خوانی نداشته باشد نادیده می‌گیرد و به هیچ‌کس خبر نمی‌دهد. Mailer رویداد را دو بار در پیام می‌نویسد، به همان شکلی که `icalEvent` در nodemailer انجام می‌دهد و مدت‌هاست روی Clientهای ایمیل آزموده شده است: به‌عنوان یک بخش `text/calendar` با متد خود در انتهای `multipart/alternative` کنار متن و HTML (جایی که Gmail دنبال آن می‌گردد)، و به‌عنوان یک فایل `.ics` پیوست‌شده برای Clientهایی که فقط پیوست‌ها را می‌خوانند. برخی Clientها بخش اول را نیز بدون نام به‌عنوان پیوست فهرست می‌کنند.
 
-To move the delivery, send the mail again with the same `UID` (the event's `id`) and a higher `SEQUENCE` (its `sequence`), here `revision` going up. A calendar that already holds the event updates it. To cancel it, send it once more with a higher `SEQUENCE` and `METHOD:CANCEL`, which the mail does when `cancelled` is set:
+برای تغییر زمان تحویل، ایمیل را دوباره با همان `UID` (`id` رویداد) و یک `SEQUENCE` (`sequence`) بالاتر، یعنی افزایش `revision`، ارسال کنید. تقویمی که از پیش رویداد را دارد آن را به‌روزرسانی می‌کند. برای لغو آن، یک بار دیگر با `SEQUENCE` بالاتر و `METHOD:CANCEL` ارسال کنید که ایمیل هنگام تنظیم بودن `cancelled` همین کار را انجام می‌دهد:
 
 ```typescript
 // Moved to a new time
@@ -465,21 +465,21 @@ await this.mailer.send(DeliverySlotMail, {
 });
 ```
 
-Not every provider can add a part to the message. `SmtpTransport`, `SesTransport`, `FileMailTransport` and `InMemoryMailTransport` send the message as built, and `SendGridTransport` sends the event as a `text/calendar` content entry after the text and the HTML, and as the attached copy. `ResendTransport` and `PostmarkTransport` have no way to add an alternative part, so they send the event as a single `.ics` attachment typed `text/calendar` with its method, which Gmail shows as an invitation too.
+همهٔ ارائه‌دهندگان نمی‌توانند بخشی به پیام اضافه کنند. `SmtpTransport`، `SesTransport`، `FileMailTransport` و `InMemoryMailTransport` پیام را همان‌گونه که ساخته شده ارسال می‌کنند و `SendGridTransport` رویداد را به‌صورت یک بخش محتوای `text/calendar` پس از متن و HTML و همچنین به‌صورت نسخهٔ پیوست ارسال می‌کند. `ResendTransport` و `PostmarkTransport` راهی برای افزودن بخش جایگزین ندارند؛ بنابراین رویداد را به‌صورت یک پیوست `.ics` منفرد با نوع `text/calendar` و متد آن ارسال می‌کنند که Gmail آن را نیز به‌عنوان دعوت‌نامه نشان می‌دهد.
 
-#### Send after the order commits
+#### ارسال پس از Commit شدن سفارش
 
-[Write the order confirmation mail](/application/mail#write-the-order-confirmation-mail) sends the mail from the request, after the order commits. Three things go wrong there:
+بخش [نوشتن ایمیل تأیید سفارش](/application/mail#نوشتن-ایمیل-تأیید-سفارش) ایمیل را از درون Request و پس از Commit شدن سفارش ارسال می‌کند. در این روش سه مشکل پیش می‌آید:
 
-- **A crash between the commit and the send loses the mail.** A deploy that restarts the process at the wrong moment leaves a paid order without a confirmation.
-- **A mail server outage fails a request that already succeeded.** The order is saved, but the customer sees a 500 and may order again.
-- **The customer waits for the mail server.** An SMTP exchange takes hundreds of milliseconds, and a slow server takes the request's time with it.
+- **یک Crash میان Commit و ارسال باعث از دست رفتن ایمیل می‌شود.** یک Deployment که فرایند را در لحظهٔ نامناسبی راه‌اندازی مجدد کند، سفارشی پرداخت‌شده را بدون تأییدیه باقی می‌گذارد.
+- **از کار افتادن Server ایمیل باعث می‌شود نتیجهٔ یک Request موفق به‌صورت خطا به مشتری اعلام شود.** سفارش ذخیره شده، اما مشتری خطای 500 می‌بیند و ممکن است دوباره سفارش دهد.
+- **مشتری منتظر Server ایمیل می‌ماند.** یک تبادل SMTP صدها میلی‌ثانیه طول می‌کشد و کندی Server زمان پاسخ‌گویی به Request را هم افزایش می‌دهد.
 
-This is the dual-write problem from the [outbox tutorial](/reliability/outbox), and the outbox (`@nestjs/outbox`, installed and set up in that tutorial) fixes it. The order and an `order.placed` message commit in one transaction, and a relay hands the message to a handler that sends the mail. If the send fails, the relay retries it with backoff, and it moves messages that never succeed to the dead-letter table. The outbox keeps its messages in the application's PostgreSQL database, next to the orders, through its store, `PostgresOutboxStore` from `@nestjs/outbox/postgres`, on the database that [`@nestjs/drizzle`](/data/drizzle) registers. The store creates its tables, in a schema of their own, when the application starts; [Keep messages in your database](/reliability/outbox#keep-messages-in-your-database) in the outbox tutorial covers them, and how to apply their migrations in production.
+این همان مسئلهٔ Dual-write از [آموزش Outbox](/reliability/outbox) است و Outbox (`@nestjs/outbox` که در آن آموزش نصب و راه‌اندازی شد) آن را برطرف می‌کند. سفارش و پیام `order.placed` در یک Transaction واحد Commit می‌شوند و یک Relay پیام را به یک Handler می‌سپارد تا ایمیل را ارسال کند. اگر ارسال ناموفق شود، Relay با Backoff دوباره تلاش می‌کند و پیام‌هایی را که هرگز موفق نمی‌شوند به جدول Dead-letter منتقل می‌کند. Outbox از `PostgresOutboxStore` در `@nestjs/outbox/postgres` استفاده می‌کند تا پیام‌ها را کنار سفارش‌ها در همان Database از نوع PostgreSQL نگه دارد که [`@nestjs/drizzle`](/data/drizzle) برای برنامه ثبت می‌کند. این Store جدول‌هایش را هنگام شروع برنامه در یک Schema اختصاصی می‌سازد؛ بخش [نگهداری پیام‌ها در Database](/reliability/outbox#keep-messages-in-your-database) در آموزش Outbox این جدول‌ها و نحوهٔ اعمال Migrationهای آن‌ها در Production را پوشش می‌دهد.
 
-This section shows the order transaction twice: first with Drizzle, which is the tutorial's path, and then, under "With TypeORM" at the end of the section, the same transaction for an application whose ORM is TypeORM. Take one of the two.
+این بخش Transaction سفارش را دو بار نشان می‌دهد: ابتدا با Drizzle که مسیر اصلی این آموزش است و سپس زیر عنوان «با TypeORM» در انتهای بخش، همان Transaction برای برنامه‌ای که ORM آن TypeORM است. یکی از این دو را انتخاب کنید.
 
-Register `OutboxModule`, and the store as a provider of the root module: a factory that injects the Drizzle database and the `OutboxStorage` registry, which the store registers itself with. Without it, the outbox would keep its messages in memory, and lose them on restart:
+در Module ریشه، `OutboxModule` را Import و Store را به‌عنوان Provider ثبت کنید. برای ثبت Store از یک Factory استفاده کنید که Database مربوط به Drizzle و Registry مربوط به `OutboxStorage` را از طریق Dependency Injection دریافت می‌کند. Store خود را در این Registry ثبت می‌کند. بدون این Store، Outbox پیام‌هایش را در حافظه نگه می‌دارد و هنگام راه‌اندازی مجدد از دست می‌دهد:
 
 ```typescript
 @@filename(app.module)
@@ -508,7 +508,7 @@ Register `OutboxModule`, and the store as a provider of the root module: a facto
 export class AppModule {}
 ```
 
-`OrdersService` adds the message instead of sending the mail, with Drizzle's `tx`, so the message commits or rolls back with the order:
+`OrdersService` به‌جای ارسال ایمیل، پیام را با `tx` مربوط به Drizzle اضافه می‌کند تا پیام همراه با سفارش Commit یا Rollback شود:
 
 ```typescript
 @@filename(orders/orders.service)
@@ -532,7 +532,7 @@ async placeOrder({ customerId, items }: PlaceOrderDto): Promise<Order> {
 }
 ```
 
-The handler sends the mail:
+Handler ایمیل را ارسال می‌کند:
 
 ```typescript
 @@filename(notifications/order-mails.handler)
@@ -580,7 +580,7 @@ export class OrderMailsHandler {
 }
 ```
 
-Register the handler in `NotificationsModule`, which imports `CustomersModule` for the repository:
+این Handler را در `NotificationsModule` ثبت کنید که `CustomersModule` را برای Repository آن Import می‌کند:
 
 ```typescript
 @@filename(notifications/notifications.module)
@@ -593,19 +593,19 @@ Register the handler in `NotificationsModule`, which imports `CustomersModule` f
 export class NotificationsModule {}
 ```
 
-Each option of the `send()` call has a job:
+هر گزینه در فراخوانی `send()` وظیفه‌ای دارد:
 
-- **`idempotencyKey`.** The outbox delivers at least once: a relay that crashes after sending, before recording it, sends again. The key identifies the mail across those deliveries. The `Message-ID` header is derived from it, so over SMTP a duplicate carries the same id, which Gmail and other receivers use to drop it. `ResendTransport` sends the key as Resend's `Idempotency-Key`, and Resend refuses the duplicate for 24 hours. Postmark, SendGrid and SES assign their own `Message-ID` and have no idempotency keys, so with them a redelivery can reach the customer twice.
-- **`signal`.** The relay aborts it when the handler outlives `publishTimeout`. The mailer stops the SMTP exchange or the HTTP request.
-- **`retry: false`.** The mailer retries transient failures three times by default, with backoff. Here the outbox already retries, over minutes instead of seconds, so the mailer makes one attempt per delivery. Retries at both layers would multiply.
+- **`idempotencyKey`.** Outbox هر پیام را دست‌کم یک بار تحویل می‌دهد. اگر Relay پس از ارسال پیام و پیش از ثبت آن Crash کند، پیام را دوباره می‌فرستد. این کلید ایمیل را در طول این تحویل‌ها شناسایی می‌کند. Header `Message-ID` از آن مشتق می‌شود؛ بنابراین در SMTP نسخهٔ تکراری همان شناسه را دارد که Gmail و سایر گیرندگان برای حذف آن استفاده می‌کنند. `ResendTransport` این کلید را به‌عنوان `Idempotency-Key` به Resend می‌فرستد و Resend نسخهٔ تکراری را تا 24 ساعت رد می‌کند. Postmark، SendGrid و SES خودشان `Message-ID` اختصاص می‌دهند و کلید Idempotency ندارند؛ بنابراین با آن‌ها ارسال مجدد می‌تواند دو بار به مشتری برسد.
+- **`signal`.** وقتی اجرای Handler از `publishTimeout` بیشتر شود، Relay آن را Abort می‌کند. Mailer تبادل SMTP یا HTTP Request را متوقف می‌کند.
+- **`retry: false`.** در صورت بروز خطای موقت، Mailer به‌صورت پیش‌فرض سه بار دیگر با Backoff برای ارسال ایمیل تلاش می‌کند. در اینجا Outbox خودش در مقیاس دقیقه (به‌جای ثانیه) تلاش مجدد انجام می‌دهد؛ بنابراین Mailer در هر تحویل یک تلاش انجام می‌دهد. اگر هر دو لایه دوباره تلاش کنند، تعداد تلاش‌های آن‌ها در هم ضرب می‌شود.
 
-Every error the package throws extends `MailError`, and its `permanent` flag says whether sending the same message again can succeed. A 4xx SMTP reply (greylisting, a full mailbox), a 429 from an HTTP provider, a timeout or a dropped connection is transient: the handler rethrows it, and the outbox retries. A 5xx reply, such as `550 5.1.1 User unknown`, is permanent: the handler throws `NonRetryableMessageError`, and the outbox dead-letters the message at once instead of trying ten more times.
+هر خطایی که این پکیج پرتاب می‌کند از `MailError` ارث می‌برد و پرچم `permanent` آن مشخص می‌کند آیا ارسال مجدد همان پیام می‌تواند موفق شود یا خیر. Response 4xx در SMTP (مانند Greylisting یا پر بودن صندوق پستی)، خطای 429 از یک ارائه‌دهندهٔ HTTP، یک Timeout یا قطع اتصال موقت است: Handler آن را دوباره پرتاب می‌کند و Outbox تلاش مجدد انجام می‌دهد. Response 5xx مانند `550 5.1.1 User unknown` دائمی است: Handler خطای `NonRetryableMessageError` پرتاب می‌کند و Outbox به‌جای ده بار تلاش دیگر، بلافاصله پیام را به Dead-letter می‌فرستد.
 
-When SMTP refuses one of several recipients, the transaction is reset before the message is sent, so an error always means nobody received it, and the outbox's retry can't deliver twice. The one exception: the connection drops after the message was transmitted, before the server answers. The mailer can't know whether the server kept it, reports a transient error, and the retry sends it again, with the same `Message-ID`.
+وقتی SMTP یکی از چند گیرنده را رد کند، Transaction پیش از ارسال پیام Reset می‌شود؛ بنابراین خطا همیشه به این معناست که هیچ‌کس آن را دریافت نکرده و تلاش مجدد Outbox نمی‌تواند دو بار تحویل دهد. تنها استثنا زمانی است که اتصال پس از انتقال پیام و پیش از Response Server قطع شود. Mailer نمی‌تواند بداند آیا Server آن را نگه داشته یا نه، خطای موقت گزارش می‌دهد و تلاش مجدد آن را دوباره با همان `Message-ID` ارسال می‌کند.
 
-**With TypeORM.** The same order transaction for an application whose ORM is TypeORM. Drizzle stays the tutorial's path: take this code instead of the Drizzle code above, not next to it. The outbox keeps its messages through the same store, on TypeORM's data source, as the outbox tutorial's [Keep messages in your database](/reliability/outbox#keep-messages-in-your-database) shows. The example application keeps this version in `src/typeorm`, next to the tutorial's Drizzle code, with the customers, products and orders as entities.
+**با TypeORM.** همان Transaction سفارش برای برنامه‌ای که ORM آن TypeORM است. Drizzle همچنان مسیر اصلی این آموزش باقی می‌ماند: از این کد به‌جای کد Drizzle بالا استفاده کنید و این دو را با هم به کار نبرید. Outbox پیام‌هایش را از طریق همان Store روی DataSource مربوط به TypeORM نگه می‌دارد، همان‌طور که در [نگهداری پیام‌ها در Database](/reliability/outbox#keep-messages-in-your-database) در آموزش Outbox نشان داده شده است. برنامهٔ نمونه این نسخه را در `src/typeorm` کنار کد Drizzle آموزش نگه می‌دارد و مشتریان، محصولات و سفارش‌ها را به‌صورت Entity تعریف می‌کند.
 
-`TypeOrmModule` takes the place of `DrizzleModule` in the root module, with the options the TypeORM CLI shares, and the store's factory injects its `DataSource`, through `fromTypeOrm()`:
+`TypeOrmModule` جایگزین `DrizzleModule` در Module ریشه می‌شود، با همان گزینه‌های مشترک با TypeORM CLI، و Factory مربوط به Store، `DataSource` را از طریق `fromTypeOrm()` تزریق می‌کند:
 
 ```typescript
 @@filename(typeorm/app.module)
@@ -638,7 +638,7 @@ When SMTP refuses one of several recipients, the transaction is reset before the
 export class AppModule {}
 ```
 
-`OrdersService` opens its transaction with the data source, and passes the transaction's entity manager to `outbox.add()`, next to its own writes. The outbox's type parameter is TypeORM's `EntityManager`:
+`OrdersService`، Transaction خود را با DataSource باز می‌کند و در همان Transaction که سفارش را ثبت می‌کند، EntityManager آن را به `outbox.add()` می‌دهد. Type Parameter Outbox برابر `EntityManager` از TypeORM است:
 
 ```typescript
 @@filename(typeorm/orders.service)
@@ -675,11 +675,11 @@ export class OrdersService {
 }
 ```
 
-`OrderEntity` declares `number` as an identity column (`generated: 'identity'`), so `manager.insert()` returns the number the database assigned in `generatedMaps`. An entity can't state where the sequence starts, so the example's seed migration restarts it at 1001, next to the customers and products it inserts. The handler and `NotificationsModule` stay as they are; `CustomersRepository` reads the customer with TypeORM, like the rest of the application.
+`OrderEntity` ستون `number` را به‌عنوان یک ستون Identity (`generated: 'identity'`) تعریف می‌کند؛ بنابراین `manager.insert()` عددی را که Database اختصاص داده در `generatedMaps` برمی‌گرداند. یک Entity نمی‌تواند نقطهٔ شروع Sequence را مشخص کند؛ بنابراین Migration مربوط به Seed مثال، آن را کنار مشتریان و محصولاتی که درج می‌کند مجدداً از 1001 شروع می‌کند. Handler و `NotificationsModule` بدون تغییر می‌مانند و `CustomersRepository` مانند بقیهٔ برنامه مشتری را با TypeORM می‌خواند.
 
-#### Send in production
+#### ارسال در محیط Production
 
-Development writes files, to a local disk that a container loses when it's replaced; production needs a real transport. Pick it from the environment, so the same build runs everywhere:
+محیط توسعه فایل‌ها را روی دیسک محلی می‌نویسد که یک Container با جایگزین شدن آن را از دست می‌دهد؛ محیط Production به یک Transport واقعی نیاز دارد. آن را از محیط انتخاب کنید تا یک Build واحد همه‌جا اجرا شود:
 
 ```typescript
 @@filename(mail-transport)
@@ -717,7 +717,7 @@ function required(env: NodeJS.ProcessEnv, name: string): string {
 }
 ```
 
-Build the transport in `forRootAsync()`. The factory runs at startup, so a typo in `MAIL_TRANSPORT` or a missing `SMTP_URL` stops the application there instead of failing the first mail:
+Transport را در `forRootAsync()` بسازید. تابع Factory هنگام راه‌اندازی اجرا می‌شود؛ بنابراین یک غلط املایی در `MAIL_TRANSPORT` یا نبود `SMTP_URL` برنامه را همان‌جا متوقف می‌کند، نه هنگام ارسال اولین ایمیل:
 
 ```typescript
 @@filename(app.module)
@@ -735,26 +735,26 @@ MailModule.forRootAsync({
 }),
 ```
 
-**SMTP.** `SmtpTransport` speaks SMTP itself, on `node:net` and `node:tls`:
+**SMTP.** `SmtpTransport` خودش مستقیماً روی `node:net` و `node:tls` پروتکل SMTP را اجرا می‌کند:
 
-- **Encryption.** On port 587 it upgrades with STARTTLS, and a server that doesn't offer STARTTLS is refused rather than sent to in plaintext. `startTls: 'opportunistic'`, the default for localhost, upgrades only when the server offers it, and `'never'` stays in plaintext, for a relay on a trusted network. On port 465 (`smtps://`) it uses TLS from the first byte. Certificates are verified against the host name; `tls.ca` adds a private CA. Credentials are never sent over an unencrypted connection, except to localhost.
-- **Authentication.** It uses AUTH PLAIN or LOGIN, whichever the server offers, and `authMethod` forces one. For Gmail and Microsoft 365, pass an OAuth access token as `accessToken` in `auth` for XOAUTH2. OAuth access tokens expire, typically after an hour, so `accessToken` can also be a function that returns one, or a promise of one: it's called for every new connection, and can fetch a fresh token. `name` sets the name the transport introduces itself with in `EHLO`; the default is the machine's host name when it's fully qualified, else its IP address.
-- **Pooling.** `pool: true` keeps up to five connections open and reuses them, instead of a TCP and TLS handshake per mail. An object sets the limits: `maxConnections` (default 5; further sends wait for a free connection), `maxMessages` (default 100, after which a connection is replaced) and `idleTimeout` (default `'30s'`, after which an idle connection is closed). Every connection says `QUIT` when the application shuts down.
-- **Replies.** A 4xx reply is a transient `MailSmtpError`, a 5xx reply a permanent one. Both carry the reply `code`, the enhanced code (such as `5.1.1`) and the server's text.
+- **رمزنگاری.** روی پورت 587 با STARTTLS ارتقا می‌یابد و هر Server که STARTTLS ارائه ندهد به‌جای ارسال به‌صورت متن ساده، رد می‌شود. گزینهٔ `startTls: 'opportunistic'` (پیش‌فرض برای localhost) تنها زمانی ارتقا می‌دهد که Server آن را ارائه دهد و `'never'` برای Relay در یک شبکهٔ مورد اعتماد در حالت متن ساده باقی می‌ماند. روی پورت 465 (`smtps://`) از نخستین بایت از TLS استفاده می‌کند. گواهی‌ها در برابر نام میزبان بررسی می‌شوند و `tls.ca` یک CA خصوصی اضافه می‌کند. Credentials هرگز روی اتصال رمزنگاری‌نشده ارسال نمی‌شوند، مگر به localhost.
+- **Authentication.** از AUTH PLAIN یا LOGIN، هرکدام که Server ارائه دهد، استفاده می‌کند و `authMethod` یکی را اجباری می‌کند. برای Gmail و Microsoft 365، یک Access Token مربوط به OAuth را به‌عنوان `accessToken` در `auth` برای XOAUTH2 ارسال کنید. Access Tokenهای OAuth معمولاً پس از یک ساعت منقضی می‌شوند؛ بنابراین `accessToken` می‌تواند تابعی باشد که آن را (یا یک Promise از آن را) برمی‌گرداند: برای هر اتصال جدید فراخوانی می‌شود و می‌تواند Token تازه بگیرد. `name` نامی را تعیین می‌کند که Transport در `EHLO` با آن خود را معرفی می‌کند؛ پیش‌فرض نام کامل میزبان (در صورت FQDN بودن) و در غیر این صورت آدرس IP آن است.
+- **Pooling.** گزینهٔ `pool: true` تا پنج اتصال باز نگه می‌دارد و به‌جای Handshake جدید TCP و TLS برای هر ایمیل، از آن‌ها دوباره استفاده می‌کند. یک شیء محدودیت‌ها را تعیین می‌کند: `maxConnections` (پیش‌فرض 5؛ ارسال‌های بیشتر منتظر اتصال آزاد می‌مانند)، `maxMessages` (پیش‌فرض 100 که پس از آن اتصال جایگزین می‌شود) و `idleTimeout` (پیش‌فرض `'30s'` که پس از آن اتصال بیکار بسته می‌شود). هنگام خاموش شدن برنامه، هر اتصال فرمان `QUIT` ارسال می‌کند.
+- **Responseها.** Response 4xx یک `MailSmtpError` موقت و Response 5xx یک خطای دائمی است. هر دو دارای `code` Response، کد توسعه‌یافته (مانند `5.1.1`) و متن Server هستند.
 
-To sign mail with DKIM when your SMTP server doesn't, add `dkim` with the domain (`domainName`), the selector (`keySelector`) and the private key (`privateKey`, PEM or a `KeyObject`). An RSA key signs with `rsa-sha256`, an Ed25519 key with `ed25519-sha256` (RFC 8463); not every receiver verifies Ed25519 signatures yet, and the transport signs with one key, so RSA is the safe choice unless you know your recipients' servers do. The signature covers From, Reply-To, To, Cc, Subject, Date, Message-ID and the MIME headers, plus the message's custom headers; `dkim.headers` replaces that list. From is always signed, and listed once more than it occurs in the message, so a second From added below the signature breaks it. HTTP providers sign with your verified domain themselves.
+برای امضای ایمیل با DKIM هنگامی که Server SMTP شما این کار را انجام نمی‌دهد، گزینهٔ `dkim` را با دامنه (`domainName`)، انتخابگر (`keySelector`) و کلید خصوصی (`privateKey` به‌صورت PEM یا `KeyObject`) اضافه کنید. کلید RSA با `rsa-sha256` و کلید Ed25519 با `ed25519-sha256` (RFC 8463) امضا می‌کند؛ هنوز همهٔ گیرندگان امضاهای Ed25519 را تأیید نمی‌کنند و Transport با یک کلید امضا می‌کند؛ بنابراین مگر اینکه مطمئن باشید Serverهای گیرندگان از این امضاها پشتیبانی می‌کنند، RSA انتخاب مطمئن‌تری است. امضا Headerهای From، Reply-To، To، Cc، Subject، Date، Message-ID و MIME و همچنین Headerهای سفارشی پیام را پوشش می‌دهد؛ `dkim.headers` جایگزین آن فهرست می‌شود. From همیشه امضا می‌شود و یک بار بیشتر از تعداد تکرارش در پیام فهرست می‌شود تا افزودن From دوم زیر امضا آن را باطل کند. ارائه‌دهندگان HTTP خودشان با دامنهٔ تأییدشدهٔ شما امضا می‌کنند.
 
-**HTTP providers.** `ResendTransport`, `PostmarkTransport`, `SendGridTransport` and `SesTransport` call the providers' APIs with `fetch`, and need no SDK. The `fetch` option replaces the global one, to go through a proxy or to stub the API in a test. `SesTransport` signs its requests with AWS Signature Version 4, and accepts the AWS SDK's credential providers, such as instance roles, as `credentials`. Of the four, only Resend supports idempotency keys. Resend and SendGrid need at least one `to` recipient: a mail with only `cc` or `bcc` fails with `MailMessageError` before the request.
+**ارائه‌دهندگان HTTP.** `ResendTransport`، `PostmarkTransport`، `SendGridTransport` و `SesTransport` APIهای ارائه‌دهندگان را با `fetch` فراخوانی می‌کنند و نیازی به SDK ندارند. گزینهٔ `fetch` جایگزین نسخهٔ سراسری می‌شود تا از طریق Proxy عبور کند یا API را در تست Stub کند. `SesTransport` Requestهای خود را با AWS Signature Version 4 امضا می‌کند و ارائه‌دهندگان Credentials AWS SDK مانند Instance Roleها را به‌عنوان `credentials` می‌پذیرد. از میان این چهار مورد، فقط Resend از کلیدهای Idempotency پشتیبانی می‌کند. Resend و SendGrid دست‌کم به یک گیرندهٔ `to` نیاز دارند: ایمیلی که فقط `cc` یا `bcc` داشته باشد، پیش از ارسال Request با `MailMessageError` ناموفق می‌شود.
 
-**Internationalized addresses.** A domain with non-ASCII characters (`zoë@kočka.example`) is converted to its ASCII form (IDNA, `xn--...`) for every transport, so no server has to support it. A non-ASCII local part, before the `@`, can't be converted: over SMTP it needs the server's SMTPUTF8 extension. `SmtpTransport` uses SMTPUTF8 when the server offers it, and otherwise fails with a permanent `MailConnectionError` before sending anything: `The SMTP server ... doesn't support SMTPUTF8, which an address with non-ASCII characters needs`. The HTTP providers get the address as it is, and whether they accept it is up to the provider.
+**آدرس‌های بین‌المللی.** دامنه‌ای با کاراکترهای غیر ASCII (`zoë@kočka.example`) برای هر Transport به شکل ASCII خود (IDNA، `xn--...`) تبدیل می‌شود تا هیچ Server مجبور به پشتیبانی از آن نباشد. بخش محلی غیر ASCII، پیش از `@`، قابل تبدیل نیست: در SMTP به افزونهٔ SMTPUTF8 Server نیاز دارد. `SmtpTransport` در صورت پشتیبانی Server، از SMTPUTF8 استفاده می‌کند و در غیر این صورت پیش از ارسال هر چیزی با یک `MailConnectionError` دائمی متوقف می‌شود: `The SMTP server ... doesn't support SMTPUTF8, which an address with non-ASCII characters needs`. ارائه‌دهندگان HTTP آدرس را عیناً دریافت می‌کنند و پذیرش آن به خود ارائه‌دهنده بستگی دارد.
 
-Use `app.enableShutdownHooks()` in `main.ts`, so a deploy lets the relay finish the mails it is sending, and closes the SMTP pool afterwards.
+در `main.ts` از `app.enableShutdownHooks()` استفاده کنید تا هنگام Deployment، Relay ایمیل‌های در حال ارسال را تکمیل کند و پس از آن Pool مربوط به SMTP بسته شود.
 
-#### Send it in the customer's language
+#### ارسال به زبان مشتری
 
-The store sells in English and Polish. Customers choose a language when they sign up, and the `customers` table stores it in a `locale` column: `en` or `pl`. The mailer hands the locale of each send to the template engine, which picks the template for it.
+فروشگاه به زبان‌های انگلیسی و لهستانی می‌فروشد. مشتریان هنگام ثبت‌نام زبانی انتخاب می‌کنند و جدول `customers` آن را در ستون `locale` نگه می‌دارد: `en` یا `pl`. Mailer مقدار Locale هر ارسال را به موتور قالب می‌دهد تا قالب متناسب با آن را انتخاب کند.
 
-Translate the template: add `order-confirmation.pl.html` next to the English one.
+قالب را ترجمه کنید: فایل `order-confirmation.pl.html` را کنار نسخهٔ انگلیسی قرار دهید.
 
 ```html
 @@filename(mail/templates/order-confirmation.pl.html)
@@ -775,14 +775,14 @@ Translate the template: add `order-confirmation.pl.html` next to the English one
 <p>Fakturę znajdziesz w załączniku.</p>
 ```
 
-For the locale `pl`, `FileTemplateEngine` renders `order-confirmation.pl.html`, and for any other locale, or none, `order-confirmation.html`. A regional locale tries itself first, then its language: for `pt-BR`, the engine looks for `order-confirmation.pt-BR.html`, then `order-confirmation.pt.html`. Partials and the layout are looked up the same way, so the layout stays shared, and the Polish signature is a partial of its own:
+برای Locale `pl`، `FileTemplateEngine` فایل `order-confirmation.pl.html` و برای هر Locale دیگر یا نبود آن، فایل `order-confirmation.html` را رندر می‌کند. یک Locale منطقه‌ای ابتدا خودش و سپس زبانش را امتحان می‌کند: برای `pt-BR`، موتور ابتدا دنبال `order-confirmation.pt-BR.html` و سپس `order-confirmation.pt.html` می‌گردد. Partialها و Layout نیز به همین شکل جست‌وجو می‌شوند؛ بنابراین Layout مشترک می‌ماند و امضای لهستانی یک Partial مستقل دارد:
 
 ```html
 @@filename(mail/templates/partials/signature.pl.html)
 <p>Zespół obsługi klienta</p>
 ```
 
-A mail's copy is prose, so it's translated a file at a time: the translator sees the whole mail, and writes Polish sentences instead of filling in keys one by one. What the mail class computes still depends on the locale: the subject, the invoice's file name and the prices. They come from `@nestjs/i18n`, which the [internationalization chapter](/application/i18n) covers in depth. Add a catalog for the mail, one per language:
+متن ایمیل نثر است و فایل‌به‌فایل ترجمه می‌شود: مترجم کل ایمیل را می‌بیند و به‌جای پر کردن تک‌تک کلیدها، جمله‌های لهستانی می‌نویسد. آنچه کلاس ایمیل محاسبه می‌کند همچنان به Locale وابسته است: موضوع، نام فایل فاکتور و قیمت‌ها. این موارد از `@nestjs/i18n` می‌آیند که در [فصل بین‌المللی‌سازی](/application/i18n) به‌تفصیل پوشش داده شده است. یک Catalog برای ایمیل (یکی به‌ازای هر زبان) اضافه کنید:
 
 ```json
 @@filename(i18n/en/mail.json)
@@ -804,7 +804,7 @@ A mail's copy is prose, so it's translated a file at a time: the translator sees
 }
 ```
 
-Register the catalogs' shape, so keys are checked at compile time, and register `I18nModule` next to `MailModule`:
+ساختار Catalogها را ثبت کنید تا کلیدها در زمان Compile بررسی شوند و `I18nModule` را کنار `MailModule` ثبت کنید:
 
 ```typescript
 @@filename(i18n/translations)
@@ -840,9 +840,9 @@ declare module '@nestjs/i18n' {
 export class AppModule {}
 ```
 
-Add the catalogs to the assets in `nest-cli.json` too (`i18n/**/*.json`), as the internationalization chapter shows.
+Catalogها را همان‌طور که فصل بین‌المللی‌سازی نشان می‌دهد به Assets در `nest-cli.json` نیز اضافه کنید (`i18n/**/*.json`).
 
-The mail class is a provider, so it injects `I18nService` next to the invoice renderer. `render()` gets a second argument, the render context, whose `locale` is the one passed to `send()`, and the one the mailer hands to the template engine. Its `to` holds the parsed recipients, and is empty for a preview rendered without them:
+کلاس ایمیل یک Provider است؛ بنابراین `I18nService` را در کنار رندرکنندهٔ فاکتور تزریق می‌کند. متد `render()` یک آرگومان دوم یعنی Context رندر دریافت می‌کند که `locale` آن همان مقداری است که به `send()` ارسال شده و Mailer آن را به موتور قالب می‌دهد. فیلد `to` آن گیرندگان را پس از Parse نگه می‌دارد و برای پیش‌نمایش بدون گیرنده خالی است:
 
 ```typescript
 @@filename(notifications/order-confirmation.mail)
@@ -879,11 +879,11 @@ export class OrderConfirmationMail implements Mailable<OrderConfirmation> {
 }
 ```
 
-The context doesn't change: the same values fill either template. `Key` is `keyof Translations['mail']['orderConfirmation']`, so a misspelled key is a compile error. Prices are formatted for the locale: `$25.98` in English, `25,98 USD` in Polish. The invoice's file name comes from the catalog: `invoice-1001.pdf` or `faktura-1001.pdf`.
+Context تغییر نمی‌کند: همان مقادیر هر دو قالب را پر می‌کنند. نوع `Key` برابر `keyof Translations['mail']['orderConfirmation']` است؛ بنابراین غلط املایی در کلید خطای Compile است. قیمت‌ها برای Locale قالب‌بندی می‌شوند: `$25.98` در انگلیسی و `25,98 USD` در لهستانی. نام فایل فاکتور از Catalog می‌آید: `invoice-1001.pdf` یا `faktura-1001.pdf`.
 
-> warning **Warning** Pass the locale explicitly. `I18nService` falls back to the current request's locale, and mail is often sent outside the recipient's request: from an outbox handler, as here, or from a request made by someone else, such as an admin. That request's locale is the wrong one.
+> warning **هشدار** مقدار Locale را به‌صورت صریح ارسال کنید. `I18nService` به Locale مربوط به Request فعلی برمی‌گردد و ایمیل اغلب بیرون از Request گیرنده ارسال می‌شود: از یک Handler مربوط به Outbox (مانند اینجا) یا در جریان پردازش یک Request که فرد دیگری مانند مدیر سیستم ثبت کرده است. Locale آن Request اشتباه است.
 
-The outbox handler passes the customer's locale when sending:
+Handler مربوط به Outbox هنگام ارسال، Locale مشتری را ارسال می‌کند:
 
 ```typescript
 @@filename(notifications/order-mails.handler)
@@ -895,9 +895,9 @@ await this.mailer.send(OrderConfirmationMail, {
 });
 ```
 
-A Polish subject or recipient name can't go into a mail header as it is: headers are ASCII. The mailer encodes non-ASCII header text as RFC 2047 encoded-words, such as `=?UTF-8?Q?Twoje_zam=C3=B3wienie_=231001?=`, and the body as quoted-printable, so every server carries the message unchanged and mail clients show `Twoje zamówienie #1001`.
+موضوع یا نام گیرندهٔ لهستانی نمی‌تواند عیناً در Header ایمیل قرار گیرد: Headerها ASCII هستند. Mailer متن غیر ASCII در Header را به‌صورت Encoded-wordهای RFC 2047 (مانند `=?UTF-8?Q?Twoje_zam=C3=B3wienie_=231001?=`) و بدنه را به‌صورت Quoted-printable Encode می‌کند تا هر Server پیام را بدون تغییر حمل کند و Clientهای ایمیل `Twoje zamówienie #1001` را نشان دهند.
 
-The preview takes the language from the query string, so both versions can be checked in a browser:
+پیش‌نمایش زبان را از Query String می‌گیرد تا هر دو نسخه در مرورگر قابل‌بررسی باشند:
 
 ```typescript
 @@filename(notifications/mail-preview.controller)
@@ -910,9 +910,9 @@ async orderConfirmation(@Query('locale') locale = 'en') {
 }
 ```
 
-#### Use another template engine
+#### استفاده از موتور قالب دیگر
 
-`FileTemplateEngine` implements `MailTemplateEngine`, an abstract class with one method: `render()` takes the template's name, the context and the locale, and returns the HTML, or an object with `html` and `text`, or a promise of either. Extend it to render with Handlebars, EJS or anything else. An engine for Handlebars templates in `.hbs` files:
+`FileTemplateEngine` کلاس انتزاعی `MailTemplateEngine` را پیاده‌سازی می‌کند که یک متد دارد: `render()` نام قالب، Context و Locale را می‌گیرد و HTML یا شیئی با `html` و `text` (یا Promise هرکدام) برمی‌گرداند. برای رندر با Handlebars، EJS یا هر ابزار دیگری از آن ارث ببرید. در ادامه موتوری برای قالب‌های Handlebars در فایل‌های `.hbs` آمده است:
 
 ```typescript
 @@filename(mail/handlebars-template.engine)
@@ -950,13 +950,13 @@ export class HandlebarsTemplateEngine extends MailTemplateEngine {
 }
 ```
 
-Pass it as `templates` in place of `FileTemplateEngine`: an instance, or the class, which Nest instantiates, so it can inject configuration or other providers. As with the transport, a class goes at the top level of `forRootAsync()`, next to `useFactory`, and the factory returns instances.
+آن را به‌جای `FileTemplateEngine` به‌عنوان `templates` ارسال کنید: یک نمونه، یا خود کلاس که Nest از آن نمونه‌سازی کند تا بتواند پیکربندی یا سایر Providerها را تزریق کند. همانند Transport، کلاس در سطح بالای `forRootAsync()` کنار `useFactory` قرار می‌گیرد و Factory نمونه‌ها را برمی‌گرداند.
 
-The mailer sends the HTML as the engine returns it, so escaping is the engine's job: Handlebars escapes double-braced values, as `FileTemplateEngine` does. `compat: true` makes names inside `#each` fall back to the outer context, so the templates of this tutorial render under Handlebars as they are. Handlebars doesn't know about the `partials/` folder and the layout: register the partials with `Handlebars.registerPartial()`, and render the layout around the mail yourself. For [MJML](https://mjml.io), convert the rendered MJML with `mjml2html()` before returning the HTML. Throw `MailTemplateError` for a template that is missing or broken: it's permanent, so the outbox dead-letters the mail instead of retrying it.
+Mailer خروجی HTML را دقیقاً همان‌طور که موتور برمی‌گرداند ارسال می‌کند؛ بنابراین Escape کردن بر عهدهٔ موتور است: Handlebars مانند `FileTemplateEngine` مقادیر داخل آکولاد دوتایی را Escape می‌کند. گزینهٔ `compat: true` باعث می‌شود اگر نامی درون `#each` پیدا نشد، در Context بیرونی جست‌وجو شود تا قالب‌های این آموزش بدون تغییر با Handlebars رندر شوند. Handlebars دایرکتوری `partials/` و Layout را نمی‌شناسد: Partialها را با `Handlebars.registerPartial()` ثبت کنید و خودتان Layout را دور ایمیل رندر کنید. برای [MJML](https://mjml.io)، پیش از برگرداندن HTML، خروجی رندرشدهٔ MJML را با `mjml2html()` تبدیل کنید. برای قالبی که ناموجود یا خراب است `MailTemplateError` پرتاب کنید: این خطا دائمی است؛ بنابراین Outbox به‌جای تلاش مجدد، ایمیل را به Dead-letter می‌فرستد.
 
-#### Write your own transport
+#### نوشتن Transport سفارشی
 
-For a provider the package doesn't ship a transport for, extend `MailTransport`. Its `send()` gets the finished message and resolves once the provider has accepted it. A transport for Mailgun, whose `messages.mime` endpoint takes the message as MIME, the way `SesTransport` sends it to SES:
+برای ارائه‌دهنده‌ای که این پکیج Transport آماده‌ای برای آن ندارد، از `MailTransport` ارث ببرید. متد `send()` آن پیام نهایی را می‌گیرد و پس از پذیرش توسط ارائه‌دهنده Resolve می‌شود. در ادامه یک Transport برای Mailgun آمده است که Endpoint `messages.mime` آن پیام را به‌صورت MIME می‌پذیرد، همان‌طور که `SesTransport` آن را به SES ارسال می‌کند:
 
 ```typescript
 @@filename(mail/mailgun.transport)
@@ -1017,29 +1017,29 @@ export class MailgunTransport extends MailTransport {
 }
 ```
 
-Pass an instance as `transport`, as with the built-in transports. `send(message, options)` gets:
+مانند Transportهای داخلی، یک نمونه از آن را به‌عنوان `transport` ارسال کنید. متد `send(message, options)` موارد زیر را دریافت می‌کند:
 
-- **`message`.** A `MailMessage`, validated and frozen: `from`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `html`, `text`, `attachments`, `headers` and `messageId`. `envelope` holds the SMTP envelope, with every recipient once, Bcc included, and `toMime()` returns the message as MIME, without the Bcc header. It's the same object on every attempt.
-- **`signal`.** Aborts when the caller cancels the send, such as the outbox relay when a handler outlives its timeout. Stop the request, and reject with `signal.reason`; the mailer doesn't retry an abort.
-- **`idempotencyKey`.** The caller's key, the same on every attempt and every redelivery. Send it to a provider that deduplicates requests, as `ResendTransport` does; the `Message-ID` is already derived from it.
-- **`attempt`.** 1 for the first attempt, 2 for the first retry.
+- **`message`.** یک `MailMessage` اعتبارسنجی‌شده و تغییرناپذیر: `from`، `to`، `cc`، `bcc`، `replyTo`، `subject`، `html`، `text`، `attachments`، `headers` و `messageId`. فیلد `envelope` شامل Envelope مربوط به SMTP با هر گیرنده به‌صورت یکتا (از جمله Bcc) است و `toMime()` پیام را به‌صورت MIME و بدون Header Bcc برمی‌گرداند. در تمام تلاش‌ها همان شیء ارسال می‌شود.
+- **`signal`.** وقتی فراخوانی‌کننده ارسال را لغو کند (مانند Outbox Relay هنگام پایان یافتن Timeout مربوط به Handler) Abort می‌شود. Request را متوقف کنید و با `signal.reason` Reject کنید؛ Mailer برای ارسال لغوشده دوباره تلاش نمی‌کند.
+- **`idempotencyKey`.** کلید فراخوانی‌کننده که در تمام تلاش‌ها و ارسال‌های مجدد یکسان است. آن را به ارائه‌دهنده‌ای که Requestهای تکراری را حذف می‌کند بفرستید، مانند `ResendTransport`؛ `Message-ID` از پیش از آن مشتق شده است.
+- **`attempt`.** برای اولین تلاش 1 و برای اولین تلاش مجدد 2 است.
 
-It resolves to `accepted`, the envelope recipients the provider took (all of them when left out), `providerMessageId` and `response`, which the mailer's `send()` resolves to in turn.
+این متد به `accepted` (گیرندگان Envelope که ارائه‌دهنده پذیرفته است؛ در صورت حذف، همهٔ آن‌ها)، `providerMessageId` و `response` Resolve می‌شود که `send()` در Mailer نیز به همان Resolve می‌شود.
 
-What it throws decides whether the mailer retries. Throw a `MailError` whose `permanent` says whether sending the same message again can succeed: `MailProviderError` for an HTTP API's refusal, which is permanent for a 4xx status other than 408, 409 and 429 unless you pass `permanent` yourself, `MailConnectionError` and `MailTimeoutError` for a failed or slow request. Any other error counts as transient, unless it has `permanent: true` or a 4xx `status`, so a network error from `fetch` is retried. An error with `retryAfterMs` makes the mailer wait at least that long before the next attempt, up to `maxDelay`.
+خطایی که پرتاب می‌کند تعیین می‌کند آیا Mailer دوباره تلاش کند یا خیر. یک `MailError` پرتاب کنید که پرچم `permanent` آن نشان دهد آیا ارسال مجدد همان پیام می‌تواند موفق شود یا نه: `MailProviderError` برای رد Request توسط یک API HTTP (که برای وضعیت‌های 4xx به‌جز 408، 409 و 429 دائمی است، مگر اینکه خودتان `permanent` را ارسال کنید)، و `MailConnectionError` و `MailTimeoutError` برای Request ناموفق یا کند. هر خطای دیگری موقت محسوب می‌شود مگر اینکه `permanent: true` یا `status` از نوع 4xx داشته باشد؛ بنابراین اگر `fetch` با خطای شبکه مواجه شود، Mailer دوباره برای ارسال تلاش می‌کند. خطایی که `retryAfterMs` داشته باشد باعث می‌شود Mailer پیش از تلاش بعدی دست‌کم همان‌قدر صبر کند، تا سقف `maxDelay`.
 
-A transport that holds connections or a client implements `close()`, which runs on application shutdown, after the sends in flight have finished.
+هر Transport که اتصال‌ها یا یک Client را نگه می‌دارد، متد `close()` را پیاده‌سازی می‌کند که هنگام خاموش شدن برنامه، پس از پایان ارسال‌های در جریان اجرا می‌شود.
 
-#### Try it
+#### آزمایش آن
 
-Apply the migrations, which also add two customers and four products:
+Migrationها را اجرا کنید که دو مشتری و چهار محصول نیز اضافه می‌کنند:
 
 ```bash
 $ export DATABASE_URL=postgres://localhost:5432/store
 $ npx drizzle-kit migrate
 ```
 
-Start the application with the defaults: the file transport, and the relay running. Place an order for Ada:
+برنامه را با پیش‌فرض‌ها اجرا کنید: Transport فایل و Relay در حال اجرا. سفارشی برای آدا ثبت کنید:
 
 ```bash
 $ curl -X POST localhost:3000/orders \
@@ -1048,13 +1048,13 @@ $ curl -X POST localhost:3000/orders \
 {"id":"fd2bfc1c-db5c-455c-8876-bf7331a1029c","number":1001,"customerId":"ada","items":[{"productId":"salmon-kibble-2kg","name":"Salmon kibble, 2 kg","quantity":2,"price":2499},{"productId":"feather-wand","name":"Feather wand toy","quantity":1,"price":799}],"total":5797,"placedAt":"2026-09-25T10:59:00.173Z"}
 ```
 
-The response comes back before any mail is sent. A moment later, the relay's handler renders the mail and the file transport writes it:
+Response پیش از ارسال هر ایمیلی برمی‌گردد. لحظه‌ای بعد، Handler مربوط به Relay ایمیل را رندر می‌کند و Transport فایل آن را می‌نویسد:
 
 ```bash
 [Nest] 37252  - 09/25/2026, 12:59:00 PM     LOG [FileMailTransport] "Your order #1001" to ada@example.com written to var/mail/2026-09-25T10-59-00-199Z--LtIZd5B_AiZek3-x8nOt88YfUYjgkZi-42ff80.eml
 ```
 
-The file is the message exactly as SMTP would transmit it. Its headers and text part:
+این فایل دقیقاً همان پیامی است که SMTP منتقل می‌کرد. Headerها و بخش متنی آن:
 
 ```bash
 $ head -33 var/mail/*.eml
@@ -1093,13 +1093,13 @@ The customer care team
 Content-Type: multipart/related; boundary="=_u7PgKDXrb-x3mIz35ZArIBAa"
 ```
 
-A few things to notice:
+چند نکتهٔ قابل‌توجه:
 
-- The `Message-ID` is derived from the outbox message's id, not random. A redelivery would carry the same one.
-- The text part was derived from the HTML, with the link written out.
-- The body is quoted-printable, which keeps every line short enough for any mail server: the `=` at the end of the link's first line joins it with the next.
+- `Message-ID` از شناسهٔ پیام Outbox مشتق شده است، نه به‌صورت تصادفی. ارسال مجدد همان شناسه را حمل می‌کند.
+- بخش متنی از HTML استخراج شده و لینک به‌طور کامل نوشته شده است.
+- بدنه به‌صورت Quoted-printable است که طول هر خط را برای هر Server ایمیلی به‌اندازهٔ کافی کوتاه نگه می‌دارد: علامت `=` در انتهای خط اول لینک آن را به خط بعد متصل می‌کند.
 
-The HTML, the logo and the invoice follow:
+در ادامه HTML، لوگو و فاکتور قرار دارند:
 
 ```bash
 $ grep -E '^Content-(Type|Disposition|ID):' var/mail/*.eml | tail -5
@@ -1110,7 +1110,7 @@ Content-Type: application/pdf; name="invoice-1001.pdf"
 Content-Disposition: attachment; filename="invoice-1001.pdf"
 ```
 
-Open the file in a mail client to see the rendered mail. To work on the template, open the preview in a browser instead. The response is the mail's HTML, the template in the layout, with the logo inlined as a `data:` URL (shortened here):
+فایل را در یک Client ایمیل باز کنید تا ایمیل رندرشده را ببینید. برای کار روی قالب، به‌جای آن پیش‌نمایش را در مرورگر باز کنید. Response، HTML ایمیل (قالب درون Layout) با لوگوی درون‌خطی به‌صورت URL از نوع `data:` است (در اینجا کوتاه شده):
 
 ```bash
 $ curl localhost:3000/dev/mail/order-confirmation
@@ -1145,7 +1145,7 @@ $ curl localhost:3000/dev/mail/order-confirmation
 </html>
 ```
 
-Next, order a product that doesn't exist:
+سپس محصولی را سفارش دهید که وجود ندارد:
 
 ```bash
 $ curl -X POST localhost:3000/orders \
@@ -1154,9 +1154,9 @@ $ curl -X POST localhost:3000/orders \
 {"message":"Unknown product \"catnip-mouse\"","error":"Bad Request","statusCode":400}
 ```
 
-The transaction rolls back, the `order.placed` message with it, and no mail is written.
+Transaction همراه با پیام `order.placed`، Rollback می‌شود و هیچ ایمیلی نوشته نمی‌شود.
 
-Finally, see [the customer's language](/application/mail#send-it-in-the-customers-language) at work. Place an order for Zofia, who chose Polish at sign-up:
+در نهایت، عملکرد [زبان مشتری](/application/mail#send-it-in-the-customers-language) را ببینید. سفارشی برای زوفیا ثبت کنید که هنگام ثبت‌نام زبان لهستانی را انتخاب کرده است:
 
 ```bash
 $ curl -X POST localhost:3000/orders \
@@ -1169,7 +1169,7 @@ $ curl -X POST localhost:3000/orders \
 [Nest] 37252  - 09/25/2026, 12:59:00 PM     LOG [FileMailTransport] "Twoje zamówienie #1002" to zofia@example.com written to var/mail/2026-09-25T10-59-00-453Z-GnMdyKUxVa0FRBJ6wZ2k5snIWsdQmwC2-697a51.eml
 ```
 
-The body comes from `order-confirmation.pl.html`. The Polish subject and Zofia's name reach the file as encoded-words, and her invoice is `faktura-1002.pdf`:
+بدنه از `order-confirmation.pl.html` می‌آید. موضوع لهستانی و نام زوفیا به‌صورت Encoded-word در فایل قرار می‌گیرند و فاکتور او `faktura-1002.pdf` است:
 
 ```bash
 $ head -3 var/mail/2026-09-25T10-59-00-453Z-GnMdyKUxVa0FRBJ6wZ2k5snIWsdQmwC2-697a51.eml
@@ -1178,9 +1178,9 @@ To: =?UTF-8?Q?Zofia_W=C3=B3jcik?= <zofia@example.com>
 Subject: =?UTF-8?Q?Twoje_zam=C3=B3wienie_=231002?=
 ```
 
-#### Testing
+#### تست‌نویسی
 
-Replace the transport with `InMemoryMailTransport`. It keeps every mail it receives, and has helpers that find one and read it:
+Transport را با `InMemoryMailTransport` جایگزین کنید. این Transport هر ایمیلی را که دریافت می‌کند نگه می‌دارد و توابع کمکی برای پیدا کردن و خواندن آن دارد:
 
 ```typescript
 @@filename(test/order-confirmation.e2e-spec)
@@ -1253,172 +1253,172 @@ describe('Order confirmation mail', () => {
 });
 ```
 
-- **Everything but the network is real.** The mail class renders its templates, with the catalogs and the invoice provider, the outbox and its inbox run, and the message is fully built, headers and attachments included. Only delivery is replaced.
-- **The database is PostgreSQL, in-process.** PGlite (`@electric-sql/pglite`, a dev dependency) runs your real migrations, and the test overrides the database `DrizzleModule` registers (its token comes from `getDrizzleToken()`) with it, so the repositories and the outbox store use it. There's no server to start, and each test file gets a fresh database.
-- **`assertSent()`** returns the most recent mail that matches, by recipient (`to` matches to, cc and bcc), `subject`, mail class or `template`, or a predicate. When nothing matches, it throws an error that lists what was sent. `assertNotSent()`, `filter()`, `find()` and `mails` cover the rest. The helpers throw plain errors, so they work with any test runner.
-- **`link()`** returns the first link in the mail that contains a string or matches a regular expression, as a `URL`. For a password reset or a magic link, that is the whole test: send the mail, then call `mail.link('/reset-password').searchParams.get('token')` and follow the link. Entities are decoded, so the `&amp;` that escaping writes in a query string is `&` again.
-- **`calendar`** is the invitation a mail carries, with its `content`, `method` and `filename`: `expect(mail.calendar?.method).toBe('REQUEST')`, or a check that its `content` has the event's `UID`.
-- **`failNext()`** makes the next send throw, here a permanent SMTP error, to test the error path.
-- **`raw`** is the message as MIME, and `mailer.render()` renders a mail class or a template on its own, for unit tests of a template.
+- **همه‌چیز به‌جز شبکه واقعی است.** کلاس ایمیل قالب‌هایش را با Catalogها و Provider فاکتور رندر می‌کند، Outbox و Inbox آن اجرا می‌شوند و پیام به‌طور کامل (شامل Headerها و پیوست‌ها) ساخته می‌شود. تنها تحویل جایگزین شده است.
+- **برنامه از PostgreSQL به‌صورت درون‌فرایندی استفاده می‌کند.** PGlite (`@electric-sql/pglite`، یک وابستگی توسعه) Migrationهای واقعی شما را اجرا می‌کند و تست، همان Database را که `DrizzleModule` ثبت می‌کند (Token آن از `getDrizzleToken()` می‌آید) با آن جایگزین می‌کند تا Repositoryها و Store مربوط به Outbox از آن استفاده کنند. نیازی به اجرای Server نیست و هر فایل تست Database تازه‌ای دارد.
+- **`assertSent()`** جدیدترین ایمیل منطبق را بر اساس گیرنده (`to` با to، cc و bcc تطبیق می‌یابد)، `subject`، کلاس ایمیل یا `template` یا یک تابع Predicate برمی‌گرداند. اگر هیچ موردی منطبق نباشد، خطایی پرتاب می‌کند که ایمیل‌های ارسال‌شده را فهرست می‌کند. `assertNotSent()`، `filter()`، `find()` و `mails` بقیهٔ نیازها را پوشش می‌دهند. این توابع کمکی خطاهای ساده پرتاب می‌کنند؛ بنابراین با هر Test Runner کار می‌کنند.
+- **`link()`** اولین لینک موجود در ایمیل را که حاوی یک رشته یا منطبق با یک عبارت منظم باشد، به‌صورت یک `URL` برمی‌گرداند. برای بازنشانی رمز عبور یا Magic Link، تمام تست همین است: ایمیل را بفرستید، سپس `mail.link('/reset-password').searchParams.get('token')` را فراخوانی کنید و لینک را دنبال کنید. Entityهای HTML Decode می‌شوند؛ بنابراین رشتهٔ `&amp;` که Escape در Query String می‌نویسد دوباره `&` است.
+- **`calendar`** دعوت‌نامه‌ای است که ایمیل همراه دارد، با `content`، `method` و `filename`: مانند `expect(mail.calendar?.method).toBe('REQUEST')` یا بررسی وجود `UID` رویداد در `content`.
+- **`failNext()`** باعث می‌شود ارسال بعدی خطا پرتاب کند (در اینجا یک خطای دائمی SMTP) تا مسیر خطا تست شود.
+- **`raw`** پیام به‌صورت MIME است و `mailer.render()` یک کلاس ایمیل یا قالب را به‌تنهایی برای Unit Testهای قالب رندر می‌کند.
 
-#### Production checklist
+#### چک‌لیست محیط Production
 
-- Configure SPF, DKIM and DMARC for the sending domain. HTTP providers sign with DKIM once the domain is verified with them; with SMTP, sign with the `dkim` option or at the relay.
-- Keep STARTTLS required, and certificate verification on. For a relay with a private CA, pass `tls.ca` instead of turning verification off.
-- Keep credentials in the environment or a secret store. Transports hold them in private fields, and error messages never contain them.
-- Send transactional mail after commit, through the outbox, with `retry: false` in the handler and the outbox's retry policy sized to how long your provider can be down.
-- Pass `idempotencyKey` for every mail sent from a handler that can run twice.
-- Turn permanent mail errors into dead letters, and alert on `dead-lettered` outbox events. A refused address usually means a typo at sign-up, or a mailbox that no longer exists.
-- Watch `MailEvents`, or the `nestjs:mail:sent` and `nestjs:mail:failed` diagnostics channels, for delivery failures and slow sends.
-- Send through `SmtpTransport` or an HTTP provider's transport in production. `FileMailTransport` writes to the local disk, which a container loses when it restarts or is replaced, and `LogMailTransport` only logs: both are for development, and `InMemoryMailTransport` is for tests. The module warns at startup when one of them runs with `NODE_ENV=production`.
-- Keep the outbox's messages in the application's database, through `PostgresOutboxStore` or another registered store, so a queued mail commits with its order and survives a restart. Without a store, the outbox refuses to start with `NODE_ENV=production`, and so does the store while its migrations aren't applied: apply them on deploy, as [the outbox tutorial](/reliability/outbox#keep-messages-in-your-database) shows.
-- Ship the templates to `dist` with the CLI's assets, and keep the template cache on in production, which is the default: `cache: false` rereads the files for every mail.
-- Don't register development-only routes, such as the preview, in production.
-- Use `app.enableShutdownHooks()`, so a deploy waits for the mails in flight and closes SMTP connections.
+- SPF، DKIM و DMARC را برای دامنهٔ فرستنده پیکربندی کنید. ارائه‌دهندگان HTTP پس از تأیید دامنه نزد آن‌ها خودشان با DKIM امضا می‌کنند؛ در SMTP با گزینهٔ `dkim` یا در Relay امضا کنید.
+- استفاده از STARTTLS را الزامی و بررسی گواهی را فعال نگه دارید. برای Relay دارای CA خصوصی، به‌جای خاموش کردن بررسی، `tls.ca` را ارسال کنید.
+- Credentials را در محیط یا یک Secret Store نگه دارید. Transportها آن‌ها را در فیلدهای خصوصی نگه می‌دارند و پیام‌های خطا هرگز شامل آن‌ها نیستند.
+- ایمیل‌های تراکنشی را پس از Commit، از طریق Outbox، با `retry: false` در Handler و سیاست تلاش مجدد Outbox متناسب با مدت‌زمان احتمالی قطعی ارائه‌دهنده ارسال کنید.
+- برای هر ایمیلی که از یک Handler با امکان اجرای دو بار ارسال می‌شود، `idempotencyKey` بفرستید.
+- خطاهای دائمی ایمیل را به Dead-letter تبدیل کنید و روی رویدادهای `dead-lettered` در Outbox هشدار تنظیم کنید. آدرس ردشده معمولاً به معنای غلط املایی هنگام ثبت‌نام یا صندوق پستی ناموجود است.
+- `MailEvents` یا کانال‌های `nestjs:mail:sent` و `nestjs:mail:failed` در Diagnostics Channel را برای خطاهای تحویل و ارسال‌های کند پایش کنید.
+- در محیط Production از طریق `SmtpTransport` یا Transport یک ارائه‌دهندهٔ HTTP ارسال کنید. `FileMailTransport` روی دیسک محلی می‌نویسد که Container هنگام راه‌اندازی مجدد یا جایگزینی آن را از دست می‌دهد و `LogMailTransport` فقط Log می‌گیرد: هر دو برای محیط توسعه و `InMemoryMailTransport` برای تست‌ها هستند. این Module هنگام راه‌اندازی در صورت استفاده از یکی از آن‌ها با `NODE_ENV=production` هشدار می‌دهد.
+- پیام‌های Outbox را در Database برنامه، از طریق `PostgresOutboxStore` یا یک Store ثبت‌شدهٔ دیگر نگه دارید تا ایمیل صف‌بندی‌شده همراه سفارش Commit شود و پس از راه‌اندازی مجدد باقی بماند. بدون Store، Outbox با `NODE_ENV=production` از شروع کار خودداری می‌کند و Store نیز تا زمانی که Migrationهایش اعمال نشده باشند همین‌طور است: آن‌ها را هنگام Deployment اعمال کنید، همان‌طور که [آموزش Outbox](/reliability/outbox#keep-messages-in-your-database) نشان می‌دهد.
+- قالب‌ها را با Assets مربوط به CLI به `dist` منتقل کنید و Cache قالب را در Production روشن نگه دارید که پیش‌فرض است: `cache: false` فایل‌ها را برای هر ایمیل دوباره می‌خواند.
+- Routeهای مخصوص محیط توسعه، مانند پیش‌نمایش، را در Production ثبت نکنید.
+- از `app.enableShutdownHooks()` استفاده کنید تا هنگام Deployment منتظر پایان ایمیل‌های در حال ارسال بماند و اتصال‌های SMTP را ببندد.
 
-#### Reference
+#### مرجع
 
-##### Module options
+##### گزینه‌های Module
 
-`MailModule.forRoot()` takes these options, and a `forRootAsync()` factory returns them. With `useClass` or `useExisting` in place of `useFactory`, the class implements `MailOptionsFactory`, whose `createMailOptions()` returns them. `transport`, `templates`, `imports` and `isGlobal` also sit next to `useFactory`, `useClass` or `useExisting` in `forRootAsync()`. The resolved options are provided under the `MAIL_MODULE_OPTIONS` token.
+`MailModule.forRoot()` این گزینه‌ها را می‌پذیرد و Factory مربوط به `forRootAsync()` آن‌ها را برمی‌گرداند. در صورت استفاده از `useClass` یا `useExisting` به‌جای `useFactory`، کلاس Interface `MailOptionsFactory` را پیاده‌سازی می‌کند که `createMailOptions()` آن این گزینه‌ها را برمی‌گرداند. گزینه‌های `transport`، `templates`، `imports` و `isGlobal` نیز در `forRootAsync()` کنار `useFactory`، `useClass` یا `useExisting` قرار می‌گیرند. گزینه‌های نهایی پس از Resolve شدن زیر Token `MAIL_MODULE_OPTIONS` ارائه می‌شوند.
 
-| Option | Type | Default | Description |
+| گزینه | نوع | پیش‌فرض | توضیحات |
 | --- | --- | --- | --- |
-| `transport` | `MailTransport` instance or class | none (required) | How mail leaves the application. A class is instantiated by Nest, so it can inject configuration. See [Send in production](/application/mail#send-in-production). |
-| `templates` | `MailTemplateEngine` instance or class | none | Renders mail that names a `template`: `FileTemplateEngine`, or [your own](/application/mail#use-another-template-engine). A class is instantiated by Nest. Without one, a mail with a template fails with `MailTemplateError`. |
-| `from` | address | none | The default sender. A message without a sender fails with `MailMessageError`. |
-| `replyTo` | address or array | none | The default Reply-To. |
-| `headers` | `Record<string, string>` | none | Added to every message. A message's own headers win. |
-| `retry` | number, `false` or retry options | 3 attempts | Attempts per send, with backoff from `1s` doubling to `30s`, full jitter. `false` makes one attempt. See [Send after the order commits](/application/mail#send-after-the-order-commits). |
-| `imports` | modules | none | Modules whose exports a transport or template engine class injects. |
-| `isGlobal` | `boolean` | `true` | Registers `Mailer`, `MailEvents`, `MailTransport` and `MailTemplateEngine` globally. |
+| `transport` | نمونه یا کلاس `MailTransport` | ندارد (الزامی) | نحوهٔ خروج ایمیل از برنامه. کلاس توسط Nest نمونه‌سازی می‌شود تا بتواند پیکربندی را تزریق کند. بخش [ارسال در محیط Production](/application/mail#ارسال-در-محیط-production) را ببینید. |
+| `templates` | نمونه یا کلاس `MailTemplateEngine` | ندارد | ایمیل‌هایی را که `template` دارند رندر می‌کند: `FileTemplateEngine` یا [موتور سفارشی خودتان](/application/mail#use-another-template-engine). کلاس توسط Nest نمونه‌سازی می‌شود. بدون آن، ایمیل دارای قالب با `MailTemplateError` ناموفق می‌شود. |
+| `from` | آدرس | ندارد | فرستندهٔ پیش‌فرض. پیام بدون فرستنده با `MailMessageError` ناموفق می‌شود. |
+| `replyTo` | آدرس یا آرایه | ندارد | مقدار پیش‌فرض Reply-To. |
+| `headers` | `Record<string, string>` | ندارد | به هر پیام اضافه می‌شود. Headerهای خود پیام اولویت دارند. |
+| `retry` | عدد، `false` یا گزینه‌های Retry | 3 تلاش | تعداد تلاش‌ها به‌ازای هر ارسال، با Backoff از `1s` که تا `30s` دو برابر می‌شود و Full Jitter. مقدار `false` یک تلاش انجام می‌دهد. بخش [ارسال پس از Commit شدن سفارش](/application/mail#ارسال-پس-از-commit-شدن-سفارش) را ببینید. |
+| `imports` | Moduleها | ندارد | Moduleهایی که Exportهای آن‌ها به کلاس Transport یا موتور قالب تزریق می‌شود. |
+| `isGlobal` | `boolean` | `true` | `Mailer`، `MailEvents`، `MailTransport` و `MailTemplateEngine` را به‌صورت سراسری ثبت می‌کند. |
 
-The retry options are `attempts` (total, including the first), `backoff` (an object with `delay`, `factor`, `maxDelay` and `jitter`, or a function of the attempt) and `retryIf` (can only narrow which transient errors are retried). When an HTTP provider answers with a `Retry-After` header, typically with a 429 or a 503, the error keeps it as `retryAfterMs`, and the mailer waits at least that long before the next attempt, up to `maxDelay` (`30s` with a backoff function). The `signal` still ends the wait. SMTP replies have no `Retry-After`, and an outbox handler with `retry: false` leaves the wait to the outbox's backoff.
+گزینه‌های Retry عبارت‌اند از `attempts` (تعداد کل شامل تلاش اول)، `backoff` (شیئی با `delay`، `factor`، `maxDelay` و `jitter`، یا تابعی بر اساس شمارهٔ تلاش) و `retryIf` (فقط می‌تواند دامنهٔ خطاهای موقتی را که باعث تلاش مجدد می‌شوند محدودتر کند). وقتی یک ارائه‌دهندهٔ HTTP با Header `Retry-After` پاسخ دهد (معمولاً با 429 یا 503)، خطا آن را به‌صورت `retryAfterMs` نگه می‌دارد و Mailer پیش از تلاش بعدی دست‌کم همان‌قدر صبر می‌کند، تا سقف `maxDelay` (`30s` با تابع Backoff). `signal` همچنان انتظار را متوقف می‌کند. Responseهای SMTP دارای `Retry-After` نیستند و یک Handler مربوط به Outbox با `retry: false` انتظار را به Backoff مربوط به Outbox می‌سپارد.
 
-##### Template engine
+##### موتور قالب
 
-`FileTemplateEngine` takes:
+`FileTemplateEngine` گزینه‌های زیر را می‌پذیرد:
 
-| Option | Type | Default | Description |
+| گزینه | نوع | پیش‌فرض | توضیحات |
 | --- | --- | --- | --- |
-| `dir` | `string` | none (required) | The directory of the templates, with partials in its `partials/` folder. A relative path is resolved against the working directory. |
-| `layout` | `string` | none | A template that wraps every mail's HTML, placing it with triple braces around `body`. A `.txt` version, if there is one, wraps the text. |
-| `cache` | `boolean` | `true` | Keeps compiled templates, and which files exist, in memory. `false` reads the files for every mail, to see edits in development. |
+| `dir` | `string` | ندارد (الزامی) | دایرکتوری قالب‌ها، همراه با Partialها در دایرکتوری `partials/` آن. مسیر نسبی نسبت به دایرکتوری کاری Resolve می‌شود. |
+| `layout` | `string` | ندارد | قالبی که HTML هر ایمیل را در بر می‌گیرد و آن را با آکولادهای سه‌تایی دور `body` قرار می‌دهد. نسخهٔ `.txt` در صورت وجود، متن را در بر می‌گیرد. |
+| `cache` | `boolean` | `true` | قالب‌ها را پس از Compile به‌همراه فهرست فایل‌های موجود در حافظه نگه می‌دارد. مقدار `false` فایل‌ها را برای هر ایمیل می‌خواند تا ویرایش‌ها در محیط توسعه دیده شوند. |
 
-`template: 'order-confirmation'` with the locale `pt-BR` renders the first file that exists of `order-confirmation.pt-BR.html`, `order-confirmation.pt.html` and `order-confirmation.html`, and the first of the same names with `.txt` as the text part, if any. Template names are letters, digits, `-` and `_`, in folders separated by `/`. Other names, and locales that aren't language tags, fail with `MailTemplateError`, so neither can reach a file outside `dir`.
+`template: 'order-confirmation'` با Locale `pt-BR` اولین فایل موجود از میان `order-confirmation.pt-BR.html`، `order-confirmation.pt.html` و `order-confirmation.html` را برای بخش HTML رندر می‌کند. برای بخش متنی هم همین نام‌ها را با پسوند `.txt` به همان ترتیب بررسی می‌کند و اولین فایل موجود را، در صورت وجود، رندر می‌کند. نام قالب‌ها از حروف، ارقام، `-` و `_` در دایرکتوری‌های جداشده با `/` تشکیل می‌شود. سایر نام‌ها و Localeهایی که برچسب زبان نیستند با `MailTemplateError` ناموفق می‌شوند تا هیچ‌یک نتواند به فایلی بیرون از `dir` دسترسی پیدا کند.
 
-##### Template syntax
+##### Syntax قالب
 
-The syntax is a subset of Handlebars:
+این Syntax زیرمجموعه‌ای از Handlebars است:
 
 <table>
   <tr>
     <th>Syntax</th>
-    <th>Renders</th>
+    <th>خروجی رندر</th>
   </tr>
   <tr>
     <td><code>{{ '{' }}{{ '{' }} customer.name {{ '}' }}{{ '}' }}</code></td>
-    <td>The value, HTML-escaped. Paths use dots, and <code>items.0</code> is an array's first item. A missing value renders as nothing. In a <code>.txt</code> template, the value as it is.</td>
+    <td>مقدار با HTML Escape. مسیرها از نقطه استفاده می‌کنند و <code>items.0</code> اولین عضو آرایه است. مقدار ناموجود به‌صورت خالی رندر می‌شود. در قالب <code>.txt</code> مقدار عیناً درج می‌شود.</td>
   </tr>
   <tr>
     <td><code>{{ '{' }}{{ '{' }}{{ '{' }} body {{ '}' }}{{ '}' }}{{ '}' }}</code></td>
-    <td>The value as it is, for HTML you produced yourself. HTML built with the <code>html</code> tag is inserted as it is between double braces too.</td>
+    <td>مقدار عیناً، برای HTML تولیدشده توسط خودتان. HTML ساخته‌شده با تگ <code>html</code> میان آکولادهای دوتایی نیز عیناً درج می‌شود.</td>
   </tr>
   <tr>
     <td><code>{{ '{' }}{{ '{' }}#if paid{{ '}' }}{{ '}' }} … {{ '{' }}{{ '{' }}else{{ '}' }}{{ '}' }} … {{ '{' }}{{ '{' }}/if{{ '}' }}{{ '}' }}</code></td>
-    <td>The first part when the value is truthy, else the <code>else</code> part, which is optional. <code>false</code>, <code>0</code>, an empty string, an empty list and a missing value are falsy. <code>{{ '{' }}{{ '{' }}else if pending{{ '}' }}{{ '}' }}</code> chains another condition.</td>
+    <td>بخش اول وقتی مقدار truthy باشد، در غیر این صورت بخش <code>else</code> که اختیاری است. مقادیر <code>false</code>، <code>0</code>، رشتهٔ خالی، فهرست خالی و مقدار ناموجود falsy هستند. <code>{{ '{' }}{{ '{' }}else if pending{{ '}' }}{{ '}' }}</code> شرط دیگری را زنجیره می‌کند.</td>
   </tr>
   <tr>
     <td><code>{{ '{' }}{{ '{' }}#unless paid{{ '}' }}{{ '}' }} … {{ '{' }}{{ '{' }}/unless{{ '}' }}{{ '}' }}</code></td>
-    <td>The opposite of <code>#if</code>, with an optional <code>else</code> part.</td>
+    <td>معکوس <code>#if</code>، با یک بخش <code>else</code> اختیاری.</td>
   </tr>
   <tr>
     <td><code>{{ '{' }}{{ '{' }}#each items{{ '}' }}{{ '}' }} … {{ '{' }}{{ '{' }}else{{ '}' }}{{ '}' }} … {{ '{' }}{{ '{' }}/each{{ '}' }}{{ '}' }}</code></td>
-    <td>The first part once for every item of a list, or every value of an object; the <code>else</code> part for an empty or missing list.</td>
+    <td>بخش اول یک بار به‌ازای هر عضو یک فهرست یا هر مقدار یک شیء؛ بخش <code>else</code> برای فهرست خالی یا ناموجود.</td>
   </tr>
   <tr>
     <td><code>this, &#64;index, &#64;first, &#64;last, &#64;key</code></td>
-    <td>Inside <code>#each</code>: the item, its position from 0, whether it's the first or the last, and an object's key. A name the item doesn't have is looked up in the outer contexts.</td>
+    <td>درون <code>#each</code>: عضو، موقعیت آن از 0، اینکه آیا اولین یا آخرین است، و کلید یک شیء. نامی که عضو نداشته باشد در Contextهای بیرونی جست‌وجو می‌شود.</td>
   </tr>
   <tr>
     <td><code>../number, &#64;root.shop</code></td>
-    <td>The context outside the current <code>#each</code>, and the template's context.</td>
+    <td>Context بیرون از <code>#each</code> فعلی، و Context اصلی قالب.</td>
   </tr>
   <tr>
     <td><code>{{ '{' }}{{ '{' }}> signature{{ '}' }}{{ '}' }}</code></td>
-    <td>The partial <code>partials/signature.html</code> (<code>.txt</code> in a text template), in the mail's locale, with the context where it's included.</td>
+    <td>Partial <code>partials/signature.html</code> (یا <code>.txt</code> در قالب متنی)، به Locale ایمیل، با Context محلی که در آن وارد شده است.</td>
   </tr>
   <tr>
     <td><code>{{ '{' }}{{ '{' }}! note {{ '}' }}{{ '}' }}, {{ '{' }}{{ '{' }}!-- note --{{ '}' }}{{ '}' }}</code></td>
-    <td>Comments, left out of the output. The second form may contain double braces.</td>
+    <td>Commentها که از خروجی حذف می‌شوند. شکل دوم می‌تواند شامل آکولادهای دوتایی باشد.</td>
   </tr>
   <tr>
     <td><code>\{{ '{' }}{{ '{' }}</code></td>
-    <td>Literal double braces.</td>
+    <td>آکولادهای دوتایی به‌صورت متن عادی.</td>
   </tr>
 </table>
 
-There are no helpers and no expressions. Values are read from the context's own properties, never from a prototype, and functions aren't called. Anything else between double braces, a block that is never closed, and a double-braced value inside a tag but outside a quoted attribute value fail with `MailTemplateError`, which has the `file`, the `line` and the `column`. That check runs with the partials in place, and an HTML template wrapped in the layout fails when it ends inside a tag, a comment or a raw text element such as `<style>`.
+هیچ Helper و عبارتی وجود ندارد. مقادیر فقط از ویژگی‌های خود Context خوانده می‌شوند، هرگز از Prototype، و توابع فراخوانی نمی‌شوند. هر چیز دیگری میان آکولادهای دوتایی، بلوکی که هرگز بسته نشده و مقدار داخل آکولاد دوتایی درون یک تگ اما بیرون از مقدار Attribute نقل‌قول‌شده با `MailTemplateError` (دارای `file`، `line` و `column`) ناموفق می‌شوند. این بررسی پس از جای‌گذاری Partialها در محل خود اجرا می‌شود و یک قالب HTML درون Layout اگر درون یک تگ، Comment یا عنصر متن خام مانند `<style>` پایان یابد ناموفق می‌شود.
 
-##### Send options
+##### گزینه‌های ارسال
 
-`mailer.send(MailClass, options)` and `mailer.send(message)` take:
+`mailer.send(MailClass, options)` و `mailer.send(message)` گزینه‌های زیر را می‌پذیرند:
 
-| Option | Description |
+| گزینه | توضیحات |
 | --- | --- |
-| `to`, `cc`, `bcc` | One address or an array. An address is a string holding exactly one address, or an object with `name` and `address`. `bcc` goes only into the SMTP envelope. |
-| `data` | The mail class's data, typed from its `render()`. |
-| `locale` | Passed to `render()` in the render context, and to the template engine, which picks the template for it. See [Send it in the customer's language](/application/mail#send-it-in-the-customers-language). |
-| `from`, `replyTo` | Override the module's defaults. |
-| `subject`, `html`, `text` | The content, for a message written inline. `text` is derived from `html` when omitted. |
-| `template`, `context` | The template the body is rendered from, and the values it reads, in place of `html` and `text`. A mail class's `render()` returns them the same way. |
-| `attachments` | Each has `filename`, `content` (a `Buffer`, string or stream) or a local `path`, and optionally `contentType` and `cid`. See [Attach the invoice and preview the mail](/application/mail#attach-the-invoice-and-preview-the-mail). |
-| `calendar` | A calendar invitation: `content` (the iCalendar object), and optionally `method` and `filename`. See [Send a calendar invitation](/application/mail#send-a-calendar-invitation). |
-| `headers` | Custom headers, such as `List-Unsubscribe`. |
-| `retry` | Overrides the module's `retry` for this send. |
-| `signal` | An `AbortSignal` that stops the send and any wait between attempts. |
-| `idempotencyKey` | Identifies the mail across redeliveries. The `Message-ID` is derived from it. |
+| `to`، `cc`، `bcc` | یک آدرس یا آرایه‌ای از آدرس‌ها. هر آدرس رشته‌ای شامل دقیقاً یک آدرس یا شیئی با `name` و `address` است. `bcc` فقط در Envelope مربوط به SMTP قرار می‌گیرد. |
+| `data` | داده‌های کلاس ایمیل که نوع آن از `render()` می‌آید. |
+| `locale` | در Context رندر به `render()` و همچنین به موتور قالب ارسال می‌شود تا قالب متناسب با آن انتخاب شود. بخش [ارسال به زبان مشتری](/application/mail#ارسال-به-زبان-مشتری) را ببینید. |
+| `from`، `replyTo` | پیش‌فرض‌های Module را جایگزین می‌کنند. |
+| `subject`، `html`، `text` | محتوا برای پیامی که به‌صورت درون‌خطی نوشته شده است. `text` در صورت حذف از `html` استخراج می‌شود. |
+| `template`، `context` | قالبی که بدنه از روی آن رندر می‌شود و مقادیری که می‌خواند، به‌جای `html` و `text`. `render()` در کلاس ایمیل نیز آن‌ها را به همین شکل برمی‌گرداند. |
+| `attachments` | هر یک دارای `filename`، `content` (`Buffer`، رشته یا Stream) یا یک `path` محلی، و به‌صورت اختیاری `contentType` و `cid` است. بخش [پیوست کردن فاکتور و پیش‌نمایش ایمیل](/application/mail#پیوست-کردن-فاکتور-و-پیشنمایش-ایمیل) را ببینید. |
+| `calendar` | یک دعوت‌نامهٔ تقویم: `content` (شیء iCalendar) و به‌صورت اختیاری `method` و `filename`. بخش [ارسال دعوت‌نامهٔ تقویم](/application/mail#ارسال-دعوتنامهٔ-تقویم) را ببینید. |
+| `headers` | Headerهای سفارشی، مانند `List-Unsubscribe`. |
+| `retry` | گزینهٔ `retry` مربوط به Module را برای این ارسال جایگزین می‌کند. |
+| `signal` | یک `AbortSignal` که ارسال و هر انتظار میان تلاش‌ها را متوقف می‌کند. |
+| `idempotencyKey` | ایمیل را در طول ارسال‌های مجدد شناسایی می‌کند. `Message-ID` از آن مشتق می‌شود. |
 
-`mailer.render(MailClass, options)` and `mailer.render(message)` take the same without the delivery options, and resolve to the `MailMessage`, which records its `template` and `locale`. `send()` resolves to `messageId`, `providerMessageId` (when the provider has one), `accepted` (the accepted envelope recipients), `response` (the final SMTP reply) and `attempts`.
+`mailer.render(MailClass, options)` و `mailer.render(message)` همین گزینه‌ها را بدون گزینه‌های تحویل می‌پذیرند و به `MailMessage` Resolve می‌شوند که `template` و `locale` آن را ثبت می‌کند. `send()` به `messageId`، `providerMessageId` (در صورت وجود در ارائه‌دهنده)، `accepted` (گیرندگان پذیرفته‌شدهٔ Envelope)، `response` (Response نهایی SMTP) و `attempts` Resolve می‌شود.
 
-##### Transports
+##### Transportها
 
-| Transport | Options | Idempotency key |
+| Transport | گزینه‌ها | کلید Idempotency |
 | --- | --- | --- |
-| `SmtpTransport` | `url` or `host`, `port`, `secure`, `startTls` (`required`, `opportunistic` or `never`; `required` by default, `opportunistic` for localhost), `auth` (`user` with `pass` or `accessToken`), `authMethod` (`PLAIN`, `LOGIN` or `XOAUTH2`), `name`, `tls`, `pool`, `timeouts`, `dkim` (`domainName`, `keySelector`, `privateKey`, `headers`) | derived `Message-ID` only |
-| `ResendTransport` | `apiKey`, `baseUrl`, `timeout`, `fetch` | `Idempotency-Key`, 24 hours |
-| `PostmarkTransport` | `serverToken`, `messageStream` (default `outbound`), `baseUrl`, `timeout`, `fetch` | none |
-| `SendGridTransport` | `apiKey`, `baseUrl`, `timeout`, `fetch` | none |
-| `SesTransport` | `region`, `credentials`, `configurationSetName`, `endpoint`, `timeout`, `fetch` | none |
-| `FileMailTransport` | `directory`, `log` | development only |
-| `LogMailTransport` | `body`, `logger` | development only |
-| `InMemoryMailTransport` | none | tests only, see [Testing](/application/mail#testing) |
+| `SmtpTransport` | `url` یا `host`، `port`، `secure`، `startTls` (`required`، `opportunistic` یا `never`؛ به‌صورت پیش‌فرض `required` و برای localhost برابر `opportunistic`)، `auth` (`user` به‌همراه `pass` یا `accessToken`)، `authMethod` (`PLAIN`، `LOGIN` یا `XOAUTH2`)، `name`، `tls`، `pool`، `timeouts`، `dkim` (`domainName`، `keySelector`، `privateKey`، `headers`) | فقط `Message-ID` مشتق‌شده |
+| `ResendTransport` | `apiKey`، `baseUrl`، `timeout`، `fetch` | `Idempotency-Key`، 24 ساعت |
+| `PostmarkTransport` | `serverToken`، `messageStream` (پیش‌فرض `outbound`)، `baseUrl`، `timeout`، `fetch` | ندارد |
+| `SendGridTransport` | `apiKey`، `baseUrl`، `timeout`، `fetch` | ندارد |
+| `SesTransport` | `region`، `credentials`، `configurationSetName`، `endpoint`، `timeout`، `fetch` | ندارد |
+| `FileMailTransport` | `directory`، `log` | فقط محیط توسعه |
+| `LogMailTransport` | `body`، `logger` | فقط محیط توسعه |
+| `InMemoryMailTransport` | ندارد | فقط تست‌ها، بخش [تست‌نویسی](/application/mail#تستنویسی) را ببینید |
 
-`InMemoryMailTransport.mails` lists every mail received, oldest first, as a `SentMail`, which `filter()`, `find()` and `assertSent()` return too. A `SentMail` has the message's `messageId`, `from`, `to`, `cc`, `bcc`, `subject`, `html`, `text`, `attachments`, `calendar`, `headers`, `mail` (the mail class), `template` and `locale`, plus `sentAt` (when the transport received it), `raw` (the MIME source), `links` (every link, from the HTML, then the ones only the text part has), `link()`, `attachment()` and `message`, the `MailMessage` itself. `clear()` forgets them all.
+`InMemoryMailTransport.mails` تمام ایمیل‌های دریافتی را (از قدیمی‌ترین) به‌صورت `SentMail` فهرست می‌کند که `filter()`، `find()` و `assertSent()` نیز همان را برمی‌گردانند. هر `SentMail` دارای `messageId`، `from`، `to`، `cc`، `bcc`، `subject`، `html`، `text`، `attachments`، `calendar`، `headers`، `mail` (کلاس ایمیل)، `template` و `locale` به‌علاوهٔ `sentAt` (زمان دریافت توسط Transport)، `raw` (منبع MIME)، `links` (تمام لینک‌ها، ابتدا از HTML و سپس آن‌هایی که فقط در بخش متنی هستند)، `link()`، `attachment()` و خود `message` یعنی `MailMessage` است. `clear()` همهٔ آن‌ها را پاک می‌کند.
 
-With `pool: true`, `SmtpTransport` keeps up to 5 connections, sends up to 100 messages per connection, and closes a connection after 30 seconds idle; an object with `maxConnections`, `maxMessages` and `idleTimeout` as `pool` changes those limits. Its default timeouts are `30s` to connect, `30s` for the greeting, `1m` per command and `5m` for the data. HTTP providers time out after `30s` per request.
+با `pool: true`، `SmtpTransport` تا 5 اتصال نگه می‌دارد، تا 100 پیام به‌ازای هر اتصال ارسال می‌کند و اتصال را پس از 30 ثانیه بیکاری می‌بندد؛ یک شیء با `maxConnections`، `maxMessages` و `idleTimeout` به‌عنوان `pool` این محدودیت‌ها را تغییر می‌دهد. Timeoutهای پیش‌فرض آن `30s` برای اتصال، `30s` برای خوش‌آمدگویی، `1m` برای هر دستور و `5m` برای داده‌ها هستند. ارائه‌دهندگان HTTP پس از `30s` به‌ازای هر Request دچار Timeout می‌شوند.
 
-##### Events
+##### رویدادها
 
-`MailEvents.events$` emits one event per send, after its retries. Each event is also published on a `node:diagnostics_channel` channel.
+`MailEvents.events$` به‌ازای هر ارسال (پس از تلاش‌های مجدد آن) یک رویداد منتشر می‌کند. هر رویداد روی یک کانال `node:diagnostics_channel` نیز منتشر می‌شود.
 
-| Event type | Channel | When | Payload |
+| نوع رویداد | کانال | زمان رخداد | Payload |
 | --- | --- | --- | --- |
-| `sent` | `nestjs:mail:sent` | The transport accepted the message. | `messageId`, `mail`, `recipients`, `subject`, `transport`, `attempts`, `durationMs`, `providerMessageId` |
-| `failed` | `nestjs:mail:failed` | The send failed after its retries, or its `signal` aborted before the first attempt (`attempts` is 0). | The same fields without `providerMessageId`, plus `error` and `permanent` |
+| `sent` | `nestjs:mail:sent` | Transport پیام را پذیرفت. | `messageId`، `mail`، `recipients`، `subject`، `transport`، `attempts`، `durationMs`، `providerMessageId` |
+| `failed` | `nestjs:mail:failed` | ارسال پس از تلاش‌های مجدد ناموفق شد، یا `signal` آن پیش از اولین تلاش Abort شد (`attempts` برابر 0 است). | همان فیلدها بدون `providerMessageId`، به‌علاوهٔ `error` و `permanent` |
 
-A message that fails validation throws before any event.
+پیامی که در اعتبارسنجی ناموفق شود، پیش از انتشار هر رویدادی خطا پرتاب می‌کند.
 
-##### Errors
+##### خطاها
 
-Every error extends `MailError`, which has `permanent` (whether sending the same message again can't succeed) and `code` (the SMTP reply code or the provider's HTTP status). The mailer retries only errors that aren't permanent. See [Send after the order commits](/application/mail#send-after-the-order-commits).
+هر خطایی از `MailError` ارث می‌برد که دارای `permanent` (اینکه آیا ارسال مجدد همان پیام نمی‌تواند موفق شود) و `code` (کد Response SMTP یا وضعیت HTTP ارائه‌دهنده) است. Mailer فقط برای خطاهایی که دائمی نیستند دوباره تلاش می‌کند. بخش [ارسال پس از Commit شدن سفارش](/application/mail#ارسال-پس-از-commit-شدن-سفارش) را ببینید.
 
-| Error | When | Permanent |
+| خطا | زمان رخداد | دائمی |
 | --- | --- | --- |
-| `MailMessageError` | The message is invalid, before anything is sent. `field` names the field, `status` is 400. | Yes |
-| `MailConnectionError` | DNS, a refused or reset connection, TLS or a certificate. `cause` holds the socket error. | No, except configuration problems such as a server without STARTTLS when it's required |
-| `MailTimeoutError` | A phase outlived its timeout. Has `phase` and `timeoutMs`. | No |
-| `MailSmtpError` | An SMTP error reply. Has `code`, `enhancedCode`, `command` and `response`. | For 5xx replies |
-| `MailRecipientsRejectedError` | The server refused one or more recipients, and nothing was sent. `rejected` lists them. Extends `MailSmtpError`. | When any refusal is 5xx |
-| `MailTemplateError` | A template is missing or doesn't compile, or a mail names a template without a template engine. Has `template`, and `file`, `line` and `column` for a problem in a file. | Yes |
-| `MailProviderError` | An HTTP provider refused the request. Has `code` (the HTTP status), `provider`, `providerCode`, and `retryAfterMs` when the response had a valid `Retry-After`. | For 4xx except 408, 409 and 429 |
+| `MailMessageError` | پیام پیش از ارسال هر چیزی نامعتبر است. `field` نام فیلد را مشخص می‌کند و `status` برابر 400 است. | بله |
+| `MailConnectionError` | DNS، اتصال ردشده یا بازنشانی‌شده، TLS یا گواهی. `cause` خطای Socket را نگه می‌دارد. | خیر، به‌جز مشکلات پیکربندی مانند یک Server بدون STARTTLS هنگامی که الزامی است |
+| `MailTimeoutError` | یک مرحله از Timeout خود فراتر رفت. دارای `phase` و `timeoutMs` است. | خیر |
+| `MailSmtpError` | یک Response خطای SMTP. دارای `code`، `enhancedCode`، `command` و `response` است. | برای Responseهای 5xx |
+| `MailRecipientsRejectedError` | Server یک یا چند گیرنده را رد کرد و هیچ چیزی ارسال نشد. `rejected` آن‌ها را فهرست می‌کند. از `MailSmtpError` ارث می‌برد. | وقتی کد Response برای دست‌کم یکی از گیرندگان ردشده از نوع 5xx باشد |
+| `MailTemplateError` | قالبی ناموجود است یا Compile نمی‌شود، یا ایمیلی بدون موتور قالب نام یک قالب را ذکر کرده است. دارای `template` و برای خطای فایل دارای `file`، `line` و `column` است. | بله |
+| `MailProviderError` | یک ارائه‌دهندهٔ HTTP Request را رد کرد. دارای `code` (وضعیت HTTP)، `provider`، `providerCode` و در صورت داشتن `Retry-After` معتبر در Response، دارای `retryAfterMs` است. | برای 4xx به‌جز 408، 409 و 429 |

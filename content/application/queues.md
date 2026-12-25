@@ -1,28 +1,28 @@
-### Queues
+### Queueها
 
-Queues are a design pattern that helps you deal with common application scaling and performance challenges. Some examples of problems that queues can help you solve are:
+Queueها یک Design Pattern هستند که به شما کمک می‌کنند با چالش‌های رایج مقیاس‌پذیری و کارایی برنامه‌ها کنار بیایید. چند نمونه از مسائلی که Queueها در حل آن‌ها کمک می‌کنند عبارت‌اند از:
 
-- Smooth out processing peaks. For example, if users can initiate resource-intensive tasks at arbitrary times, you can add these tasks to a queue instead of performing them synchronously. Worker processes then pull tasks from the queue in a controlled manner. As the application grows, you can add queue consumers to scale up back-end task handling.
-- Break up monolithic tasks that may otherwise block the Node.js event loop. For example, if a user request requires CPU-intensive work like audio transcoding, you can delegate this task to other processes, so user-facing processes remain responsive.
-- Provide a reliable communication channel across services. For example, you can queue tasks (jobs) in one process or service and consume them in another. By listening for status events, any process or service can be notified of completion, errors, or other state changes in the job lifecycle. When queue producers or consumers fail, their state is preserved, and task handling can resume automatically when nodes restart.
+- هموارسازی اوج بار پردازشی. برای مثال، اگر کاربران بتوانند در زمان‌های دلخواه کارهای پرمصرف از نظر منابع را آغاز کنند، می‌توانید به‌جای اجرای همگام، این کارها را به یک Queue اضافه کنید. سپس فرایندهای Worker کارها را به‌صورت کنترل‌شده از Queue برمی‌دارند. با رشد برنامه، می‌توانید Consumerهای Queue بیشتری اضافه کنید تا پردازش کارهای Backend را مقیاس‌پذیر کنید.
+- شکستن کارهای یکپارچه‌ای که در غیر این صورت ممکن است Event Loop مربوط به Node.js را مسدود کنند. برای مثال، اگر Request کاربر به پردازش سنگین CPU مانند Transcoding صدا نیاز دارد، می‌توانید این کار را به فرایندهای دیگر واگذار کنید تا فرایندهایی که با کاربر در تعامل هستند همچنان پاسخ‌گو بمانند.
+- فراهم کردن یک کانال ارتباطی قابل‌اعتماد میان Serviceها. برای مثال، می‌توانید کارها (Jobها) را در یک فرایند یا Service در Queue قرار دهید و در فرایند یا Service دیگر پردازش کنید. با گوش دادن به رویدادهای وضعیت، هر فرایند یا Service می‌تواند از تکمیل، خطا یا سایر تغییرات وضعیت در چرخهٔ حیات Job مطلع شود. هنگامی که Producerها یا Consumerهای Queue از کار بیفتند، وضعیت آن‌ها حفظ می‌شود و پس از راه‌اندازی مجدد Nodeها، پردازش کارها می‌تواند به‌صورت خودکار ادامه یابد.
 
-Nest provides the `@nestjs/bullmq` package for BullMQ integration and the `@nestjs/bull` package for Bull integration. Both packages wrap their respective libraries, which are developed by the same team. Bull is in maintenance mode (the team only fixes bugs), while BullMQ is actively developed and offers a modern TypeScript implementation with a different set of features. If Bull meets your requirements, it remains a reliable, battle-tested choice.
+Nest پکیج `@nestjs/bullmq` را برای یکپارچه‌سازی با BullMQ و پکیج `@nestjs/bull` را برای یکپارچه‌سازی با Bull ارائه می‌دهد. هر دو پکیج پوشش‌دهندهٔ کتابخانه‌های متناظر خود هستند که توسط یک تیم واحد توسعه داده شده‌اند. Bull در حالت نگهداری قرار دارد (تیم فقط Bugها را برطرف می‌کند)، در حالی که BullMQ به‌طور فعال توسعه می‌یابد و یک پیاده‌سازی مدرن TypeScript با مجموعه‌ای متفاوت از قابلیت‌ها ارائه می‌دهد. اگر Bull نیازهای شما را برآورده می‌کند، همچنان گزینه‌ای قابل‌اعتماد و آزموده‌شده در عمل است.
 
-Both BullMQ and Bull use [Redis](https://redis.io/) to persist job data, so you need a running Redis instance. Because they are Redis-backed, your queue architecture can be fully distributed and platform-independent. For example, you can run some queue <a href="application/queues#producers">producers</a>, <a href="application/queues#consumers">consumers</a>, and <a href="application/queues#event-listeners">listeners</a> in Nest on one or more nodes, and other producers, consumers, and listeners on other Node.js platforms on other network nodes.
+هم BullMQ و هم Bull از [Redis](https://redis.io/) برای ماندگاری داده‌های Job استفاده می‌کنند؛ بنابراین به یک نمونهٔ در حال اجرای Redis نیاز دارید. از آنجا که مبتنی بر Redis هستند، معماری Queue شما می‌تواند کاملاً توزیع‌شده و مستقل از پلتفرم باشد. برای مثال، می‌توانید تعدادی از <a href="/application/queues#producers">Producerها</a>، <a href="/application/queues#consumers">Consumerها</a> و <a href="/application/queues#event-listeners">Listenerهای</a> Queue را در Nest روی یک یا چند Node اجرا کنید و سایر Producerها، Consumerها و Listenerها را روی پلتفرم‌های دیگر Node.js در سایر Nodeهای شبکه اجرا کنید.
 
-> info **Hint** To see a queue send email in a complete application, with retries and no duplicate sends, follow [Send emails and run background jobs in Node.js](/tutorials/background-jobs).
+> info **نکته** برای دیدن یک Queue ارسال ایمیل در یک برنامهٔ کامل، همراه با تلاش مجدد و بدون ارسال تکراری، آموزش [ارسال ایمیل و اجرای Jobهای پس‌زمینه در Node.js](/tutorials/background-jobs) را دنبال کنید.
 
-This chapter covers the `@nestjs/bullmq` and `@nestjs/bull` packages. For more background and implementation details, see the [BullMQ documentation](https://docs.bullmq.io/) and the [Bull reference](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md).
+این فصل پکیج‌های `@nestjs/bullmq` و `@nestjs/bull` را پوشش می‌دهد. برای آشنایی بیشتر و جزئیات پیاده‌سازی، به [مستندات BullMQ](https://docs.bullmq.io/) و [مرجع Bull](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md) مراجعه کنید.
 
-#### BullMQ installation
+#### نصب BullMQ
 
-To begin using BullMQ, install the required dependencies.
+برای شروع استفاده از BullMQ، وابستگی‌های مورد نیاز را نصب کنید.
 
 ```bash
 $ npm install --save @nestjs/bullmq bullmq ioredis
 ```
 
-Once the installation process is complete, import the `BullModule` into the root `AppModule`.
+پس از تکمیل فرایند نصب، `BullModule` را در Module ریشهٔ `AppModule` Import کنید.
 
 ```typescript
 @@filename(app.module)
@@ -42,19 +42,19 @@ import { BullModule } from '@nestjs/bullmq';
 export class AppModule {}
 ```
 
-The `forRoot()` method registers a `bullmq` configuration object that all queues registered in the application use (unless specified otherwise). The following are a few of the configuration properties:
+متد `forRoot()` یک شیء پیکربندی `bullmq` ثبت می‌کند که تمام Queueهای ثبت‌شده در برنامه از آن استفاده می‌کنند (مگر اینکه خلاف آن مشخص شده باشد). در ادامه چند ویژگی پیکربندی آورده شده است:
 
-- `connection: ConnectionOptions` - Options to configure the Redis connection. See [Connections](https://docs.bullmq.io/guide/connections) for more information.
-- `backendFactory: BullMQBackendFactory` - Factory function for pluggable backends (e.g., PostgreSQL). See [Pluggable backends](/application/queues#pluggable-backends-postgresql) for more information.
-- `prefix: string` - Prefix for all queue keys (defaults to `bull`).
-- `defaultJobOptions: DefaultJobOptions` - Default settings for new jobs. See [DefaultJobOptions](https://docs.bullmq.io/api/interfaces/v6.DefaultJobOptions.html) for more information. These don't take effect for jobs added through a `FlowProducer`; see [bullmq#1034](https://github.com/taskforcesh/bullmq/issues/1034) for an explanation.
-- `defaultWorkerOptions: Omit<WorkerOptions, 'connection'>` - Default settings for every worker, such as `lockDuration` or `drainDelay`. `connection` can't be set here, because workers inherit it from the queue. See [Worker options](/application/queues#worker-options) for more information.
-- `settings: AdvancedRepeatOptions` - Advanced settings for repeatable jobs. These should usually not be changed. See [AdvancedRepeatOptions](https://docs.bullmq.io/api/interfaces/v6.AdvancedRepeatOptions.html) for more information.
-- `extraOptions` - Extra options for module initialization. See [Manual registration](/application/queues#manual-registration).
+- `connection: ConnectionOptions` - گزینه‌هایی برای پیکربندی اتصال Redis. برای اطلاعات بیشتر به [Connections](https://docs.bullmq.io/guide/connections) مراجعه کنید.
+- `backendFactory: BullMQBackendFactory` - تابع Factory برای Backendهای قابل‌جایگزینی (مانند PostgreSQL). برای اطلاعات بیشتر به [Backendهای قابل‌جایگزینی](/application/queues#pluggable-backends-postgresql) مراجعه کنید.
+- `prefix: string` - پیشوند برای تمام کلیدهای Queue (به‌صورت پیش‌فرض `bull`).
+- `defaultJobOptions: DefaultJobOptions` - تنظیمات پیش‌فرض برای Jobهای جدید. برای اطلاعات بیشتر به [DefaultJobOptions](https://docs.bullmq.io/api/interfaces/v6.DefaultJobOptions.html) مراجعه کنید. این تنظیمات روی Jobهایی که از طریق `FlowProducer` اضافه می‌شوند اعمال نمی‌شوند؛ برای توضیح بیشتر [bullmq#1034](https://github.com/taskforcesh/bullmq/issues/1034) را ببینید.
+- `defaultWorkerOptions: Omit<WorkerOptions, 'connection'>` - تنظیمات پیش‌فرض برای هر Worker، مانند `lockDuration` یا `drainDelay`. گزینهٔ `connection` را نمی‌توان اینجا تنظیم کرد، زیرا Workerها آن را از Queue به ارث می‌برند. برای اطلاعات بیشتر به [گزینه‌های Worker](/application/queues#worker-options) مراجعه کنید.
+- `settings: AdvancedRepeatOptions` - تنظیمات پیشرفته برای Jobهای تکرارشونده. معمولاً نباید این تنظیمات را تغییر داد. برای اطلاعات بیشتر به [AdvancedRepeatOptions](https://docs.bullmq.io/api/interfaces/v6.AdvancedRepeatOptions.html) مراجعه کنید.
+- `extraOptions` - گزینه‌های اضافی برای مقداردهی اولیهٔ Module. بخش [ثبت دستی](/application/queues#ثبت-دستی) را ببینید.
 
-All options are optional. Apart from `extraOptions` and `defaultWorkerOptions`, they are passed directly to the BullMQ `Queue` constructor. See the [QueueOptions API reference](https://docs.bullmq.io/api/interfaces/v6.QueueOptions.html) for the complete list.
+تمام گزینه‌ها اختیاری هستند. به‌جز `extraOptions` و `defaultWorkerOptions`، همهٔ آن‌ها مستقیماً به Constructor مربوط به کلاس `Queue` در BullMQ ارسال می‌شوند. برای فهرست کامل، به [مرجع API مربوط به QueueOptions](https://docs.bullmq.io/api/interfaces/v6.QueueOptions.html) مراجعه کنید.
 
-To register a queue, import the `BullModule.registerQueue()` dynamic module, as follows:
+برای ثبت یک Queue، Dynamic Module `BullModule.registerQueue()` را مطابق زیر Import کنید:
 
 ```typescript
 BullModule.registerQueue({
@@ -62,11 +62,11 @@ BullModule.registerQueue({
 });
 ```
 
-> info **Hint** Create multiple queues by passing multiple configuration objects (as separate arguments) to the `registerQueue()` method.
+> info **نکته** برای ایجاد چند Queue، چند شیء پیکربندی را (به‌عنوان آرگومان‌های جداگانه) به متد `registerQueue()` ارسال کنید.
 
-The `registerQueue()` method instantiates and/or registers queues. Queues are shared across modules and processes that connect to the same underlying Redis database with the same credentials. Each queue is identified by its `name` property. The queue name serves both as an injection token (for injecting the queue into controllers and providers) and as an argument to decorators that associate consumer classes and listeners with queues.
+متد `registerQueue()` Queueها را نمونه‌سازی و/یا ثبت می‌کند. Queueها میان Moduleها و فرایندهایی که با Credentials یکسان به یک Database در Redis متصل می‌شوند مشترک هستند. هر Queue با ویژگی `name` خود شناسایی می‌شود. نام Queue هم به‌عنوان Injection Token (برای تزریق Queue به Controllerها و Providerها) و هم به‌عنوان آرگومان برای Decoratorهایی که Consumer کلاس‌ها و Listenerها را به Queueها متصل می‌کنند به کار می‌رود.
 
-You can also override some of the preconfigured options for a specific queue, as follows:
+همچنین می‌توانید برخی از گزینه‌های از پیش پیکربندی‌شده را برای یک Queue خاص مطابق زیر جایگزین کنید:
 
 ```typescript
 BullModule.registerQueue({
@@ -77,9 +77,9 @@ BullModule.registerQueue({
 });
 ```
 
-BullMQ also supports parent-child relationships between jobs. This enables flows, where jobs are the nodes of trees of arbitrary depth. See [Flows](https://docs.bullmq.io/guide/flows) in the BullMQ documentation to learn more.
+BullMQ از روابط والد-فرزند میان Jobها نیز پشتیبانی می‌کند. این ویژگی امکان ساخت Flowها را فراهم می‌کند که در آن‌ها Jobها گره‌های درخت‌هایی با عمق دلخواه هستند. برای اطلاعات بیشتر بخش [Flows](https://docs.bullmq.io/guide/flows) را در مستندات BullMQ ببینید.
 
-To register a flow producer, use the `registerFlowProducer()` method:
+برای ثبت یک Flow Producer از متد `registerFlowProducer()` استفاده کنید:
 
 ```typescript
 BullModule.registerFlowProducer({
@@ -87,17 +87,17 @@ BullModule.registerFlowProducer({
 });
 ```
 
-Because jobs are persisted in Redis, each time a named queue is instantiated (e.g., when an app starts or restarts), it attempts to process any old jobs left over from a previous unfinished session.
+از آنجا که Jobها در Redis ذخیره می‌شوند، هر بار که یک Queue نام‌گذاری‌شده نمونه‌سازی شود (برای مثال هنگام شروع یا راه‌اندازی مجدد برنامه)، تلاش می‌کند تمام Jobهای قدیمی باقی‌مانده از نشست ناتمام قبلی را پردازش کند.
 
-Each queue can have one or many producers, consumers, and listeners. Consumers retrieve jobs from the queue in a specific order: FIFO (the default), LIFO, or according to priorities. The <a href="application/queues#job-options">job options</a> section explains how to control the processing order.
+هر Queue می‌تواند یک یا چند Producer، Consumer و Listener داشته باشد. Consumerها Jobها را به ترتیب مشخصی از Queue برمی‌دارند: FIFO (پیش‌فرض)، LIFO یا بر اساس اولویت‌ها. بخش <a href="/application/queues#job-options">گزینه‌های Job</a> نحوهٔ کنترل ترتیب پردازش را توضیح می‌دهد.
 
 <app-banner-enterprise></app-banner-enterprise>
 
-#### Named configurations
+#### پیکربندی‌های نام‌گذاری‌شده
 
-If your queues connect to multiple Redis instances, you can use a technique called **named configurations**. This feature lets you register several configurations under specified keys, which you can then refer to in the queue options.
+اگر Queueهای شما به چند نمونهٔ Redis متصل می‌شوند، می‌توانید از تکنیکی به نام **پیکربندی‌های نام‌گذاری‌شده** استفاده کنید. این قابلیت به شما امکان می‌دهد چند پیکربندی را زیر کلیدهای مشخص ثبت کنید و سپس در گزینه‌های Queue به آن‌ها ارجاع دهید.
 
-For example, assuming you have an additional Redis instance (apart from the default one) used by a few queues in your application, you can register its configuration as follows:
+برای مثال، با فرض اینکه علاوه بر نمونهٔ پیش‌فرض، یک نمونهٔ Redis اضافی دارید که چند Queue در برنامهٔ شما از آن استفاده می‌کنند، می‌توانید پیکربندی آن را مطابق زیر ثبت کنید:
 
 ```typescript
 BullModule.forRoot('alternative-config', {
@@ -107,9 +107,9 @@ BullModule.forRoot('alternative-config', {
 });
 ```
 
-In the example above, `'alternative-config'` is a configuration key (it can be any string).
+در مثال بالا، `'alternative-config'` یک کلید پیکربندی است (می‌تواند هر رشته‌ای باشد).
 
-You can now point to this configuration in the `registerQueue()` options object:
+اکنون می‌توانید در شیء گزینه‌های `registerQueue()` به این پیکربندی اشاره کنید:
 
 ```typescript
 BullModule.registerQueue({
@@ -118,9 +118,9 @@ BullModule.registerQueue({
 });
 ```
 
-#### Pluggable backends (PostgreSQL)
+#### Backendهای قابل‌جایگزینی (PostgreSQL)
 
-BullMQ supports pluggable storage backends (such as PostgreSQL) through custom backend factories. The PostgreSQL backend needs the `pg` package (`npm install --save pg`) instead of `ioredis`. You can configure a `backendFactory` globally in `BullModule.forRoot()` or per-queue in `BullModule.registerQueue()`.
+BullMQ از Backendهای ذخیره‌سازی قابل‌جایگزینی (مانند PostgreSQL) از طریق Factoryهای سفارشی Backend پشتیبانی می‌کند. Backend مربوط به PostgreSQL به‌جای `ioredis` به پکیج `pg` نیاز دارد (`npm install --save pg`). می‌توانید `backendFactory` را به‌صورت سراسری در `BullModule.forRoot()` یا به‌ازای هر Queue در `BullModule.registerQueue()` پیکربندی کنید.
 
 ```typescript
 @@filename(app.module)
@@ -146,13 +146,13 @@ import { createPostgresBackend } from 'bullmq';
 export class AppModule {}
 ```
 
-`migrate: true` creates BullMQ's tables at startup, in a `bullmq` schema of their own. Without it, the application fails on a database that doesn't have them yet.
+گزینهٔ `migrate: true` جدول‌های BullMQ را هنگام راه‌اندازی در یک Schema اختصاصی به نام `bullmq` ایجاد می‌کند. بدون آن، برنامه روی Database فاقد این جدول‌ها با خطا متوقف می‌شود.
 
-The configured `backendFactory` is automatically propagated across all underlying BullMQ components (`Queue`, `Worker`, `QueueEvents`, and `FlowProducer`), including `@Processor()` and `@QueueEventsListener()` worker hosts.
+تابع `backendFactory` پیکربندی‌شده به‌صورت خودکار به تمام Componentهای زیربنایی BullMQ (`Queue`، `Worker`، `QueueEvents` و `FlowProducer`)، از جمله میزبان‌های Worker یعنی `@Processor()` و `@QueueEventsListener()` منتقل می‌شود.
 
-#### Producers
+#### Producerها
 
-Job producers add jobs to queues. Producers are typically application services (Nest [providers](/providers)). To add jobs to a queue, first inject the queue into the service:
+Producerهای Job، Jobها را به Queueها اضافه می‌کنند. Producerها معمولاً Serviceهای برنامه ([Providerهای](/providers) Nest) هستند. برای افزودن Job به یک Queue، ابتدا Queue را به Service تزریق کنید:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -165,9 +165,9 @@ export class AudioService {
 }
 ```
 
-> info **Hint** The `@InjectQueue()` decorator identifies the queue by its name, as provided in the `registerQueue()` method call (e.g., `'audio'`).
+> info **نکته** Decorator `@InjectQueue()` Queue را با نام آن، همان‌گونه که در فراخوانی متد `registerQueue()` مشخص شده است (مثلاً `'audio'`)، شناسایی می‌کند.
 
-Now, add a job by calling the queue's `add()` method, passing a job name and a user-defined data object. Job data must be serializable, because jobs are stored in Redis. The shape of the data is arbitrary; use it to represent the semantics of your job. The name lets a <a href="application/queues#consumers">consumer</a> tell different kinds of jobs apart.
+اکنون با فراخوانی متد `add()` روی Queue و ارسال نام Job و یک شیء دادهٔ تعریف‌شده توسط کاربر، یک Job اضافه کنید. داده‌های Job باید قابل Serialize شدن باشند، زیرا Jobها در Redis ذخیره می‌شوند. ساختار داده دلخواه است؛ از آن برای نمایش معنای Job خود استفاده کنید. نام Job به یک <a href="/application/queues#consumers">Consumer</a> امکان می‌دهد انواع مختلف Jobها را از هم تفکیک کند.
 
 ```typescript
 const job = await this.audioQueue.add('transcode', {
@@ -175,25 +175,25 @@ const job = await this.audioQueue.add('transcode', {
 });
 ```
 
-#### Job options
+#### گزینه‌های Job
 
-Jobs can have additional options associated with them. Pass an options object as the third argument of the `Queue.add()` method, after the job data. Some of the job options are:
+Jobها می‌توانند گزینه‌های اضافی مرتبط با خود داشته باشند. یک شیء گزینه‌ها را به‌عنوان آرگومان سوم متد `Queue.add()`، پس از داده‌های Job ارسال کنید. برخی از گزینه‌های Job عبارت‌اند از:
 
-- `priority`: `number` - Priority value, from 0 to 2,097,151. `0` (the default) means no explicit priority; jobs without a priority are processed before prioritized jobs, and among prioritized jobs, lower numbers are processed first. Using priorities has a slight impact on performance, so use them only when required.
-- `delay`: `number` - Time (in milliseconds) to wait until this job can be processed. For accurate delays, workers and producers should have their clocks synchronized.
-- `attempts`: `number` - The total number of attempts to try the job until it completes (defaults to 1).
-- `backoff`: `number | BackoffOptions` - Backoff setting for automatic retries if the job fails. See [BackoffOptions](https://docs.bullmq.io/api/interfaces/v6.BackoffOptions.html).
-- `lifo`: `boolean` - If `true`, adds the job to the right end of the queue instead of the left (default `false`).
-- `jobId`: `string` - Overrides the job ID. By default, the job ID is a unique integer. If you use this option, it's up to you to ensure the ID is unique. A job with an ID that already exists is not added.
-- `removeOnComplete`: `boolean | number | KeepJobs` - If `true`, removes the job when it successfully completes. A number specifies how many jobs to keep, and a `KeepJobs` object specifies a maximum age and/or count. By default, the job is kept in the completed set.
-- `removeOnFail`: `boolean | number | KeepJobs` - If `true`, removes the job when it fails after all attempts. A number or `KeepJobs` object works as for `removeOnComplete`. By default, the job is kept in the failed set.
-- `stackTraceLimit`: `number` - Limits the number of stack trace lines recorded for a failed job.
+- `priority`: `number` - مقدار اولویت، از 0 تا 2,097,151. مقدار `0` (پیش‌فرض) به معنای نبود اولویت صریح است؛ Jobهای بدون اولویت پیش از Jobهای اولویت‌دار پردازش می‌شوند و در میان Jobهای اولویت‌دار، اعداد کوچک‌تر زودتر پردازش می‌شوند. استفاده از اولویت‌ها تأثیر جزئی روی کارایی دارد؛ بنابراین تنها در صورت نیاز از آن‌ها استفاده کنید.
+- `delay`: `number` - زمان انتظار (بر حسب میلی‌ثانیه) پیش از اینکه این Job بتواند پردازش شود. برای دقت بیشتر در زمان‌بندی تأخیرها، بهتر است ساعت Workerها و Producerها با هم همگام باشد.
+- `attempts`: `number` - تعداد کل دفعات تلاش برای اجرای Job تا زمان تکمیل (به‌صورت پیش‌فرض 1).
+- `backoff`: `number | BackoffOptions` - تنظیم Backoff برای تلاش‌های مجدد خودکار در صورت شکست Job. بخش [BackoffOptions](https://docs.bullmq.io/api/interfaces/v6.BackoffOptions.html) را ببینید.
+- `lifo`: `boolean` - اگر `true` باشد، Job را به‌جای سمت چپ، به سمت راست Queue اضافه می‌کند (پیش‌فرض `false`).
+- `jobId`: `string` - شناسهٔ Job را جایگزین می‌کند. به‌صورت پیش‌فرض، شناسهٔ Job یک عدد صحیح یکتا است. اگر از این گزینه استفاده می‌کنید، تضمین یکتا بودن شناسه بر عهدهٔ خودتان است. اگر شناسه‌ای از قبل وجود داشته باشد، Job جدید با آن شناسه اضافه نمی‌شود.
+- `removeOnComplete`: `boolean | number | KeepJobs` - اگر `true` باشد، پس از تکمیل موفق Job، آن را حذف می‌کند. مقدار عددی تعداد Jobهایی را که باید نگهداری شوند مشخص می‌کند و یک شیء `KeepJobs` حداکثر عمر و/یا تعداد را تعیین می‌کند. به‌صورت پیش‌فرض، Job در مجموعهٔ تکمیل‌شده‌ها نگهداری می‌شود.
+- `removeOnFail`: `boolean | number | KeepJobs` - اگر `true` باشد، پس از شکست Job در تمام تلاش‌ها، آن را حذف می‌کند. مقدار عددی یا شیء `KeepJobs` مشابه `removeOnComplete` عمل می‌کند. به‌صورت پیش‌فرض، Job در مجموعهٔ ناموفق‌ها نگهداری می‌شود.
+- `stackTraceLimit`: `number` - تعداد خطوط Stack Trace ثبت‌شده برای یک Job ناموفق را محدود می‌کند.
 
-> info **Hint** BullMQ no longer accepts a `repeat` option in `Queue.add()`. To run a job repeatedly (e.g., on a cron pattern), create a job scheduler with the `Queue#upsertJobScheduler()` method. See [Job Schedulers](https://docs.bullmq.io/guide/job-schedulers) in the BullMQ documentation.
+> info **نکته** BullMQ دیگر گزینهٔ `repeat` را در `Queue.add()` نمی‌پذیرد. برای اجرای تکرارشوندهٔ یک Job (برای مثال، بر اساس یک الگوی Cron)، با متد `Queue#upsertJobScheduler()` یک Job Scheduler بسازید. بخش [Job Schedulers](https://docs.bullmq.io/guide/job-schedulers) را در مستندات BullMQ ببینید.
 
-Here are a few examples of customizing jobs with job options.
+در ادامه چند مثال برای سفارشی‌سازی Jobها با گزینه‌های Job آورده شده است.
 
-To delay the start of a job, use the `delay` property.
+برای به تأخیر انداختن شروع یک Job، از ویژگی `delay` استفاده کنید.
 
 ```typescript
 const job = await this.audioQueue.add(
@@ -205,7 +205,7 @@ const job = await this.audioQueue.add(
 );
 ```
 
-To add a job to the right end of the queue (i.e., process it as **LIFO**, Last In First Out), set the `lifo` property to `true`.
+برای افزودن یک Job به سمت راست Queue (یعنی پردازش آن به‌صورت **LIFO**، آخرین ورودی، اولین خروجی)، ویژگی `lifo` را روی `true` تنظیم کنید.
 
 ```typescript
 const job = await this.audioQueue.add(
@@ -217,7 +217,7 @@ const job = await this.audioQueue.add(
 );
 ```
 
-To prioritize a job, use the `priority` property.
+برای اولویت‌دهی به یک Job، از ویژگی `priority` استفاده کنید.
 
 ```typescript
 const job = await this.audioQueue.add(
@@ -229,11 +229,11 @@ const job = await this.audioQueue.add(
 );
 ```
 
-For the full list of options, see the [JobsOptions](https://docs.bullmq.io/api/types/v6.JobsOptions.html) and [BaseJobOptions](https://docs.bullmq.io/api/interfaces/v6.BaseJobOptions.html) API references.
+برای فهرست کامل گزینه‌ها، به مراجع API مربوط به [JobsOptions](https://docs.bullmq.io/api/types/v6.JobsOptions.html) و [BaseJobOptions](https://docs.bullmq.io/api/interfaces/v6.BaseJobOptions.html) مراجعه کنید.
 
-#### Consumers
+#### Consumerها
 
-A consumer is a **class** defining methods that process jobs added to the queue, listen for events on the queue, or both. Declare a consumer class using the `@Processor()` decorator as follows:
+یک Consumer، یک **کلاس** است که Methodهایی را برای پردازش Jobهای اضافه‌شده به Queue، گوش دادن به رویدادهای Queue، یا هر دو تعریف می‌کند. یک Consumer کلاس را با Decorator `@Processor()` مطابق زیر تعریف کنید:
 
 ```typescript
 import { Processor } from '@nestjs/bullmq';
@@ -242,9 +242,9 @@ import { Processor } from '@nestjs/bullmq';
 export class AudioConsumer {}
 ```
 
-> info **Hint** Consumers must be registered as `providers` so the `@nestjs/bullmq` package can pick them up.
+> info **نکته** Consumerها باید به‌عنوان `providers` ثبت شوند تا پکیج `@nestjs/bullmq` بتواند آن‌ها را شناسایی کند.
 
-The decorator's string argument (e.g., `'audio'`) is the name of the queue to associate with the class. The consumer class must extend `WorkerHost` and implement its `process()` method:
+آرگومان رشته‌ای Decorator (مثلاً `'audio'`) مشخص می‌کند کدام Queue باید به این کلاس متصل شود. Consumer کلاس باید از `WorkerHost` ارث ببرد و متد `process()` آن را پیاده‌سازی کند:
 
 ```typescript
 import { Processor, WorkerHost } from '@nestjs/bullmq';
@@ -264,20 +264,20 @@ export class AudioConsumer extends WorkerHost {
 }
 ```
 
-The `process()` method is called whenever the worker is idle and there are jobs to process in the queue. It receives the `job` object as its only argument. The value it returns is stored in the job object and can be accessed later, for example, in a listener for the `completed` event.
+متد `process()` هر زمان که Worker بیکار باشد و Jobهایی برای پردازش در Queue وجود داشته باشند فراخوانی می‌شود. این متد شیء `job` را به‌عنوان تنها آرگومان خود دریافت می‌کند. مقداری که برمی‌گرداند در شیء Job ذخیره می‌شود و بعداً قابل‌دسترسی است؛ برای مثال، در یک Listener برای رویداد `completed`.
 
-`Job` objects have multiple methods that allow you to interact with their state. For example, the code above uses the `updateProgress()` method to update the job's progress. See the [Job API reference](https://docs.bullmq.io/api/classes/v6.Job.html) for the complete list.
+اشیای `Job` متد‌های متعددی دارند که امکان تعامل با وضعیت آن‌ها را فراهم می‌کنند. برای مثال، کد بالا از متد `updateProgress()` برای به‌روزرسانی پیشرفت Job استفاده می‌کند. برای فهرست کامل به [مرجع API مربوط به Job](https://docs.bullmq.io/api/classes/v6.Job.html) مراجعه کنید.
 
-In Bull, you could designate that a job handler method handles **only** jobs of a certain type (jobs with a specific `name`) by passing that `name` to the `@Process()` decorator, as shown below.
+در Bull، می‌توانستید با ارسال یک `name` به Decorator `@Process()` مطابق زیر مشخص کنید که یک متد Handler **فقط** Jobهایی از نوع خاص (Jobهای دارای یک `name` مشخص) را پردازش کند.
 
-> warning **Warning** This doesn't work with BullMQ. Read on for the BullMQ approach.
+> warning **هشدار** این روش در BullMQ کار نمی‌کند. برای آشنایی با رویکرد BullMQ ادامه را بخوانید.
 
 ```typescript
 @Process('transcode')
 async transcode(job: Job<unknown>) { ... }
 ```
 
-BullMQ doesn't support this behavior, because it caused confusion. Instead, use a `switch` statement on the job name to call different services or logic for each kind of job:
+BullMQ از این رفتار پشتیبانی نمی‌کند، زیرا باعث سردرگمی می‌شد. به‌جای آن، از یک دستور `switch` روی نام Job استفاده کنید تا برای هر نوع Job، Serviceها یا منطق متفاوتی را فراخوانی کنید:
 
 ```typescript
 import { Processor, WorkerHost } from '@nestjs/bullmq';
@@ -305,18 +305,18 @@ export class AudioConsumer extends WorkerHost {
 }
 ```
 
-This is covered in the [named processor](https://docs.bullmq.io/patterns/named-processor) section of the BullMQ documentation.
+این موضوع در بخش [named processor](https://docs.bullmq.io/patterns/named-processor) مستندات BullMQ توضیح داده شده است.
 
-#### Worker options
+#### گزینه‌های Worker
 
-Each consumer runs on its own BullMQ `Worker`. To configure it, pass worker options as the second argument of the `@Processor()` decorator. See [WorkerOptions](https://docs.bullmq.io/api/interfaces/v6.WorkerOptions.html) for the complete list.
+هر Consumer روی `Worker` اختصاصی خود در BullMQ اجرا می‌شود. برای پیکربندی آن، گزینه‌های Worker را به‌عنوان آرگومان دوم Decorator `@Processor()` ارسال کنید. برای فهرست کامل به [WorkerOptions](https://docs.bullmq.io/api/interfaces/v6.WorkerOptions.html) مراجعه کنید.
 
 ```typescript
 @Processor('audio', { concurrency: 5, lockDuration: 60000 })
 export class AudioConsumer extends WorkerHost {}
 ```
 
-Decorator arguments are evaluated when the class is defined, so they can't come from injected providers such as `ConfigService`. To set worker options once for every consumer, or to load them asynchronously, pass `defaultWorkerOptions` to `forRoot()` or `registerQueue()`, or return it from the factory of `forRootAsync()` or `registerQueueAsync()`:
+آرگومان‌های Decorator هنگام تعریف کلاس ارزیابی می‌شوند؛ بنابراین نمی‌توانند از Providerهای تزریق‌شده مانند `ConfigService` بیایند. برای تنظیم یک‌بارهٔ گزینه‌های Worker برای همهٔ Consumerها، یا برای بارگذاری ناهمگام آن‌ها، `defaultWorkerOptions` را به `forRoot()` یا `registerQueue()` ارسال کنید، یا آن را از تابع Factory در `forRootAsync()` یا `registerQueueAsync()` برگردانید:
 
 ```typescript
 BullModule.forRootAsync({
@@ -335,17 +335,17 @@ BullModule.forRootAsync({
 });
 ```
 
-A worker's options are combined in this order, with later ones taking precedence:
+گزینه‌های یک Worker به ترتیب زیر ترکیب می‌شوند و موارد بعدی اولویت دارند:
 
-1. The settings it shares with its queue, such as `connection`, `prefix`, `telemetry`, and `skipVersionCheck`.
-2. `defaultWorkerOptions`. If both `forRoot()` and `registerQueue()` set it, the queue's object replaces the root one as a whole (keys aren't merged).
-3. The options passed to `@Processor()` or to a `processors` entry in `registerQueue()`.
+1. تنظیماتی که با Queue خود به اشتراک می‌گذارد، مانند `connection`، `prefix`، `telemetry` و `skipVersionCheck`.
+2. `defaultWorkerOptions`. اگر هم `forRoot()` و هم `registerQueue()` آن را تنظیم کنند، شیء مربوط به Queue به‌طور کامل جایگزین شیء ریشه می‌شود (کلیدها با هم ادغام نمی‌شوند).
+3. گزینه‌های ارسال‌شده به `@Processor()` یا به یک مورد در `processors` در `registerQueue()`.
 
-> info **Hint** `defaultWorkerOptions` applies only to workers. The `QueueEvents` instances behind [queue event listeners](/application/queues#event-listeners) don't use it.
+> info **نکته** `defaultWorkerOptions` فقط روی Workerها اعمال می‌شود. نمونه‌های `QueueEvents` پشت [Listenerهای رویداد Queue](/application/queues#event-listeners) از آن استفاده نمی‌کنند.
 
-#### Request-scoped consumers
+#### Consumerهای Request-scoped
 
-When a consumer is flagged as request-scoped (see [injection scopes](/fundamentals/injection-scopes#provider-scope)), a new instance of the class is created exclusively for each job. The instance is garbage-collected after the job completes.
+هنگامی که یک Consumer به‌عنوان Request-scoped علامت‌گذاری شود ([Injection Scopeها](/fundamentals/injection-scopes#provider-scope) را ببینید)، یک نمونهٔ جدید از کلاس به‌طور اختصاصی برای هر Job ایجاد می‌شود. این نمونه پس از تکمیل Job توسط Garbage Collector آزاد می‌شود.
 
 ```typescript
 @Processor({
@@ -354,7 +354,7 @@ When a consumer is flagged as request-scoped (see [injection scopes](/fundamenta
 })
 ```
 
-Because request-scoped consumer classes are instantiated dynamically and scoped to a single job, you can inject the current job through the constructor using the `JOB_REF` token.
+از آنجا که Consumer کلاس‌های Request-scoped به‌صورت پویا نمونه‌سازی می‌شوند و Scope آن‌ها محدود به یک Job واحد است، می‌توانید Job فعلی را از طریق Constructor با استفاده از Token `JOB_REF` تزریق کنید.
 
 ```typescript
 constructor(@Inject(JOB_REF) jobRef: Job) {
@@ -362,13 +362,13 @@ constructor(@Inject(JOB_REF) jobRef: Job) {
 }
 ```
 
-> info **Hint** The `JOB_REF` token is imported from the `@nestjs/bullmq` package.
+> info **نکته** Token `JOB_REF` از پکیج `@nestjs/bullmq` Import می‌شود.
 
-#### Event listeners
+#### Listenerهای رویداد
 
-BullMQ emits a set of events when queue and/or job state changes occur. You can subscribe to these events at the worker level using the `@OnWorkerEvent(event)` decorator, or at the queue level with a dedicated listener class and the `@OnQueueEvent(event)` decorator.
+BullMQ هنگام بروز تغییرات وضعیت در Queue و/یا Job، مجموعه‌ای از رویدادها را منتشر می‌کند. می‌توانید در سطح Worker با Decorator `@OnWorkerEvent(event)` یا در سطح Queue با یک کلاس Listener اختصاصی و Decorator `@OnQueueEvent(event)` در این رویدادها مشترک شوید.
 
-Worker events must be declared within a <a href="application/queues#consumers">consumer</a> class (i.e., within a class decorated with the `@Processor()` decorator). To listen for an event, use the `@OnWorkerEvent(event)` decorator with the event you want to handle. For example, to listen to the event emitted when a job enters the active state in the `audio` queue, use the following construct:
+رویدادهای Worker باید درون یک کلاس <a href="/application/queues#consumers">Consumer</a> (یعنی کلاس که با Decorator `@Processor()` علامت‌گذاری شده است) تعریف شوند. برای گوش دادن به یک رویداد، از Decorator `@OnWorkerEvent(event)` با نام رویداد مورد نظر استفاده کنید. برای مثال، برای گوش دادن به رویدادی که هنگام ورود یک Job به وضعیت فعال در Queue `audio` منتشر می‌شود، از ساختار زیر استفاده کنید:
 
 ```typescript
 import { Processor, WorkerHost, OnWorkerEvent } from '@nestjs/bullmq';
@@ -387,9 +387,9 @@ export class AudioConsumer extends WorkerHost {
 }
 ```
 
-The complete list of worker events and their arguments is available as the properties of the [WorkerListener](https://docs.bullmq.io/api/interfaces/v6.WorkerListener.html) interface.
+فهرست کامل رویدادهای Worker و آرگومان‌های آن‌ها به‌صورت ویژگی‌های Interface [WorkerListener](https://docs.bullmq.io/api/interfaces/v6.WorkerListener.html) در دسترس است.
 
-Queue event listeners must use the `@QueueEventsListener(queue)` decorator and extend the `QueueEventsHost` class provided by `@nestjs/bullmq`. To listen for an event, use the `@OnQueueEvent(event)` decorator with the event you want to handle. For example, to listen to the event emitted when a job enters the active state in the `audio` queue, use the following construct:
+Listenerهای رویداد Queue باید از Decorator `@QueueEventsListener(queue)` استفاده کنند و از کلاس `QueueEventsHost` ارائه‌شده توسط `@nestjs/bullmq` ارث ببرند. برای گوش دادن به یک رویداد، از Decorator `@OnQueueEvent(event)` با نام رویداد مورد نظر استفاده کنید. برای مثال، برای گوش دادن به رویدادی که هنگام ورود یک Job به وضعیت فعال در Queue `audio` منتشر می‌شود، از ساختار زیر استفاده کنید:
 
 ```typescript
 import {
@@ -409,46 +409,46 @@ export class AudioEventsListener extends QueueEventsHost {
 }
 ```
 
-> info **Hint** Queue event listeners must be registered as `providers` so the `@nestjs/bullmq` package can pick them up.
+> info **نکته** Listenerهای رویداد Queue باید به‌عنوان `providers` ثبت شوند تا پکیج `@nestjs/bullmq` بتواند آن‌ها را شناسایی کند.
 
-The complete list of queue events and their arguments is available as the properties of the [QueueEventsListener](https://docs.bullmq.io/api/interfaces/v6.QueueEventsListener.html) interface.
+فهرست کامل رویدادهای Queue و آرگومان‌های آن‌ها به‌صورت ویژگی‌های Interface [QueueEventsListener](https://docs.bullmq.io/api/interfaces/v6.QueueEventsListener.html) در دسترس است.
 
-#### Queue management
+#### مدیریت Queue
 
-Queues have an API for management functions such as pausing and resuming, and retrieving the count of jobs in various states. See the [Queue API reference](https://docs.bullmq.io/api/classes/v6.Queue.html) for the full API. Invoke these methods directly on the `Queue` object, as shown in the pause and resume examples below.
+Queueها یک API برای عملیات مدیریتی مانند توقف موقت و از سر گرفتن، و بازیابی تعداد Jobها در وضعیت‌های مختلف دارند. برای مشاهدهٔ API کامل به [مرجع API مربوط به Queue](https://docs.bullmq.io/api/classes/v6.Queue.html) مراجعه کنید. این متد‌ها را مستقیماً روی شیء `Queue` فراخوانی کنید، همان‌طور که در مثال‌های توقف موقت و از سر گرفتن در زیر نشان داده شده است.
 
-Pause a queue with the `pause()` method. A paused queue doesn't process new jobs until it's resumed, but jobs already being processed continue until they finish.
+یک Queue را با متد `pause()` به‌صورت موقت متوقف کنید. Queue متوقف‌شده تا زمانی که از سر گرفته نشود Jobهای جدید را پردازش نمی‌کند، اما پردازش Jobهایی که پیش‌تر شروع شده است تا پایان ادامه می‌یابد.
 
 ```typescript
 await audioQueue.pause();
 ```
 
-To resume a paused queue, use the `resume()` method, as follows:
+برای از سر گرفتن یک Queue متوقف‌شده، از متد `resume()` مطابق زیر استفاده کنید:
 
 ```typescript
 await audioQueue.resume();
 ```
 
-#### Observing queues in production
+#### مشاهده‌پذیری Queueها در محیط Production
 
-Queues fail in ways that HTTP endpoints don't. A job doesn't return a status code to an impatient user. It retries quietly, three times, with backoff, and the only symptom is that something downstream never happened. The two questions that matter are therefore *"is this queue keeping up?"* and *"did that job run at all?"*, and the consumer's own logs can't answer either of them.
+Queueها به شیوه‌هایی دچار شکست می‌شوند که Endpointهای HTTP نمی‌شوند. یک Job کد وضعیتی به کاربر منتظر برنمی‌گرداند؛ بلکه بی‌سروصدا سه بار با Backoff دوباره تلاش می‌کند و تنها نشانه این است که اتفاقی در ادامهٔ مسیر هرگز رخ نداده است. بنابراین دو پرسش کلیدی عبارت‌اند از *«آیا این Queue از پس حجم کار برمی‌آید؟»* و *«آیا آن Job اصلاً اجرا شده است؟»* و Logهای خود Consumer به هیچ‌یک از این دو پاسخ نمی‌دهند.
 
-[NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') instruments queue consumers automatically, the same way it instruments controllers: `@Processor()` classes and their handlers are recognized as jobs, so no manual span wiring is needed:
+[NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') Consumerهای Queue را به‌صورت خودکار Instrument می‌کند، دقیقاً همان‌طور که Controllerها را Instrument می‌کند: کلاس‌های `@Processor()` و Handlerهای آن‌ها به‌عنوان Job شناسایی می‌شوند؛ بنابراین نیازی به اتصال دستی Spanها نیست:
 
-- **Queue wait time is measured separately from execution time.** A job that takes 200 ms to run but sat in the queue for four minutes is a capacity problem, not a slow handler. The two numbers are reported side by side, so you can tell which one you have.
-- **Attempts and failure reasons are recorded per run.** You see that a job succeeded on attempt 3 rather than seeing only the success, which is usually the difference between "fine" and "quietly degrading".
-- **Silence is alertable.** A *job silence* rule fires when a named job hasn't reported for longer than a tolerance you choose. That's how you find out that the nightly billing consumer stopped running on the night it stops, rather than at the end of the month.
+- **زمان انتظار در Queue جدا از زمان اجرا اندازه‌گیری می‌شود.** اگر اجرای یک Job فقط 200 ms طول بکشد اما چهار دقیقه در Queue منتظر مانده باشد، مشکل از کمبود ظرفیت است و Handler کند نیست. این دو عدد در کنار هم گزارش می‌شوند تا تشخیص دهید با کدام مشکل روبه‌رو هستید.
+- **تلاش‌ها و دلایل شکست برای هر اجرا ثبت می‌شوند.** می‌بینید که یک Job در تلاش 3 موفق شده است، نه اینکه فقط موفقیت نهایی را ببینید؛ و این معمولاً تفاوت میان «عادی» و «در حال افت تدریجی و خاموش» است.
+- **می‌توانید برای قطع گزارش‌دهی هشدار تنظیم کنید.** یک قاعدهٔ *Job Silence* زمانی فعال می‌شود که یک Job نام‌گذاری‌شده به‌مدتی بیش از مهلتی که تعیین کرده‌اید گزارشی ارسال نکرده باشد. به این ترتیب همان شبی که Consumer صورت‌حساب شبانه از کار می‌افتد متوجه می‌شوید، نه در پایان ماه.
 
-Failed jobs carry the same error card as failed requests: the resolved stack trace with source lines, the logs written during the run, and the waterfall of what the job did before it threw. See the [Observability](/observability/overview) chapter for setup.
+Jobهای ناموفق همان کارت خطای Requestهای ناموفق را دارند: Stack Trace با ارجاع به خطوط متناظر در کد منبع، Logهای نوشته‌شده در طول اجرا و نمودار Waterfall از کارهایی که Job پیش از پرتاب خطا انجام داده است. برای راه‌اندازی، فصل [مشاهده‌پذیری](/observability/overview) را ببینید.
 
-#### Separate processes
+#### فرایندهای جداگانه
 
-Job handlers can also run in a separate (forked) process (see [Sandboxed processors](https://docs.bullmq.io/guide/workers/sandboxed-processors) in the BullMQ documentation). This has several advantages:
+Handlerهای Job می‌توانند در یک فرایند جداگانه (ایجادشده با Fork) نیز اجرا شوند (بخش [Sandboxed processors](https://docs.bullmq.io/guide/workers/sandboxed-processors) را در مستندات BullMQ ببینید). این روش چند مزیت دارد:
 
-- The process is sandboxed, so if it crashes, the worker isn't affected.
-- You can run blocking code without affecting the queue (jobs don't stall).
-- Better utilization of multi-core CPUs.
-- Fewer connections to Redis.
+- فرایند ایزوله است؛ بنابراین اگر Crash کند، Worker تحت تأثیر قرار نمی‌گیرد.
+- می‌توانید کد Blocking را بدون تأثیر روی Queue اجرا کنید (Jobها دچار Stall نمی‌شوند).
+- بهره‌گیری بهتر از پردازنده‌های چند‌هسته‌ای.
+- اتصالات کمتر به Redis.
 
 ```typescript
 @@filename(app.module)
@@ -467,13 +467,13 @@ import { join } from 'node:path';
 export class AppModule {}
 ```
 
-> warning **Warning** Because your function runs in a forked process, dependency injection (and the IoC container) isn't available. Your processor function must contain (or create) all instances of the external dependencies it needs.
+> warning **هشدار** از آنجا که تابع شما در فرایندی اجرا می‌شود که با Fork ایجاد شده است، Dependency Injection (و IoC Container) در دسترس نیست. تابع Processor شما باید تمام نمونه‌های وابستگی‌های خارجی مورد نیاز خود را در بر داشته باشد یا بسازد.
 
-#### Async configuration
+#### پیکربندی ناهمگام
 
-You may want to pass `bullmq` options asynchronously instead of statically. In this case, use the `forRootAsync()` method, which provides several ways to handle async configuration. Likewise, to pass queue options asynchronously, use the `registerQueueAsync()` method.
+ممکن است بخواهید گزینه‌های `bullmq` را به‌جای حالت Static، به‌صورت ناهمگام ارسال کنید. در این صورت، از متد `forRootAsync()` استفاده کنید که چند روش برای مدیریت پیکربندی ناهمگام فراهم می‌کند. به‌طور مشابه، برای ارسال ناهمگام گزینه‌های Queue از متد `registerQueueAsync()` استفاده کنید.
 
-One approach is to use a factory function:
+یک رویکرد، استفاده از تابع Factory است:
 
 ```typescript
 BullModule.forRootAsync({
@@ -486,7 +486,7 @@ BullModule.forRootAsync({
 });
 ```
 
-The factory behaves like any other [asynchronous provider](/fundamentals/async-providers) (e.g., it can be `async` and can inject dependencies through `inject`).
+این Factory مانند هر [Provider ناهمگام](/fundamentals/async-providers) دیگری عمل می‌کند (برای مثال، می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند).
 
 ```typescript
 BullModule.forRootAsync({
@@ -501,7 +501,7 @@ BullModule.forRootAsync({
 });
 ```
 
-Alternatively, you can use the `useClass` syntax:
+به‌جای آن، می‌توانید از Syntax مربوط به `useClass` استفاده کنید:
 
 ```typescript
 BullModule.forRootAsync({
@@ -509,7 +509,7 @@ BullModule.forRootAsync({
 });
 ```
 
-The construction above instantiates `BullConfigService` inside `BullModule` and uses it to provide an options object by calling `createSharedConfiguration()`. This means `BullConfigService` has to implement the `SharedBullConfigurationFactory` interface, as shown below:
+ساختار بالا یک نمونه از `BullConfigService` درون `BullModule` ایجاد می‌کند و از آن برای ارائهٔ شیء گزینه‌ها با فراخوانی `createSharedConfiguration()` استفاده می‌کند. این بدان معناست که `BullConfigService` باید Interface `SharedBullConfigurationFactory` را مطابق زیر پیاده‌سازی کند:
 
 ```typescript
 @Injectable()
@@ -525,7 +525,7 @@ class BullConfigService implements SharedBullConfigurationFactory {
 }
 ```
 
-To reuse a provider imported from a different module instead of creating `BullConfigService` inside `BullModule`, use the `useExisting` syntax.
+برای استفادهٔ مجدد از یک Provider که از Module دیگری Import شده (به‌جای ساخت `BullConfigService` درون `BullModule`)، از Syntax مربوط به `useExisting` استفاده کنید.
 
 ```typescript
 BullModule.forRootAsync({
@@ -534,9 +534,9 @@ BullModule.forRootAsync({
 });
 ```
 
-This construction works the same as `useClass` with one critical difference: `BullModule` looks up imported modules to reuse an existing `ConfigService` instead of instantiating a new one.
+این ساختار مشابه `useClass` عمل می‌کند با یک تفاوت اساسی: `BullModule` در Moduleهایی که Import شده‌اند جست‌وجو می‌کند تا به‌جای ساخت یک نمونهٔ جدید، از `ConfigService` موجود دوباره استفاده کند.
 
-Likewise, to pass queue options asynchronously, use the `registerQueueAsync()` method. Specify the `name` attribute outside the factory function.
+به‌طور مشابه، برای ارسال ناهمگام گزینه‌های Queue از متد `registerQueueAsync()` استفاده کنید. ویژگی `name` را بیرون از تابع Factory مشخص کنید.
 
 ```typescript
 BullModule.registerQueueAsync({
@@ -550,9 +550,9 @@ BullModule.registerQueueAsync({
 });
 ```
 
-#### Manual registration
+#### ثبت دستی
 
-By default, `BullModule` automatically registers BullMQ components (queues, processors, and event listener services) in the `onModuleInit` lifecycle hook. In some cases, this behavior isn't what you want. To prevent automatic registration, enable `manualRegistration` in `BullModule`:
+به‌صورت پیش‌فرض، `BullModule` Componentهای BullMQ (Queueها، Processorها و Serviceهای Listener رویداد) را به‌صورت خودکار در Lifecycle Hook `onModuleInit` ثبت می‌کند. در برخی موارد، این رفتار مطلوب شما نیست. برای جلوگیری از ثبت خودکار، گزینهٔ `manualRegistration` را در `BullModule` فعال کنید:
 
 ```typescript
 BullModule.forRoot({
@@ -562,7 +562,7 @@ BullModule.forRoot({
 });
 ```
 
-To register these components manually, inject `BullRegistrar` and call its `register()` method, ideally within the `onModuleInit()` or `onApplicationBootstrap()` lifecycle hook.
+برای ثبت دستی این Componentها، `BullRegistrar` را تزریق کنید و متد `register()` آن را، ترجیحاً درون Lifecycle Hook `onModuleInit()` یا `onApplicationBootstrap()`، فراخوانی کنید.
 
 ```typescript
 import { Injectable, OnModuleInit } from '@nestjs/common';
@@ -580,19 +580,19 @@ export class AudioService implements OnModuleInit {
 }
 ```
 
-Until you call `BullRegistrar#register()`, no BullMQ components work, which means no jobs are processed.
+تا زمانی که `BullRegistrar#register()` را فراخوانی نکنید، هیچ‌یک از Componentهای BullMQ کار نمی‌کنند؛ به این معنا که هیچ‌یک از Jobها پردازش نمی‌شوند.
 
-#### Bull installation
+#### نصب Bull
 
-> info **Note** If you use BullMQ, skip this section and the ones that follow.
+> info **توجه** اگر از BullMQ استفاده می‌کنید، از این بخش و بخش‌های بعدی صرف‌نظر کنید.
 
-To begin using Bull, install the required dependencies.
+برای شروع استفاده از Bull، وابستگی‌های مورد نیاز را نصب کنید.
 
 ```bash
 $ npm install --save @nestjs/bull bull
 ```
 
-Once the installation process is complete, import the `BullModule` into the root `AppModule`.
+پس از تکمیل فرایند نصب، `BullModule` را در Module ریشهٔ `AppModule` Import کنید.
 
 ```typescript
 @@filename(app.module)
@@ -612,17 +612,17 @@ import { BullModule } from '@nestjs/bull';
 export class AppModule {}
 ```
 
-The `forRoot()` method registers a `bull` configuration object that all queues registered in the application use (unless specified otherwise). A configuration object consists of the following properties (all optional):
+متد `forRoot()` یک شیء پیکربندی `bull` ثبت می‌کند که تمام Queueهای ثبت‌شده در برنامه از آن استفاده می‌کنند (مگر اینکه خلاف آن مشخص شده باشد). یک شیء پیکربندی شامل ویژگی‌های زیر است (همگی اختیاری):
 
-- `limiter: RateLimiter` - Options to control the rate at which the queue's jobs are processed. See [RateLimiter](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) for more information.
-- `redis: RedisOpts` - Options to configure the Redis connection. See [RedisOpts](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) for more information.
-- `prefix: string` - Prefix for all queue keys.
-- `defaultJobOptions: JobOpts` - Options to control the default settings for new jobs. See [JobOpts](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queueadd) for more information.
-- `settings: AdvancedSettings` - Advanced queue configuration settings. These should usually not be changed. See [AdvancedSettings](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) for more information.
+- `limiter: RateLimiter` - گزینه‌هایی برای کنترل نرخ پردازش Jobهای Queue. برای اطلاعات بیشتر به [RateLimiter](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) مراجعه کنید.
+- `redis: RedisOpts` - گزینه‌هایی برای پیکربندی اتصال Redis. برای اطلاعات بیشتر به [RedisOpts](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) مراجعه کنید.
+- `prefix: string` - پیشوند برای تمام کلیدهای Queue.
+- `defaultJobOptions: JobOpts` - گزینه‌هایی برای کنترل تنظیمات پیش‌فرض Jobهای جدید. برای اطلاعات بیشتر به [JobOpts](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queueadd) مراجعه کنید.
+- `settings: AdvancedSettings` - تنظیمات پیشرفتهٔ پیکربندی Queue. معمولاً نباید این تنظیمات را تغییر داد. برای اطلاعات بیشتر به [AdvancedSettings](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) مراجعه کنید.
 
-These options are passed directly to the Bull `Queue` constructor. See the [Queue section of the Bull reference](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) for details.
+این گزینه‌ها مستقیماً به Constructor مربوط به کلاس `Queue` در Bull ارسال می‌شوند. برای جزئیات به [بخش Queue در مرجع Bull](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) مراجعه کنید.
 
-To register a queue, import the `BullModule.registerQueue()` dynamic module, as follows:
+برای ثبت یک Queue، Dynamic Module `BullModule.registerQueue()` را مطابق زیر Import کنید:
 
 ```typescript
 BullModule.registerQueue({
@@ -630,11 +630,11 @@ BullModule.registerQueue({
 });
 ```
 
-> info **Hint** Create multiple queues by passing multiple configuration objects (as separate arguments) to the `registerQueue()` method.
+> info **نکته** برای ایجاد چند Queue، چند شیء پیکربندی را (به‌عنوان آرگومان‌های جداگانه) به متد `registerQueue()` ارسال کنید.
 
-The `registerQueue()` method instantiates and/or registers queues. Queues are shared across modules and processes that connect to the same underlying Redis database with the same credentials. Each queue is identified by its `name` property. The queue name serves both as an injection token (for injecting the queue into controllers and providers) and as an argument to decorators that associate consumer classes and listeners with queues.
+متد `registerQueue()` Queueها را نمونه‌سازی و/یا ثبت می‌کند. Queueها میان Moduleها و فرایندهایی که با Credentials یکسان به یک Database در Redis متصل می‌شوند مشترک هستند. هر Queue با ویژگی `name` خود شناسایی می‌شود. نام Queue هم به‌عنوان Injection Token (برای تزریق Queue به Controllerها و Providerها) و هم به‌عنوان آرگومان برای Decoratorهایی که Consumer کلاس‌ها و Listenerها را به Queueها متصل می‌کنند به کار می‌رود.
 
-You can also override some of the preconfigured options for a specific queue, as follows:
+همچنین می‌توانید برخی از گزینه‌های از پیش پیکربندی‌شده را برای یک Queue خاص مطابق زیر جایگزین کنید:
 
 ```typescript
 BullModule.registerQueue({
@@ -645,17 +645,17 @@ BullModule.registerQueue({
 });
 ```
 
-Because jobs are persisted in Redis, each time a named queue is instantiated (e.g., when an app starts or restarts), it attempts to process any old jobs left over from a previous unfinished session.
+از آنجا که Jobها در Redis ذخیره می‌شوند، هر بار که یک Queue نام‌گذاری‌شده نمونه‌سازی شود (برای مثال هنگام شروع یا راه‌اندازی مجدد برنامه)، تلاش می‌کند تمام Jobهای قدیمی باقی‌مانده از نشست ناتمام قبلی را پردازش کند.
 
-Each queue can have one or many producers, consumers, and listeners. Consumers retrieve jobs from the queue in a specific order: FIFO (the default), LIFO, or according to priorities. The <a href="application/queues#job-options">job options</a> section explains how to control the processing order.
+هر Queue می‌تواند یک یا چند Producer، Consumer و Listener داشته باشد. Consumerها Jobها را به ترتیب مشخصی از Queue برمی‌دارند: FIFO (پیش‌فرض)، LIFO یا بر اساس اولویت‌ها. بخش <a href="/application/queues#job-options">گزینه‌های Job</a> نحوهٔ کنترل ترتیب پردازش را توضیح می‌دهد.
 
 <app-banner-enterprise></app-banner-enterprise>
 
-#### Named configurations
+#### پیکربندی‌های نام‌گذاری‌شده
 
-If your queues connect to multiple Redis instances, you can use a technique called **named configurations**. This feature lets you register several configurations under specified keys, which you can then refer to in the queue options.
+اگر Queueهای شما به چند نمونهٔ Redis متصل می‌شوند، می‌توانید از تکنیکی به نام **پیکربندی‌های نام‌گذاری‌شده** استفاده کنید. این قابلیت به شما امکان می‌دهد چند پیکربندی را زیر کلیدهای مشخص ثبت کنید و سپس در گزینه‌های Queue به آن‌ها ارجاع دهید.
 
-For example, assuming you have an additional Redis instance (apart from the default one) used by a few queues in your application, you can register its configuration as follows:
+برای مثال، با فرض اینکه علاوه بر نمونهٔ پیش‌فرض، یک نمونهٔ Redis اضافی دارید که چند Queue در برنامهٔ شما از آن استفاده می‌کنند، می‌توانید پیکربندی آن را مطابق زیر ثبت کنید:
 
 ```typescript
 BullModule.forRoot('alternative-config', {
@@ -665,9 +665,9 @@ BullModule.forRoot('alternative-config', {
 });
 ```
 
-In the example above, `'alternative-config'` is a configuration key (it can be any string).
+در مثال بالا، `'alternative-config'` یک کلید پیکربندی است (می‌تواند هر رشته‌ای باشد).
 
-You can now point to this configuration in the `registerQueue()` options object:
+اکنون می‌توانید در شیء گزینه‌های `registerQueue()` به این پیکربندی اشاره کنید:
 
 ```typescript
 BullModule.registerQueue({
@@ -676,9 +676,9 @@ BullModule.registerQueue({
 });
 ```
 
-#### Producers
+#### Producerها
 
-Job producers add jobs to queues. Producers are typically application services (Nest [providers](/providers)). To add jobs to a queue, first inject the queue into the service:
+Producerهای Job، Jobها را به Queueها اضافه می‌کنند. Producerها معمولاً Serviceهای برنامه ([Providerهای](/providers) Nest) هستند. برای افزودن Job به یک Queue، ابتدا Queue را به Service تزریق کنید:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -691,9 +691,9 @@ export class AudioService {
 }
 ```
 
-> info **Hint** The `@InjectQueue()` decorator identifies the queue by its name, as provided in the `registerQueue()` method call (e.g., `'audio'`).
+> info **نکته** Decorator `@InjectQueue()` Queue را با نام آن، همان‌گونه که در فراخوانی متد `registerQueue()` مشخص شده است (مثلاً `'audio'`)، شناسایی می‌کند.
 
-Now, add a job by calling the queue's `add()` method, passing a user-defined data object. Job data must be serializable, because jobs are stored in Redis. The shape of the data is arbitrary; use it to represent the semantics of your job.
+اکنون با فراخوانی متد `add()` روی Queue و ارسال یک شیء دادهٔ تعریف‌شده توسط کاربر، یک Job اضافه کنید. داده‌های Job باید قابل Serialize شدن باشند، زیرا Jobها در Redis ذخیره می‌شوند. ساختار داده دلخواه است؛ از آن برای نمایش معنای Job خود استفاده کنید.
 
 ```typescript
 const job = await this.audioQueue.add({
@@ -701,9 +701,9 @@ const job = await this.audioQueue.add({
 });
 ```
 
-#### Named jobs
+#### Jobهای نام‌گذاری‌شده
 
-Jobs can have names. This lets you create specialized <a href="application/queues#consumers">consumers</a> that only process jobs with a given name.
+Jobها می‌توانند نام داشته باشند. این قابلیت به شما امکان می‌دهد <a href="/application/queues#consumers">Consumerهای</a> تخصصی بسازید که فقط Jobهای دارای نام مشخص را پردازش می‌کنند.
 
 ```typescript
 const job = await this.audioQueue.add('transcode', {
@@ -711,27 +711,27 @@ const job = await this.audioQueue.add('transcode', {
 });
 ```
 
-> warning **Warning** When using named jobs, you must create a processor for each unique name added to a queue, or the queue reports that a processor for the given job is missing. See <a href="application/queues#consumers">consumers</a> for more information on consuming named jobs.
+> warning **هشدار** هنگام استفاده از Jobهای نام‌گذاری‌شده، باید برای هر نام یکتایی که به Queue اضافه می‌شود یک Processor ایجاد کنید؛ در غیر این صورت Queue گزارش می‌دهد که Processor مربوط به آن Job وجود ندارد. برای اطلاعات بیشتر دربارهٔ پردازش Jobهای نام‌گذاری‌شده، بخش <a href="/application/queues#consumers">Consumerها</a> را ببینید.
 
-#### Job options
+#### گزینه‌های Job
 
-Jobs can have additional options associated with them. Pass an options object after the job data in the `Queue.add()` method. The job options are:
+Jobها می‌توانند گزینه‌های اضافی مرتبط با خود داشته باشند. یک شیء گزینه‌ها را پس از داده‌های Job در متد `Queue.add()` ارسال کنید. گزینه‌های Job عبارت‌اند از:
 
-- `priority`: `number` - Optional priority value. Ranges from 1 (highest priority) to MAX_INT (lowest priority). Using priorities has a slight impact on performance, so use them with caution.
-- `delay`: `number` - Time (in milliseconds) to wait until this job can be processed. For accurate delays, both server and clients should have their clocks synchronized.
-- `attempts`: `number` - The total number of attempts to try the job until it completes.
-- `repeat`: `RepeatOpts` - Repeats the job according to a cron specification. See [RepeatOpts](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queueadd).
-- `backoff`: `number | BackoffOpts` - Backoff setting for automatic retries if the job fails. See [BackoffOpts](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queueadd).
-- `lifo`: `boolean` - If `true`, adds the job to the right end of the queue instead of the left (default `false`).
-- `timeout`: `number` - The number of milliseconds after which the job fails with a timeout error.
-- `jobId`: `number | string` - Overrides the job ID. By default, the job ID is a unique integer. If you use this option, it's up to you to ensure the ID is unique. A job with an ID that already exists is not added.
-- `removeOnComplete`: `boolean | number` - If `true`, removes the job when it successfully completes. A number specifies how many jobs to keep. By default, the job is kept in the completed set.
-- `removeOnFail`: `boolean | number` - If `true`, removes the job when it fails after all attempts. A number specifies how many jobs to keep. By default, the job is kept in the failed set.
-- `stackTraceLimit`: `number` - Limits the number of stack trace lines recorded for a failed job.
+- `priority`: `number` - مقدار اولویت اختیاری. از 1 (بالاترین اولویت) تا MAX_INT (پایین‌ترین اولویت). استفاده از اولویت‌ها تأثیر جزئی روی کارایی دارد؛ بنابراین با احتیاط از آن‌ها استفاده کنید.
+- `delay`: `number` - زمان انتظار (بر حسب میلی‌ثانیه) پیش از اینکه این Job بتواند پردازش شود. برای دقت بیشتر در زمان‌بندی تأخیرها، بهتر است ساعت Server و Clientها با هم همگام باشد.
+- `attempts`: `number` - تعداد کل دفعات تلاش برای اجرای Job تا زمان تکمیل.
+- `repeat`: `RepeatOpts` - Job را بر اساس یک الگوی Cron تکرار می‌کند. بخش [RepeatOpts](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queueadd) را ببینید.
+- `backoff`: `number | BackoffOpts` - تنظیم Backoff برای تلاش‌های مجدد خودکار در صورت شکست Job. بخش [BackoffOpts](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queueadd) را ببینید.
+- `lifo`: `boolean` - اگر `true` باشد، Job را به‌جای سمت چپ، به سمت راست Queue اضافه می‌کند (پیش‌فرض `false`).
+- `timeout`: `number` - تعداد میلی‌ثانیه‌هایی که پس از آن Job با خطای Timeout ناموفق می‌شود.
+- `jobId`: `number | string` - شناسهٔ Job را جایگزین می‌کند. به‌صورت پیش‌فرض، شناسهٔ Job یک عدد صحیح یکتا است. اگر از این گزینه استفاده می‌کنید، تضمین یکتا بودن شناسه بر عهدهٔ خودتان است. اگر شناسه‌ای از قبل وجود داشته باشد، Job جدید با آن شناسه اضافه نمی‌شود.
+- `removeOnComplete`: `boolean | number` - اگر `true` باشد، پس از تکمیل موفق Job، آن را حذف می‌کند. مقدار عددی تعداد Jobهایی را که باید نگهداری شوند مشخص می‌کند. به‌صورت پیش‌فرض، Job در مجموعهٔ تکمیل‌شده‌ها نگهداری می‌شود.
+- `removeOnFail`: `boolean | number` - اگر `true` باشد، پس از شکست Job در تمام تلاش‌ها، آن را حذف می‌کند. مقدار عددی تعداد Jobهایی را که باید نگهداری شوند مشخص می‌کند. به‌صورت پیش‌فرض، Job در مجموعهٔ ناموفق‌ها نگهداری می‌شود.
+- `stackTraceLimit`: `number` - تعداد خطوط Stack Trace ثبت‌شده برای یک Job ناموفق را محدود می‌کند.
 
-Here are a few examples of customizing jobs with job options.
+در ادامه چند مثال برای سفارشی‌سازی Jobها با گزینه‌های Job آورده شده است.
 
-To delay the start of a job, use the `delay` property.
+برای به تأخیر انداختن شروع یک Job، از ویژگی `delay` استفاده کنید.
 
 ```typescript
 const job = await this.audioQueue.add(
@@ -742,7 +742,7 @@ const job = await this.audioQueue.add(
 );
 ```
 
-To add a job to the right end of the queue (i.e., process it as **LIFO**, Last In First Out), set the `lifo` property to `true`.
+برای افزودن یک Job به سمت راست Queue (یعنی پردازش آن به‌صورت **LIFO**، آخرین ورودی، اولین خروجی)، ویژگی `lifo` را روی `true` تنظیم کنید.
 
 ```typescript
 const job = await this.audioQueue.add(
@@ -753,7 +753,7 @@ const job = await this.audioQueue.add(
 );
 ```
 
-To prioritize a job, use the `priority` property.
+برای اولویت‌دهی به یک Job، از ویژگی `priority` استفاده کنید.
 
 ```typescript
 const job = await this.audioQueue.add(
@@ -764,9 +764,9 @@ const job = await this.audioQueue.add(
 );
 ```
 
-#### Consumers
+#### Consumerها
 
-A consumer is a **class** defining methods that process jobs added to the queue, listen for events on the queue, or both. Declare a consumer class using the `@Processor()` decorator as follows:
+یک Consumer، یک **کلاس** است که Methodهایی را برای پردازش Jobهای اضافه‌شده به Queue، گوش دادن به رویدادهای Queue، یا هر دو تعریف می‌کند. یک Consumer کلاس را با Decorator `@Processor()` مطابق زیر تعریف کنید:
 
 ```typescript
 import { Processor } from '@nestjs/bull';
@@ -775,11 +775,11 @@ import { Processor } from '@nestjs/bull';
 export class AudioConsumer {}
 ```
 
-> info **Hint** Consumers must be registered as `providers` so the `@nestjs/bull` package can pick them up.
+> info **نکته** Consumerها باید به‌عنوان `providers` ثبت شوند تا پکیج `@nestjs/bull` بتواند آن‌ها را شناسایی کند.
 
-The decorator's string argument (e.g., `'audio'`) is the name of the queue to associate with the class methods.
+آرگومان رشته‌ای Decorator (مثلاً `'audio'`) مشخص می‌کند کدام Queue باید به متد‌های این کلاس متصل شود.
 
-Within a consumer class, declare job handlers by decorating handler methods with the `@Process()` decorator.
+درون یک Consumer کلاس، Handlerهای Job را با قرار دادن Decorator `@Process()` روی متد‌های Handler تعریف کنید.
 
 ```typescript
 import { Processor, Process } from '@nestjs/bull';
@@ -800,22 +800,22 @@ export class AudioConsumer {
 }
 ```
 
-The decorated method (e.g., `transcode()`) is called whenever the worker is idle and there are jobs to process in the queue. It receives the `job` object as its only argument. The value it returns is stored in the job object and can be accessed later, for example, in a listener for the `completed` event.
+متد دارای Decorator (مثلاً `transcode()`) هر زمان که Worker بیکار باشد و Jobهایی برای پردازش در Queue وجود داشته باشند فراخوانی می‌شود. این متد شیء `job` را به‌عنوان تنها آرگومان خود دریافت می‌کند. مقداری که برمی‌گرداند در شیء Job ذخیره می‌شود و بعداً قابل‌دسترسی است؛ برای مثال، در یک Listener برای رویداد `completed`.
 
-`Job` objects have multiple methods that allow you to interact with their state. For example, the code above uses the `progress()` method to update the job's progress. See the [Job section of the Bull reference](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#job) for the complete `Job` API.
+اشیای `Job` متد‌های متعددی دارند که امکان تعامل با وضعیت آن‌ها را فراهم می‌کنند. برای مثال، کد بالا از متد `progress()` برای به‌روزرسانی پیشرفت Job استفاده می‌کند. برای API کامل `Job` به [بخش Job در مرجع Bull](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#job) مراجعه کنید.
 
-You can designate that a job handler method handles **only** jobs of a certain type (jobs with a specific `name`) by passing that `name` to the `@Process()` decorator, as shown below. A consumer class can have multiple `@Process()` handlers, one for each job type (`name`). When you use named jobs, make sure there is a handler for each name.
+می‌توانید با ارسال یک `name` به Decorator `@Process()` مطابق زیر مشخص کنید که یک متد Handler **فقط** Jobهایی از نوع خاص (Jobهای دارای یک `name` مشخص) را پردازش کند. یک Consumer کلاس می‌تواند چند Handler `@Process()` داشته باشد، یکی برای هر نوع Job (`name`). هنگام استفاده از Jobهای نام‌گذاری‌شده، مطمئن شوید برای هر نام یک Handler وجود دارد.
 
 ```typescript
 @Process('transcode')
 async transcode(job: Job<unknown>) { ... }
 ```
 
-> warning **Warning** When you define multiple consumers for the same queue, the `concurrency` option in `@Process({{ '{' }} concurrency: 1 {{ '}' }})` doesn't take effect. The minimum `concurrency` matches the number of consumers defined. This applies even if the `@Process()` handlers use different names to handle named jobs.
+> warning **هشدار** وقتی چند Consumer برای یک Queue واحد تعریف می‌کنید، گزینهٔ `concurrency` در `@Process({{ '{' }} concurrency: 1 {{ '}' }})` اعمال نمی‌شود. حداقل `concurrency` برابر با تعداد Consumerهای تعریف‌شده است. این موضوع حتی زمانی که Handlerهای `@Process()` از نام‌های متفاوت برای پردازش Jobهای نام‌گذاری‌شده استفاده می‌کنند نیز صادق است.
 
-#### Request-scoped consumers
+#### Consumerهای Request-scoped
 
-When a consumer is flagged as request-scoped (see [injection scopes](/fundamentals/injection-scopes#provider-scope)), a new instance of the class is created exclusively for each job. The instance is garbage-collected after the job completes.
+هنگامی که یک Consumer به‌عنوان Request-scoped علامت‌گذاری شود ([Injection Scopeها](/fundamentals/injection-scopes#provider-scope) را ببینید)، یک نمونهٔ جدید از کلاس به‌طور اختصاصی برای هر Job ایجاد می‌شود. این نمونه پس از تکمیل Job توسط Garbage Collector آزاد می‌شود.
 
 ```typescript
 @Processor({
@@ -824,7 +824,7 @@ When a consumer is flagged as request-scoped (see [injection scopes](/fundamenta
 })
 ```
 
-Because request-scoped consumer classes are instantiated dynamically and scoped to a single job, you can inject the current job through the constructor using the `JOB_REF` token.
+از آنجا که Consumer کلاس‌های Request-scoped به‌صورت پویا نمونه‌سازی می‌شوند و Scope آن‌ها محدود به یک Job واحد است، می‌توانید Job فعلی را از طریق Constructor با استفاده از Token `JOB_REF` تزریق کنید.
 
 ```typescript
 constructor(@Inject(JOB_REF) jobRef: Job) {
@@ -832,13 +832,13 @@ constructor(@Inject(JOB_REF) jobRef: Job) {
 }
 ```
 
-> info **Hint** The `JOB_REF` token is imported from the `@nestjs/bull` package.
+> info **نکته** Token `JOB_REF` از پکیج `@nestjs/bull` Import می‌شود.
 
-#### Event listeners
+#### Listenerهای رویداد
 
-Bull emits a set of events when queue and/or job state changes occur. The `@nestjs/bull` package exports a set of decorators that let you subscribe to a core set of standard events.
+Bull هنگام بروز تغییرات وضعیت در Queue و/یا Job، مجموعه‌ای از رویدادها را منتشر می‌کند. پکیج `@nestjs/bull` مجموعه‌ای از Decoratorها را Export می‌کند که به شما امکان می‌دهد در مجموعه‌ای اصلی از رویدادهای استاندارد مشترک شوید.
 
-Event listeners must be declared within a <a href="application/queues#consumers">consumer</a> class (i.e., within a class decorated with the `@Processor()` decorator). To listen for an event, use one of the decorators in the table below to declare a handler for the event. For example, to listen to the event emitted when a job enters the active state in the `audio` queue, use the following construct:
+Listenerهای رویداد باید درون یک کلاس <a href="/application/queues#consumers">Consumer</a> (یعنی کلاس که با Decorator `@Processor()` علامت‌گذاری شده است) تعریف شوند. برای گوش دادن به یک رویداد، از یکی از Decoratorهای جدول زیر برای تعریف Handler آن رویداد استفاده کنید. برای مثال، برای گوش دادن به رویدادی که هنگام ورود یک Job به وضعیت فعال در Queue `audio` منتشر می‌شود، از ساختار زیر استفاده کنید:
 
 ```typescript
 import { Processor, Process, OnQueueActive } from '@nestjs/bull';
@@ -856,57 +856,57 @@ export class AudioConsumer {
   ...
 ```
 
-Because Bull operates in a distributed (multi-node) environment, it defines the concept of event locality. Events may be triggered either entirely within a single process, or on shared queues from different processes. A **local** event is produced when an action or state change is triggered on a queue in the local process. In other words, when your event producers and consumers are local to a single process, all events happening on queues are local.
+از آنجا که Bull در یک محیط توزیع‌شده (چند Node) عمل می‌کند، مفهوم محلی بودن رویداد را تعریف می‌کند. رویدادها ممکن است یا به‌طور کامل درون یک فرایند واحد، یا روی Queueهای مشترک از فرایندهای مختلف رخ دهند. یک رویداد **محلی** زمانی تولید می‌شود که یک عمل یا تغییر وضعیت روی یک Queue در فرایند محلی رخ دهد. به عبارت دیگر، وقتی Producerها و Consumerهای رویداد شما محدود به یک فرایند واحد باشند، تمام رویدادهای رخ‌داده روی Queueها محلی هستند.
 
-When a queue is shared across multiple processes, **global** events come into play. For a listener in one process to receive an event notification triggered by another process, it must register for a global event.
+هنگامی که یک Queue میان چند فرایند به اشتراک گذاشته می‌شود، رویدادهای **سراسری** وارد عمل می‌شوند. برای اینکه یک Listener در یک فرایند، اعلان رویدادی را که در فرایند دیگری رخ داده است دریافت کند، باید برای دریافت یک رویداد سراسری ثبت شود.
 
-Event handlers are invoked whenever their corresponding event is emitted. Each handler is called with the signature shown in the table below, which provides access to information relevant to the event. One key difference between local and global event handler signatures is discussed below the table.
+Handlerهای رویداد هر زمان که رویداد متناظرشان منتشر شود فراخوانی می‌شوند. هر Handler با امضای نشان‌داده‌شده در جدول زیر فراخوانی می‌شود که دسترسی به اطلاعات مرتبط با رویداد را فراهم می‌کند. یک تفاوت کلیدی میان امضای Handlerهای رویداد محلی و سراسری در زیر جدول توضیح داده شده است.
 
 <table>
   <tr>
-    <th>Local event listeners</th>
-    <th>Global event listeners</th>
-    <th>Handler method signature / When fired</th>
+    <th>Listenerهای رویداد محلی</th>
+    <th>Listenerهای رویداد سراسری</th>
+    <th>امضای متد مربوط به Handler / زمان وقوع رویداد</th>
   </tr>
   <tr>
-    <td><code>@OnQueueError()</code></td><td><code>@OnGlobalQueueError()</code></td><td><code>handler(error: Error)</code> - An error occurred. <code>error</code> contains the triggering error.</td>
+    <td><code>@OnQueueError()</code></td><td><code>@OnGlobalQueueError()</code></td><td><code>handler(error: Error)</code> - خطایی رخ داده است. <code>error</code> حاوی خطایی است که باعث انتشار این رویداد شده است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueWaiting()</code></td><td><code>@OnGlobalQueueWaiting()</code></td><td><code>handler(jobId: number | string)</code> - A job is waiting to be processed as soon as a worker is idle. <code>jobId</code> contains the ID of the job that has entered this state.</td>
+    <td><code>@OnQueueWaiting()</code></td><td><code>@OnGlobalQueueWaiting()</code></td><td><code>handler(jobId: number | string)</code> - یک Job منتظر است تا به‌محض بیکار شدن یک Worker پردازش شود. <code>jobId</code> حاوی شناسهٔ Job واردشده به این وضعیت است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueActive()</code></td><td><code>@OnGlobalQueueActive()</code></td><td><code>handler(job: Job)</code> - Job <code>job</code> has started.</td>
+    <td><code>@OnQueueActive()</code></td><td><code>@OnGlobalQueueActive()</code></td><td><code>handler(job: Job)</code> - Job <code>job</code> آغاز شده است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueStalled()</code></td><td><code>@OnGlobalQueueStalled()</code></td><td><code>handler(job: Job)</code> - Job <code>job</code> has been marked as stalled. This is useful for debugging job workers that crash or pause the event loop.</td>
+    <td><code>@OnQueueStalled()</code></td><td><code>@OnGlobalQueueStalled()</code></td><td><code>handler(job: Job)</code> - Job <code>job</code> به‌عنوان Stalled علامت‌گذاری شده است. برای Debug کردن Workerهایی که Crash می‌کنند یا Event Loop را متوقف می‌کنند کاربردی است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueProgress()</code></td><td><code>@OnGlobalQueueProgress()</code></td><td><code>handler(job: Job, progress: number)</code> - Job <code>job</code>'s progress was updated to value <code>progress</code>.</td>
+    <td><code>@OnQueueProgress()</code></td><td><code>@OnGlobalQueueProgress()</code></td><td><code>handler(job: Job, progress: number)</code> - پیشرفت Job <code>job</code> به مقدار <code>progress</code> به‌روزرسانی شده است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueCompleted()</code></td><td><code>@OnGlobalQueueCompleted()</code></td><td><code>handler(job: Job, result: any)</code> - Job <code>job</code> successfully completed with a result <code>result</code>.</td>
+    <td><code>@OnQueueCompleted()</code></td><td><code>@OnGlobalQueueCompleted()</code></td><td><code>handler(job: Job, result: any)</code> - Job <code>job</code> با موفقیت و با نتیجهٔ <code>result</code> تکمیل شده است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueFailed()</code></td><td><code>@OnGlobalQueueFailed()</code></td><td><code>handler(job: Job, err: Error)</code> - Job <code>job</code> failed with reason <code>err</code>.</td>
+    <td><code>@OnQueueFailed()</code></td><td><code>@OnGlobalQueueFailed()</code></td><td><code>handler(job: Job, err: Error)</code> - Job <code>job</code> با دلیل <code>err</code> ناموفق شده است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueuePaused()</code></td><td><code>@OnGlobalQueuePaused()</code></td><td><code>handler()</code> - The queue has been paused.</td>
+    <td><code>@OnQueuePaused()</code></td><td><code>@OnGlobalQueuePaused()</code></td><td><code>handler()</code> - Queue به‌صورت موقت متوقف شده است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueResumed()</code></td><td><code>@OnGlobalQueueResumed()</code></td><td><code>handler()</code> - The queue has been resumed.</td>
+    <td><code>@OnQueueResumed()</code></td><td><code>@OnGlobalQueueResumed()</code></td><td><code>handler()</code> - پردازش Queue از سر گرفته شده است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueCleaned()</code></td><td><code>@OnGlobalQueueCleaned()</code></td><td><code>handler(jobs: Job[], type: string)</code> - Old jobs have been cleaned from the queue. <code>jobs</code> is an array of cleaned jobs, and <code>type</code> is the type of jobs cleaned.</td>
+    <td><code>@OnQueueCleaned()</code></td><td><code>@OnGlobalQueueCleaned()</code></td><td><code>handler(jobs: Job[], type: string)</code> - Jobهای قدیمی از Queue پاک‌سازی شده‌اند. <code>jobs</code> آرایه‌ای از Jobهای پاک‌سازی‌شده و <code>type</code> نوع Jobهای پاک‌سازی‌شده است.</td>
   </tr>
   <tr>
-    <td><code>@OnQueueDrained()</code></td><td><code>@OnGlobalQueueDrained()</code></td><td><code>handler()</code> - Emitted whenever the queue has processed all the waiting jobs (even if some delayed jobs are not yet processed).</td>
+    <td><code>@OnQueueDrained()</code></td><td><code>@OnGlobalQueueDrained()</code></td><td><code>handler()</code> - هر زمان که Queue تمام Jobهای در انتظار را پردازش کرده باشد منتشر می‌شود (حتی اگر برخی Jobهای دارای تأخیر هنوز پردازش نشده باشند).</td>
   </tr>
   <tr>
-    <td><code>@OnQueueRemoved()</code></td><td><code>@OnGlobalQueueRemoved()</code></td><td><code>handler(job: Job)</code> - Job <code>job</code> was successfully removed.</td>
+    <td><code>@OnQueueRemoved()</code></td><td><code>@OnGlobalQueueRemoved()</code></td><td><code>handler(job: Job)</code> - Job <code>job</code> با موفقیت حذف شده است.</td>
   </tr>
 </table>
 
-When listening for global events, the method signatures can differ slightly from their local counterparts. Specifically, any handler that receives a `job` object in the local version receives a `jobId` (`number | string`) in the global version instead. To get a reference to the actual `job` object in such a case, use the `Queue#getJob()` method. This call returns a promise, so declare the handler `async` and await it. For example:
+هنگام گوش دادن به رویدادهای سراسری، امضای متد‌ها می‌تواند کمی با همتای محلی خود متفاوت باشد. به‌طور خاص، هر Handler که در نسخهٔ محلی شیء `job` دریافت می‌کند، در نسخهٔ سراسری به‌جای آن `jobId` (`number | string`) دریافت می‌کند. برای به دست آوردن ارجاع به شیء واقعی `job` در چنین حالتی، از متد `Queue#getJob()` استفاده کنید. این فراخوانی یک Promise برمی‌گرداند؛ بنابراین Handler را `async` تعریف کنید و Promise بازگشتی را await کنید. برای مثال:
 
 ```typescript
 @OnGlobalQueueCompleted()
@@ -916,34 +916,34 @@ async onGlobalCompleted(jobId: number, result: any) {
 }
 ```
 
-> info **Hint** To access the `Queue` object (to make a `getJob()` call), you must inject it. The queue must also be registered in the module where you inject it.
+> info **نکته** برای دسترسی به شیء `Queue` (برای فراخوانی `getJob()`)، باید آن را تزریق کنید. همچنین Queue باید در همان Module که آن را تزریق می‌کنید ثبت شده باشد.
 
-In addition to the specific event listener decorators, you can use the generic `@OnQueueEvent()` decorator in combination with either the `BullQueueEvents` or `BullQueueGlobalEvents` enum. See the [Events section of the Bull reference](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#events) to learn more about events.
+علاوه بر Decoratorهای اختصاصی Listener رویداد، می‌توانید از Decorator عمومی `@OnQueueEvent()` در ترکیب با یکی از Enumهای `BullQueueEvents` یا `BullQueueGlobalEvents` استفاده کنید. برای اطلاعات بیشتر دربارهٔ رویدادها به [بخش Events در مرجع Bull](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#events) مراجعه کنید.
 
-#### Queue management
+#### مدیریت Queue
 
-Queues have an API for management functions such as pausing and resuming, and retrieving the count of jobs in various states. See the [Queue section of the Bull reference](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) for the full API. Invoke these methods directly on the `Queue` object, as shown in the pause and resume examples below.
+Queueها یک API برای عملیات مدیریتی مانند توقف موقت و از سر گرفتن، و بازیابی تعداد Jobها در وضعیت‌های مختلف دارند. برای مشاهدهٔ API کامل به [بخش Queue در مرجع Bull](https://github.com/OptimalBits/bull/blob/master/REFERENCE.md#queue) مراجعه کنید. این متد‌ها را مستقیماً روی شیء `Queue` فراخوانی کنید، همان‌طور که در مثال‌های توقف موقت و از سر گرفتن در زیر نشان داده شده است.
 
-Pause a queue with the `pause()` method. A paused queue doesn't process new jobs until it's resumed, but jobs already being processed continue until they finish.
+یک Queue را با متد `pause()` به‌صورت موقت متوقف کنید. Queue متوقف‌شده تا زمانی که از سر گرفته نشود Jobهای جدید را پردازش نمی‌کند، اما پردازش Jobهایی که پیش‌تر شروع شده است تا پایان ادامه می‌یابد.
 
 ```typescript
 await audioQueue.pause();
 ```
 
-To resume a paused queue, use the `resume()` method, as follows:
+برای از سر گرفتن یک Queue متوقف‌شده، از متد `resume()` مطابق زیر استفاده کنید:
 
 ```typescript
 await audioQueue.resume();
 ```
 
-#### Separate processes
+#### فرایندهای جداگانه
 
-Job handlers can also run in a separate (forked) process (see [Separate processes](https://github.com/OptimalBits/bull#separate-processes) in the Bull documentation). This has several advantages:
+Handlerهای Job می‌توانند در یک فرایند جداگانه (ایجادشده با Fork) نیز اجرا شوند (بخش [Separate processes](https://github.com/OptimalBits/bull#separate-processes) را در مستندات Bull ببینید). این روش چند مزیت دارد:
 
-- The process is sandboxed, so if it crashes, the worker isn't affected.
-- You can run blocking code without affecting the queue (jobs don't stall).
-- Better utilization of multi-core CPUs.
-- Fewer connections to Redis.
+- فرایند ایزوله است؛ بنابراین اگر Crash کند، Worker تحت تأثیر قرار نمی‌گیرد.
+- می‌توانید کد Blocking را بدون تأثیر روی Queue اجرا کنید (Jobها دچار Stall نمی‌شوند).
+- بهره‌گیری بهتر از پردازنده‌های چند‌هسته‌ای.
+- اتصالات کمتر به Redis.
 
 ```ts
 @@filename(app.module)
@@ -962,7 +962,7 @@ import { join } from 'node:path';
 export class AppModule {}
 ```
 
-Because your function runs in a forked process, dependency injection (and the IoC container) isn't available. Your processor function must contain (or create) all instances of the external dependencies it needs.
+از آنجا که تابع شما در فرایندی اجرا می‌شود که با Fork ایجاد شده است، Dependency Injection (و IoC Container) در دسترس نیست. تابع Processor شما باید تمام نمونه‌های وابستگی‌های خارجی مورد نیاز خود را در بر داشته باشد یا بسازد.
 
 ```ts
 @@filename(processor)
@@ -974,11 +974,11 @@ export default function (job: Job, cb: DoneCallback) {
 }
 ```
 
-#### Async configuration
+#### پیکربندی ناهمگام
 
-You may want to pass `bull` options asynchronously instead of statically. In this case, use the `forRootAsync()` method, which provides several ways to handle async configuration.
+ممکن است بخواهید گزینه‌های `bull` را به‌جای حالت Static، به‌صورت ناهمگام ارسال کنید. در این صورت، از متد `forRootAsync()` استفاده کنید که چند روش برای مدیریت پیکربندی ناهمگام فراهم می‌کند.
 
-One approach is to use a factory function:
+یک رویکرد، استفاده از تابع Factory است:
 
 ```typescript
 BullModule.forRootAsync({
@@ -991,7 +991,7 @@ BullModule.forRootAsync({
 });
 ```
 
-The factory behaves like any other [asynchronous provider](/fundamentals/async-providers) (e.g., it can be `async` and can inject dependencies through `inject`).
+این Factory مانند هر [Provider ناهمگام](/fundamentals/async-providers) دیگری عمل می‌کند (برای مثال، می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند).
 
 ```typescript
 BullModule.forRootAsync({
@@ -1006,7 +1006,7 @@ BullModule.forRootAsync({
 });
 ```
 
-Alternatively, you can use the `useClass` syntax:
+به‌جای آن، می‌توانید از Syntax مربوط به `useClass` استفاده کنید:
 
 ```typescript
 BullModule.forRootAsync({
@@ -1014,7 +1014,7 @@ BullModule.forRootAsync({
 });
 ```
 
-The construction above instantiates `BullConfigService` inside `BullModule` and uses it to provide an options object by calling `createSharedConfiguration()`. This means `BullConfigService` has to implement the `SharedBullConfigurationFactory` interface, as shown below:
+ساختار بالا یک نمونه از `BullConfigService` درون `BullModule` ایجاد می‌کند و از آن برای ارائهٔ شیء گزینه‌ها با فراخوانی `createSharedConfiguration()` استفاده می‌کند. این بدان معناست که `BullConfigService` باید Interface `SharedBullConfigurationFactory` را مطابق زیر پیاده‌سازی کند:
 
 ```typescript
 @Injectable()
@@ -1030,7 +1030,7 @@ class BullConfigService implements SharedBullConfigurationFactory {
 }
 ```
 
-To reuse a provider imported from a different module instead of creating `BullConfigService` inside `BullModule`, use the `useExisting` syntax.
+برای استفادهٔ مجدد از یک Provider که از Module دیگری Import شده (به‌جای ساخت `BullConfigService` درون `BullModule`)، از Syntax مربوط به `useExisting` استفاده کنید.
 
 ```typescript
 BullModule.forRootAsync({
@@ -1039,9 +1039,9 @@ BullModule.forRootAsync({
 });
 ```
 
-This construction works the same as `useClass` with one critical difference: `BullModule` looks up imported modules to reuse an existing `ConfigService` instead of instantiating a new one.
+این ساختار مشابه `useClass` عمل می‌کند با یک تفاوت اساسی: `BullModule` در Moduleهایی که Import شده‌اند جست‌وجو می‌کند تا به‌جای ساخت یک نمونهٔ جدید، از `ConfigService` موجود دوباره استفاده کند.
 
-Likewise, to pass queue options asynchronously, use the `registerQueueAsync()` method. Specify the `name` attribute outside the factory function.
+به‌طور مشابه، برای ارسال ناهمگام گزینه‌های Queue از متد `registerQueueAsync()` استفاده کنید. ویژگی `name` را بیرون از تابع Factory مشخص کنید.
 
 ```typescript
 BullModule.registerQueueAsync({
@@ -1055,6 +1055,6 @@ BullModule.registerQueueAsync({
 });
 ```
 
-#### Example
+#### مثال
 
-A working example is available in the [26-queues sample](https://github.com/nestjs/nest/tree/master/sample/26-queues).
+یک مثال عملی در [نمونهٔ 26-queues](https://github.com/nestjs/nest/tree/master/sample/26-queues) موجود است.

@@ -1,22 +1,22 @@
-### HTTP client
+### HTTP Client
 
-Most applications call other services over HTTP. The `@nestjs/http-client` package provides a client for this, built on the `fetch` API that ships with Node.js. It adds what `fetch` leaves out: base URLs, default headers, JSON bodies, path and query parameters, typed responses, timeouts, retries, interceptors, and named clients. You configure it as a Nest module and inject it like any other provider.
+بیشتر برنامه‌ها سایر Serviceها را از طریق HTTP فراخوانی می‌کنند. پکیج `@nestjs/http-client` یک Client برای این کار فراهم می‌کند که بر پایهٔ API `fetch` همراه Node.js ساخته شده است. این پکیج قابلیت‌هایی را که `fetch` فاقد آن‌هاست اضافه می‌کند: Base URLها، Headerهای پیش‌فرض، بدنه‌های JSON، پارامترهای مسیر و Query، Responseهای دارای نوع، Timeoutها، تلاش‌های مجدد، Interceptorها و Clientهای نام‌گذاری‌شده. آن را به‌صورت یک Module در Nest پیکربندی و مانند هر Provider دیگری تزریق می‌کنید.
 
-The package has no dependencies besides `@nestjs/common` and `@nestjs/core`. Every method returns a Promise, so you `await` requests and handle failures with `try`/`catch`. If you prefer Observables, see [Working with RxJS](/application/http-client#working-with-rxjs).
+این پکیج به‌جز `@nestjs/common` و `@nestjs/core` هیچ وابستگی دیگری ندارد. هر متد یک Promise برمی‌گرداند؛ بنابراین با `await` منتظر نتیجهٔ Requestها می‌مانید و خطاها را با `try`/`catch` مدیریت می‌کنید. اگر Observableها را ترجیح می‌دهید، بخش [کار با RxJS](/application/http-client#کار-با-rxjs) را ببینید.
 
-> info **Hint** This package replaces the Axios-based `HttpModule` from `@nestjs/axios`, which this chapter used to describe. `@nestjs/axios` remains available. See [Migrating from @nestjs/axios](/application/http-client#migrating-from-nestjsaxios) to switch.
+> info **نکته** این پکیج جایگزین `HttpModule` مبتنی بر Axios از `@nestjs/axios` است که این فصل پیش‌تر به آن می‌پرداخت. `@nestjs/axios` همچنان در دسترس است. برای مهاجرت، بخش [مهاجرت از @nestjs/axios](/application/http-client#مهاجرت-از-nestjsaxios) را ببینید.
 
-#### Installation
+#### نصب
 
-To get started, install the package:
+برای شروع، پکیج را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/http-client
 ```
 
-#### Getting started
+#### شروع به کار
 
-Import `HttpClientModule` into the module that makes the requests, and register a client with the `register()` method:
+`HttpClientModule` را در آن Module که Requestها را ارسال می‌کند Import کنید و یک Client را با متد `register()` ثبت کنید:
 
 ```typescript
 @@filename(cats.module)
@@ -36,7 +36,7 @@ import { CatsService } from './cats.service.js';
 export class CatsModule {}
 ```
 
-Then inject the `HttpClient` class:
+سپس کلاس `HttpClient` را تزریق کنید:
 
 ```typescript
 @@filename(cats.service)
@@ -55,13 +55,13 @@ export class CatsService {
 }
 ```
 
-The request goes to `https://api.example.com/v1/cats`. A relative URL is appended to `baseUrl` with exactly one `/` between them, so the `/v1` prefix is kept (unlike `new URL('/cats', base)`, which would drop it). A client without a `baseUrl` requires absolute URLs.
+Request به `https://api.example.com/v1/cats` ارسال می‌شود. یک URL نسبی دقیقاً با یک `/` میان آن‌ها به انتهای `baseUrl` اضافه می‌شود؛ بنابراین پیشوند `/v1` حفظ می‌شود (برخلاف `new URL('/cats', base)` که آن را حذف می‌کرد). یک Client بدون `baseUrl` به URLهای مطلق نیاز دارد.
 
-Like other `register()` methods, each call creates a client for the module that imports it. To make a client injectable in every module, set `isGlobal: true`.
+مانند سایر متد‌های `register()`، هر فراخوانی یک Client برای آن Module که آن را Import می‌کند می‌سازد. برای اینکه یک Client در تمام Moduleها قابل‌تزریق باشد، `isGlobal: true` را تنظیم کنید.
 
-#### Named clients
+#### Clientهای نام‌گذاری‌شده
 
-An application usually talks to several upstream services, each with its own base URL, credentials, and timeouts. Give each client a `name`:
+یک برنامه معمولاً با چند Service بالادستی ارتباط برقرار می‌کند که هر یک Base URL، Credentials و Timeoutهای اختصاصی خود را دارد. به هر Client یک `name` بدهید:
 
 ```typescript
 @@filename(repos.module)
@@ -78,7 +78,7 @@ An application usually talks to several upstream services, each with its own bas
 export class ReposModule {}
 ```
 
-and inject it with the `@InjectHttpClient()` decorator:
+و آن را با Decorator `@InjectHttpClient()` تزریق کنید:
 
 ```typescript
 @@filename(repos.service)
@@ -88,11 +88,11 @@ export class ReposService {
 }
 ```
 
-A client registered without a name is the default client, injected as `HttpClient`. The `getHttpClientToken(name)` function returns the injection token of a client, which is useful in tests and custom providers.
+هر Client که بدون نام ثبت شود، Client پیش‌فرض است و به‌صورت `HttpClient` تزریق می‌شود. تابع `getHttpClientToken(name)` Injection Token یک Client را برمی‌گرداند که در تست‌ها و Custom Providerها کاربردی است.
 
-#### Application-wide defaults
+#### پیش‌فرض‌های سطح برنامه
 
-Settings that every client shares, such as a `user-agent` header, a timeout, a retry policy, or a logging interceptor, go into `HttpClientModule.forRoot()`. Import it once, in the root module. It is always global:
+تنظیماتی که تمام Clientها به اشتراک می‌گذارند، مانند Header `user-agent`، یک Timeout، یک سیاست Retry یا یک Logging Interceptor، در `HttpClientModule.forRoot()` قرار می‌گیرند. آن را یک بار در Module ریشه Import کنید. این Module همیشه سراسری است:
 
 ```typescript
 @@filename(app.module)
@@ -109,11 +109,11 @@ Settings that every client shares, such as a `user-agent` header, a timeout, a r
 export class AppModule {}
 ```
 
-`forRoot()` doesn't register a client itself, and it doesn't take a `baseUrl`. Each client's own settings win over its defaults, with three exceptions: headers are merged (set a header to `null` in a client to remove a default), retry settings are merged field by field, and the `forRoot()` interceptors run before the client's own.
+`forRoot()` به‌تنهایی هیچ Client ثبت نمی‌کند و `baseUrl` نیز نمی‌پذیرد. تنظیمات اختصاصی هر Client بر پیش‌فرض‌های آن اولویت دارد، با سه استثنا: Headerها ادغام می‌شوند (برای حذف یک Header پیش‌فرض، مقدار آن را در Client برابر `null` قرار دهید)، تنظیمات Retry فیلدبه‌فیلد ادغام می‌شوند و Interceptorهای `forRoot()` پیش از Interceptorهای خود Client اجرا می‌شوند.
 
-#### Async configuration
+#### پیکربندی ناهمگام
 
-To build a client's options from other providers, such as the `ConfigService` from the [configuration](/application/configuration#getting-started) chapter, use `registerAsync()`:
+برای ساخت گزینه‌های یک Client از سایر Providerها، مانند `ConfigService` از فصل [پیکربندی](/application/configuration#پیکربندی)، از `registerAsync()` استفاده کنید:
 
 ```typescript
 @@filename(repos.module)
@@ -140,9 +140,9 @@ import { ReposService } from './repos.service.js';
 export class ReposModule {}
 ```
 
-The factory can be `async`. It returns the same options as `register()`, typed `HttpClientFactoryOptions`, except for `name`, `isGlobal`, `imports`, and interceptor classes: Nest needs those to build the module, before the factory runs, so they go next to `useFactory`. A factory that returns one of them stops the application at startup.
+تابع Factory می‌تواند `async` باشد. این تابع همان گزینه‌های `register()` را با نوع `HttpClientFactoryOptions` برمی‌گرداند، به‌جز `name`، `isGlobal`، `imports` و کلاس‌های Interceptor: Nest برای ساخت Module پیش از اجرای Factory به این موارد نیاز دارد؛ بنابراین آن‌ها کنار `useFactory` قرار می‌گیرند. اگر یک Factory هر یک از این موارد را برگرداند، برنامه هنگام راه‌اندازی متوقف می‌شود.
 
-Instead of a factory, you can pass a class that implements the `HttpClientOptionsFactory` interface. Nest instantiates it inside the client's module and calls its `createHttpClientOptions()` method:
+به‌جای Factory، می‌توانید یک کلاس ارسال کنید که Interface `HttpClientOptionsFactory` را پیاده‌سازی می‌کند. Nest آن را درون Module مربوط به Client نمونه‌سازی می‌کند و متد `createHttpClientOptions()` آن را فراخوانی می‌کند:
 
 ```typescript
 @@filename(github-client.config)
@@ -164,11 +164,11 @@ HttpClientModule.registerAsync({
 });
 ```
 
-To reuse a provider that already exists instead of creating a private copy, pass `useExisting: GithubClientConfig`, with the module that exports it in `imports`. `forRootAsync()` works the same way. Its `useClass` or `useExisting` class implements `HttpClientModuleOptionsFactory`, with a `createHttpClientModuleOptions()` method.
+برای استفادهٔ مجدد از یک Provider موجود به‌جای ساخت یک نسخهٔ خصوصی، `useExisting: GithubClientConfig` را تعیین کنید و همان Module را که این Provider را Export می‌کند در `imports` قرار دهید. `forRootAsync()` نیز به همین شکل کار می‌کند. در این حالت، کلاس مشخص‌شده با `useClass` یا `useExisting`، Interface `HttpClientModuleOptionsFactory` را با متد `createHttpClientModuleOptions()` پیاده‌سازی می‌کند.
 
-#### Making requests
+#### ارسال Requestها
 
-A client has a method for each HTTP verb: `get()`, `post()`, `put()`, `patch()`, `delete()`, `head()`, and `options()`. Each one takes a URL and an optional options object, and resolves to an `HttpResponse`. The `request()` method takes the verb as the `method` option.
+یک Client برای هر فعل HTTP یک متد دارد: `get()`، `post()`، `put()`، `patch()`، `delete()`، `head()` و `options()`. هر کدام یک URL و یک شیء اختیاری برای گزینه‌ها می‌گیرد و به یک `HttpResponse` Resolve می‌شود. متد `request()` فعل HTTP را از طریق گزینهٔ `method` دریافت می‌کند.
 
 ```typescript
 @@filename(repos.service)
@@ -194,28 +194,28 @@ export class ReposService {
 }
 ```
 
-The options mirror what a Nest controller reads from a request:
+گزینه‌ها مشابه همان مواردی هستند که یک Controller در Nest از Request می‌خواند:
 
-- `params` fills the `:name` segments of the path, URI-encoded. A segment without a value throws, even when `params` is omitted, and so does a key that matches no segment, or a value that would move the request to another endpoint (an empty string, `.`, or `..`).
-- `query` is an object or a `URLSearchParams` instance, appended to any query already in the URL. Arrays repeat the key (`topic=nest&topic=typescript`), `Date` values become ISO strings, and `null` and `undefined` values are skipped. The first request above goes to `https://api.github.com/orgs/nestjs/repos?type=public&sort=updated&topic=nest&topic=typescript`.
-- `json` is serialized with `JSON.stringify()`, and sets the `content-type: application/json` header unless you set one.
-- `body` is passed to `fetch` as is: a string, `Buffer`, `FormData`, `URLSearchParams`, `Blob`, a web or Node.js stream, or an async iterable. Pass either `json` or `body`, not both. A `GET` or `HEAD` request with a body throws before anything is sent.
-- `headers` is merged over the client's headers. A `null` value removes a header.
-- `timeout`, `retry`, `signal`, `throwOnHttpError`, `redirect`, and `dispatcher` override the client's settings for one request, and are covered below.
-- `context` is a free-form object that [interceptors](/application/http-client#interceptors) can read.
+- `params` بخش‌های `:name` مسیر را به‌صورت URI-encoded پر می‌کند. بخشی که مقداری نداشته باشد، حتی در صورت حذف `params`، خطا پرتاب می‌کند؛ کلیدی که با هیچ بخشی مطابقت نداشته باشد، یا مقداری که Request را به Endpoint دیگری هدایت کند (رشتهٔ خالی، `.` یا `..`) نیز به همین ترتیب خطا پرتاب می‌کند.
+- `query` یک شیء یا نمونهٔ `URLSearchParams` است که به هر Query موجود در URL اضافه می‌شود. آرایه‌ها کلید را تکرار می‌کنند (`topic=nest&topic=typescript`)، مقادیر `Date` به رشتهٔ ISO تبدیل می‌شوند و مقادیر `null` و `undefined` نادیده گرفته می‌شوند. اولین Request بالا به `https://api.github.com/orgs/nestjs/repos?type=public&sort=updated&topic=nest&topic=typescript` ارسال می‌شود.
+- `json` با `JSON.stringify()` Serialize می‌شود و Header `content-type: application/json` را تنظیم می‌کند، مگر اینکه خودتان مقداری برای آن تنظیم کرده باشید.
+- `body` بدون تغییر به `fetch` ارسال می‌شود: رشته، `Buffer`، `FormData`، `URLSearchParams`، `Blob`، یک Stream وب یا Node.js، یا یک Async Iterable. یا `json` را ارسال کنید یا `body` را، نه هر دو را. یک Request `GET` یا `HEAD` دارای بدنه، پیش از ارسال هر چیزی خطا پرتاب می‌کند.
+- `headers` با Headerهای Client ادغام می‌شود و در صورت تکرار یک Header، مقدار تعیین‌شده در Request اولویت دارد. مقدار `null` یک Header را حذف می‌کند.
+- `timeout`، `retry`، `signal`، `throwOnHttpError`، `redirect` و `dispatcher` تنظیمات Client را برای یک Request جایگزین می‌کنند و در ادامه توضیح داده می‌شوند.
+- `context` یک شیء با ساختار آزاد است که [Interceptorها](/application/http-client#interceptorها) می‌توانند آن را بخوانند.
 
-The type argument, such as `Repo[]`, describes `data`. Nothing checks it at runtime, so validate responses from APIs you don't control. The `responseType` option controls how the body is read:
+آرگومان نوع، مانند `Repo[]`، ساختار `data` را توصیف می‌کند. هیچ چیزی آن را در Runtime بررسی نمی‌کند؛ بنابراین Responseهای APIهایی را که تحت کنترل شما نیستند اعتبارسنجی کنید. گزینهٔ `responseType` نحوهٔ خواندن بدنه را کنترل می‌کند:
 
 | `responseType` | `data` |
 | --- | --- |
-| `'auto'` (default) | Parsed JSON when the `content-type` is JSON (including `+json` types), otherwise a string. `undefined` when the body is empty, for `204` and `205` responses, and for `HEAD` requests. A `304` response throws by default, like any non-2xx; with `throwOnHttpError: false`, its `data` is `undefined`. |
-| `'json'` | Parsed JSON, whatever the content type. |
-| `'text'` | A string. |
-| `'arrayBuffer'` | An `ArrayBuffer`. |
-| `'stream'` | A Node.js `Readable`. See [Streaming responses](/application/http-client#streaming-responses). |
-| `'response'` | The web `Response`, with its body unread. |
+| `'auto'` (پیش‌فرض) | JSON پس از Parse شدن هنگامی که `content-type` برابر JSON باشد (از جمله انواع `+json`)، در غیر این صورت رشته. در صورت خالی بودن بدنه، برای Responseهای `204` و `205` و برای Requestهای `HEAD` برابر `undefined` است. Response `304` مانند هر وضعیت غیر 2xx به‌صورت پیش‌فرض خطا پرتاب می‌کند؛ با `throwOnHttpError: false`، مقدار `data` آن `undefined` است. |
+| `'json'` | JSON پس از Parse شدن، صرف‌نظر از Content Type. |
+| `'text'` | یک رشته. |
+| `'arrayBuffer'` | یک `ArrayBuffer`. |
+| `'stream'` | یک `Readable` در Node.js. بخش [Responseهای Stream](/application/http-client#responseهای-stream) را ببینید. |
+| `'response'` | شیء وب `Response` با بدنهٔ خوانده‌نشده. |
 
-The type of `data` follows `responseType`, so `responseType: 'text'` resolves to `HttpResponse<string>`. A successful response whose body isn't valid JSON, although it was expected to be, rejects with an `HttpParseError`. The response object has the following shape:
+نوع `data` از `responseType` پیروی می‌کند؛ بنابراین `responseType: 'text'` به `HttpResponse<string>` Resolve می‌شود. یک Response موفق که بدنهٔ آن با وجود انتظار، JSON معتبر نباشد، با یک `HttpParseError` Reject می‌شود. شیء Response ساختار زیر را دارد:
 
 ```typescript
 interface HttpResponse<T> {
@@ -229,15 +229,15 @@ interface HttpResponse<T> {
 }
 ```
 
-#### Timeouts and cancellation
+#### Timeoutها و لغو Request
 
-`fetch` has no timeout of its own, apart from the 5-minute limits of undici, the HTTP client inside Node.js. Set a `timeout` on each client, either in milliseconds or as a duration string such as `'500ms'`, `'5s'`, or `'2m'`. An invalid value fails at startup, with an error that names the option. `0` means no timeout, which is the default.
+`fetch` به‌جز محدودیت‌های 5 دقیقه‌ای undici (HTTP Client درونی Node.js)، هیچ Timeout اختصاصی ندارد. برای هر Client یک `timeout` بر حسب میلی‌ثانیه یا به‌صورت رشتهٔ مدت‌زمان مانند `'500ms'`، `'5s'` یا `'2m'` تنظیم کنید. مقدار نامعتبر هنگام راه‌اندازی باعث بروز خطایی می‌شود که نام آن گزینه را ذکر می‌کند. مقدار `0` به معنای نبود Timeout است و حالت پیش‌فرض است.
 
-The timeout applies to **each attempt**, not to the whole call. It covers the attempt's interceptors and reading the response body. For `responseType: 'stream'` and `'response'`, it stops once the headers arrive, so a long download isn't cut off. When it elapses, the attempt fails with an `HttpTimeoutError`, and the request is retried like after any other [transient failure](/application/http-client#retries).
+Timeout برای **هر تلاش** اعمال می‌شود، نه برای کل فراخوانی. این زمان شامل Interceptorهای آن تلاش و خواندن بدنهٔ Response نیز می‌شود. برای `responseType: 'stream'` و `'response'`، به‌محض رسیدن Headerها متوقف می‌شود تا یک دانلود طولانی قطع نشود. با پایان یافتن این زمان، تلاش با یک `HttpTimeoutError` ناموفق می‌شود و Request مانند هر [خطای موقت](/application/http-client#retries) دیگری دوباره ارسال می‌شود.
 
-To cancel a request, pass an `AbortSignal` as the `signal` option. It is combined with the timeout. A cancelled request rejects with the signal's `reason`, as `fetch` does, and is never retried, even while it waits between two attempts.
+برای لغو یک Request، یک `AbortSignal` به‌عنوان گزینهٔ `signal` ارسال کنید. این سیگنال با Timeout ترکیب می‌شود. یک Request لغوشده، همانند `fetch` با `reason` مربوط به سیگنال Reject می‌شود و هرگز دوباره ارسال نمی‌شود، حتی در حین انتظار میان دو تلاش.
 
-Because of retries, a call can take up to `attempts × timeout`, plus the waits between attempts. To put a limit on the whole call, pass a deadline as the signal:
+به دلیل تلاش‌های مجدد، یک فراخوانی می‌تواند تا `attempts × timeout` به‌علاوهٔ زمان‌های انتظار میان تلاش‌ها طول بکشد. برای تعیین محدودیت روی کل فراخوانی، یک Deadline به‌عنوان سیگنال ارسال کنید:
 
 ```typescript
 const { data } = await this.github.get<Repo>('/repos/:owner/:repo', {
@@ -246,19 +246,19 @@ const { data } = await this.github.get<Repo>('/repos/:owner/:repo', {
 });
 ```
 
-The deadline rejects with a `DOMException` named `TimeoutError`, which `toHttpException()` maps to `504 Gateway Timeout`, like an `HttpTimeoutError`. To combine it with another signal, use `AbortSignal.any([signal, AbortSignal.timeout(10_000)])`.
+این Deadline با یک `DOMException` به نام `TimeoutError` Reject می‌شود که `toHttpException()` آن را مانند `HttpTimeoutError` به `504 Gateway Timeout` نگاشت می‌کند. برای ترکیب آن با یک سیگنال دیگر، از `AbortSignal.any([signal, AbortSignal.timeout(10_000)])` استفاده کنید.
 
-#### Retries
+#### تلاش‌های مجدد
 
-Retries are **on by default**. Without any configuration, a client makes up to 3 attempts for `GET`, `HEAD`, `OPTIONS`, `PUT`, and `DELETE`, the methods that HTTP defines as idempotent. It retries after:
+تلاش‌های مجدد **به‌صورت پیش‌فرض فعال هستند**. بدون هیچ پیکربندی، یک Client تا 3 تلاش برای `GET`، `HEAD`، `OPTIONS`، `PUT` و `DELETE` انجام می‌دهد؛ یعنی Methodهایی که HTTP آن‌ها را Idempotent تعریف کرده است. تلاش مجدد در موارد زیر انجام می‌شود:
 
-- connection errors, such as a refused or reset connection (including a reset while the body is read),
-- per-attempt timeouts,
-- `408`, `429`, `500`, `502`, `503`, and `504` responses.
+- خطاهای اتصال، مانند رد شدن یا ریست شدن اتصال (از جمله ریست شدن حین خواندن بدنه)،
+- Timeoutهای مربوط به هر تلاش،
+- Responseهای `408`، `429`، `500`، `502`، `503` و `504`.
 
-Between attempts, the client waits with exponential backoff and full jitter: a random delay of up to 200 ms after the first attempt, up to 400 ms after the second, and so on, capped at 30 seconds. A `Retry-After` response header, in seconds or as an HTTP date, replaces the backoff. When it asks for more than the cap, the client doesn't wait at all, and returns (or throws) the `429` or `503` response right away. A request whose body is a stream is never retried, because the first attempt consumed it.
+میان تلاش‌ها، Client با Exponential Backoff و Full Jitter صبر می‌کند: یک تأخیر تصادفی تا 200 ms پس از اولین تلاش، تا 400 ms پس از دومین تلاش و به همین ترتیب، با سقف 30 ثانیه. مقدار Header `Retry-After` در Response، بر حسب ثانیه یا به‌صورت تاریخ HTTP، جایگزین Backoff می‌شود. اگر زمان انتظار تعیین‌شده در این Header از سقف مجاز بیشتر باشد، Client اصلاً صبر نمی‌کند و Response `429` یا `503` را بلافاصله برمی‌گرداند (یا خطا پرتاب می‌کند). اگر بدنهٔ Request یک Stream باشد، Client هرگز آن Request را دوباره ارسال نمی‌کند، زیرا Stream در اولین تلاش مصرف شده است.
 
-The `retry` option takes a number of attempts, `false` for a single attempt, or an object:
+گزینهٔ `retry` یک عدد برای تعداد تلاش‌ها، `false` برای تنها یک تلاش یا یک شیء می‌پذیرد:
 
 ```typescript
 HttpClientModule.register({
@@ -274,11 +274,11 @@ HttpClientModule.register({
 }),
 ```
 
-Every field you omit keeps its default. `backoff` can also be a function that receives the number of the attempt that failed and its error, and returns a duration. `jitter` can be `'full'`, `'equal'` (at least half of the computed delay), or `'none'`. `retryIf` is only asked about failures the client would retry anyway, so it can narrow the defaults but not widen them; use `methods` and `statusCodes` for that. It receives the `HttpResponseError` (with its `body`), `HttpTimeoutError`, or `HttpNetworkError` of the attempt that failed.
+هر فیلدی که حذف کنید مقدار پیش‌فرض خود را حفظ می‌کند. `backoff` همچنین می‌تواند تابعی باشد که شمارهٔ تلاش ناموفق و خطای آن را دریافت کرده و یک مدت‌زمان برمی‌گرداند. `jitter` می‌تواند `'full'`، `'equal'` (دست‌کم نیمی از تأخیر محاسبه‌شده) یا `'none'` باشد. `retryIf` فقط برای خطاهایی فراخوانی می‌شود که Client در هر صورت دوباره تلاش می‌کرد؛ بنابراین می‌تواند پیش‌فرض‌ها را محدودتر کند اما نه گسترده‌تر؛ برای گسترده‌تر کردن از `methods` و `statusCodes` استفاده کنید. این تابع خطای `HttpResponseError` (به‌همراه `body` آن)، `HttpTimeoutError` یا `HttpNetworkError` مربوط به تلاش ناموفق را دریافت می‌کند.
 
-Retry settings are layered: `forRoot()`, then the client, then the request. Each layer overrides only the fields it sets, and a later layer can turn retries back on after an earlier `false`. `methods` and `statusCodes`, however, **replace** the default lists instead of adding to them.
+تنظیمات Retry لایه‌ای هستند: ابتدا `forRoot()`، سپس Client و در نهایت Request. هر لایه فقط فیلدهایی را که تنظیم کرده جایگزین می‌کند و یک لایهٔ بعدی می‌تواند پس از یک `false` قبلی، تلاش‌های مجدد را دوباره فعال کند. با این حال، `methods` و `statusCodes` به‌جای افزودن به فهرست‌های پیش‌فرض، آن‌ها را **جایگزین** می‌کنند.
 
-`POST` and `PATCH` aren't retried, because repeating them could, for example, charge a customer twice. When the upstream API supports idempotency keys, send one and opt in for that request:
+برای `POST` و `PATCH` تلاش مجدد انجام نمی‌شود، زیرا تکرار آن‌ها برای مثال می‌تواند مبلغ را دو بار از حساب مشتری کسر کند. وقتی API بالادستی از کلیدهای Idempotency پشتیبانی می‌کند، یک کلید ارسال کنید و تلاش مجدد را برای آن Request فعال کنید:
 
 ```typescript
 const { data } = await this.payments.post<Charge>('/charges', {
@@ -288,31 +288,31 @@ const { data } = await this.payments.post<Charge>('/charges', {
 });
 ```
 
-The key identifies the operation, so every attempt sends the same one, and the upstream returns the original result instead of creating a second charge. Setting `methods: ['POST']` on the client instead would also stop `GET` retries, since the list replaces the default one.
+این کلید عملیات را شناسایی می‌کند؛ بنابراین هر تلاش همان کلید را ارسال می‌کند و Service بالادستی به‌جای ایجاد تراکنش دوم، نتیجهٔ اصلی را برمی‌گرداند. تنظیم `methods: ['POST']` روی خود Client باعث توقف تلاش‌های مجدد `GET` نیز می‌شود، زیرا این فهرست جایگزین فهرست پیش‌فرض می‌شود.
 
-> warning **Warning** Retries multiply along a chain of services. If service A calls B, B calls C, and every hop makes 3 attempts, one failing request to C turns into 9 calls to C, which arrive exactly when C is already struggling. Retry at one layer only, usually the service that calls the external dependency, and set `retry: false` on clients that call your own services.
+> warning **هشدار** تلاش‌های مجدد در طول زنجیره‌ای از Serviceها در هم ضرب می‌شوند. اگر Service A، Service B را فراخوانی کند و B، Service C را، و هر گام 3 تلاش انجام دهد، یک Request ناموفق به C به 9 فراخوانی به C تبدیل می‌شود که دقیقاً زمانی می‌رسند که C از پیش تحت فشار است. تلاش مجدد را فقط در یک لایه انجام دهید، معمولاً همان Service که وابستگی خارجی را فراخوانی می‌کند، و روی Clientهایی که Serviceهای خودتان را صدا می‌زنند `retry: false` بگذارید.
 
-#### Handling errors
+#### مدیریت خطاها
 
-A request rejects with one of the following errors, all of which extend the `HttpClientError` class:
+یک Request با یکی از خطاهای زیر Reject می‌شود که همگی از کلاس `HttpClientError` ارث می‌برند:
 
-| Error | When | Fields |
+| خطا | زمان رخداد | فیلدها |
 | --- | --- | --- |
-| `HttpResponseError` | The upstream answered with a non-2xx status. | `status`, `statusText`, `headers`, `body` (parsed JSON, otherwise text), `method`, `url` |
-| `HttpTimeoutError` | The `timeout` elapsed on the last attempt. | `timeoutMs`, `method`, `url` |
-| `HttpNetworkError` | The connection failed: DNS, a refused or reset connection, TLS, or a redirect the client refused (to another origin, or with `redirect: 'error'`). | `cause` (for example, with `cause.code` set to `ECONNREFUSED`), `method`, `url` |
-| `HttpParseError` | A successful response isn't valid JSON, although it was expected to be. | `status`, `statusText`, `headers`, `body` (the raw text), `method`, `url` |
+| `HttpResponseError` | Service بالادستی با وضعیت غیر 2xx پاسخ داد. | `status`، `statusText`، `headers`، `body` (JSON پس از Parse شدن، در غیر این صورت متن)، `method`، `url` |
+| `HttpTimeoutError` | زمان `timeout` در آخرین تلاش به پایان رسید. | `timeoutMs`، `method`، `url` |
+| `HttpNetworkError` | اتصال ناموفق بود: DNS، اتصال ردشده یا ریست‌شده، TLS، یا یک Redirect که Client آن را رد کرد (به Origin دیگر، یا با `redirect: 'error'`). | `cause` (برای مثال با `cause.code` برابر `ECONNREFUSED`)، `method`، `url` |
+| `HttpParseError` | یک Response موفق با وجود انتظار، JSON معتبر نیست. | `status`، `statusText`، `headers`، `body` (متن خام)، `method`، `url` |
 
-A cancelled request rejects with the signal's reason, and errors thrown by interceptors propagate unchanged. A request the client refuses to send, such as one with an invalid `params` value, rejects with a `TypeError`. To receive non-2xx responses as values instead, set `throwOnHttpError: false` on the client or on a request, and check `ok` or `status` yourself.
+یک Request لغوشده با دلیل سیگنال Reject می‌شود و خطاهای پرتاب‌شده توسط Interceptorها بدون تغییر منتقل می‌شوند. اگر Client از ارسال Request خودداری کند، مثلاً به دلیل مقدار نامعتبر `params`، Promise با `TypeError` Reject می‌شود. برای دریافت Responseهای غیر 2xx به‌عنوان مقدار به‌جای خطا، `throwOnHttpError: false` را روی Client یا روی یک Request تنظیم کنید و خودتان `ok` یا `status` را بررسی کنید.
 
-If one of these errors escapes a route handler, Nest answers `500 Internal Server Error`. For your API's callers, though, a failing upstream is usually a `502 Bad Gateway`, and one that doesn't answer in time is a `504 Gateway Timeout`. The `toHttpException()` function maps the errors accordingly:
+اگر یکی از این خطاها از یک Route Handler خارج شود، Nest Response `500 Internal Server Error` برمی‌گرداند. اما از دید فراخوانندگان API شما، خطای Service بالادستی معمولاً معادل `502 Bad Gateway` و پاسخ ندادن آن در مهلت مقرر معادل `504 Gateway Timeout` است. تابع `toHttpException()` خطاها را به همین شکل نگاشت می‌کند:
 
-| Error | Becomes |
+| خطا | تبدیل می‌شود به |
 | --- | --- |
-| `HttpResponseError` | `502 Bad Gateway`, or the upstream status and body when the status is listed in `forward` |
-| `HttpTimeoutError`, or the `TimeoutError` of an `AbortSignal.timeout()` deadline | `504 Gateway Timeout` |
-| `HttpNetworkError`, `HttpParseError` | `502 Bad Gateway` |
-| Anything else, including an `HttpException` | Returned unchanged, so Nest handles it as usual |
+| `HttpResponseError` | `502 Bad Gateway`، یا وضعیت و بدنهٔ Response دریافتی از Service بالادستی هنگامی که وضعیت در `forward` فهرست شده باشد |
+| `HttpTimeoutError`، یا `TimeoutError` ناشی از Deadline مربوط به `AbortSignal.timeout()` | `504 Gateway Timeout` |
+| `HttpNetworkError`، `HttpParseError` | `502 Bad Gateway` |
+| هر مورد دیگر، از جمله یک `HttpException` | بدون تغییر برگردانده می‌شود تا Nest طبق معمول آن را مدیریت کند |
 
 ```typescript
 @@filename(repos.service)
@@ -331,17 +331,17 @@ async findOne(owner: string, repo: string): Promise<Repo> {
 }
 ```
 
-By default, the upstream body isn't passed on to the caller, since it may describe the upstream's internals. To pass selected statuses through with their body, such as a `422` whose body tells the caller what to fix, use `toHttpException(error, options)` with `forward` set to `[422]`, or to `true` for every status. The original error is kept as the exception's `cause`.
+به‌صورت پیش‌فرض، بدنهٔ Response دریافتی از Service بالادستی به فراخوانی‌کننده منتقل نمی‌شود، زیرا ممکن است جزئیات داخلی آن Service را افشا کند. برای عبور دادن وضعیت‌های منتخب به‌همراه بدنهٔ آن‌ها، مانند `422` که بدنهٔ آن به فراخوانی‌کننده می‌گوید چه چیزی را اصلاح کند، از `toHttpException(error, options)` با `forward` برابر `[422]` یا برای تمام وضعیت‌ها برابر `true` استفاده کنید. خطای اصلی به‌عنوان `cause` در Exception نگهداری می‌شود.
 
-Nest's built-in exception filter [doesn't log](/exception-filters#exceptions-logging) an `HttpException`, so a `502` or `504` would leave no trace. `toHttpException()` therefore logs every failure that it turns into a `5xx`, with the `HttpClient` context:
+Exception Filter داخلی Nest یک `HttpException` را [Log نمی‌کند](/exception-filters#exceptions-logging)؛ بنابراین یک `502` یا `504` هیچ اثری بر جای نمی‌گذاشت. به همین دلیل `toHttpException()` هر خطایی را که به `5xx` تبدیل می‌کند، با Context `HttpClient` Log می‌کند:
 
 ```text
 ERROR [HttpClient] GET https://api.github.com/repos/nestjs/nest failed with 503 Service Unavailable; answering 502 Bad Gateway
 ```
 
-Set the `log` option to `false` when something else, such as your own exception filter, already logs upstream failures.
+وقتی بخش دیگری، مانند Exception Filter خودتان، از پیش خطاهای Service بالادستی را Log می‌کند، گزینهٔ `log` را روی `false` تنظیم کنید.
 
-Instead of mapping errors in every service, you can let them leave the handler unchanged and map them in an [exception filter](/exception-filters#binding-filters). This keeps call sites free of `try`/`catch`, and interceptors further out still see the original error:
+به‌جای نگاشت خطاها در هر Service، می‌توانید اجازه دهید بدون تغییر از Handler خارج شوند و آن‌ها را در یک [Exception Filter](/exception-filters#binding-filters) نگاشت کنید. با این روش در محل فراخوانی به `try`/`catch` نیازی ندارید و Interceptorهای بیرونی‌تر همچنان خطای اصلی را می‌بینند:
 
 ```typescript
 @@filename(http-client-error.filter)
@@ -357,13 +357,13 @@ export class HttpClientErrorFilter extends BaseExceptionFilter {
 }
 ```
 
-An `AbortSignal.timeout()` deadline isn't an `HttpClientError`, so add `DOMException` to `@Catch()` if you use deadlines. `toHttpException()` returns an `HttpException`, so in a microservice or WebSocket handler, convert the errors to an `RpcException` or `WsException` yourself.
+Deadline مربوط به `AbortSignal.timeout()` یک `HttpClientError` نیست؛ بنابراین اگر از Deadline استفاده می‌کنید، `DOMException` را به `@Catch()` اضافه کنید. `toHttpException()` یک `HttpException` برمی‌گرداند؛ بنابراین در یک Handler مربوط به Microservice یا WebSocket، خطاها را خودتان به `RpcException` یا `WsException` تبدیل کنید.
 
-> info **Hint** Error messages and objects end up in logs, so the client keeps secrets out of them. A message never includes the response body, and the URL in it has its query values masked, as in `GET https://api.example.com/users?email=***`. The `url`, `headers`, and `body` fields are non-enumerable: your code can read them, but loggers and `JSON.stringify()` leave them out.
+> info **نکته** پیام‌ها و اشیای خطا در Logها ثبت می‌شوند؛ بنابراین Client اطلاعات محرمانه را از آن‌ها دور نگه می‌دارد. پیام خطا هرگز بدنهٔ Response را شامل نمی‌شود و مقادیر Query در URL موجود در آن پوشانده می‌شوند، مانند `GET https://api.example.com/users?email=***`. فیلدهای `url`، `headers` و `body` از نوع non-enumerable هستند: کد شما می‌تواند آن‌ها را بخواند، اما Loggerها و `JSON.stringify()` از آن‌ها صرف‌نظر می‌کنند.
 
-#### Interceptors
+#### Interceptorها
 
-An interceptor wraps every request a client sends. It receives the request and a `next` function that sends it, and returns the resulting web `Response`. The simplest form is a function:
+یک Interceptor هر Request را که Client ارسال می‌کند در بر می‌گیرد. این Interceptor Request و یک تابع `next` را که آن را ارسال می‌کند دریافت می‌کند و شیء وب `Response` حاصل را برمی‌گرداند. ساده‌ترین شکل آن یک تابع است:
 
 ```typescript
 @@filename(api-key.interceptor)
@@ -377,9 +377,9 @@ export function apiKeyInterceptor(apiKey: string): HttpClientInterceptorFn {
 }
 ```
 
-The `HttpRequest` object holds the `method`, the `url` (a `URL` instance), the `headers` (a `Headers` instance), the `body`, the `signal`, the `attempt` number, and the request's `context`. You can change it in place, or pass a modified copy to `next()`. Interceptors see the response **before** the status check, so a `4xx` or `5xx` response reaches them too. An interceptor must return what `next()` resolves to, or a `Response` of its own.
+شیء `HttpRequest` شامل `method`، `url` (نمونهٔ `URL`)، `headers` (نمونهٔ `Headers`)، `body`، `signal`، شمارهٔ `attempt` و `context` Request است. می‌توانید آن را درجا تغییر دهید یا یک کپی تغییریافته را به `next()` ارسال کنید. Interceptorها Response را **پیش از** بررسی وضعیت می‌بینند؛ بنابراین Responseهای `4xx` یا `5xx` نیز به آن‌ها می‌رسند. هر Interceptor باید یا نتیجهٔ Resolve شدن `next()` را برگرداند یا یک `Response` را که خودش ساخته است.
 
-When an interceptor needs other providers, write it as a class that implements the `HttpClientInterceptor` interface:
+وقتی یک Interceptor به Providerهای دیگری نیاز دارد، آن را در قالب یک کلاس بنویسید که Interface `HttpClientInterceptor` را پیاده‌سازی می‌کند:
 
 ```typescript
 @@filename(github-auth.interceptor)
@@ -398,7 +398,7 @@ export class GithubAuthInterceptor implements HttpClientInterceptor {
 }
 ```
 
-Pass interceptors in the `interceptors` array of `register()` or `forRoot()`, or next to `useFactory` in the async variants:
+Interceptorها را در آرایهٔ `interceptors` مربوط به `register()` یا `forRoot()`، یا کنار `useFactory` در نسخه‌های ناهمگام ارسال کنید:
 
 ```typescript
 @@filename(repos.module)
@@ -415,9 +415,9 @@ Pass interceptors in the `interceptors` array of `register()` or `forRoot()`, or
 export class ReposModule {}
 ```
 
-Nest resolves interceptor classes when the application initializes, so an interceptor may even depend on a service that injects the same client. If the class is a provider anywhere in the application, as `GithubAuthInterceptor` is above, that instance is used. Otherwise, Nest creates it inside the client's own module, which sees global providers and the modules you pass in the `imports` option of `register()`. An async factory may also return interceptors in its options, but only functions and instances, such as `apiKeyInterceptor(config.getOrThrow('API_KEY'))`.
+Nest کلاس‌های Interceptor را هنگام مقداردهی اولیهٔ برنامه Resolve می‌کند؛ بنابراین یک Interceptor حتی می‌تواند به یک Service وابسته باشد که همان Client را تزریق می‌کند. اگر کلاس در هر جایی از برنامه به‌عنوان Provider ثبت شده باشد (مانند `GithubAuthInterceptor` در بالا)، از همان نمونه استفاده می‌شود. در غیر این صورت، Nest آن را درون Module خود Client می‌سازد که به Providerهای سراسری و Moduleهایی که در گزینهٔ `imports` مربوط به `register()` ارسال می‌کنید دسترسی دارد. یک Factory ناهمگام نیز می‌تواند Interceptorها را در گزینه‌های خود برگرداند، اما فقط توابع و نمونه‌ها را، مانند `apiKeyInterceptor(config.getOrThrow('API_KEY'))`.
 
-Interceptors run in the order they are listed, the first one outermost, and the `forRoot()` interceptors run before the client's own. They run **once per attempt**, so a retry gets a fresh token, and `request.attempt` tells them which attempt it is. When an attempt fails, `next()` rejects with an `HttpNetworkError` or `HttpTimeoutError`, or with the abort reason. This makes an interceptor a good place to log upstream traffic:
+Interceptorها به ترتیبی که فهرست شده‌اند اجرا می‌شوند، به‌طوری که اولین مورد بیرونی‌ترین است و Interceptorهای `forRoot()` پیش از Interceptorهای خود Client اجرا می‌شوند. آن‌ها **یک بار به‌ازای هر تلاش** اجرا می‌شوند؛ بنابراین هر تلاش مجدد یک Token تازه می‌گیرد و `request.attempt` به آن‌ها می‌گوید این کدام تلاش است. وقتی یک تلاش ناموفق شود، `next()` با یک `HttpNetworkError` یا `HttpTimeoutError` یا با دلیل لغو Reject می‌شود. این ویژگی Interceptor را به جای مناسبی برای ثبت Log ترافیک بالادستی تبدیل می‌کند:
 
 ```typescript
 @@filename(http-logging.interceptor)
@@ -444,13 +444,13 @@ export class HttpLoggingInterceptor implements HttpClientInterceptor {
 }
 ```
 
-Registered with `HttpClientModule.forRoot()` and `interceptors: [HttpLoggingInterceptor]`, it logs the requests of every client. It logs the path without the query string, which often carries personal data or keys.
+با ثبت آن در `HttpClientModule.forRoot()` و `interceptors: [HttpLoggingInterceptor]`، Requestهای تمام Clientها Log می‌شوند. این کد مسیر را بدون Query String ثبت می‌کند، زیرا Query String اغلب حاوی داده‌های شخصی یا کلیدهاست.
 
-> info **Hint** For tracing, you don't need an interceptor. [NestJS Observe](/observability/distributed-tracing#http-to-http) records every outbound `fetch` call as a span, and propagates the trace id to other Nest services.
+> info **نکته** برای Tracing نیازی به Interceptor ندارید. [NestJS Observe](/observability/distributed-tracing#http-to-http) هر فراخوانی خروجی `fetch` را به‌عنوان یک Span ثبت می‌کند و Trace ID را به سایر Serviceهای Nest منتقل می‌کند.
 
-#### Streaming responses
+#### Responseهای Stream
 
-To pass a large response through without buffering it in memory, set `responseType: 'stream'`. The `data` is a Node.js `Readable`, which you can return from a route handler in a [`StreamableFile`](/http/file-upload#streaming-files):
+برای عبور دادن یک Response حجیم بدون Buffer کردن آن در حافظه، `responseType: 'stream'` را تنظیم کنید. مقدار `data` یک `Readable` در Node.js است که می‌توانید آن را از یک Route Handler درون یک [`StreamableFile`](/http/file-upload#streaming-files) برگردانید:
 
 ```typescript
 @@filename(invoices.controller)
@@ -466,11 +466,11 @@ async download(@Param('id') id: string): Promise<StreamableFile> {
 }
 ```
 
-The timeout stops once the headers arrive, while cancelling the `signal` still stops the download. A non-2xx response is read and thrown as an `HttpResponseError`, as usual. Don't pass the upstream's `content-length` header on as the `length` option: `fetch` decompresses gzip and brotli bodies, so the stream can be longer than the header says. For the web `ReadableStream`, use `responseType: 'response'` and read `data.body`.
+Timeout به‌محض رسیدن Headerها متوقف می‌شود، در حالی که لغو کردن `signal` همچنان دانلود را متوقف می‌کند. یک Response غیر 2xx مانند معمول خوانده شده و به‌صورت `HttpResponseError` پرتاب می‌شود. Header `content-length` مربوط به Service بالادستی را به‌عنوان گزینهٔ `length` ارسال نکنید: `fetch` بدنه‌های gzip و brotli را از حالت فشرده خارج می‌کند؛ بنابراین Stream می‌تواند طولانی‌تر از مقداری باشد که Header اعلام کرده است. برای `ReadableStream` وب، از `responseType: 'response'` استفاده کنید و `data.body` را بخوانید.
 
-#### Proxies, TLS, and redirects
+#### Proxyها، TLS و Redirectها
 
-Node.js's `fetch` runs on undici, whose default dispatcher keeps a pool of keep-alive connections, so the common case needs no configuration. To change the pool size, route through a proxy, or use custom TLS settings (a private CA, or client certificates), pass an undici dispatcher as the `dispatcher` option:
+`fetch` در Node.js روی undici اجرا می‌شود که Dispatcher پیش‌فرض آن یک Pool از اتصالات Keep-alive نگه می‌دارد؛ بنابراین حالت رایج به هیچ پیکربندی‌ای نیاز ندارد. برای تغییر اندازهٔ Pool، مسیریابی از طریق یک Proxy یا استفاده از تنظیمات سفارشی TLS (یک CA خصوصی یا گواهی‌های Client)، یک Dispatcher از undici را به‌عنوان گزینهٔ `dispatcher` ارسال کنید:
 
 ```typescript
 @@filename(partner.module)
@@ -496,24 +496,24 @@ import { Agent } from 'undici';
 export class PartnerModule {}
 ```
 
-For a proxy, pass `new ProxyAgent('http://proxy.internal:3128')`. Node.js doesn't expose these classes from a built-in module, so install the `undici` package yourself (`@nestjs/http-client` doesn't depend on it), preferably with the major version that your Node.js release bundles. A Node.js `http.Agent`, which Axios accepts as `httpsAgent`, doesn't work with `fetch`, and fails to compile. To route every client through the proxy from the `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY` environment variables instead, start Node.js with `--use-env-proxy` (or set `NODE_USE_ENV_PROXY=1`) on a release that supports it.
+برای یک Proxy، `new ProxyAgent('http://proxy.internal:3128')` را ارسال کنید. Node.js این کلاس‌ها را از یک Module داخلی ارائه نمی‌دهد؛ بنابراین خودتان پکیج `undici` را نصب کنید (`@nestjs/http-client` به آن وابسته نیست)، ترجیحاً با همان نسخهٔ اصلی که نسخهٔ Node.js شما همراه خود دارد. یک `http.Agent` در Node.js که Axios آن را به‌عنوان `httpsAgent` می‌پذیرد، با `fetch` کار نمی‌کند و Compile نمی‌شود. برای مسیریابی تمام Clientها از طریق Proxy تعریف‌شده در متغیرهای محیطی `HTTP_PROXY`، `HTTPS_PROXY` و `NO_PROXY`، Node.js را روی نسخه‌ای که از آن پشتیبانی می‌کند با `--use-env-proxy` اجرا کنید (یا `NODE_USE_ENV_PROXY=1` را تنظیم کنید).
 
-The `redirect` option controls how `3xx` responses are handled. A client with a `baseUrl` follows redirects on its own origin only, and fails one to another host with an `HttpNetworkError`, since its headers carry that upstream's credentials (see [Security](/application/http-client#security)). A client without a `baseUrl` lets `fetch` follow redirects anywhere, dropping the `authorization` and `cookie` headers when the origin changes, but not others.
+گزینهٔ `redirect` نحوهٔ مدیریت Responseهای `3xx` را کنترل می‌کند. یک Client دارای `baseUrl` تنها Redirectهای روی Origin خود را دنبال می‌کند و Redirect به یک Host دیگر را با `HttpNetworkError` متوقف می‌کند، زیرا Headerهای آن حاوی Credentials همان Service بالادستی هستند (بخش [امنیت](/application/http-client#امنیت) را ببینید). یک Client بدون `baseUrl` به `fetch` اجازه می‌دهد Redirectها را به هر جایی دنبال کند و هنگام تغییر Origin، Headerهای `authorization` و `cookie` را حذف می‌کند، اما نه سایر Headerها را.
 
-Set `redirect` to `'follow'` to follow redirects anywhere with a `baseUrl` too, for an API that intentionally redirects to another host, to `'error'` to fail on every redirect, or to `'manual'` to receive `3xx` responses as they are. A `3xx` response isn't a success, so combine `'manual'` with `throwOnHttpError: false` to read its `location` header.
+برای یک API که به‌عمد به Host دیگری Redirect می‌کند، `redirect` را روی `'follow'` بگذارید تا با `baseUrl` نیز Redirectها را به هر جایی دنبال کند؛ برای بروز خطا در هر Redirect آن را روی `'error'` بگذارید؛ یا برای دریافت Responseهای `3xx` به همان شکل، روی `'manual'` تنظیم کنید. یک Response `3xx` موفقیت محسوب نمی‌شود؛ بنابراین برای خواندن Header `location` آن، `'manual'` را با `throwOnHttpError: false` ترکیب کنید.
 
-#### Security
+#### امنیت
 
-The client guards against a few common mistakes:
+این Client در برابر چند اشتباه رایج محافظت می‌کند:
 
-- **A client with a `baseUrl` only sends requests to its origin.** An absolute URL on the same origin, such as a pagination link, works, but one on another host throws before anything is sent. A redirect to another host fails too, before the request is repeated there. The client's headers and interceptors carry that upstream's credentials, and a URL taken from user input or from an upstream response must not receive them. Use a client without a `baseUrl` to call arbitrary hosts, or `redirect: 'follow'` for an API that redirects to another host on purpose.
-- **Path parameters are encoded.** Put request values in `params` and `query` instead of building the path with string interpolation. They are URI-encoded, and a `params` value such as `..` throws instead of moving the request to another endpoint.
-- **Credentials in URLs are refused.** A `baseUrl` or request URL such as `https://user:pass@example.com` throws. Send credentials in the `authorization` header instead. A header value with a line break throws, without quoting the value in the message.
-- **Errors are safe to log**, as described in [Handling errors](/application/http-client#handling-errors).
+- **یک Client دارای `baseUrl` فقط به Origin خود Request ارسال می‌کند.** یک URL مطلق روی همان Origin، مانند لینک صفحه‌بندی، کار می‌کند، اما URL روی Host دیگر پیش از ارسال هر چیزی خطا پرتاب می‌کند. یک Redirect به Host دیگر نیز پیش از تکرار Request در آنجا ناموفق می‌شود. Headerها و Interceptorهای Client، Credentials آن Service بالادستی را حمل می‌کنند و یک URL گرفته‌شده از ورودی کاربر یا از Response بالادستی نباید آن‌ها را دریافت کند. برای فراخوانی Hostهای دلخواه از یک Client بدون `baseUrl` استفاده کنید، یا برای یک API که عمداً به Host دیگر Redirect می‌کند، `redirect: 'follow'` را تنظیم کنید.
+- **پارامترهای مسیر Encode می‌شوند.** مقادیر Request را به‌جای ساخت مسیر با String Interpolation، در `params` و `query` قرار دهید. آن‌ها URI-encoded می‌شوند و یک مقدار `params` مانند `..` به‌جای هدایت Request به Endpoint دیگر خطا پرتاب می‌کند.
+- **Credentials در URLها رد می‌شوند.** یک `baseUrl` یا URL Request مانند `https://user:pass@example.com` خطا پرتاب می‌کند. به‌جای آن، Credentials را در Header `authorization` ارسال کنید. مقدار Header دارای Line Break، بدون درج مقدار آن در پیام، خطا پرتاب می‌کند.
+- **خطاها برای ثبت Log امن هستند**، همان‌طور که در [مدیریت خطاها](/application/http-client#مدیریت-خطاها) توضیح داده شده است.
 
-#### Testing
+#### تست‌نویسی
 
-A stub `fetch` is the easiest way to test code that calls an external API. Pass it to `HttpClientModule.forRoot()`, and every client uses it, while keeping its base URL, headers, retry policy, and interceptors. The stub only has to return a standard `Response`:
+یک `fetch` از نوع Stub ساده‌ترین راه برای تست کدی است که یک API خارجی را فراخوانی می‌کند. آن را به `HttpClientModule.forRoot()` ارسال کنید تا تمام Clientها ضمن حفظ Base URL، Headerها، سیاست Retry و Interceptorهای خود از آن استفاده کنند. این Stub تنها کافی است یک `Response` استاندارد برگرداند:
 
 ```typescript
 @@filename(repos.service.spec)
@@ -557,9 +557,9 @@ describe('ReposService', () => {
 });
 ```
 
-Give every call its own `Response`, as `mockResolvedValueOnce()` does above: a response body can be read only once, so `mockResolvedValue()` would hand an already-read response to a retry. A client that sets its own `fetch` option keeps it, since a client's settings win over the `forRoot()` defaults. A client without one calls `globalThis.fetch` on every request, so `vi.stubGlobal('fetch', stub)` works too.
+به هر فراخوانی `Response` اختصاصی خودش را بدهید، همان‌طور که `mockResolvedValueOnce()` در بالا انجام می‌دهد: بدنهٔ یک Response تنها یک بار قابل‌خواندن است؛ بنابراین `mockResolvedValue()` یک Response از پیش خوانده‌شده را به تلاش مجدد تحویل می‌داد. هر Client که گزینهٔ `fetch` اختصاصی خود را تنظیم کند آن را حفظ می‌کند، زیرا تنظیمات Client بر پیش‌فرض‌های `forRoot()` اولویت دارد. Client بدون آن در هر Request `globalThis.fetch` را فراخوانی می‌کند؛ بنابراین `vi.stubGlobal('fetch', stub)` نیز کار می‌کند.
 
-For an end-to-end test of an application that already calls `forRoot()`, override its options instead. This replaces every `forRoot()` option, except the interceptors passed directly to `forRoot()` or next to `useFactory`, which keep running:
+برای یک تست End-to-End از برنامه‌ای که از پیش `forRoot()` را فراخوانی می‌کند، به‌جای آن گزینه‌هایش را جایگزین کنید. این کار تمام گزینه‌های `forRoot()` را جایگزین می‌کند، به‌جز Interceptorهایی که مستقیماً به `forRoot()` یا کنار `useFactory` ارسال شده‌اند که همچنان اجرا می‌شوند:
 
 ```typescript
 const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -568,11 +568,11 @@ const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
   .compile();
 ```
 
-To keep HTTP out of a test entirely, replace the client itself with `overrideProvider(getHttpClientToken('github'))`. Outside of Nest, for example in a script, create a client with `new HttpClient(options)`.
+برای اینکه HTTP را به‌طور کامل از یک تست حذف کنید، خود Client را با `overrideProvider(getHttpClientToken('github'))` جایگزین کنید. بیرون از Nest، برای مثال در یک اسکریپت، یک Client را با `new HttpClient(options)` بسازید.
 
-#### Working with RxJS
+#### کار با RxJS
 
-To compose a request with RxJS operators, wrap it in an Observable. `defer()` starts the request when the Observable is subscribed to, while `from()` starts it immediately:
+برای ترکیب یک Request با عملگرهای RxJS، آن را درون یک Observable قرار دهید. `defer()` Request را هنگام اشتراک در Observable آغاز می‌کند، در حالی که `from()` آن را بلافاصله آغاز می‌کند:
 
 ```typescript
 import { defer } from 'rxjs';
@@ -580,7 +580,7 @@ import { defer } from 'rxjs';
 const cats$ = defer(() => this.http.get<Cat[]>('/cats'));
 ```
 
-Neither one cancels the request on unsubscribe. When you need that, for example with `switchMap()`, connect unsubscription to an `AbortController`:
+هیچ‌یک از این دو هنگام لغو اشتراک، Request را لغو نمی‌کند. وقتی به این رفتار نیاز دارید، برای مثال با `switchMap()`، لغو اشتراک را به یک `AbortController` متصل کنید:
 
 ```typescript
 import { Observable } from 'rxjs';
@@ -602,29 +602,29 @@ function fromRequest<T>(send: (signal: AbortSignal) => Promise<T>): Observable<T
 const cats$ = fromRequest((signal) => this.http.get<Cat[]>('/cats', { signal }));
 ```
 
-#### Migrating from `@nestjs/axios`
+#### مهاجرت از `@nestjs/axios`
 
-The `@nestjs/axios` package remains available, and both packages can be installed side by side while you migrate. The following table maps its features to `@nestjs/http-client`:
+پکیج `@nestjs/axios` همچنان در دسترس است و هر دو پکیج می‌توانند در طول مهاجرت کنار هم نصب باشند. جدول زیر قابلیت‌های آن را به `@nestjs/http-client` نگاشت می‌کند:
 
 | `@nestjs/axios` | `@nestjs/http-client` |
 | --- | --- |
-| `HttpModule.register()` with `baseURL` | `HttpClientModule.register()` with `baseUrl` |
-| `HttpModule.registerAsync()` | `HttpClientModule.registerAsync()`, which also takes a `name` |
-| `HttpModuleOptionsFactory` with `createHttpOptions()` | `HttpClientOptionsFactory` with `createHttpClientOptions()` |
-| `extraProviders` in `registerAsync()` | A module that exports the providers, passed in `imports` |
-| One `HttpService` per importing module | Named clients, injected with `@InjectHttpClient(name)` |
-| `HttpService` methods, which return Observables | `HttpClient` methods, which return Promises |
+| `HttpModule.register()` با `baseURL` | `HttpClientModule.register()` با `baseUrl` |
+| `HttpModule.registerAsync()` | `HttpClientModule.registerAsync()` که `name` نیز می‌پذیرد |
+| `HttpModuleOptionsFactory` با `createHttpOptions()` | `HttpClientOptionsFactory` با `createHttpClientOptions()` |
+| `extraProviders` در `registerAsync()` | یک Module که Providerها را Export می‌کند و در `imports` ارسال می‌شود |
+| یک `HttpService` به‌ازای هر Module که آن را Import می‌کند | Clientهای نام‌گذاری‌شده که با `@InjectHttpClient(name)` تزریق می‌شوند |
+| متد‌های `HttpService` که Observable برمی‌گردانند | متد‌های `HttpClient` که Promise برمی‌گردانند |
 | `firstValueFrom(this.httpService.get(url))` | `await this.http.get(url)` |
-| `post(url, data)` | `post(url, options)`, with the data in `json` (or `body`) |
-| `params` in the request config | `query`. Arrays repeat the key, where Axios writes `key[]=`. In `@nestjs/http-client`, `params` fills `:name` path segments, and throws for a key that matches none. |
+| `post(url, data)` | `post(url, options)` با داده درون `json` (یا `body`) |
+| `params` در پیکربندی Request | `query`. آرایه‌ها کلید را تکرار می‌کنند، در حالی که Axios `key[]=` می‌نویسد. در `@nestjs/http-client`، `params` بخش‌های `:name` مسیر را پر می‌کند و برای کلیدی که با هیچ بخشی مطابقت نداشته باشد خطا پرتاب می‌کند. |
 | `response.headers['etag']` | `response.headers.get('etag')` |
-| `AxiosError` with `error.response?.status` | `HttpResponseError` with `error.status` and `error.body` |
+| `AxiosError` با `error.response?.status` | `HttpResponseError` با `error.status` و `error.body` |
 | `error.code === 'ECONNABORTED'` | `HttpTimeoutError` |
 | `validateStatus: () => true` | `throwOnHttpError: false` |
-| `axiosRef` (the Axios instance) | No underlying instance. Use the client's options, or pass a custom function as `fetch`. |
-| `axiosRef.interceptors.request.use()` and `response.use()` | `interceptors`, with one function for both the request and the response |
-| `httpsAgent` or `proxy` | `dispatcher`, an undici `Agent` or `ProxyAgent` |
+| `axiosRef` (نمونهٔ Axios) | هیچ نمونهٔ زیربنایی وجود ندارد. از گزینه‌های Client استفاده کنید یا یک تابع سفارشی به‌عنوان `fetch` ارسال کنید. |
+| `axiosRef.interceptors.request.use()` و `response.use()` | `interceptors` با یک تابع واحد برای هر دو Request و Response |
+| `httpsAgent` یا `proxy` | `dispatcher`، یک `Agent` یا `ProxyAgent` از undici |
 | `maxRedirects: 0` | `redirect: 'manual'` |
-| No retries, unless you add `axios-retry` | Retries on by default for idempotent methods. `retry: false` restores the Axios behavior. |
-| `timeout` for the whole request | `timeout` per attempt, also as a string such as `'5s'` |
-| `onUploadProgress`, `onDownloadProgress` | No equivalent. Count the bytes of a stream instead. |
+| بدون تلاش مجدد، مگر اینکه `axios-retry` اضافه کنید | تلاش مجدد به‌صورت پیش‌فرض برای متد‌های Idempotent فعال است. `retry: false` رفتار Axios را بازمی‌گرداند. |
+| `timeout` برای کل Request | `timeout` به‌ازای هر تلاش، همچنین به‌صورت رشته مانند `'5s'` |
+| `onUploadProgress`، `onDownloadProgress` | معادلی ندارد. به‌جای آن بایت‌های یک Stream را بشمارید. |

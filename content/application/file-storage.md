@@ -1,40 +1,40 @@
-### File storage
+### ذخیره‌سازی فایل
 
-`@nestjs/storage` keeps files on named disks (a local folder, S3 or an S3-compatible store such as R2) behind one API, with public and signed URLs.
+پکیج `@nestjs/storage` فایل‌ها را روی Diskهای نام‌گذاری‌شده (یک پوشهٔ محلی، S3 یا یک Object Store سازگار با S3 مانند R2) پشت یک API واحد و همراه با Public URL و Signed URL نگهداری می‌کند.
 
-> info **Hint** For a complete upload service built on this package, follow [Build a file upload service in Node.js](/tutorials/file-uploads).
+> info **نکته** برای ساخت یک Service کامل آپلود مبتنی بر این پکیج، راهنمای [ساخت Service آپلود فایل در Node.js](/tutorials/file-uploads) را دنبال کنید.
 
-An online store for cat food and supplies keeps three kinds of files. Product photos are uploaded by staff and shown to everyone. Invoices are PDF files that only the customer who paid should be able to download. And the warehouse team photographs products with the store's mobile app, which uploads large photos that shouldn't have to pass through the order API.
+یک فروشگاه آنلاین غذا و لوازم گربه سه نوع فایل نگهداری می‌کند. عکس‌های محصولات توسط کارکنان آپلود می‌شوند و برای همه قابل مشاهده‌اند. فاکتورها فایل‌های PDF هستند که فقط مشتری پرداخت‌کننده باید بتواند آن‌ها را دانلود کند. تیم انبار نیز با اپلیکیشن موبایل فروشگاه از محصولات عکاسی می‌کند؛ برای آپلود عکس‌های حجیم از طریق این اپلیکیشن، نباید نیازی به عبور آن‌ها از API سفارش‌ها باشد.
 
-In development, all of this should work from a folder on the laptop. In production, the files go to S3 or Cloudflare R2, because the API runs on several instances and none of them has a disk that lasts. The code that stores and serves files should be the same in both.
+در محیط توسعه، تمام این موارد باید روی یک پوشه در لپ‌تاپ کار کنند. در محیط Production، فایل‌ها به S3 یا Cloudflare R2 می‌روند، زیرا API روی چند Instance اجرا می‌شود و هیچ‌کدام Disk ماندگاری ندارند. کدی که فایل‌ها را ذخیره و ارائه می‌کند باید در هر دو محیط یکسان باشد.
 
-`@nestjs/storage` gives each place files live a name, a **disk**, and one API for all of them: `put()`, `get()`, `list()`, `delete()`, public URLs and signed URLs. It ships a local disk, an S3 disk that works with AWS S3 and S3-compatible stores (Cloudflare R2, MinIO, Backblaze B2), and an in-memory disk for tests. It talks to S3 over `fetch`, with no AWS SDK, and depends only on `@nestjs/common` and `@nestjs/core`.
+پکیج `@nestjs/storage` به هر محل نگهداری فایل یک نام، یعنی یک **Disk**، و یک API واحد برای همهٔ آن‌ها می‌دهد: `put()`، `get()`، `list()`، `delete()`، Public URL و Signed URL. این پکیج یک Disk محلی، یک S3 Disk سازگار با AWS S3 و Object Storeهای سازگار با S3 (مانند Cloudflare R2، MinIO و Backblaze B2) و یک Disk درون‌حافظه‌ای برای تست ارائه می‌دهد. ارتباط آن با S3 از طریق `fetch` و بدون AWS SDK انجام می‌شود و تنها به `@nestjs/common` و `@nestjs/core` وابسته است.
 
-It doesn't parse uploads. multer on Express and `@nestjs/platform-fastify/multipart` on Fastify keep doing that, with `FileInterceptor()` as usual. This package is where the files end up: it provides a storage engine that streams each upload straight onto a disk.
+این پکیج وظیفهٔ تجزیهٔ آپلودها را بر عهده ندارد. در Express کتابخانه multer و در Fastify پکیج `@nestjs/platform-fastify/multipart` همچنان با `FileInterceptor()` این کار را انجام می‌دهند. این پکیج مقصد نهایی فایل‌ها است و یک Storage Engine ارائه می‌دهد که هر آپلود را مستقیماً به‌صورت Stream روی یک Disk می‌نویسد.
 
-In this tutorial, you'll:
+در این آموزش موارد زیر را انجام می‌دهید:
 
-- configure a public disk for photos and a private disk for everything else,
-- stream photo uploads onto the photos disk, with the type and size checked before anything is written,
-- store invoices privately and hand out download links that expire after five minutes,
-- let the mobile app upload photos directly to storage, with a signed upload URL,
-- switch from local disks to S3 or R2 with configuration alone,
-- upload large videos to S3 in parts, which survive a dropped connection,
-- test all of it against in-memory disks.
+- پیکربندی یک Disk عمومی برای عکس‌ها و یک Disk خصوصی برای سایر فایل‌ها،
+- ارسال Stream آپلود عکس‌ها روی Disk عکس‌ها با بررسی نوع و حجم فایل پیش از نوشتن هر بایت،
+- ذخیرهٔ خصوصی فاکتورها و ارائهٔ لینک‌های دانلود که پس از 5 دقیقه منقضی می‌شوند،
+- امکان آپلود مستقیم عکس‌ها از اپلیکیشن موبایل به فضای ذخیره‌سازی با Signed Upload URL،
+- جابه‌جایی از Diskهای محلی به S3 یا R2 تنها از طریق پیکربندی،
+- آپلود بخش‌بخش ویدیوهای حجیم به S3 به‌گونه‌ای که با قطع اتصال، بخش‌های ارسال‌شده از دست نروند،
+- تست تمام این بخش‌ها با Diskهای درون‌حافظه‌ای.
 
-#### Installation
+#### نصب
 
-To get started, install the required dependencies:
+برای شروع، وابستگی‌های مورد نیاز را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/storage @nestjs/config
 ```
 
-#### Configure the disks
+#### پیکربندی Diskها
 
-The app needs two disks. `photos` holds product photos, which anyone may see, so it has a public URL. `private` holds invoices and uploads that haven't been checked yet, and is only reachable through signed URLs. Keeping public and private files on separate disks (separate buckets, in production) means a file never becomes public by accident.
+برنامه به دو Disk نیاز دارد. `photos` عکس‌های محصولات را نگه می‌دارد که هر کسی می‌تواند آن‌ها را ببیند، بنابراین Public URL دارد. `private` فاکتورها و آپلودهایی را نگه می‌دارد که هنوز بررسی نشده‌اند و فقط از طریق Signed URL در دسترس است. نگهداری فایل‌های عمومی و خصوصی روی Diskهای جداگانه (و در Production روی Bucketهای جداگانه) باعث می‌شود هیچ فایلی به‌طور تصادفی عمومی نشود.
 
-Start with the configuration, a [custom configuration file](/application/configuration#custom-configuration-files) for `@nestjs/config`. `STORAGE_DRIVER` will pick local disks or S3 [in production](/application/file-storage#use-s3-or-r2-in-production); until then, everything is local:
+کار را با پیکربندی آغاز کنید؛ یک [فایل پیکربندی سفارشی](/application/configuration#custom-configuration-files) برای `@nestjs/config`. متغیر `STORAGE_DRIVER` در محیط [Production](/application/file-storage#use-s3-or-r2-in-production) بین Diskهای محلی یا S3 انتخاب می‌کند؛ تا پیش از آن، همه‌چیز محلی است:
 
 ```typescript
 @@filename(config/configuration)
@@ -56,7 +56,7 @@ export default () => ({
 });
 ```
 
-The disks are built from that configuration by a factory function:
+Diskها توسط یک تابع Factory از روی این پیکربندی ساخته می‌شوند:
 
 ```typescript
 @@filename(storage/storage.config)
@@ -84,11 +84,11 @@ export function createStorageOptions(config: ConfigService): StorageModuleOption
 }
 ```
 
-A `LocalDisk` keeps files in a directory, which it creates at startup. `publicUrl` is where the files can be fetched publicly: the photos disk's `url(key)` returns URLs under it. In development, the app itself will serve that path (see [Upload product photos](/application/file-storage#upload-product-photos)); in production, a CDN will.
+`LocalDisk` فایل‌ها را در یک دایرکتوری نگه می‌دارد و آن را هنگام راه‌اندازی ایجاد می‌کند. `publicUrl` نشانی عمومی دریافت فایل‌ها است: متد `url(key)` در Disk عکس‌ها، URLهایی زیر این نشانی برمی‌گرداند. در محیط توسعه، خود برنامه این مسیر را ارائه می‌کند (بخش [آپلود عکس‌های محصولات](/application/file-storage#آپلود-عکسهای-محصولات) را ببینید) و در محیط Production، این کار بر عهدهٔ CDN است.
 
-A local directory can't produce signed URLs the way S3 does, so the private disk signs its own: with `signedUrls`, its `signedUrl()` returns URLs under `baseUrl`, signed with HMAC-SHA256, which the app verifies and serves (see [Serve signed URLs in development](/application/file-storage#serve-signed-urls-in-development)). `keys` takes one or more keys. The first signs, and all of them verify, so you can rotate a key by putting the new one first and removing the old one once the links it signed have expired. A key must have at least 32 characters.
+یک دایرکتوری محلی نمی‌تواند مانند S3، Signed URL تولید کند؛ بنابراین Disk خصوصی لینک‌های خود را امضا می‌کند: با تنظیم `signedUrls`، متد `signedUrl()` لینک‌هایی زیر `baseUrl` و امضاشده با HMAC-SHA256 برمی‌گرداند که برنامه آن‌ها را اعتبارسنجی و ارائه می‌کند (بخش [ارائهٔ Signed URLها در محیط توسعه](/application/file-storage#ارائهٔ-signed-urlها-در-محیط-توسعه) را ببینید). گزینهٔ `keys` یک یا چند کلید می‌گیرد. کلید اول برای امضا و تمام کلیدها برای اعتبارسنجی استفاده می‌شوند؛ بنابراین می‌توانید با قرار دادن کلید جدید در جایگاه اول و حذف کلید قدیمی پس از انقضای لینک‌های امضاشده با آن، کلید را بچرخانید. هر کلید باید دست‌کم 32 نویسه داشته باشد.
 
-Register the module with `forRootAsync()`, so the factory can read `ConfigService`:
+Module را با `forRootAsync()` ثبت کنید تا Factory بتواند از `ConfigService` بخواند:
 
 ```typescript
 @@filename(app.module)
@@ -110,23 +110,23 @@ import { createStorageOptions } from './storage/storage.config.js';
 export class AppModule {}
 ```
 
-`StorageModule` is global. Services inject a disk in one of three ways:
+`StorageModule` سراسری است. Serviceها به یکی از سه روش زیر یک Disk را تزریق می‌کنند:
 
-| Injection | Gives you |
+| تزریق | خروجی |
 | --- | --- |
-| `private readonly files: StorageDisk` | The default disk, here `private` |
-| `@InjectDisk('photos') private readonly photos: StorageDisk` | The disk called `photos` |
-| `private readonly storage: Storage` | Every disk: `storage.disk('photos')`, for code that picks a disk at runtime |
+| `private readonly files: StorageDisk` | Disk پیش‌فرض، در اینجا `private` |
+| `@InjectDisk('photos') private readonly photos: StorageDisk` | Disk با نام `photos` |
+| `private readonly storage: Storage` | تمام Diskها: `storage.disk('photos')` برای کدی که Disk را در Runtime انتخاب می‌کند |
 
-Configuration mistakes stop the application at startup. Without `STORAGE_SIGNING_KEY`, `getOrThrow()` reports the missing key; with a short one, the error says the signing key must have at least 32 characters. The same goes for a `default` that names no disk, and for a class that injects a disk name no configuration provides:
+خطاهای پیکربندی، برنامه را در زمان راه‌اندازی متوقف می‌کنند. بدون `STORAGE_SIGNING_KEY`، متد `getOrThrow()` کلید ناموجود را گزارش می‌دهد؛ با یک کلید کوتاه، خطا اعلام می‌کند که کلید امضا باید دست‌کم 32 نویسه داشته باشد. همین موضوع دربارهٔ تنظیم `default` به نامی که به هیچ Disk معتبری اشاره نمی‌کند، و یک کلاس که نام Disk تعریف‌نشده‌ای را تزریق می‌کند نیز برقرار است:
 
 ```text
 PhotosService injects the disk "photos" (@InjectDisk('photos')), but StorageModule has no disk by that name. Configured disks: private.
 ```
 
-#### Upload product photos
+#### آپلود عکس‌های محصولات
 
-Photos may be JPEG, PNG or WebP images of up to 5 MiB. The rules are shared by the upload endpoint below and the [mobile uploads](/application/file-storage#upload-straight-to-storage-from-the-mobile-app) further down:
+عکس‌ها می‌توانند تصاویر JPEG، PNG یا WebP تا حداکثر 5 MiB باشند. این قواعد میان Endpoint آپلود زیر و [آپلودهای موبایل](/application/file-storage#upload-straight-to-storage-from-the-mobile-app) در ادامه مشترک هستند:
 
 ```typescript
 @@filename(products/photo-rules)
@@ -137,7 +137,7 @@ export const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5 MiB
 export const PHOTO_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 ```
 
-The upload endpoint uses `FileInterceptor()` from `@nestjs/platform-express`, as any upload does. The difference is the `storage` option: `uploadToDisk()` is a multer storage engine that streams the file onto a disk instead of into memory or a temp folder:
+Endpoint آپلود مانند هر آپلود دیگری از `FileInterceptor()` پکیج `@nestjs/platform-express` استفاده می‌کند. تفاوت در گزینهٔ `storage` است: `uploadToDisk()` یک Storage Engine برای multer است که فایل را به‌جای حافظه یا پوشهٔ موقت، مستقیماً به‌صورت Stream روی Disk می‌نویسد:
 
 ```typescript
 @@filename(products/photos.controller)
@@ -177,17 +177,17 @@ export class PhotosController {
 }
 ```
 
-By the time the handler runs, the photo is stored. `uploadToDisk()` has done three things on the way:
+زمانی که Handler اجرا می‌شود، عکس از قبل ذخیره شده است. `uploadToDisk()` در این مسیر سه کار انجام داده است:
 
-- **It checked what the file is, not what the client says it is.** A browser sends the type it guesses from the file name, and a script can send anything, so a file declared `image/png` may well be an HTML page or an SVG with a script in it. The engine reads the first bytes of the stream, detects the type from their signature (JPEG, PNG, GIF, WebP, AVIF, HEIC and PDF are built in; [other formats](/application/file-storage#accept-csv-and-other-text-formats) take a detector of your own), and refuses anything not in `contentTypes` with a `415` before a byte is written. The stored content type is the detected one, never the client's.
-- **It enforced the size limit without leaving a partial file.** multer stops reading at `limits.fileSize`. The engine then refuses to commit what it received: the request fails with `413 File too large`, nothing is stored, and no file is replaced.
-- **It picked the key.** By default, a random UUID and the extension of the detected type, such as `2f1c0d6e-….png`. Unique keys matter: an upload never overwrites another, and a cached photo never goes stale.
+- **نوع واقعی فایل را بررسی کرده است، نه ادعای Client را.** مرورگر نوعی را می‌فرستد که از روی نام فایل حدس زده است و یک اسکریپت می‌تواند هر مقداری ارسال کند؛ بنابراین فایلی که با `image/png` اعلام شده ممکن است یک صفحهٔ HTML یا یک SVG حاوی اسکریپت باشد. این Storage Engine بایت‌های ابتدایی Stream را می‌خواند، نوع فایل را از روی Signature آن‌ها تشخیص می‌دهد (JPEG، PNG، GIF، WebP، AVIF، HEIC و PDF به‌صورت داخلی پشتیبانی می‌شوند؛ [فرمت‌های دیگر](/application/file-storage#accept-csv-and-other-text-formats) به یک تشخیص‌دهندهٔ سفارشی نیاز دارند) و هر فایلی را که نوع آن در `contentTypes` نباشد پیش از نوشتن حتی یک بایت با کد `415` رد می‌کند. Content Type ذخیره‌شده، نوع تشخیص‌داده‌شده است و هرگز مقدار ارسالی Client نیست.
+- **محدودیت حجم را بدون به‌جا گذاشتن فایل ناقص اعمال کرده است.** multer خواندن را در `limits.fileSize` متوقف می‌کند. سپس Storage Engine از نهایی کردن داده‌های دریافتی خودداری می‌کند: Request با خطای `413 File too large` شکست می‌خورد، چیزی ذخیره نمی‌شود و هیچ فایلی جایگزین نمی‌شود.
+- **Key را انتخاب کرده است.** به‌صورت پیش‌فرض، یک UUID تصادفی همراه با پسوند نوع تشخیص‌داده‌شده، مانند `2f1c0d6e-….png`. یکتا بودن Keyها اهمیت دارد: هیچ آپلودی روی دیگری بازنویسی نمی‌شود و عکس‌های Cache شده هرگز کهنه نمی‌شوند.
 
-`@UploadedFile()` returns a `StoredUpload`: multer's usual fields (`fieldname`, `originalname`, `mimetype`, `size`) plus `key`, `disk`, `contentType` and `etag`. `mimetype` is still the client's claim; use `contentType`.
+`@UploadedFile()` یک شیء `StoredUpload` برمی‌گرداند: فیلدهای معمول multer (`fieldname`، `originalname`، `mimetype`، `size`) به‌همراه `key`، `disk`، `contentType` و `etag`. فیلد `mimetype` همچنان ادعای Client است؛ از `contentType` استفاده کنید.
 
-> info **Hint** `ParseFilePipe` and its validators run after the interceptor, when a streamed file is already stored, and `FileTypeValidator` needs the file in memory to check its bytes. With `uploadToDisk()`, check type and size in the engine, as above. On Fastify, import `FileInterceptor` from `@nestjs/platform-fastify/multipart` and register `@fastify/multipart`; `uploadToDisk()` works the same with both.
+> info **نکته** `ParseFilePipe` و Validatorهای آن پس از Interceptor اجرا می‌شوند، یعنی زمانی که فایل Stream شده از قبل ذخیره شده است، و `FileTypeValidator` برای بررسی بایت‌ها به حضور فایل در حافظه نیاز دارد. با `uploadToDisk()`، نوع و حجم را همان‌طور که در بالا آمد در خود Storage Engine بررسی کنید. در Fastify، `FileInterceptor` را از `@nestjs/platform-fastify/multipart` وارد و `@fastify/multipart` را ثبت کنید؛ `uploadToDisk()` در هر دو به شکل یکسان کار می‌کند.
 
-Products have this shape, and the application's `ProductsService` has `findOne(id)`, which throws `NotFoundException` for an unknown id, and `setPhoto(id, key)`:
+محصولات ساختار زیر را دارند و `ProductsService` برنامه دارای متد `findOne(id)` است که برای شناسهٔ ناشناس `NotFoundException` پرتاب می‌کند، و متد `setPhoto(id, key)`:
 
 ```typescript
 @@filename(products/product)
@@ -201,7 +201,7 @@ export interface Product {
 }
 ```
 
-The service records the new photo, and deletes the previous one:
+این Service عکس جدید را ثبت و عکس قبلی را حذف می‌کند:
 
 ```typescript
 @@filename(products/photos.service)
@@ -234,11 +234,11 @@ export class PhotosService {
 }
 ```
 
-The interceptor runs before the handler, so the file is stored even when the product turns out not to exist. The service deletes it in that case, which keeps a mistyped id from leaving orphans behind. `url(key)` builds the public URL from the disk's `publicUrl`.
+Interceptor پیش از Handler اجرا می‌شود؛ بنابراین حتی زمانی که مشخص شود محصول وجود ندارد، فایل از قبل ذخیره شده است. Service در این حالت آن را حذف می‌کند تا یک شناسهٔ اشتباه باعث به‌جا ماندن فایل‌های بدون ارجاع نشود. `url(key)` نشانی Public URL را از روی `publicUrl` تعریف‌شده روی Disk می‌سازد.
 
-The `GET photos/:file` route serves photos in development. `serveFile()` streams a file from a disk as the response, with `Content-Type`, `Content-Length`, `ETag`, `Last-Modified`, the `Cache-Control` stored with the file (`private` when none is, so a shared cache never keeps a file that may be one user's), and `X-Content-Type-Options: nosniff`, so the browser never second-guesses the type. `disposition: 'inline'` lets the browser show the image; for types that could run script in your origin, such as HTML or SVG, `serveFile()` sends `Content-Disposition: attachment` regardless. It answers `Range` requests with `206`, `If-None-Match` with `304`, and a missing file with `404`.
+مسیر `GET photos/:file` عکس‌ها را در محیط توسعه ارائه می‌کند. `serveFile()` فایل را از Disk به‌عنوان Response به‌صورت Stream ارسال می‌کند؛ همراه با Headerهای `Content-Type`، `Content-Length`، `ETag`، `Last-Modified`، مقدار `Cache-Control` ذخیره‌شده همراه فایل (یا `private` در صورت نبود آن، تا یک Cache اشتراکی هرگز فایلی را که ممکن است متعلق به یک کاربر باشد نگه ندارد) و `X-Content-Type-Options: nosniff` تا مرورگر نوع فایل را حدس نزند. مقدار `disposition: 'inline'` به مرورگر اجازه می‌دهد تصویر را نمایش دهد؛ برای انواعی که می‌توانند در Origin شما اسکریپت اجرا کنند مانند HTML یا SVG، تابع `serveFile()` در هر حال `Content-Disposition: attachment` ارسال می‌کند. همچنین به Requestهای `Range` با `206`، به `If-None-Match` با `304` و به فایل ناموجود با `404` پاسخ می‌دهد.
 
-Register the feature module, and import `ProductsModule` in `AppModule`:
+Feature Module را ثبت کنید و `ProductsModule` را در `AppModule` وارد کنید:
 
 ```typescript
 @@filename(products/products.module)
@@ -254,11 +254,11 @@ import { ProductsService } from './products.service.js';
 export class ProductsModule {}
 ```
 
-##### Accept CSV and other text formats
+##### پذیرش CSV و سایر فرمت‌های متنی
 
-Built-in detection recognizes formats by the fixed bytes they start with. A CSV file has no such signature, so `contentTypes: ['text/csv']` on its own refuses every CSV with a `415`. For a format like that, pass `detectContentType`: a function that receives the start of the file and returns its type, or `undefined` when it doesn't recognize it.
+تشخیص داخلی، فرمت‌ها را از روی بایت‌های ثابت ابتدای آن‌ها شناسایی می‌کند. فایل CSV چنین مشخصه‌ای ندارد، بنابراین `contentTypes: ['text/csv']` به‌تنهایی تمام فایل‌های CSV را با کد `415` رد می‌کند. برای چنین فرمتی، گزینهٔ `detectContentType` را ارسال کنید: تابعی که ابتدای فایل را دریافت می‌کند و نوع آن را برمی‌گرداند، یا در صورت نشناختن، `undefined` برمی‌گرداند.
 
-Staff update prices by uploading a spreadsheet export. The app recognizes one by its header row:
+کارکنان قیمت‌ها را با آپلود خروجی صفحه‌گسترده به‌روزرسانی می‌کنند. برنامه این فایل را از روی سطر سرآیند آن تشخیص می‌دهد:
 
 ```typescript
 @@filename(products/price-list)
@@ -274,7 +274,7 @@ export function detectPriceList(bytes: Buffer): string | undefined {
 }
 ```
 
-The upload endpoint allows `text/csv` and passes the function to `uploadToDisk()`. Price lists go to the private disk, because nobody has checked their rows yet:
+Endpoint آپلود، مقدار `text/csv` را مجاز می‌کند و این تابع را به `uploadToDisk()` ارسال می‌کند. فهرست‌های قیمت به Disk خصوصی می‌روند، زیرا هنوز کسی سطرهای آن‌ها را بررسی نکرده است:
 
 ```typescript
 @@filename(products/price-lists.controller)
@@ -298,17 +298,17 @@ importPrices(@UploadedFile() file: StoredUpload | undefined) {
 }
 ```
 
-- **Built-in detection comes first.** The function only runs when the file isn't one of the built-in formats. A PNG renamed to `prices.csv` is still detected as a PNG, and refused. Passing the exported `detectContentType()` helper as the option does nothing, because that's the check that already ran.
-- **It sees the start of the file.** `bytes` holds the first 4 KiB, or the whole file when it's smaller. To change that, set `contentTypeSampleBytes` to a whole number from 1 byte to 64 KiB (it requires `detectContentType`). The second argument has `originalname` and `mimetype`, but they're the client's claims, so decide from the bytes.
-- **What it returns is checked against `contentTypes`.** Types are compared without their parameters: `text/csv` in the list allows `text/csv; charset=utf-8`. When the function returns `undefined`, or a type that isn't in the list, the upload is refused with a `415` before a byte is written. Without `contentTypes`, any returned type is accepted, and an unrecognized file is stored as `application/octet-stream`.
-- **The returned type is the one the file is stored and served with.** Include the charset for text formats. It also sets the extension: `file.extension` is `.csv` in `key()` above, and the default key ends with it too.
-- **It may be async.** The engine waits for the promise while it holds the request, so it must settle quickly. Return `undefined` for a file you don't recognize rather than throwing: an error fails the upload as it would anywhere else in the request, so anything but an `HttpException` becomes a `500` instead of a `415`. So does returning anything but a string or `undefined`.
+- **تشخیص داخلی در اولویت است.** این تابع فقط زمانی اجرا می‌شود که فایل جزو فرمت‌های داخلی نباشد. یک فایل PNG که به `prices.csv` تغییر نام داده شده همچنان به‌عنوان PNG تشخیص داده و رد می‌شود. ارسال تابع کمکی Export شدهٔ `detectContentType()` به‌عنوان این گزینه اثری ندارد، زیرا همان بررسی قبلاً انجام شده است.
+- **ابتدای فایل را می‌بیند.** پارامتر `bytes` حاوی 4 KiB اول فایل یا کل فایل در صورت کوچک‌تر بودن است. برای تغییر این مقدار، `contentTypeSampleBytes` را روی یک عدد صحیح بین 1 بایت تا 64 KiB تنظیم کنید (نیازمند `detectContentType` است). آرگومان دوم دارای `originalname` و `mimetype` است، اما این مقادیر ادعای Client هستند؛ بنابراین بر اساس بایت‌ها تصمیم بگیرید.
+- **خروجی آن با `contentTypes` تطبیق داده می‌شود.** انواع فایل بدون پارامترهایشان مقایسه می‌شوند: وجود `text/csv` در فهرست، مقدار `text/csv; charset=utf-8` را مجاز می‌کند. اگر تابع `undefined` یا نوعی خارج از فهرست برگرداند، آپلود پیش از نوشتن هر بایت با `415` رد می‌شود. بدون `contentTypes`، هر نوع بازگشتی پذیرفته می‌شود و فایل ناشناخته با `application/octet-stream` ذخیره می‌شود.
+- **نوع بازگشتی همان نوعی است که فایل با آن ذخیره و ارائه می‌شود.** برای فرمت‌های متنی، Charset را ذکر کنید. نوع بازگشتی پسوند را نیز تعیین می‌کند: `file.extension` در تابع `key()` بالا برابر `.csv` است و Key پیش‌فرض نیز به همین پسوند ختم می‌شود.
+- **می‌تواند ناهمزمان باشد.** Storage Engine تا مشخص شدن وضعیت Promise، Request را نگه می‌دارد. بنابراین وضعیت Promise باید به‌سرعت مشخص شود. برای فایل ناشناخته به‌جای پرتاب خطا، `undefined` برگردانید: بروز خطا در این مرحله، مانند هر مرحلهٔ دیگر پردازش Request، باعث شکست آپلود می‌شود و هر خطایی به‌جز `HttpException` به‌جای `415` به `500` تبدیل می‌شود. بازگرداندن هر مقداری غیر از رشته یا `undefined` نیز همین نتیجه را دارد.
 
-> warning **Warning** The function classifies the start of the file. It doesn't validate the file: a price list with the right header can hold anything after it. `PriceListsService.import()` must read the whole file, check every row, and delete `file.key` when it rejects the list, as with any check that runs after the interceptor.
+> warning **هشدار** این تابع فقط ابتدای فایل را دسته‌بندی می‌کند و فایل را اعتبارسنجی نمی‌کند: یک فهرست قیمت با سطر سرآیند درست می‌تواند پس از آن هر محتوایی داشته باشد. `PriceListsService.import()` باید کل فایل را بخواند، تمام سطرها را بررسی کند و هنگام رد کردن فهرست، `file.key` را حذف کند؛ مانند هر بررسی دیگری که پس از Interceptor اجرا می‌شود.
 
-#### Keep invoices private
+#### خصوصی نگه داشتن فاکتورها
 
-An invoice is generated the first time a customer asks for it and stored on the private disk. A real app renders the PDF with a library or a rendering service; this stand-in is enough to follow the flow:
+فاکتور نخستین باری که مشتری آن را درخواست کند تولید و روی Disk خصوصی ذخیره می‌شود. یک برنامهٔ واقعی PDF را با یک کتابخانه یا Service رندر تولید می‌کند؛ این نمونهٔ جایگزین برای دنبال کردن جریان کار کافی است:
 
 ```typescript
 @@filename(invoices/render-invoice)
@@ -325,7 +325,7 @@ export function renderInvoice(order: Order): Buffer {
 }
 ```
 
-The service reads the order with the application's `OrdersService`, in which order `ord_1000` has been paid and `ord_1001` hasn't, stores the invoice once, and returns a signed link to it:
+این Service سفارش را با `OrdersService` برنامه می‌خواند (که در آن سفارش `ord_1000` پرداخت شده و `ord_1001` هنوز پرداخت نشده است)، فاکتور را یک بار ذخیره می‌کند و یک Signed URL به آن برمی‌گرداند:
 
 ```typescript
 @@filename(invoices/invoices.service)
@@ -363,13 +363,13 @@ export class InvoicesService {
 }
 ```
 
-`put()` takes a `Buffer`, a string, a `Uint8Array`, a Node stream, a web `ReadableStream`, or any async iterable of bytes. On every disk, a write is atomic: a reader sees the old file or the new one, never half of one, and a write that fails leaves nothing behind. `metadata` stores your own string values with the file; `stat()` and `get()` return them.
+متد `put()` یک `Buffer`، رشته، `Uint8Array`، Node stream، یک `ReadableStream` وب یا هر Async Iterable از بایت‌ها را می‌پذیرد. روی هر Disk، عملیات نوشتن به‌صورت Atomic انجام می‌شود: خواننده یا فایل قدیمی را می‌بیند یا فایل جدید را، هرگز نیمی از یک فایل را نمی‌بیند و نوشتن ناموفق هیچ اثری به‌جا نمی‌گذارد. گزینهٔ `metadata` مقادیر رشته‌ای دلخواه شما را همراه فایل ذخیره می‌کند و `stat()` و `get()` آن‌ها را برمی‌گردانند.
 
-For `LocalDisk`, a failed filesystem write removes the temporary file and preserves any existing file. If writing makes no progress, or the persisted size differs from the bytes written, `put()` rejects with `StorageError`.
+در `LocalDisk`، شکست در نوشتن روی سیستم فایل باعث حذف فایل موقت و حفظ فایل موجود می‌شود. اگر نوشتن پیشرفتی نداشته باشد یا اندازهٔ ذخیره‌شده با بایت‌های نوشته‌شده متفاوت باشد، `put()` با خطای `StorageError` رد می‌شود.
 
-`signedUrl()` returns a link that works without any other credentials until it expires. `expiresIn` is a duration: `'5m'`, `'1h'`, or milliseconds, 15 minutes by default and at most 7 days, S3's limit. `filename` sets the name the browser saves the file under.
+متد `signedUrl()` لینکی برمی‌گرداند که تا زمان انقضا بدون نیاز به هیچ Credentials دیگری کار می‌کند. `expiresIn` یک بازهٔ زمانی است: `'5m'`، `'1h'` یا میلی‌ثانیه؛ به‌صورت پیش‌فرض 15 دقیقه و حداکثر 7 روز که محدودیت S3 است. `filename` نامی را تعیین می‌کند که مرورگر فایل را با آن ذخیره می‌کند.
 
-The endpoint returns the link rather than the file, which lets a web page or the mobile app open it directly:
+Endpoint به‌جای خود فایل، لینک آن را برمی‌گرداند تا یک صفحهٔ وب یا اپلیکیشن موبایل بتواند مستقیماً آن را باز کند:
 
 ```typescript
 @@filename(orders/orders.controller)
@@ -387,11 +387,11 @@ export class OrdersController {
 }
 ```
 
-Register `OrdersController`, `OrdersService` and `InvoicesService` in an `OrdersModule`. In a real app, the endpoint also checks that the invoice belongs to the signed-in customer, for instance with a policy from the [authorization](/security/authorization) tutorial. The link itself needs no check: whoever holds it may download that one file until it expires.
+`OrdersController`، `OrdersService` و `InvoicesService` را در یک `OrdersModule` ثبت کنید. در یک برنامهٔ واقعی، این Endpoint همچنین بررسی می‌کند که فاکتور متعلق به مشتری واردشده باشد؛ برای نمونه با یک Policy از آموزش [Authorization](/security/authorization). خود لینک نیازی به بررسی ندارد: هر کسی آن را در اختیار داشته باشد می‌تواند تا زمان انقضا همان یک فایل را دانلود کند.
 
-#### Serve signed URLs in development
+#### ارائهٔ Signed URLها در محیط توسعه
 
-With a local disk, the signed link points at the app itself, `http://localhost:3000/files?key=…&expires=…&signature=…`, so the app needs a route that verifies and serves it:
+با یک Disk محلی، Signed URL به خود برنامه اشاره می‌کند، یعنی `http://localhost:3000/files?key=…&expires=…&signature=…`؛ بنابراین برنامه به یک Route برای اعتبارسنجی و ارائهٔ آن نیاز دارد:
 
 ```typescript
 @@filename(files/files.controller)
@@ -414,9 +414,9 @@ export class FilesController {
 }
 ```
 
-`serveSignedUrl()` checks the signature, the expiry and the method, then answers like `serveFile()`, with the file name the link was signed with. The signature covers the route (`baseUrl`), the key, the expiry and the file name, so changing any of them is a `403 Invalid signed URL`, a link past its expiry is a `403 The signed URL has expired`, and a link issued for one disk's route is refused by another's, even when both use the same signing key. Download managers can resume a large file with `Range` requests.
+تابع `serveSignedUrl()` امضا، زمان انقضا و متد را بررسی می‌کند و سپس مانند `serveFile()` با همان نام فایلی که لینک با آن امضا شده پاسخ می‌دهد. امضا شامل Route (`baseUrl`)، Key، زمان انقضا و نام فایل است؛ بنابراین تغییر هر یک از آن‌ها به خطای `403 Invalid signed URL` منجر می‌شود، لینک منقضی‌شده خطای `403 The signed URL has expired` می‌دهد و لینکی که برای Route یک Disk صادر شده توسط Route یک Disk دیگر رد می‌شود، حتی اگر هر دو از یک کلید امضا استفاده کنند. ابزارهای مدیریت دانلود می‌توانند دریافت فایل‌های حجیم را با Requestهای `Range` ادامه دهند.
 
-Register the controller in a `FilesModule`, and import it in `AppModule` along with the other features:
+این Controller را در یک `FilesModule` ثبت کنید و این Module را همراه سایر Feature Moduleها در `AppModule` Import کنید:
 
 ```typescript
 @@filename(app.module)
@@ -444,17 +444,17 @@ import { createStorageOptions } from './storage/storage.config.js';
 export class AppModule {}
 ```
 
-The route stays in the app in production. There, the private disk is an S3 disk whose signed URLs point at the bucket, so `serveSignedUrl()` has nothing to serve and answers `404`.
+این Route در محیط Production نیز در برنامه باقی می‌ماند. در آنجا Disk خصوصی یک S3 Disk است که Signed URLهای آن به Bucket اشاره می‌کنند؛ بنابراین `serveSignedUrl()` چیزی برای ارائه ندارد و با `404` پاسخ می‌دهد.
 
-#### Upload straight to storage from the mobile app
+#### آپلود مستقیم به فضای ذخیره‌سازی از اپلیکیشن موبایل
 
-The warehouse team photographs products with the mobile app. Photos are large, and phones are often on slow connections, so an upload through the API would hold a connection and a request for as long as it takes. Instead, the app asks the API for an upload URL, sends the photo straight to storage, and then tells the API it is done:
+تیم انبار با اپلیکیشن موبایل از محصولات عکاسی می‌کند. عکس‌ها حجیم هستند و تلفن‌ها اغلب روی اتصال‌های کند قرار دارند؛ بنابراین آپلود از طریق API یک اتصال و یک Request را تا پایان انتقال مشغول نگه می‌دارد. در عوض، اپلیکیشن یک URL آپلود از API می‌گیرد، عکس را مستقیماً به فضای ذخیره‌سازی ارسال می‌کند و سپس پایان کار را به API اطلاع می‌دهد:
 
-1. `POST /products/:id/photo/uploads` with the photo's type and size returns a signed upload URL.
-2. The app sends the photo to that URL with `PUT`.
-3. `PUT /products/:id/photo` with the upload's key makes it the product's photo.
+1. `POST /products/:id/photo/uploads` با نوع و حجم عکس، یک Signed Upload URL برمی‌گرداند.
+2. اپلیکیشن عکس را با `PUT` به آن URL ارسال می‌کند.
+3. `PUT /products/:id/photo` با دریافت Key فایل آپلودشده، آن فایل را به‌عنوان عکس محصول ثبت می‌کند.
 
-The upload goes to the private disk, under `incoming/`, because the API hasn't looked at it yet. Only after checking it does the API copy it to the photos disk:
+آپلود به Disk خصوصی و زیر `incoming/` می‌رود، زیرا API هنوز آن را بررسی نکرده است. API تنها پس از بررسی فایل، آن را روی Disk عکس‌ها کپی می‌کند:
 
 ```typescript
 @@filename(products/photos.service)
@@ -521,17 +521,17 @@ export class PhotosService {
 }
 ```
 
-`signedUpload()` returns the URL, the method (`PUT`), the headers the client must send, and when the URL expires. The URL is signed for exactly the declared content type and size: a different `Content-Type`, or a body of another length, is refused by the storage (`403`), so the app can't send a 2 GB video where it announced a 2 MB photo.
+متد `signedUpload()` نشانی URL، متد (`PUT`)، Headerهایی که Client باید ارسال کند و زمان انقضای URL را برمی‌گرداند. این URL دقیقاً برای Content Type و حجم اعلام‌شده امضا می‌شود: یک `Content-Type` متفاوت یا Body با طولی دیگر توسط فضای ذخیره‌سازی رد می‌شود (`403`)؛ بنابراین اپلیکیشن نمی‌تواند به‌جای یک عکس 2 MB اعلام‌شده، یک ویدیوی 2 GB ارسال کند.
 
-The declared type is still the client's claim. `completeUpload()` therefore treats the upload as untrusted:
+نوع اعلام‌شده همچنان ادعای Client است. بنابراین `completeUpload()` با آپلود به‌عنوان دادهٔ غیرقابل‌اعتماد برخورد می‌کند:
 
-- **The key must be one it handed out for this product.** Without that check, a client could submit `invoices/ord_1000.pdf` and have the API copy someone's invoice to the public photos disk.
-- **The size is checked again** with `stat()`, which returns the file's metadata without its body.
-- **The bytes are checked** by reading only the first 16, with a ranged `get()`, and passing them to `detectContentType()`, which recognizes JPEG, PNG, GIF, WebP, AVIF, HEIC and PDF.
+- **Key باید از همان مواردی باشد که برای این محصول صادر شده است.** بدون این بررسی، یک Client می‌تواند `invoices/ord_1000.pdf` را ارسال کند و باعث شود API فاکتور فرد دیگری را به Disk عمومی عکس‌ها کپی کند.
+- **حجم دوباره بررسی می‌شود** با متد `stat()` که Metadata فایل را بدون Body آن برمی‌گرداند.
+- **بایت‌ها بررسی می‌شوند** با خواندن تنها 16 بایت اول از طریق `get()` بازه‌ای و ارسال آن‌ها به `detectContentType()` که JPEG، PNG، GIF، WebP، AVIF، HEIC و PDF را تشخیص می‌دهد.
 
-Only then is the photo streamed from one disk to the other: `get()` returns the body as a Node stream, and `put()` accepts it, so the file never sits in memory whole. On S3, that is a download and an upload through the API instance, which is fine for photos; for very large files, you would process them where they are, for instance with a job.
+تنها پس از این مرحله عکس به‌صورت Stream از یک Disk به Disk دیگر منتقل می‌شود: `get()` مقدار Body را به‌صورت Node stream برمی‌گرداند و `put()` آن را می‌پذیرد، بنابراین کل فایل هرگز یکجا در حافظه قرار نمی‌گیرد. روی S3، این عملیات شامل یک دانلود و یک آپلود از طریق Instance مربوط به API است که برای عکس‌ها مناسب است؛ برای فایل‌های بسیار حجیم بهتر است آن‌ها را در همان محل، برای نمونه با یک Job، پردازش کنید.
 
-The two routes in the controller pass the request on:
+دو Route در Controller این Request را به Service می‌سپارند:
 
 ```typescript
 @@filename(products/photos.controller)
@@ -547,7 +547,7 @@ completeUpload(@Param('id') id: string, @Body('key') key: string) {
 }
 ```
 
-With a local disk, the upload URL points at the app again, so `FilesController` receives the `PUT` too. `receiveSignedUpload()` does what S3 does with a presigned URL: it checks the signature, the expiry, the content type and the length, and streams the body onto the disk:
+با یک Disk محلی، URL آپلود باز هم به خود برنامه اشاره می‌کند، بنابراین `FilesController` این Request نوع `PUT` را نیز دریافت می‌کند. `receiveSignedUpload()` همان کاری را انجام می‌دهد که S3 با Presigned URL انجام می‌دهد: امضا، زمان انقضا، Content Type و طول را بررسی می‌کند و Body را به‌صورت Stream روی Disk می‌نویسد:
 
 ```typescript
 @@filename(files/files.controller)
@@ -575,13 +575,13 @@ export class FilesController {
 }
 ```
 
-> info **Hint** On Fastify, the upload's body must reach the handler unread. Fastify only parses JSON and plain text by default and answers other content types with `415`, so register a catch-all parser that leaves the body alone: `app.getHttpAdapter().getInstance().addContentTypeParser('*', (req, payload, done) => done(null))`.
+> info **نکته** در Fastify، Body آپلود باید خوانده‌نشده به Handler برسد. Fastify به‌صورت پیش‌فرض فقط JSON و متن ساده را Parse می‌کند و به سایر Content Typeها Response `415` می‌دهد؛ بنابراین یک Parser فراگیر ثبت کنید که Body را دست‌نخورده بگذارد: `app.getHttpAdapter().getInstance().addContentTypeParser('*', (req, payload, done) => done(null))`.
 
-Uploads that are never completed stay under `incoming/`. On S3, a lifecycle rule deletes them after a day (see the production checklist).
+آپلودهایی که هرگز تکمیل نمی‌شوند زیر `incoming/` باقی می‌مانند. روی S3، یک Lifecycle Rule آن‌ها را پس از یک روز حذف می‌کند (چک‌لیست Production را ببینید).
 
-#### Use S3 or R2 in production
+#### استفاده از S3 یا R2 در Production
 
-In production, both disks become S3 disks. A local disk can't serve there: a container's file system is discarded when the task is replaced (a deploy, a scale-in, a failed node), taking the files with it, and other instances can't read them. Only the factory changes; every service, controller and signed URL keeps working:
+در محیط Production، هر دو Disk به S3 Disk تبدیل می‌شوند. Disk محلی در آنجا کارایی ندارد: سیستم فایل یک Container هنگام جایگزینی Task (در پی Deployment، کاهش مقیاس یا خرابی Node) از بین می‌رود و فایل‌ها را نیز با خود می‌برد، و سایر Instanceها نمی‌توانند آن‌ها را بخوانند. تنها تابع Factory تغییر می‌کند و تمام Serviceها، Controllerها و Signed URLها بدون تغییر به کار خود ادامه می‌دهند:
 
 ```typescript
 @@filename(storage/storage.config)
@@ -614,29 +614,29 @@ export function createStorageOptions(config: ConfigService): StorageModuleOption
 }
 ```
 
-`S3Disk` reads credentials from the standard `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN` variables, unless you pass `credentials`, either an object or a function that returns them (called before every request, for credentials that rotate). Without credentials, the app doesn't start. The same class covers several services:
+`S3Disk` مقدار Credentials را از متغیرهای استاندارد `AWS_ACCESS_KEY_ID`، `AWS_SECRET_ACCESS_KEY` و `AWS_SESSION_TOKEN` می‌خواند، مگر اینکه گزینهٔ `credentials` را به‌صورت یک شیء یا تابعی که آن‌ها را برمی‌گرداند ارسال کنید (این تابع پیش از هر Request فراخوانی می‌شود و برای Credentials که به‌صورت دوره‌ای عوض می‌شوند کاربرد دارد). بدون Credentials، برنامه راه‌اندازی نمی‌شود. همین کلاس چندین Service را پوشش می‌دهد:
 
-| Service | Settings |
+| Service | تنظیمات |
 | --- | --- |
-| AWS S3 | `region`, such as `eu-central-1`. No `endpoint` |
-| Cloudflare R2 | `endpoint: 'https://<account id>.r2.cloudflarestorage.com'`, `region: 'auto'` |
-| MinIO | `endpoint: 'http://minio:9000'`, `forcePathStyle: true` |
-| Backblaze B2 | `endpoint: 'https://s3.<region>.backblazeb2.com'`, `region` |
-| Google Cloud Storage | `endpoint: 'https://storage.googleapis.com'`, HMAC keys as credentials, `batchDelete: false` |
+| AWS S3 | `region`، مانند `eu-central-1`. بدون `endpoint` |
+| Cloudflare R2 | `endpoint: 'https://<account id>.r2.cloudflarestorage.com'`، `region: 'auto'` |
+| MinIO | `endpoint: 'http://minio:9000'`، `forcePathStyle: true` |
+| Backblaze B2 | `endpoint: 'https://s3.<region>.backblazeb2.com'`، `region` |
+| Google Cloud Storage | `endpoint: 'https://storage.googleapis.com'`، کلیدهای HMAC به‌عنوان Credentials، `batchDelete: false` |
 
-With S3, `signedUrl()` and `signedUpload()` return presigned URLs, signed with the credentials, which the bucket verifies itself: the app's `/files` route isn't involved. `url()` returns URLs under `publicUrl`, typically a CDN or R2's public bucket domain in front of the photos bucket.
+در S3، متد‌های `signedUrl()` و `signedUpload()`، Presigned URLهایی امضاشده با Credentials برمی‌گردانند که خود Bucket آن‌ها را اعتبارسنجی می‌کند و Route مربوط به `/files` در برنامه درگیر نمی‌شود. متد `url()` نشانی‌هایی زیر `publicUrl` برمی‌گرداند که معمولاً یک CDN یا دامنهٔ عمومی Bucket در R2 جلوی Bucket عکس‌ها است.
 
-Uploads stream to S3 too. A file up to 8 MiB goes up in one request; a longer one, or a stream whose length isn't known, goes up as a multipart upload, four 8 MiB parts at a time, and is aborted if anything fails, so a failed upload never becomes a file. Requests that fail with a network error, a timeout, throttling (`429`, `SlowDown`) or a `5xx` are retried with backoff, up to 3 attempts in all. `multipart`, `retry` and `timeout` tune this per disk. `retry` is a number of attempts, `false` for a single one, or an object: `attempts`, `backoff` (`delay`, `factor`, `maxDelay` and `jitter`, or a function of the attempt and the error that returns the wait) and `retryIf(error, attempt)`, which returns `false` to stop retrying.
+آپلودها به S3 نیز به‌صورت Stream انجام می‌شوند. فایلی تا 8 MiB در یک Request ارسال می‌شود؛ فایل بزرگ‌تر یا یک Stream با طول نامشخص، به‌صورت Multipart Upload ارسال می‌شود. در هر نوبت چهار بخش 8 MiB هم‌زمان ارسال می‌شوند و در صورت بروز هر خطا، آپلود لغو می‌شود تا آپلود ناموفق هرگز به فایل تبدیل نشود. Requestهایی که با خطای شبکه، Timeout، Throttling (`429`، `SlowDown`) یا خطای `5xx` شکست می‌خورند، با Backoff و تا مجموع 3 تلاش مجدداً اجرا می‌شوند. گزینه‌های `multipart`، `retry` و `timeout` این رفتار را برای هر Disk تنظیم می‌کنند. گزینهٔ `retry` می‌تواند تعداد تلاش‌ها، `false` برای یک تلاش، یا یک شیء شامل `attempts`، `backoff` (شامل `delay`، `factor`، `maxDelay` و `jitter` یا تابعی از شمارهٔ تلاش و خطا که زمان انتظار را برمی‌گرداند) و `retryIf(error, attempt)` باشد که با برگرداندن `false` تلاش مجدد را متوقف می‌کند.
 
-> info **Hint** Every S3 request is signed with Signature Version 4, implemented on `node:crypto`. It is checked against the AWS Signature Version 4 test suite and the examples in the Amazon S3 API reference, so there is no AWS SDK to install.
+> info **نکته** هر Request به S3 با Signature Version 4 و بر پایهٔ `node:crypto` امضا می‌شود. این پیاده‌سازی در برابر مجموعه تست AWS Signature Version 4 و مثال‌های مرجع API Service Amazon S3 بررسی شده است، بنابراین نیازی به نصب AWS SDK نیست.
 
-#### Upload large videos in parts
+#### آپلود بخش‌بخش ویدیوهای حجیم
 
-The warehouse team also films short product videos, often a few hundred megabytes. One signed upload would take them, but a phone that loses its connection halfway through has to send the whole video again. A **multipart upload** sends the video in parts instead: a part that fails is sent again on its own, and an app that was closed mid-upload asks which parts already arrived and carries on from there.
+تیم انبار همچنین ویدیوهای کوتاه از محصولات ضبط می‌کند که اغلب چند صد مگابایت حجم دارند. یک Signed Upload ساده می‌تواند آن‌ها را دریافت کند، اما تلفنی که در میانهٔ کار اتصالش قطع شود ناچار است کل ویدیو را دوباره ارسال کند. در عوض، یک **Multipart Upload** ویدیو را در چند بخش ارسال می‌کند: بخشی که با شکست مواجه شود به‌تنهایی دوباره ارسال می‌شود و اپلیکیشنی که در میانهٔ آپلود بسته شده باشد می‌پرسد کدام بخش‌ها رسیده‌اند و از همان‌جا ادامه می‌دهد.
 
-Multipart uploads are S3's, so these methods are on `S3Disk` only. A local disk has nothing like them, so to try this section in development, run MinIO and start the app with `STORAGE_DRIVER=s3` and `S3_ENDPOINT` pointing at it.
+Multipart Upload ویژهٔ S3 است، بنابراین این متد‌ها فقط روی `S3Disk` وجود دارند. Disk محلی چنین قابلیتی ندارد؛ برای آزمودن این بخش در محیط توسعه، MinIO را اجرا و برنامه را با `STORAGE_DRIVER=s3` و `S3_ENDPOINT` متصل به آن راه‌اندازی کنید.
 
-The rules for a video sit next to the photo rules. Every part but the last has the same size: S3 needs at least 5 MiB for each of them, and Cloudflare R2 also needs them to be the same size:
+قواعد ویدیو در کنار قواعد عکس قرار می‌گیرند. تمام بخش‌ها به‌جز بخش آخر اندازهٔ یکسانی دارند: S3 برای هر یک از آن‌ها دست‌کم 5 MiB می‌خواهد و Cloudflare R2 نیز یکسان بودن اندازهٔ آن‌ها را الزامی می‌داند:
 
 ```typescript
 @@filename(products/video-rules)
@@ -647,7 +647,7 @@ export const VIDEO_PART_SIZE = 16 * 1024 * 1024; // 16 MiB
 export const MAX_VIDEO_PARTS = 128;
 ```
 
-The upload goes through five endpoints. The app starts an upload, asks for a signed URL for each part and sends the part there, then completes the upload with the `ETag` each part was answered with. An app that resumes lists the parts that arrived and sends only the others; one that gives up aborts:
+آپلود از طریق پنج Endpoint انجام می‌شود. اپلیکیشن آپلود را آغاز می‌کند، برای هر بخش یک Signed URL می‌گیرد و بخش را به آنجا می‌فرستد، سپس آپلود را با `ETag` دریافتی هر بخش تکمیل می‌کند. اپلیکیشنی که آپلود را از سر می‌گیرد فهرست بخش‌های رسیده را می‌گیرد و فقط بقیه را می‌فرستد؛ و اپلیکیشنی که منصرف می‌شود آن را لغو می‌کند:
 
 ```typescript
 @@filename(products/videos.service)
@@ -733,13 +733,13 @@ function toHttpError(error: unknown): never {
 }
 ```
 
-What the client gets wrong comes back as a `StorageMultipartUploadError` with a `status`: `404` for an upload that no longer exists (completed, aborted or expired), `400` for a part that is missing, listed with the wrong `ETag`, or too small. `toHttpError()` turns it into the matching `HttpException`; anything else is the store's or the configuration's problem, and stays a `500`.
+اشتباهات Client به‌صورت `StorageMultipartUploadError` همراه با یک `status` بازمی‌گردند: `404` برای آپلودی که دیگر وجود ندارد (تکمیل‌شده، لغوشده یا منقضی‌شده)، و `400` برای بخشی که ناموجود است، با `ETag` نادرست فهرست شده یا بیش از حد کوچک است. تابع `toHttpError()` آن را به `HttpException` متناظر تبدیل می‌کند؛ هر خطای دیگری مشکل ذخیره‌ساز یا پیکربندی است و به‌صورت `500` باقی می‌ماند.
 
-Once S3 has joined the parts, `completeMultipartUpload()` reads the file's size and type with one more request. If that request fails, the call rejects with a plain `StorageError` whose `cause` is the failure: the file is written, so don't complete the upload again.
+پس از آنکه S3 بخش‌ها را به یکدیگر متصل کرد، `completeMultipartUpload()` اندازه و نوع فایل را با یک Request دیگر می‌خواند. اگر آن Request شکست بخورد، فراخوانی با یک `StorageError` ساده که `cause` آن همان خطا است رد می‌شود: فایل نوشته شده است، بنابراین آپلود را دوباره تکمیل نکنید.
 
-> warning **Warning** The content type is the one the app declared when it started the upload. Unlike a photo, the video's bytes aren't checked, so it stays on the private disk: transcode it, or check it, before you show it to anyone.
+> warning **هشدار** Content Type همان مقداری است که اپلیکیشن هنگام شروع آپلود اعلام کرده است. برخلاف عکس، بایت‌های ویدیو بررسی نمی‌شوند؛ بنابراین ویدیو روی Disk خصوصی باقی می‌ماند: پیش از نمایش آن به دیگران، آن را Transcode یا بررسی کنید.
 
-The controller passes the requests on. `Product` gets a `videoKey`, and `ProductsService` a `setVideo(id, key)` like `setPhoto()`:
+Controller این Requestها را به Service منتقل می‌کند. به `Product` یک `videoKey` اضافه می‌شود و `ProductsService` مانند `setPhoto()` یک متد `setVideo(id, key)` می‌گیرد:
 
 ```typescript
 @@filename(products/videos.controller)
@@ -782,22 +782,22 @@ export class VideosController {
 }
 ```
 
-`completeMultipartUpload()` checks the `parts` it is given and throws a `TypeError` for a list that is empty, names a part twice, or lacks an `ETag`. Since the list comes from the client, validate the body before it gets there, for instance with a DTO and the [`ValidationPipe`](/application/validation).
+متد `completeMultipartUpload()` فهرست `parts` ارسالی را بررسی می‌کند و برای فهرست خالی، تکرار یک بخش یا نبود `ETag` خطای `TypeError` پرتاب می‌کند. از آنجا که این فهرست از سوی Client می‌آید، پیش از رسیدن به این متد Body را اعتبارسنجی کنید؛ برای نمونه با یک DTO و [`ValidationPipe`](/application/validation).
 
-An upload that nobody completes or aborts keeps its parts in the bucket, and S3 bills for them, though they never show up in `list()`. The lifecycle rule in the [production checklist](/application/file-storage#production-checklist) aborts them after a day.
+آپلودی که کسی آن را تکمیل یا لغو نکند، بخش‌هایش را در Bucket نگه می‌دارد و S3 هزینهٔ آن‌ها را محاسبه می‌کند، هرچند هرگز در `list()` ظاهر نمی‌شوند. Lifecycle Rule موجود در [چک‌لیست Production](/application/file-storage#چکلیست-production) آن‌ها را پس از یک روز لغو می‌کند.
 
-> info **Hint** Uppy's `@uppy/aws-s3` plugin, from version 6, sends every multipart request to S3 itself, with URLs the server presigns for each of them. These endpoints run the upload on the server instead, and presign only the parts, so they don't plug into it.
+> info **نکته** Plugin `@uppy/aws-s3` در Uppy از نسخهٔ 6 به بعد هر Request مربوط به Multipart را مستقیماً به خود S3 ارسال می‌کند، با URLهایی که Server برای هر یک از آن‌ها پیش‌امضا می‌کند. Endpointهای بالا به‌جای آن آپلود را روی Server مدیریت می‌کنند و فقط بخش‌ها را پیش‌امضا می‌کنند، بنابراین نمی‌توان این Endpointها را مستقیماً با این Plugin به کار برد.
 
-#### Try it
+#### آزمودن
 
-Start the app with a signing key, in a directory with a `kibble.png`, a `scratching-post.jpg` and a `notes.txt`:
+برنامه را با یک کلید امضا در دایرکتوری‌ای شامل فایل‌های `kibble.png`، `scratching-post.jpg` و `notes.txt` اجرا کنید:
 
 ```bash
 $ export STORAGE_SIGNING_KEY=$(openssl rand -hex 32)
 $ npm run start
 ```
 
-Upload a photo. Then try a text file declared as an image, which the app refuses without storing it:
+یک عکس آپلود کنید. سپس یک فایل متنی را با اعلام نوع تصویر امتحان کنید که برنامه بدون ذخیره کردن آن را رد می‌کند:
 
 ```bash
 $ curl -F photo=@kibble.png localhost:3000/products/salmon-kibble-2kg/photo
@@ -807,7 +807,7 @@ $ curl -F 'photo=@notes.txt;type=image/png' localhost:3000/products/salmon-kibbl
 {"message":"File type not allowed. Allowed types: image/jpeg, image/png, image/webp","error":"Unsupported Media Type","statusCode":415}
 ```
 
-Fetch a photo's headers:
+Headerهای یک عکس را دریافت کنید:
 
 ```bash
 $ PHOTO=$(curl -s -F photo=@kibble.png localhost:3000/products/salmon-kibble-2kg/photo | jq -r .photoUrl)
@@ -819,7 +819,7 @@ Content-Disposition: inline; filename="fc54756b-b451-41a8-82c9-2b979f99849a.png"
 Content-Length: 70
 ```
 
-Get a signed link to an invoice, download it, and try the same link for another order:
+یک Signed URL برای فاکتور بگیرید، آن را دانلود کنید و همان لینک را برای سفارش دیگری امتحان کنید:
 
 ```bash
 $ curl localhost:3000/orders/ord_1000/invoice
@@ -834,7 +834,7 @@ $ curl "${INVOICE/ord_1000/ord_1001}"
 {"message":"Invalid signed URL","error":"Forbidden","statusCode":403}
 ```
 
-Finally, upload a photo the way the mobile app does. Ask for an upload URL, send the file there, and submit its key:
+در نهایت، یک عکس را به شیوهٔ اپلیکیشن موبایل آپلود کنید. یک URL آپلود بگیرید، فایل را به آنجا بفرستید و Key آن را ثبت کنید:
 
 ```bash
 $ curl -s localhost:3000/products/sisal-scratching-post/photo/uploads --json "{\"contentType\":\"image/jpeg\",\"size\":$(wc -c < scratching-post.jpg)}" | tee upload.json | jq
@@ -855,11 +855,11 @@ $ curl -X PUT localhost:3000/products/sisal-scratching-post/photo --json "$(jq -
 {"id":"sisal-scratching-post","photoUrl":"http://localhost:3000/photos/5329e44d-7a45-49a5-96eb-6ea0016da7eb.jpg"}
 ```
 
-The files are in `storage/photos` and `storage/private`, as plain files: `storage/private/invoices/ord_1000.pdf` is the invoice. The `.nest-storage` folder in each holds temporary files during writes, and the metadata that a file name can't carry.
+فایل‌ها به‌صورت فایل‌های معمولی در `storage/photos` و `storage/private` قرار دارند: فایل `storage/private/invoices/ord_1000.pdf` همان فاکتور است. پوشهٔ `.nest-storage` در هر یک از آن‌ها فایل‌های موقت هنگام نوشتن و Metadataهایی را نگه می‌دارد که نام فایل نمی‌تواند در خود جای دهد.
 
-#### Testing
+#### تست
 
-`InMemoryDisk` keeps files in memory and behaves like the other disks: the same key rules, ranges, listings, metadata and signed URLs. Like S3, it can hold both `a` and `a/b`, which a local disk refuses with `StorageKeyConflictError`. In an end-to-end test, replace the disks by overriding `STORAGE_MODULE_OPTIONS`, the options the factory would have returned:
+`InMemoryDisk` فایل‌ها را در حافظه نگه می‌دارد و مانند سایر Diskها رفتار می‌کند: همان قواعد Key، بازه‌ها، فهرست‌گیری‌ها، Metadata و Signed URLها. مانند S3 می‌تواند هر دو Key `a` و `a/b` را نگه دارد، در حالی که Disk محلی این حالت را با `StorageKeyConflictError` رد می‌کند. در یک End-to-End Test، Diskها را با بازنویسی `STORAGE_MODULE_OPTIONS`، یعنی همان گزینه‌هایی که Factory برمی‌گرداند، جایگزین کنید:
 
 ```typescript
 @@filename(test/photos.e2e-spec)
@@ -912,95 +912,95 @@ describe('Product photos', () => {
 });
 ```
 
-The overridden options replace the factory's result, so the test needs no signing key and touches no file system. `keys()` lists what a disk holds and `clear()` empties it. The upload goes through multer and `uploadToDisk()` as in production; only the place the bytes land differs.
+گزینه‌های بازنویسی‌شده جایگزین نتیجهٔ Factory می‌شوند؛ بنابراین تست به کلید امضا نیازی ندارد و به سیستم فایل دست نمی‌زند. `keys()` فهرست Keyهای موجود روی Disk را برمی‌گرداند و `clear()` آن را خالی می‌کند. آپلود مانند محیط Production از multer و `uploadToDisk()` عبور می‌کند و تنها محل ذخیرهٔ بایت‌ها متفاوت است.
 
-To test what reaches a real file system, use a `LocalDisk` on a temporary directory instead. For S3-specific behavior, such as presigned URLs or multipart uploads, point an `S3Disk` at MinIO or another S3-compatible server running locally.
+برای تست آنچه به یک سیستم فایل واقعی می‌رسد، به‌جای آن از `LocalDisk` روی یک دایرکتوری موقت استفاده کنید. برای رفتارهای ویژهٔ S3 مانند Presigned URLها یا Multipart Uploadها، یک `S3Disk` را به MinIO یا یک Server سازگار با S3 در حال اجرا روی سیستم محلی متصل کنید.
 
-#### Production checklist
+#### چک‌لیست Production
 
-- **Keep public and private files in separate buckets.** Give the photos bucket public read access, or put a CDN in front of it and point `publicUrl` at the CDN. Keep the private bucket fully private: invoices and uploads are only reachable through signed URLs. There is no per-file public flag, because new S3 buckets have object ACLs disabled, and a flag on one file is easy to get wrong.
-- **Expire abandoned uploads.** Add a lifecycle rule to the private bucket that deletes objects under `incoming/` after a day, and one that aborts incomplete multipart uploads after a day.
-- **Allow direct uploads from browsers with CORS.** The mobile app doesn't need it, but a web page that sends a `PUT` to a presigned URL does: allow `PUT` from your site's origin, with the `Content-Type` header. For [multipart uploads](/application/file-storage#upload-large-videos-in-parts), also list `ETag` in `ExposeHeaders`: without it, the page can't read the `ETag` of the parts it sent, and can't complete the upload.
-- **Grant the app only what it uses.** An IAM policy with `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:ListBucket` and `s3:AbortMultipartUpload` on the two buckets is enough, plus `s3:ListMultipartUploadParts` for `listUploadedParts()`. Keep `s3:ListBucket`: without it, S3 answers a request for a missing file with `403` instead of `404`, and `exists()` fails instead of returning `false`. For short-lived credentials, pass a `credentials` function that returns them.
-- **Encrypt at rest.** S3 encrypts new objects by default; for a KMS key of your own, set `serverSideEncryption: 'aws:kms'` and `kmsKeyId` on the disk. R2 always encrypts.
-- **Keep links short-lived.** Five minutes is plenty for a link a user clicks right away. A signed URL can't be revoked: it stays valid until it expires (or, on S3, until the credentials that signed it expire or lose access), so whoever it leaks to can use it until then.
-- **Set a signing key per environment** for local disks (development and CI), from a secret, with at least 32 characters, and rotate it by putting the new key first in `keys`.
-- **Don't use a local disk in production.** Files written to a container's disk vanish when the task is replaced, and other instances can't read them. Use S3, R2 or another object store (see [Use S3 or R2 in production](/application/file-storage#use-s3-or-r2-in-production)); local disks are for development and tests, and the module logs a warning at startup when it finds one with `NODE_ENV=production`.
-- **Treat every key built from user input with care.** Keys are validated on every disk (no `..`, no absolute paths, no control characters), so user input can't escape a disk, but it can still name any file on it. Build keys from ids you control, as the upload endpoints above do.
+- **فایل‌های عمومی و خصوصی را در Bucketهای جداگانه نگه دارید.** به Bucket عکس‌ها دسترسی خواندن عمومی بدهید، یا یک CDN جلوی آن قرار دهید و `publicUrl` را روی نشانی CDN تنظیم کنید. Bucket خصوصی را کاملاً خصوصی نگه دارید: فاکتورها و آپلودها فقط از طریق Signed URL در دسترس هستند. برای عمومی کردن تک‌تک فایل‌ها Flag جداگانه‌ای وجود ندارد، زیرا Bucketهای جدید S3 قابلیت Object ACL را غیرفعال کرده‌اند و هنگام تنظیم Flag برای هر فایل به‌راحتی ممکن است اشتباه کنید.
+- **آپلودهای رهاشده را منقضی کنید.** یک Lifecycle Rule به Bucket خصوصی اضافه کنید که اشیای زیر `incoming/` را پس از یک روز حذف کند، و قاعدهٔ دیگری که Multipart Uploadهای ناتمام را پس از یک روز لغو کند.
+- **آپلود مستقیم از مرورگرها را با CORS مجاز کنید.** اپلیکیشن موبایل به آن نیازی ندارد، اما صفحهٔ وبی که `PUT` را به یک Presigned URL می‌فرستد به آن نیاز دارد: متد `PUT` را از Origin سایت خود همراه با Header `Content-Type` مجاز کنید. برای [Multipart Uploadها](/application/file-storage#upload-large-videos-in-parts)، همچنین `ETag` را در `ExposeHeaders` فهرست کنید: بدون آن، صفحه نمی‌تواند `ETag` بخش‌های ارسالی را بخواند و نمی‌تواند آپلود را تکمیل کند.
+- **به برنامه فقط دسترسی‌هایی بدهید که استفاده می‌کند.** یک IAM Policy با دسترسی‌های `s3:GetObject`، `s3:PutObject`، `s3:DeleteObject`، `s3:ListBucket` و `s3:AbortMultipartUpload` روی دو Bucket کافی است، به‌علاوهٔ `s3:ListMultipartUploadParts` برای `listUploadedParts()`. دسترسی `s3:ListBucket` را حفظ کنید: بدون آن، S3 به Request برای یک فایل ناموجود به‌جای `404` Response `403` می‌دهد و `exists()` به‌جای برگرداندن `false` با خطا شکست می‌خورد. برای Credentials کوتاه‌مدت، یک تابع `credentials` ارسال کنید که آن‌ها را برگرداند.
+- **داده‌ها را در حالت سکون رمزنگاری کنید.** S3 اشیای جدید را به‌صورت پیش‌فرض رمزنگاری می‌کند؛ برای استفاده از کلید KMS اختصاصی خود، `serverSideEncryption: 'aws:kms'` و `kmsKeyId` را روی Disk تنظیم کنید. R2 همیشه رمزنگاری انجام می‌دهد.
+- **لینک‌ها را کوتاه‌مدت نگه دارید.** 5 دقیقه برای لینکی که کاربر بلافاصله روی آن کلیک می‌کند کاملاً کافی است. یک Signed URL قابل ابطال نیست: تا زمان انقضا معتبر می‌ماند (یا در S3، تا زمانی که Credentials امضاکننده منقضی شوند یا دسترسی خود را از دست بدهند)، بنابراین هر کسی که لینک به دستش برسد تا آن زمان می‌تواند از آن استفاده کند.
+- برای Diskهای محلی (توسعه و CI)، **برای هر محیط یک کلید امضا تنظیم کنید**. این کلید را از یک Secret بگیرید و مطمئن شوید دست‌کم 32 نویسه دارد. برای تعویض کلید، کلید جدید را در ابتدای `keys` قرار دهید.
+- **در Production از Disk محلی استفاده نکنید.** فایل‌های نوشته‌شده روی Disk یک Container با جایگزینی Task از بین می‌روند و سایر Instanceها نمی‌توانند آن‌ها را بخوانند. از S3، R2 یا یک Object Store دیگر استفاده کنید (بخش [استفاده از S3 یا R2 در Production](/application/file-storage#استفاده-از-s3-یا-r2-در-production) را ببینید)؛ Diskهای محلی برای توسعه و تست هستند و Module هنگام راه‌اندازی با `NODE_ENV=production` در صورت وجود Disk محلی هشدار ثبت می‌کند.
+- **با هر Key ساخته‌شده از ورودی کاربر با احتیاط برخورد کنید.** Keyها روی تمام Diskها اعتبارسنجی می‌شوند (بدون `..`، بدون مسیر مطلق و بدون نویسه‌های کنترلی)، بنابراین ورودی کاربر نمی‌تواند از Disk خارج شود، اما همچنان می‌تواند به هر فایلی روی آن اشاره کند. Keyها را از شناسه‌هایی بسازید که خودتان کنترل می‌کنید، همان‌طور که Endpointهای آپلود بالا انجام می‌دهند.
 
-#### Reference
+#### مرجع
 
-##### Module options
+##### گزینه‌های Module
 
-`StorageModule.forRoot()` takes these options, and a `forRootAsync()` factory returns `default` and disk instances. Disk classes, `imports` and `isGlobal` sit next to `useFactory`, `useClass` or `useExisting`. The options are provided as `STORAGE_MODULE_OPTIONS`.
+متد `StorageModule.forRoot()` این گزینه‌ها را می‌پذیرد و Factory مربوط به `forRootAsync()` مقدار `default` و Instanceهای Disk را برمی‌گرداند. کلاس‌های Disk، گزینهٔ `imports` و `isGlobal` در کنار `useFactory`، `useClass` یا `useExisting` قرار می‌گیرند. این گزینه‌ها با توکن `STORAGE_MODULE_OPTIONS` ارائه می‌شوند.
 
-| Option | Default | Description |
+| گزینه | پیش‌فرض | توضیح |
 | --- | --- | --- |
-| `disks` | none (required) | Disks by name: instances, or `StorageDisk` classes that Nest instantiates, which can inject. See [Configure the disks](/application/file-storage#configure-the-disks). |
-| `default` | the only disk | The disk that `StorageDisk` and `storage.disk()` resolve to. Required with more than one disk. |
-| `imports` | none | Modules whose exports the disk classes inject. |
-| `isGlobal` | `true` | Registers `Storage`, `StorageDisk` and the named disks globally. |
+| `disks` | ندارد (الزامی) | Diskها بر اساس نام: Instanceها یا کلاس‌های `StorageDisk` که Nest نمونه‌سازی می‌کند و می‌توانند تزریق انجام دهند. بخش [پیکربندی Diskها](/application/file-storage#پیکربندی-diskها) را ببینید. |
+| `default` | تنها Disk موجود | Disk پیش‌فرضی که `StorageDisk` و `storage.disk()` به آن Resolve می‌شوند. در صورت وجود بیش از یک Disk الزامی است. |
+| `imports` | ندارد | Moduleهایی که کلاس‌های Disk از Exportهای آن‌ها تزریق می‌کنند. |
+| `isGlobal` | `true` | `Storage`، `StorageDisk` و Diskهای نام‌گذاری‌شده را به‌صورت سراسری ثبت می‌کند. |
 
-##### Disk methods
+##### متد‌های Disk
 
-Every disk has the same methods, key rules and errors. Every method that does I/O takes an optional `signal`, an `AbortSignal`: the call rejects with its reason, and `S3Disk` stops retrying. Aborting after `get()` has resolved ends the `body` stream with the reason. A key is a relative, `/`-separated path of at most 1024 UTF-8 bytes, without empty, `.` or `..` segments, backslashes or control characters.
+تمام Diskها متد‌ها، قواعد Key و خطاهای یکسانی دارند. هر متد که عملیات I/O انجام می‌دهد یک گزینهٔ اختیاری `signal` از نوع `AbortSignal` می‌پذیرد: فراخوانی با دلیل آن رد می‌شود و `S3Disk` تلاش مجدد را متوقف می‌کند. لغو پس از Resolve شدن `get()`، Stream مربوط به `body` را با همان دلیل پایان می‌دهد. یک Key مسیری نسبی با جداکنندهٔ `/` و حداکثر 1024 بایت UTF-8 است؛ بدون بخش‌های خالی، `.` یا `..`، بک‌اسلش یا نویسه‌های کنترلی.
 
-| Method | Description |
+| متد | توضیح |
 | --- | --- |
-| `put(key, body, options)` | Writes a file atomically. Options: `contentType` (inferred from the extension by default), `cacheControl`, `contentDisposition`, `metadata` (string values, 2 KB in total), `contentLength`, `signal`. Resolves to `key`, `size`, `contentType` and `etag`. |
-| `get(key, options)` | The file's metadata and its `body` as a Node stream. `range` takes `start` and an inclusive `end`, or `suffix`. Also `signal`. |
-| `getBuffer(key, options)`, `getText(key, options)` | The whole file. Option: `signal`. |
-| `stat(key, options)`, `exists(key, options)` | The metadata without the body, or whether the file exists. Option: `signal`. |
-| `delete(keys, options)` | One key or an array. Missing keys are ignored. Option: `signal`; an abort stops between keys and keeps what was already deleted. |
-| `list(options)`, `listAll(options)` | A page of `key`, `size`, `lastModified` and `etag` in UTF-8 byte order, with a `cursor`. Options: `prefix`, `cursor`, `limit` (up to 1000, the default), `signal`. `listAll()` iterates every page. |
-| `copy(from, to, options)`, `move(from, to, options)` | Within the disk, metadata included. Option: `signal`; an abort stops only before anything changes. |
-| `url(key)` | The public URL under `publicUrl`. Throws without one. |
-| `signedUrl(key, options)` | A download link. Options: `expiresIn` (default 15 minutes, at most 7 days), `filename`, `disposition`. See [Keep invoices private](/application/file-storage#keep-invoices-private). |
-| `signedUpload(key, options)` | `url`, `method` (`PUT`), `headers` and `expiresAt` for a direct upload. Options: `contentType` (required), `contentLength`, `expiresIn`. See [Upload straight to storage from the mobile app](/application/file-storage#upload-straight-to-storage-from-the-mobile-app). |
+| `put(key, body, options)` | فایلی را به‌صورت Atomic می‌نویسد. گزینه‌ها: `contentType` (به‌صورت پیش‌فرض از پسوند استنتاج می‌شود)، `cacheControl`، `contentDisposition`، `metadata` (مقادیر رشته‌ای، مجموعاً 2 KB)، `contentLength`، `signal`. به `key`، `size`، `contentType` و `etag` Resolve می‌شود. |
+| `get(key, options)` | Metadata فایل و `body` آن به‌صورت Node Stream. گزینهٔ `range` مقادیر `start` و `end` (با احتساب بایت انتهایی) یا `suffix` را می‌پذیرد. همچنین `signal`. |
+| `getBuffer(key, options)`، `getText(key, options)` | کل فایل. گزینه: `signal`. |
+| `stat(key, options)`، `exists(key, options)` | Metadata بدون Body، یا بررسی وجود فایل. گزینه: `signal`. |
+| `delete(keys, options)` | یک Key یا آرایه‌ای از آن‌ها. Keyهای ناموجود نادیده گرفته می‌شوند. گزینه: `signal`؛ در صورت لغو، عملیات حذف بین دو Key متوقف می‌شود و حذف‌های قبلی به قوت خود باقی می‌مانند. |
+| `list(options)`، `listAll(options)` | یک صفحه از `key`، `size`، `lastModified` و `etag` به ترتیب بایت‌های UTF-8 همراه با یک `cursor`. گزینه‌ها: `prefix`، `cursor`، `limit` (حداکثر 1000 که مقدار پیش‌فرض است)، `signal`. متد `listAll()` تمام صفحات را پیمایش می‌کند. |
+| `copy(from, to, options)`، `move(from, to, options)` | درون همان Disk، شامل Metadata. گزینه: `signal`؛ لغو تنها پیش از اعمال هر تغییری عملیات را متوقف می‌کند. |
+| `url(key)` | Public URL زیر `publicUrl`. بدون وجود آن خطا پرتاب می‌کند. |
+| `signedUrl(key, options)` | لینک دانلود. گزینه‌ها: `expiresIn` (پیش‌فرض 15 دقیقه، حداکثر 7 روز)، `filename`، `disposition`. بخش [خصوصی نگه داشتن فاکتورها](/application/file-storage#خصوصی-نگه-داشتن-فاکتورها) را ببینید. |
+| `signedUpload(key, options)` | `url`، `method` (`PUT`)، `headers` و `expiresAt` برای آپلود مستقیم. گزینه‌ها: `contentType` (الزامی)، `contentLength`، `expiresIn`. بخش [آپلود مستقیم به فضای ذخیره‌سازی از اپلیکیشن موبایل](/application/file-storage#آپلود-مستقیم-به-فضای-ذخیرهسازی-از-اپلیکیشن-موبایل) را ببینید. |
 
-##### Disks
+##### Diskها
 
-| Disk | Options |
+| Disk | گزینه‌ها |
 | --- | --- |
-| `LocalDisk` | `root` (required, created at startup), `publicUrl`, `signedUrls`. For development and tests. `path(key)` returns a file's absolute path. |
-| `S3Disk` | `bucket` (required), `region`, `endpoint`, `forcePathStyle`, `credentials`, `prefix`, `serverSideEncryption`, `kmsKeyId`, `multipart`, `retry`, `timeout`, `batchDelete`, `fetch`, `publicUrl`. See [Use S3 or R2 in production](/application/file-storage#use-s3-or-r2-in-production). |
-| `InMemoryDisk` | `publicUrl`, `signedUrls`. For tests, with `keys()` and `clear()`. See [Testing](/application/file-storage#testing). |
+| `LocalDisk` | `root` (الزامی، هنگام راه‌اندازی ایجاد می‌شود)، `publicUrl`، `signedUrls`. برای توسعه و تست. `path(key)` مسیر مطلق فایل را برمی‌گرداند. |
+| `S3Disk` | `bucket` (الزامی)، `region`، `endpoint`، `forcePathStyle`، `credentials`، `prefix`، `serverSideEncryption`، `kmsKeyId`، `multipart`، `retry`، `timeout`، `batchDelete`، `fetch`، `publicUrl`. بخش [استفاده از S3 یا R2 در Production](/application/file-storage#استفاده-از-s3-یا-r2-در-production) را ببینید. |
+| `InMemoryDisk` | `publicUrl`، `signedUrls`. برای تست، همراه با `keys()` و `clear()`. بخش [تست](/application/file-storage#تست) را ببینید. |
 
-`signedUrls` takes `baseUrl`, the route that serves the URLs, and `keys`, signing keys of at least 32 characters. The first key signs, and all of them verify. `S3Disk` defaults: `region` from `AWS_REGION`, then `AWS_DEFAULT_REGION`, then `us-east-1`; credentials from `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`; `multipart` with a `partSize` of 8 MiB and a `concurrency` of 4; `retry: 3`, with backoff from 100 ms doubling to 20 seconds, with full jitter; no `timeout`; `batchDelete: true`.
+گزینهٔ `signedUrls` مقادیر `baseUrl` (مسیر ارائه‌دهندهٔ URLها) و `keys` (کلیدهای امضا با دست‌کم 32 نویسه) را می‌پذیرد. کلید اول امضا می‌کند و همهٔ آن‌ها اعتبارسنجی می‌کنند. پیش‌فرض‌های `S3Disk`: `region` از `AWS_REGION`، سپس `AWS_DEFAULT_REGION` و سپس `us-east-1`؛ Credentials از `AWS_ACCESS_KEY_ID`، `AWS_SECRET_ACCESS_KEY` و `AWS_SESSION_TOKEN`؛ `multipart` با `partSize` برابر 8 MiB و `concurrency` برابر 4؛ `retry: 3` با Backoff از 100 ms که تا 20 ثانیه دو برابر می‌شود همراه با Full Jitter؛ بدون `timeout`؛ و `batchDelete: true`.
 
-##### S3 multipart uploads
+##### Multipart Uploadهای S3
 
-`S3Disk` also has these methods, for uploads a client sends in parts. Other disks don't have them. Every method that does I/O takes an optional `signal`. See [Upload large videos in parts](/application/file-storage#upload-large-videos-in-parts).
+`S3Disk` همچنین این متد‌ها را برای آپلودهایی دارد که Client به‌صورت بخش‌بخش ارسال می‌کند. سایر Diskها آن‌ها را ندارند. هر متد که عملیات I/O انجام می‌دهد یک گزینهٔ اختیاری `signal` می‌پذیرد. بخش [آپلود بخش‌بخش ویدیوهای حجیم](/application/file-storage#آپلود-بخشبخش-ویدیوهای-حجیم) را ببینید.
 
-| Method | Description |
+| متد | توضیح |
 | --- | --- |
-| `createMultipartUpload(key, options)` | Starts an upload and resolves to `key` and `uploadId`. Options: `contentType`, `cacheControl`, `contentDisposition`, `metadata` and `signal`, applied to the file when the upload completes. |
-| `signedUploadPart(key, uploadId, partNumber, options)` | `url`, `method` (`PUT`), `headers` and `expiresAt` for one part, numbered from 1 to 10,000. Options: `contentLength` (from 1 byte to 5 GiB; without it, the part's size isn't limited), `expiresIn`. Makes no request. |
-| `listUploadedParts(key, uploadId, options)` | The parts uploaded so far, in order: `partNumber`, `etag` and `size`. |
-| `completeMultipartUpload(key, uploadId, parts, options)` | Joins the parts, given as `partNumber` and `etag` in any order, into the file at `key`. Resolves like `put()`. |
-| `abortMultipartUpload(key, uploadId, options)` | Discards the upload and its parts. An upload that is already gone is not an error. |
+| `createMultipartUpload(key, options)` | یک آپلود را آغاز می‌کند و به `key` و `uploadId` Resolve می‌شود. گزینه‌ها: `contentType`، `cacheControl`، `contentDisposition`، `metadata` و `signal` که هنگام تکمیل آپلود روی فایل اعمال می‌شوند. |
+| `signedUploadPart(key, uploadId, partNumber, options)` | `url`، `method` (`PUT`)، `headers` و `expiresAt` برای یک بخش، با شمارهٔ 1 تا 10,000. گزینه‌ها: `contentLength` (از 1 بایت تا 5 GiB؛ بدون آن، اندازهٔ بخش محدود نمی‌شود)، `expiresIn`. بدون ارسال Request انجام می‌شود. |
+| `listUploadedParts(key, uploadId, options)` | بخش‌های آپلودشده تا این لحظه به ترتیب: `partNumber`، `etag` و `size`. |
+| `completeMultipartUpload(key, uploadId, parts, options)` | بخش‌ها را که به‌صورت `partNumber` و `etag` با هر ترتیبی ارائه شده‌اند، به یکدیگر متصل کرده و فایل نهایی را در `key` می‌سازد. مانند `put()` Resolve می‌شود. |
+| `abortMultipartUpload(key, uploadId, options)` | آپلود و بخش‌های آن را دور می‌ریزد. اگر آپلود دیگر وجود نداشته باشد، خطایی رخ نمی‌دهد. |
 
-##### HTTP helpers
+##### توابع کمکی HTTP
 
-| Helper | Options | Description |
+| تابع کمکی | گزینه‌ها | توضیح |
 | --- | --- | --- |
-| `uploadToDisk(options)` | `disk` (a name or an instance, default the default disk), `contentTypes`, `detectContentType`, `contentTypeSampleBytes` (default 4 KiB, from 1 byte to 64 KiB, requires `detectContentType`), `cacheControl`, `key`, `metadata` | A storage engine for `FileInterceptor()`. `key` and `metadata` are functions of the file and the request. `detectContentType(bytes, file)` returns the type of a file the built-in detection doesn't recognize, or `undefined`, and may return a promise. See [Upload product photos](/application/file-storage#upload-product-photos) and [Accept CSV and other text formats](/application/file-storage#accept-csv-and-other-text-formats). |
-| `serveFile(disk, key, options)` | `res` (required), `req`, `disposition` (default `attachment`), `filename`, `cacheControl` | Streams a file as the response, with `Range` and `If-None-Match` support when given `req`. |
-| `serveSignedUrl(disk, options)` | `req`, `res`, `cacheControl` | Verifies and serves an app-served signed download URL. See [Serve signed URLs in development](/application/file-storage#serve-signed-urls-in-development). |
-| `receiveSignedUpload(disk, options)` | `req`, `res`, `maxSize` | Verifies an app-served signed upload URL and streams the `PUT` body onto the disk. `maxSize` limits uploads signed without a `contentLength`. |
-| `detectContentType(bytes)` | none | The type of a file from its first 16 bytes: JPEG, PNG, GIF, WebP, AVIF, HEIC or PDF, else `undefined`. It's the built-in detection `uploadToDisk()` runs, and knows nothing of the `detectContentType` option. |
+| `uploadToDisk(options)` | `disk` (یک نام یا Instance، پیش‌فرض همان Disk پیش‌فرض)، `contentTypes`، `detectContentType`، `contentTypeSampleBytes` (پیش‌فرض 4 KiB، از 1 بایت تا 64 KiB، نیازمند `detectContentType`)، `cacheControl`، `key`، `metadata` | یک Storage Engine برای `FileInterceptor()`. `key` و `metadata` توابعی هستند که فایل و Request را به‌عنوان ورودی می‌گیرند. `detectContentType(bytes, file)` نوع فایلی را که تشخیص داخلی نمی‌شناسد یا `undefined` برمی‌گرداند و می‌تواند Promise برگرداند. بخش‌های [آپلود عکس‌های محصولات](/application/file-storage#آپلود-عکسهای-محصولات) و [پذیرش CSV و سایر فرمت‌های متنی](/application/file-storage#پذیرش-csv-و-سایر-فرمتهای-متنی) را ببینید. |
+| `serveFile(disk, key, options)` | `res` (الزامی)، `req`، `disposition` (پیش‌فرض `attachment`)، `filename`، `cacheControl` | فایل را به‌عنوان Response به‌صورت Stream ارسال می‌کند، با پشتیبانی از `Range` و `If-None-Match` در صورت ارسال `req`. |
+| `serveSignedUrl(disk, options)` | `req`، `res`، `cacheControl` | یک Signed Download URL ارائه‌شده توسط برنامه را اعتبارسنجی و ارائه می‌کند. بخش [ارائهٔ Signed URLها در محیط توسعه](/application/file-storage#ارائهٔ-signed-urlها-در-محیط-توسعه) را ببینید. |
+| `receiveSignedUpload(disk, options)` | `req`، `res`، `maxSize` | یک Signed Upload URL ارائه‌شده توسط برنامه را اعتبارسنجی و Body مربوط به `PUT` را به‌صورت Stream روی Disk می‌نویسد. `maxSize` آپلودهای امضاشده بدون `contentLength` را محدود می‌کند. |
+| `detectContentType(bytes)` | ندارد | نوع فایل را از روی 16 بایت اول آن تشخیص می‌دهد: JPEG، PNG، GIF، WebP، AVIF، HEIC یا PDF، در غیر این صورت `undefined`. از همان سازوکار تشخیص داخلی استفاده می‌کند که `uploadToDisk()` اجرا می‌کند و از گزینهٔ `detectContentType` اطلاعی ندارد. |
 
-##### Errors
+##### خطاها
 
-Every error extends `StorageError`. Outside the HTTP helpers, they aren't `HttpException`s, so map them in your own code where they mean something to your API.
+تمام خطاها از `StorageError` ارث‌بری می‌کنند. خارج از توابع کمکی HTTP، این خطاها از نوع `HttpException` نیستند؛ بنابراین در کد خود، هرجا برای API شما معنا دارند آن‌ها را نگاشت کنید.
 
-| Error | `status` | When |
+| خطا | `status` | زمان رخداد |
 | --- | --- | --- |
-| `StorageFileNotFoundError` | 404 | `get()`, `stat()`, `copy()` or `move()` of a missing key. Has `key`. |
-| `StorageInvalidKeyError` | 400 | A key that breaks the key rules. Has `reason`. |
-| `StorageBodyLengthError` | 400 | The body didn't match `contentLength`. Has `expected` and `received`. |
-| `StorageRangeNotSatisfiableError` | 416 | A range that starts past the end of the file. Has `size`. |
-| `StorageKeyConflictError` | 409 | A local disk can't hold both `a` and `a/b`. |
-| `StorageSignedUrlError` | 403 | A signed URL failed verification. `reason` is `missing`, `invalid`, `expired` or `method`. |
-| `StorageMultipartUploadError` | 404 or 400 | `S3Disk` refused what the client sent for a multipart upload: 404 for an upload that no longer exists (`NoSuchUpload`), 400 for parts that don't match the uploaded ones (`InvalidPart`, `EntityTooSmall`). Has `code` and `uploadId`. |
-| `StorageServiceError` | none | The object store refused or failed. Has `code` (such as `AccessDenied` or `SlowDown`), `upstreamStatus`, `requestId` and `operation`. |
+| `StorageFileNotFoundError` | 404 | `get()`، `stat()`، `copy()` یا `move()` روی یک Key ناموجود. دارای `key`. |
+| `StorageInvalidKeyError` | 400 | Key نامعتبری که قواعد Key را نقض می‌کند. دارای `reason`. |
+| `StorageBodyLengthError` | 400 | Body با `contentLength` مطابقت نداشت. دارای `expected` و `received`. |
+| `StorageRangeNotSatisfiableError` | 416 | بازه‌ای که پس از انتهای فایل شروع می‌شود. دارای `size`. |
+| `StorageKeyConflictError` | 409 | Disk محلی نمی‌تواند هر دو Key `a` و `a/b` را هم‌زمان نگه دارد. |
+| `StorageSignedUrlError` | 403 | اعتبارسنجی Signed URL ناموفق بود. مقدار `reason` یکی از `missing`، `invalid`، `expired` یا `method` است. |
+| `StorageMultipartUploadError` | 404 یا 400 | `S3Disk` ورودی ارسالی Client برای Multipart Upload را رد کرد: 404 برای آپلودی که دیگر وجود ندارد (`NoSuchUpload`)، 400 برای بخش‌هایی که با موارد آپلودشده مطابقت ندارند (`InvalidPart`، `EntityTooSmall`). دارای `code` و `uploadId`. |
+| `StorageServiceError` | ندارد | Object Store این Request را رد کرد یا با شکست مواجه شد. دارای `code` (مانند `AccessDenied` یا `SlowDown`)، `upstreamStatus`، `requestId` و `operation`. |
