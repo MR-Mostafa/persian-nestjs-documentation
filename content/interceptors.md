@@ -1,38 +1,38 @@
-### Interceptors
+### Interceptorها
 
-An interceptor is a class annotated with the `@Injectable()` decorator that implements the `NestInterceptor` interface.
+یک Interceptor، یک Class است که Decorator `@Injectable()` روی آن قرار گرفته و Interface `NestInterceptor` را پیاده‌سازی می‌کند.
 
 <figure><img class="illustrative-image" src="/assets/Interceptors_1.png" /></figure>
 
-Interceptors offer a set of capabilities inspired by the [Aspect Oriented Programming](https://en.wikipedia.org/wiki/Aspect-oriented_programming) (AOP) technique. They make it possible to:
+Interceptorها مجموعه‌ای از قابلیت‌های الهام‌گرفته از تکنیک [Aspect Oriented Programming](https://en.wikipedia.org/wiki/Aspect-oriented_programming) (AOP) را ارائه می‌دهند و این امکان را فراهم می‌کنند که:
 
-- bind extra logic before or after method execution
-- transform the result returned from a function
-- transform the exception thrown from a function
-- extend the basic function behavior
-- completely override a function depending on specific conditions (e.g., for caching purposes)
+- منطق اضافه‌ای را پیش یا پس از اجرای یک Method متصل کنید
+- نتیجهٔ بازگشتی از یک تابع را تبدیل کنید
+- Exception پرتاب‌شده از یک تابع را تبدیل کنید
+- رفتار پایهٔ یک تابع را گسترش دهید
+- بسته به شرایط خاص (برای نمونه، برای Cache کردن)، یک تابع را به‌طور کامل Override کنید
 
-#### Basics
+#### مبانی
 
-Each interceptor implements the `intercept()` method, which takes two arguments. The first is the `ExecutionContext` instance (exactly the same object as for [guards](/guards)). `ExecutionContext` extends `ArgumentsHost`, which we covered in the exception filters chapter. There, we saw that it's a wrapper around the arguments passed to the original handler, and that it contains different argument arrays depending on the type of application. See the [exception filters](/exception-filters#arguments-host) chapter for more on this topic.
+هر Interceptor، Method `intercept()` را پیاده‌سازی می‌کند که دو آرگومان می‌گیرد. آرگومان اول، Instance مربوط به `ExecutionContext` است (دقیقاً همان شیء موجود در [Guardها](/guards)). `ExecutionContext` از `ArgumentsHost` ارث‌بری می‌کند که پیش‌تر در فصل Exception Filterها آن را بررسی کردیم. در آنجا دیدیم که این شیء یک Wrapper روی آرگومان‌های ارسال‌شده به Handler اصلی است و بسته به نوع برنامه، آرایه‌های آرگومان متفاوتی را در بر می‌گیرد. برای اطلاعات بیشتر دربارهٔ این موضوع، به فصل [Exception Filterها](/exception-filters#arguments-host) مراجعه کنید.
 
-#### Execution context
+#### Execution Context
 
-By extending `ArgumentsHost`, `ExecutionContext` adds several helper methods that provide additional details about the current execution process. These details help you build more generic interceptors that work across a broad set of controllers, methods, and execution contexts. See the [execution context](/fundamentals/execution-context) chapter to learn more about `ExecutionContext`.
+`ExecutionContext` با ارث‌بری از `ArgumentsHost` چندین Method کمکی اضافه می‌کند که جزئیات بیشتری دربارهٔ فرایند اجرای فعلی فراهم می‌کنند. این جزئیات به شما کمک می‌کنند Interceptorهای عمومی‌تری بسازید که در مجموعهٔ گسترده‌ای از Controllerها، Methodها و Execution Contextها کار کنند. برای آشنایی بیشتر با `ExecutionContext`، به فصل [Execution Context](/fundamentals/execution-context) مراجعه کنید.
 
-#### Call handler
+#### Call Handler
 
-The second argument is a `CallHandler`. The `CallHandler` interface exposes a `handle()` method, which you use to invoke the route handler method at some point in your interceptor. If you don't call `handle()` in your implementation of the `intercept()` method, the route handler method won't be executed at all.
+آرگومان دوم یک `CallHandler` است. Interface `CallHandler` یک Method به نام `handle()` ارائه می‌دهد که از آن برای فراخوانی Method مربوط به Route Handler در نقطه‌ای از Interceptor خود استفاده می‌کنید. اگر در پیاده‌سازی Method `intercept()` خود، `handle()` را فراخوانی نکنید، Method مربوط به Route Handler اصلاً اجرا نخواهد شد.
 
-This means that the `intercept()` method effectively **wraps** the request/response stream. As a result, you can implement custom logic **both before and after** the execution of the final route handler. Running code **before** the handler is straightforward: place it before the `handle()` call. To act on what happens afterward, use the `Observable` that `handle()` returns: you can apply [RxJS](https://github.com/ReactiveX/rxjs) operators to it to further manipulate the response. In Aspect Oriented Programming terminology, the invocation of the route handler (i.e., calling `handle()`) is called a [Pointcut](https://en.wikipedia.org/wiki/Pointcut), indicating that it's the point at which our additional logic is inserted.
+این به این معنا است که Method `intercept()` در عمل Stream مربوط به Request/Response را **Wrap می‌کند**. در نتیجه، می‌توانید منطق سفارشی را **هم پیش و هم پس از** اجرای Route Handler نهایی پیاده‌سازی کنید. اجرای کد **پیش از** Handler سرراست است: آن را پیش از فراخوانی `handle()` قرار دهید. برای اعمال منطق روی آنچه پس از آن رخ می‌دهد، از `Observable` بازگشتی از `handle()` استفاده کنید: می‌توانید Operatorهای [RxJS](https://github.com/ReactiveX/rxjs) را روی آن اعمال کنید تا Response را بیشتر دست‌کاری کنید. در اصطلاحات Aspect Oriented Programming، فراخوانی Route Handler (یعنی فراخوانی `handle()`) یک [Pointcut](https://en.wikipedia.org/wiki/Pointcut) نامیده می‌شود که نشان می‌دهد نقطهٔ درج منطق اضافی ما همان‌جا است.
 
-Consider, for example, an incoming `POST /cats` request. This request is destined for the `create()` handler defined inside `CatsController`. If an interceptor that doesn't call `handle()` is invoked anywhere along the way, the `create()` method won't be executed. Once `handle()` is called and the `Observable` it returns is subscribed to (Nest subscribes to the stream your `intercept()` method returns), the `create()` handler is triggered. As the handler's result flows through the stream, you can apply additional operations to it before the final result is returned to the caller.
+برای نمونه، یک Request ورودی `POST /cats` را در نظر بگیرید. این Request به سمت Handler `create()` تعریف‌شده در `CatsController` هدایت می‌شود. اگر در هر نقطه‌ای از مسیر، یک Interceptor فراخوانی شود که `handle()` را صدا نزند، Method `create()` اجرا نخواهد شد. به‌محض اینکه `handle()` فراخوانی شود و به `Observable` بازگشتی از آن Subscribe شود (Nest به Stream بازگشتی از Method `intercept()` شما Subscribe می‌کند)، Handler `create()` اجرا می‌شود. هم‌زمان با عبور نتیجهٔ Handler از این Stream، می‌توانید پیش از بازگرداندن نتیجهٔ نهایی به فراخوانی‌کننده، عملیات اضافی را روی آن اعمال کنید.
 
 <app-banner-observe></app-banner-observe>
 
-#### Aspect interception
+#### Aspect Interception
 
-The first use case we'll look at is using an interceptor to log user interaction (e.g., storing user calls, asynchronously dispatching events, or calculating a timestamp). The following example shows a simple `LoggingInterceptor`:
+نخستین کاربردی که بررسی می‌کنیم، استفاده از یک Interceptor برای ثبت تعامل کاربر در Log است (برای نمونه، ذخیرهٔ فراخوانی‌های کاربر، ارسال Asynchronous رویدادها یا محاسبهٔ یک Timestamp). مثال زیر یک `LoggingInterceptor` ساده را نشان می‌دهد:
 
 ```typescript
 @@filename(logging.interceptor)
@@ -72,17 +72,17 @@ export class LoggingInterceptor {
 }
 ```
 
-> info **Hint** `NestInterceptor<T, R>` is a generic interface in which `T` is the type of the values emitted by the `Observable<T>` that `next.handle()` returns (the response stream), and `R` is the type of the values emitted by the `Observable<R>` that `intercept()` returns.
+> info **نکته** `NestInterceptor<T, R>` یک Generic Interface است که در آن `T` نوع مقادیر Emit شده توسط `Observable<T>` بازگشتی از `next.handle()` (یعنی Response Stream) و `R` نوع مقادیر Emit شده توسط `Observable<R>` بازگشتی از `intercept()` است.
 
-> warning **Notice** Interceptors, like controllers, providers, guards, and so on, can **inject dependencies** through their `constructor`.
+> warning **توجه** Interceptorها نیز مانند Controllerها، Providerها، Guardها و غیره می‌توانند از طریق `constructor` خود **وابستگی‌ها را تزریق کنند**.
 
-Since `handle()` returns an RxJS `Observable`, you can choose from a wide range of operators to manipulate the stream. The example above uses the `tap()` operator, which calls our logging function when the stream emits the route handler's result, without otherwise interfering with the response cycle. Note that this function is not called if the route handler throws; to run logic in that case as well, pass an observer object with an `error` callback to `tap()`, or use the `finalize()` operator.
+از آنجا که `handle()` یک `Observable` از RxJS برمی‌گرداند، می‌توانید از طیف گسترده‌ای از Operatorها برای دست‌کاری Stream استفاده کنید. مثال بالا از Operator `tap()` استفاده می‌کند که هنگام Emit شدن نتیجهٔ Route Handler در Stream، بدون ایجاد مداخلهٔ دیگری در چرخهٔ Response، تابع Log ما را فراخوانی می‌کند. توجه داشته باشید که اگر Route Handler خطا پرتاب کند، این تابع فراخوانی نمی‌شود؛ برای اجرای منطق در آن حالت نیز، یک شیء Observer دارای Callback `error` به `tap()` بدهید یا از Operator `finalize()` استفاده کنید.
 
-> info **Hint** Timing a handler by hand, as above, is a minimal version of what an APM does. [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') records the same measurement for every controller, provider, and queue consumer, with no interceptor to write or bind. It also records the time each one spent on its own, with everything it awaited subtracted out. See the [Observability](/observability/overview) chapter.
+> info **نکته** زمان‌سنجی دستی یک Handler به شیوهٔ بالا، نسخهٔ حداقلی کاری است که یک APM انجام می‌دهد. [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') همین اندازه‌گیری را برای تمام Controllerها، Providerها و Queue Consumerها بدون نیاز به نوشتن یا اتصال Interceptor ثبت می‌کند. همچنین زمانی را که هر یک به‌تنهایی صرف کرده است (با کسر زمان تمام مواردی که await کرده است) ثبت می‌کند. به فصل [Observability](/observability/overview) مراجعه کنید.
 
-#### Binding interceptors
+#### اتصال Interceptorها
 
-To set up the interceptor, use the `@UseInterceptors()` decorator. Like [pipes](/pipes) and [guards](/guards), interceptors can be controller-scoped, method-scoped, or global-scoped.
+برای تنظیم Interceptor، از Decorator `@UseInterceptors()` استفاده کنید. Interceptorها نیز مانند [Pipeها](/pipes) و [Guardها](/guards) می‌توانند Controller-scoped، Method-scoped یا Global-scoped باشند.
 
 ```typescript
 @@filename(cats.controller)
@@ -90,16 +90,16 @@ To set up the interceptor, use the `@UseInterceptors()` decorator. Like [pipes](
 export class CatsController {}
 ```
 
-> info **Hint** The `@UseInterceptors()` decorator is imported from the `@nestjs/common` package.
+> info **نکته** Decorator `@UseInterceptors()` از Package `@nestjs/common` Import می‌شود.
 
-With the construction above, each route handler defined in `CatsController` uses `LoggingInterceptor`. When a client calls the `GET /cats` endpoint, you'll see the following in standard output:
+با ساختار بالا، هر Route Handler تعریف‌شده در `CatsController` از `LoggingInterceptor` استفاده می‌کند. هنگامی که Client، Endpoint `GET /cats` را فراخوانی می‌کند، متن زیر را در خروجی استاندارد خواهید دید:
 
 ```typescript
 Before...
 After... 1ms
 ```
 
-Note that we passed the `LoggingInterceptor` class (instead of an instance), leaving responsibility for instantiation to the framework and enabling dependency injection. As with pipes, guards, and exception filters, you can also pass an in-place instance:
+توجه کنید که Class `LoggingInterceptor` را (به‌جای یک Instance) ارسال کردیم و مسئولیت نمونه‌سازی را بر عهدهٔ Framework گذاشتیم تا استفاده از Dependency Injection ممکن شود. درست مانند Pipeها، Guardها و Exception Filterها، می‌توانید به‌طور مستقیم یک Instance ایجاد و ارسال کنید:
 
 ```typescript
 @@filename(cats.controller)
@@ -107,16 +107,16 @@ Note that we passed the `LoggingInterceptor` class (instead of an instance), lea
 export class CatsController {}
 ```
 
-The construction above attaches the interceptor to every handler declared by this controller. To restrict the interceptor to a single method, apply the decorator at the **method level**.
+ساختار بالا، Interceptor را به تمام Handlerهای تعریف‌شده در این Controller متصل می‌کند. برای محدود کردن Interceptor به یک Method مشخص، Decorator را در **سطح Method** اعمال کنید.
 
-To set up a global interceptor, use the `useGlobalInterceptors()` method of the Nest application instance:
+برای تنظیم یک Interceptor سراسری، از Method `useGlobalInterceptors()` روی Instance برنامهٔ Nest استفاده کنید:
 
 ```typescript
 const app = await NestFactory.create(AppModule);
 app.useGlobalInterceptors(new LoggingInterceptor());
 ```
 
-Global interceptors apply to every controller and every route handler in the application. However, a global interceptor registered outside of any module (with `useGlobalInterceptors()`, as in the example above) cannot inject dependencies, because the registration happens outside the context of any module. To solve this, register the interceptor **directly from any module** using the following construction:
+Interceptorهای سراسری برای تمام Controllerها و همهٔ Route Handlerهای برنامه اعمال می‌شوند. با این حال، یک Interceptor سراسری که بیرون از هر Module ثبت شود (مانند مثال بالا با `useGlobalInterceptors()`) نمی‌تواند وابستگی‌ها را تزریق کند، زیرا ثبت آن خارج از Context هرگونه Module انجام می‌شود. برای حل این مسئله، Interceptor را **مستقیماً از درون هر Module** با استفاده از ساختار زیر ثبت کنید:
 
 ```typescript
 @@filename(app.module)
@@ -134,15 +134,15 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 export class AppModule {}
 ```
 
-> info **Hint** When you use this approach to perform dependency injection for the interceptor, the interceptor is global regardless of the module in which you register it. We recommend registering it in the module where the interceptor (`LoggingInterceptor` in the example above) is defined. Also, `useClass` is not the only way to register a custom provider. See [Custom providers](/fundamentals/custom-providers) to learn more.
+> info **نکته** هنگامی که از این رویکرد برای انجام Dependency Injection در Interceptor استفاده می‌کنید، صرف‌نظر از اینکه آن را در کدام Module ثبت کرده باشید، Interceptor سراسری خواهد بود. توصیه می‌کنیم آن را در همان Module محل تعریف Interceptor (`LoggingInterceptor` در مثال بالا) ثبت کنید. همچنین `useClass` تنها راه ثبت یک Provider سفارشی نیست. برای اطلاعات بیشتر به [Providerهای سفارشی](/fundamentals/custom-providers) مراجعه کنید.
 
-#### Response mapping
+#### نگاشت Response
 
-The stream returned by `handle()` contains the value **returned** from the route handler, so you can transform it with RxJS's `map()` operator.
+Stream بازگشتی از `handle()` شامل مقداری است که از Route Handler **برگردانده** شده است؛ بنابراین می‌توانید آن را با Operator `map()` در RxJS تبدیل کنید.
 
-> warning **Warning** Response mapping doesn't work with the library-specific response strategy, i.e., when a route handler injects the response object with `@Res()` and sends the response itself. To combine the two, enable the `passthrough` option (see [Library-specific approach](/controllers#library-specific-approach)).
+> warning **هشدار** نگاشت Response با رویکرد Response اختصاصی Library کار نمی‌کند؛ یعنی زمانی که یک Route Handler شیء Response را با `@Res()` تزریق می‌کند و پاسخ را خودش ارسال می‌کند. برای ترکیب این دو، گزینهٔ `passthrough` را فعال کنید (به [رویکرد اختصاصی Library](/controllers#library-specific-approach) مراجعه کنید).
 
-Let's create a `TransformInterceptor` that modifies each response in a trivial way to demonstrate the process. It uses RxJS's `map()` operator to assign the response object to the `data` property of a newly created object, and returns the new object to the client.
+بیایید یک `TransformInterceptor` بسازیم که برای نمایش این فرایند، هر Response را به شکل ساده‌ای تغییر دهد. این Interceptor از Operator `map()` در RxJS استفاده می‌کند تا شیء Response را به Property `data` در یک شیء تازه ساخته‌شده نسبت دهد و شیء جدید را به Client برگرداند.
 
 ```typescript
 @@filename(transform.interceptor)
@@ -172,9 +172,9 @@ export class TransformInterceptor {
 }
 ```
 
-> info **Hint** The `intercept()` method can be synchronous or asynchronous. Declare it `async` if you need to await something before returning the stream.
+> info **نکته** Method `intercept()` می‌تواند Synchronous یا Asynchronous باشد. اگر پیش از بازگرداندن Stream نیاز دارید منتظر چیزی بمانید، آن را با `async` تعریف کنید.
 
-With this interceptor bound, a `GET /cats` request whose route handler returns an empty array `[]` produces the following response:
+با اتصال این Interceptor، یک Request از نوع `GET /cats` که Route Handler آن آرایهٔ خالی `[]` برمی‌گرداند، Response زیر را تولید می‌کند:
 
 ```json
 {
@@ -182,7 +182,7 @@ With this interceptor bound, a `GET /cats` request whose route handler returns a
 }
 ```
 
-Interceptors are well suited to building reusable solutions for requirements that span the entire application. For example, imagine you need to replace every `null` response value with an empty string `''`. You can do this with one line of code, and bind the interceptor globally so that every registered handler uses it automatically.
+Interceptorها برای ساخت راه‌حل‌های قابل استفادهٔ مجدد برای نیازمندی‌هایی که کل برنامه را در بر می‌گیرند، بسیار مناسب هستند. برای نمونه، فرض کنید باید هر مقدار `null` در Response را با یک رشتهٔ خالی `''` جایگزین کنید. می‌توانید این کار را با یک خط کد انجام دهید و Interceptor را به‌صورت سراسری متصل کنید تا هر Handler ثبت‌شده به‌طور خودکار از آن استفاده کند.
 
 ```typescript
 @@filename()
@@ -212,9 +212,9 @@ export class ExcludeNullInterceptor {
 }
 ```
 
-#### Exception mapping
+#### نگاشت Exception
 
-Another use case is overriding thrown exceptions with RxJS's `catchError()` operator:
+کاربرد دیگر، Override کردن Exceptionهای پرتاب‌شده با استفاده از Operator `catchError()` در RxJS است:
 
 ```typescript
 @@filename(errors.interceptor)
@@ -255,9 +255,9 @@ export class ErrorsInterceptor {
 }
 ```
 
-#### Stream overriding
+#### Override کردن Stream
 
-Sometimes you may want to skip calling the handler entirely and return a different value instead. A typical example is a cache that improves response time. Let's look at a simple **cache interceptor** that returns its response from a cache. A realistic implementation would also need to consider factors such as TTL, cache invalidation, and cache size, which are beyond the scope of this discussion. The following basic example demonstrates the main concept.
+گاهی اوقات ممکن است بخواهید از فراخوانی Handler به‌طور کامل صرف‌نظر کنید و به‌جای آن مقدار دیگری برگردانید. یک مثال رایج، Cache است که زمان پاسخ‌دهی را بهبود می‌بخشد. در ادامه یک **Cache Interceptor** ساده را بررسی می‌کنیم که پاسخ خود را از Cache برمی‌گرداند. یک پیاده‌سازی واقعی باید عواملی مانند TTL، Cache Invalidation و اندازهٔ Cache را نیز در نظر بگیرد که خارج از دامنهٔ این بحث است. مثال پایهٔ زیر مفهوم اصلی را نشان می‌دهد.
 
 ```typescript
 @@filename(cache.interceptor)
@@ -290,11 +290,11 @@ export class CacheInterceptor {
 }
 ```
 
-Our `CacheInterceptor` has a hardcoded `isCached` variable and a hardcoded response `[]`. The key point is that it returns a new stream, created by RxJS's `of()` function, so the route handler **won't be called** at all. When someone calls an endpoint that uses `CacheInterceptor`, the response (a hardcoded, empty array) is returned immediately. To build a generic solution, use `Reflector` together with a custom decorator, as described in the [guards](/guards) chapter.
+`CacheInterceptor` ما یک متغیر Hardcoded به نام `isCached` و یک پاسخ Hardcoded (`[]`) دارد. نکتهٔ کلیدی این است که این Interceptor یک Stream جدید برمی‌گرداند که با تابع `of()` در RxJS ساخته می‌شود؛ بنابراین Route Handler اصلاً **فراخوانی نخواهد شد**. هنگامی که یک Endpoint دارای `CacheInterceptor` فراخوانی می‌شود، پاسخ (یک آرایهٔ خالی Hardcoded) بلافاصله برگردانده می‌شود. برای ساخت یک راه‌حل عمومی، همان‌طور که در فصل [Guardها](/guards) توضیح داده شد، از `Reflector` همراه با یک Decorator سفارشی استفاده کنید.
 
-#### More operators
+#### Operatorهای بیشتر
 
-Manipulating the stream with RxJS operators opens up many possibilities. Consider another common use case: handling **timeouts** on route requests. If an endpoint doesn't return anything within a given period, you want to terminate the request with an error response. The following construction enables this:
+دست‌کاری Stream با Operatorهای RxJS امکانات زیادی را فراهم می‌کند. یک کاربرد رایج دیگر را در نظر بگیرید: مدیریت **Timeoutها** روی Requestهای Route. اگر یک Endpoint ظرف بازهٔ زمانی مشخصی هیچ پاسخی برنگرداند، می‌خواهید به Request با یک پاسخ خطا خاتمه دهید. ساختار زیر این امکان را فراهم می‌کند:
 
 ```typescript
 @@filename(timeout.interceptor)
@@ -337,4 +337,4 @@ export class TimeoutInterceptor {
 }
 ```
 
-If the route handler doesn't emit a result within 5 seconds, `timeout()` fails the stream with a `TimeoutError`, which the interceptor maps to a `RequestTimeoutException`. Unsubscribing from the handler's stream doesn't abort work the handler has already started (such as a pending database query), so add custom logic before throwing `RequestTimeoutException` if you need to release resources.
+اگر Route Handler ظرف 5 ثانیه نتیجه‌ای Emit نکند، `timeout()` باعث شکست Stream با یک `TimeoutError` می‌شود که Interceptor آن را به یک `RequestTimeoutException` نگاشت می‌کند. Unsubscribe کردن از Stream مربوط به Handler، کاری را که Handler از پیش آغاز کرده است (مانند یک Query پایگاه داده در حال انتظار) متوقف نمی‌کند؛ بنابراین اگر نیاز به آزادسازی منابع دارید، پیش از پرتاب `RequestTimeoutException` منطق سفارشی خود را اضافه کنید.
