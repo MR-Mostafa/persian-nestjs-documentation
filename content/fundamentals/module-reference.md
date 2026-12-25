@@ -1,6 +1,6 @@
-### Module reference
+### Module Reference
 
-Nest provides the `ModuleRef` class to navigate the internal list of providers and obtain a reference to any provider, using its injection token as a lookup key. `ModuleRef` also lets you dynamically instantiate both static and scoped providers. Inject `ModuleRef` into a class like any other dependency:
+Nest با ارائهٔ Class `ModuleRef` این امکان را فراهم می‌کند که فهرست داخلی Providerها را پیمایش کنید و با استفاده از Injection Token هر Provider به‌عنوان کلید جست‌وجو، ارجاعی به آن به دست آورید. همچنین با `ModuleRef` می‌توانید هم Providerهای Static و هم Providerهای Scoped را به‌صورت پویا نمونه‌سازی کنید. `ModuleRef` را مانند هر وابستگی دیگری به یک Class تزریق کنید:
 
 ```typescript
 @@filename(cats.service)
@@ -18,11 +18,11 @@ export class CatsService {
 }
 ```
 
-> info **Hint** The `ModuleRef` class is imported from the `@nestjs/core` package.
+> info **نکته** Class `ModuleRef` از Package `@nestjs/core` Import می‌شود.
 
-#### Retrieving instances
+#### بازیابی Instanceها
 
-The `ModuleRef` instance (hereafter referred to as the **module reference**) has a `get()` method. By default, this method uses an injection token or class name to return a provider, controller, or injectable (e.g., a guard or interceptor) that was registered and instantiated in the *current module*. If the instance is not found, an exception is thrown.
+Instance مربوط به `ModuleRef` (که از این پس به آن **Module Reference** می‌گوییم) یک Method به نام `get()` دارد. به‌صورت پیش‌فرض، این Method با استفاده از یک Injection Token یا نام Class، یک Provider، Controller یا Injectable (برای نمونه یک Guard یا Interceptor) را برمی‌گرداند که در *Module فعلی* ثبت و نمونه‌سازی شده باشد. اگر Instance پیدا نشود، یک Exception پرتاب می‌شود.
 
 ```typescript
 @@filename(cats.service)
@@ -49,17 +49,17 @@ export class CatsService {
 }
 ```
 
-> warning **Warning** You can't retrieve scoped providers (transient or request-scoped, including providers that are implicitly request-scoped through their dependencies) with the `get()` method. Instead, use the technique described in <a href="/fundamentals/module-ref#resolving-scoped-providers">Resolving scoped providers</a> below. Learn how to control scopes in the [injection scopes](/fundamentals/injection-scopes) chapter.
+> warning **هشدار** نمی‌توانید Providerهای Scoped (Transient یا Request-scoped، از جمله Providerهایی که به‌طور ضمنی از طریق وابستگی‌هایشان Request-scoped شده‌اند) را با Method `get()` بازیابی کنید. به‌جای آن، از تکنیکی استفاده کنید که در ادامه، در بخش <a href="/fundamentals/module-ref#resolving-scoped-providers">Resolve کردن Providerهای Scoped</a> توضیح داده شده است. نحوهٔ کنترل Scopeها را در فصل [Injection Scopeها](/fundamentals/injection-scopes) ببینید.
 
-To retrieve a provider from the global context (for example, if the provider was registered in a different module), pass the `{{ '{' }} strict: false {{ '}' }}` option as the second argument to `get()`.
+برای بازیابی یک Provider از Context سراسری (برای نمونه، اگر Provider در Module دیگری ثبت شده باشد)، گزینهٔ `{{ '{' }} strict: false {{ '}' }}` را به‌عنوان آرگومان دوم به `get()` ارسال کنید.
 
 ```typescript
 this.moduleRef.get(Service, { strict: false });
 ```
 
-#### Resolving scoped providers
+#### Resolve کردن Providerهای Scoped
 
-To dynamically resolve a scoped provider (transient or request-scoped), use the `resolve()` method, passing the provider's injection token as an argument.
+برای اینکه یک Scoped Provider (Transient یا Request-scoped) را به‌صورت پویا Resolve کنید، از Method `resolve()` استفاده کنید و Injection Token آن Provider را به‌عنوان آرگومان ارسال کنید.
 
 ```typescript
 @@filename(cats.service)
@@ -86,7 +86,7 @@ export class CatsService {
 }
 ```
 
-The `resolve()` method returns a unique instance of the provider from its own **DI container sub-tree**. Each sub-tree has a unique **context identifier**, so if you call this method more than once and compare the instance references, you'll see that they are not equal.
+Method `resolve()` یک Instance یکتا از Provider را از **DI Container Sub-tree** اختصاصی خودش برمی‌گرداند. هر Sub-tree یک **شناسهٔ Context** یکتا دارد؛ بنابراین اگر این Method را بیش از یک بار فراخوانی کنید و ارجاع Instanceها را مقایسه کنید، می‌بینید که با یکدیگر برابر نیستند.
 
 ```typescript
 @@filename(cats.service)
@@ -120,7 +120,7 @@ export class CatsService {
 }
 ```
 
-To get a single instance across multiple `resolve()` calls, and ensure they share the same generated DI container sub-tree, pass a context identifier to the `resolve()` method. Use the `ContextIdFactory` class to generate a context identifier: its `create()` method returns a new unique identifier.
+برای دریافت یک Instance واحد در چندین فراخوانی `resolve()` و اطمینان از اینکه همگی از همان DI Container Sub-tree تولیدشده به‌طور مشترک استفاده می‌کنند، یک شناسهٔ Context به Method `resolve()` ارسال کنید. برای تولید یک شناسهٔ Context از Class `ContextIdFactory` استفاده کنید: Method `create()` این Class یک شناسهٔ یکتای جدید برمی‌گرداند.
 
 ```typescript
 @@filename(cats.service)
@@ -156,22 +156,22 @@ export class CatsService {
 }
 ```
 
-> info **Hint** The `ContextIdFactory` class is imported from the `@nestjs/core` package.
+> info **نکته** Class `ContextIdFactory` از Package `@nestjs/core` Import می‌شود.
 
-#### Registering `REQUEST` provider
+#### ثبت Provider مربوط به `REQUEST`
 
-Manually generated context identifiers (created with `ContextIdFactory.create()`) represent DI sub-trees in which the `REQUEST` provider is `undefined`, because these sub-trees are not instantiated and managed by the Nest dependency injection system.
+شناسه‌های Context که به‌صورت دستی (با `ContextIdFactory.create()`) تولید شده‌اند، بیانگر DI Sub-treeهایی هستند که در آن‌ها Provider مربوط به `REQUEST` برابر با `undefined` است؛ زیرا سیستم Dependency Injection در Nest این Sub-treeها را نمونه‌سازی و مدیریت نمی‌کند.
 
-To register a custom `REQUEST` object for a manually created DI sub-tree, use the `ModuleRef#registerRequestByContextId()` method:
+برای ثبت یک شیء `REQUEST` سفارشی در یک DI Sub-tree که به‌صورت دستی ساخته شده است، از Method `ModuleRef#registerRequestByContextId()` استفاده کنید:
 
 ```typescript
 const contextId = ContextIdFactory.create();
 this.moduleRef.registerRequestByContextId(/* YOUR_REQUEST_OBJECT */, contextId);
 ```
 
-#### Getting current sub-tree
+#### دریافت Sub-tree فعلی
 
-Occasionally, you may want to resolve an instance of a request-scoped provider within a **request context**. Suppose `CatsService` is request-scoped, and you want to resolve the `CatsRepository` instance, which is also a request-scoped provider. To share the same DI container sub-tree, you must obtain the current context identifier instead of generating a new one (e.g., with the `ContextIdFactory.create()` function, as shown above). To obtain the current context identifier, start by injecting the request object with the `@Inject()` decorator:
+گاهی ممکن است بخواهید درون یک **Request Context**، یک Instance از یک Request-scoped Provider را Resolve کنید. فرض کنید `CatsService` به‌صورت Request-scoped است و می‌خواهید Instance مربوط به `CatsRepository` را، که آن هم یک Request-scoped Provider است، Resolve کنید. برای استفادهٔ مشترک از همان DI Container Sub-tree، باید به‌جای تولید یک شناسهٔ جدید (برای نمونه با Method `ContextIdFactory.create()`، همان‌طور که در بالا نشان داده شد)، شناسهٔ Context فعلی را دریافت کنید. برای دریافت شناسهٔ Context فعلی، ابتدا شیء Request را با Decorator `@Inject()` تزریق کنید:
 
 ```typescript
 @@filename(cats.service)
@@ -191,18 +191,18 @@ export class CatsService {
 }
 ```
 
-> info **Hint** Learn more about the request provider in the [Request provider](/fundamentals/injection-scopes#request-provider) section of the injection scopes chapter.
+> info **نکته** دربارهٔ Request Provider در بخش [Request Provider](/fundamentals/injection-scopes#request-provider) از فصل Injection Scopeها بیشتر بخوانید.
 
-Now use the `getByRequest()` method of the `ContextIdFactory` class to get the context identifier associated with the request object, and pass it to the `resolve()` call:
+اکنون از Method `getByRequest()` در Class `ContextIdFactory` برای دریافت شناسهٔ Context مرتبط با شیء Request استفاده کنید و آن را به فراخوانی `resolve()` ارسال کنید:
 
 ```typescript
 const contextId = ContextIdFactory.getByRequest(this.request);
 const catsRepository = await this.moduleRef.resolve(CatsRepository, contextId);
 ```
 
-#### Instantiating custom classes dynamically
+#### نمونه‌سازی پویا از Classهای سفارشی
 
-To dynamically instantiate a class that **wasn't previously registered** as a **provider**, use the module reference's `create()` method:
+برای نمونه‌سازی پویا از Classهایی که **پیش‌تر به‌عنوان Provider ثبت نشده‌اند**، از Method `create()` در Module Reference استفاده کنید:
 
 ```typescript
 @@filename(cats.service)
@@ -229,6 +229,6 @@ export class CatsService {
 }
 ```
 
-This technique lets you conditionally instantiate different classes outside of the framework container.
+این تکنیک به شما امکان می‌دهد Classهای مختلف را به‌صورت شرطی و خارج از Container خود Framework نمونه‌سازی کنید.
 
 <app-banner-observe></app-banner-observe>
