@@ -1,33 +1,33 @@
-### Validation
+### اعتبارسنجی
 
-Validate every piece of data a web application receives before acting on it. Nest provides several pipes that validate incoming requests automatically:
+هر داده‌ای را که یک برنامهٔ وب دریافت می‌کند، پیش از انجام هر عملی روی آن اعتبارسنجی کنید. Nest چند Pipe فراهم کرده است که درخواست‌های ورودی را به‌صورت خودکار اعتبارسنجی می‌کنند:
 
-- `ValidationPipe` validates classes decorated with [class-validator](https://github.com/typestack/class-validator) rules.
-- `StandardSchemaValidationPipe` validates schemas written with [Zod](https://zod.dev/), [Valibot](https://valibot.dev/), [ArkType](https://arktype.io/), or any other [Standard Schema](https://standardschema.dev/) compatible library.
-- `ParseIntPipe`, `ParseBoolPipe`, `ParseArrayPipe`, and `ParseUUIDPipe` validate and convert individual values.
+- `ValidationPipe` کلاس‌هایی را که قواعد [class-validator](https://github.com/typestack/class-validator) به‌صورت Decorator روی آن‌ها اعمال شده است اعتبارسنجی می‌کند.
+- `StandardSchemaValidationPipe` Schemaهای نوشته‌شده با [Zod](https://zod.dev/)، [Valibot](https://valibot.dev/)، [ArkType](https://arktype.io/) یا هر کتابخانهٔ دیگری را که با [Standard Schema](https://standardschema.dev/) سازگار است اعتبارسنجی می‌کند.
+- `ParseIntPipe`، `ParseBoolPipe`، `ParseArrayPipe` و `ParseUUIDPipe` مقادیر منفرد را اعتبارسنجی و تبدیل می‌کنند.
 
-#### Overview
+#### مرور کلی
 
-The [Pipes](/pipes) chapter explains how pipes work and how to bind them to parameters, route handlers, controllers, or the whole application. This chapter builds on it and covers real-world use of the two validation pipes.
+فصل [Pipeها](/pipes) نحوهٔ عملکرد Pipeها و روش اتصال آن‌ها به پارامترها، Route Handlerها، Controllerها یا کل برنامه را توضیح می‌دهد. این فصل بر پایهٔ آن بنا شده است و کاربرد عملی دو Validation Pipe را پوشش می‌دهد.
 
-The pipes differ in where the validation rules live:
+تفاوت این دو Pipe در محل قرارگیری قواعد اعتبارسنجی است:
 
-- With `ValidationPipe`, rules are decorators on a **DTO class**, and the class is also the parameter's TypeScript type. This approach integrates with the [mapped types](#mapped-types) utilities and with the Swagger CLI plugin.
-- With `StandardSchemaValidationPipe`, rules are a **schema object**, and the parameter's TypeScript type is inferred from the schema. Schemas compose with the methods of their library, and no class or reflection metadata is involved.
+- در `ValidationPipe`، قواعد به‌صورت Decorator روی یک **کلاس DTO** تعریف می‌شوند و همان کلاس نیز نوع TypeScript پارامتر است. این رویکرد با ابزارهای [Mapped Types](#mapped-types) و Plugin مربوط به Swagger CLI یکپارچه می‌شود.
+- در `StandardSchemaValidationPipe`، قواعد یک **شیء Schema** هستند و نوع TypeScript پارامتر از روی Schema استنتاج می‌شود. Schemaها با متدهای کتابخانهٔ خود ترکیب می‌شوند و هیچ کلاس یا Reflection Metadata در کار نیست.
 
-Both pipes can be registered at the same time. `ValidationPipe` only validates parameters typed with a class, and `StandardSchemaValidationPipe` only validates parameters that declare a schema, so you can adopt schemas incrementally in an existing application.
+هر دو Pipe را می‌توان هم‌زمان ثبت کرد. `ValidationPipe` فقط پارامترهایی را اعتبارسنجی می‌کند که نوع آن‌ها یک کلاس باشد و `StandardSchemaValidationPipe` فقط پارامترهایی را اعتبارسنجی می‌کند که برای آن‌ها Schema تعریف شده باشد؛ بنابراین می‌توانید در یک برنامهٔ موجود به‌تدریج از Schemaها استفاده کنید.
 
-#### Using the built-in ValidationPipe
+#### استفاده از ValidationPipe توکار
 
-To begin using it, first install the required dependencies.
+برای شروع استفاده از آن، ابتدا وابستگی‌های مورد نیاز را نصب کنید.
 
 ```bash
 $ npm i --save class-validator class-transformer
 ```
 
-> info **Hint** The `ValidationPipe` is exported from the `@nestjs/common` package.
+> info **نکته** `ValidationPipe` از پکیج `@nestjs/common` Export شده است.
 
-Because this pipe uses the [`class-validator`](https://github.com/typestack/class-validator) and [`class-transformer`](https://github.com/typestack/class-transformer) libraries, it supports many options. Pass them in a configuration object to the pipe's constructor. The pipe's own options are:
+از آنجا که این Pipe از کتابخانه‌های [`class-validator`](https://github.com/typestack/class-validator) و [`class-transformer`](https://github.com/typestack/class-transformer) استفاده می‌کند، از گزینه‌های متعددی پشتیبانی می‌کند. آن‌ها را در قالب یک شیء پیکربندی به Constructor این Pipe ارسال کنید. گزینه‌های اختصاصی خود Pipe عبارت‌اند از:
 
 ```typescript
 export interface ValidationPipeOptions extends ValidatorOptions {
@@ -39,118 +39,117 @@ export interface ValidationPipeOptions extends ValidatorOptions {
 }
 ```
 
-In addition to these, all `class-validator` options (inherited from the `ValidatorOptions` interface) are available:
+علاوه بر این موارد، تمام گزینه‌های `class-validator` (به‌ارث‌برده‌شده از Interface `ValidatorOptions`) نیز در دسترس هستند:
 
 <table>
   <tr>
-    <th>Option</th>
-    <th>Type</th>
-    <th>Description</th>
+    <th>گزینه</th>
+    <th>نوع</th>
+    <th>توضیحات</th>
   </tr>
   <tr>
     <td><code>enableDebugMessages</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true, validator will print extra warning messages to the console when something is not right.</td>
+    <td>اگر روی true تنظیم شود، Validator هنگام بروز مشکل، پیام‌های هشدار اضافی در Console چاپ می‌کند.</td>
   </tr>
   <tr>
     <td><code>skipUndefinedProperties</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true then validator will skip validation of all properties that are undefined in the validating object.</td>
+    <td>اگر روی true تنظیم شود، Validator از اعتبارسنجی تمام ویژگی‌هایی که در شیء ورودی undefined هستند صرف‌نظر می‌کند.</td>
   </tr>
   <tr>
     <td><code>skipNullProperties</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true then validator will skip validation of all properties that are null in the validating object.</td>
+    <td>اگر روی true تنظیم شود، Validator از اعتبارسنجی تمام ویژگی‌هایی که در شیء ورودی null هستند صرف‌نظر می‌کند.</td>
   </tr>
   <tr>
     <td><code>skipMissingProperties</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true then validator will skip validation of all properties that are null or undefined in the validating object.</td>
+    <td>اگر روی true تنظیم شود، Validator از اعتبارسنجی تمام ویژگی‌هایی که در شیء ورودی null یا undefined هستند صرف‌نظر می‌کند.</td>
   </tr>
   <tr>
     <td><code>whitelist</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true, validator will strip validated (returned) object of any properties that do not use any validation decorators.</td>
+    <td>اگر روی true تنظیم شود، Validator هر ویژگی‌ای را که هیچ Decorator اعتبارسنجی ندارد از شیء اعتبارسنجی‌شده (بازگشتی) حذف می‌کند.</td>
   </tr>
   <tr>
     <td><code>forbidNonWhitelisted</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true, instead of stripping non-whitelisted properties validator will throw an exception.</td>
+    <td>اگر روی true تنظیم شود، Validator به‌جای حذف ویژگی‌های خارج از Whitelist، یک Exception پرتاب می‌کند.</td>
   </tr>
   <tr>
     <td><code>forbidUnknownValues</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true, attempts to validate unknown objects fail immediately.</td>
+    <td>اگر روی true تنظیم شود، تلاش برای اعتبارسنجی اشیای ناشناخته بلافاصله با خطا مواجه می‌شود.</td>
   </tr>
   <tr>
     <td><code>disableErrorMessages</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true, validation errors will not be returned to the client.</td>
+    <td>اگر روی true تنظیم شود، خطاهای اعتبارسنجی به Client برگردانده نمی‌شوند.</td>
   </tr>
   <tr>
     <td><code>errorHttpStatusCode</code></td>
     <td><code>number</code></td>
-    <td>This setting allows you to specify which exception type will be used in case of an error. By default it throws <code>BadRequestException</code>.</td>
+    <td>این تنظیم به شما امکان می‌دهد مشخص کنید در صورت بروز خطا از چه نوع Exception استفاده شود. به‌صورت پیش‌فرض <code>BadRequestException</code> پرتاب می‌کند.</td>
   </tr>
   <tr>
     <td><code>exceptionFactory</code></td>
     <td><code>Function</code></td>
-    <td>Takes an array of the validation errors and returns an exception object to be thrown.</td>
+    <td>آرایه‌ای از خطاهای اعتبارسنجی دریافت می‌کند و یک شیء Exception برای پرتاب شدن برمی‌گرداند.</td>
   </tr>
   <tr>
     <td><code>groups</code></td>
     <td><code>string[]</code></td>
-    <td>Groups to be used during validation of the object.</td>
+    <td>گروه‌هایی که در طول اعتبارسنجی شیء استفاده می‌شوند.</td>
   </tr>
   <tr>
     <td><code>always</code></td>
     <td><code>boolean</code></td>
-    <td>Set default for <code>always</code> option of decorators. Default can be overridden in decorator options.</td>
+    <td>مقدار پیش‌فرض گزینهٔ <code>always</code> در Decoratorها را تنظیم می‌کند. مقدار پیش‌فرض را می‌توان در گزینه‌های Decorator جایگزین کرد.</td>
   </tr>
 
   <tr>
     <td><code>strictGroups</code></td>
     <td><code>boolean</code></td>
-    <td>If <code>groups</code> is not given or is empty, ignore decorators with at least one group.</td>
+    <td>اگر <code>groups</code> ارائه نشده یا خالی باشد، Decoratorهایی را که حداقل یک گروه دارند نادیده می‌گیرد.</td>
   </tr>
   <tr>
     <td><code>dismissDefaultMessages</code></td>
     <td><code>boolean</code></td>
-    <td>If set to true, the validation will not use default messages. Error message always will be <code>undefined</code>        if
-      its not explicitly set.</td>
+    <td>اگر روی true تنظیم شود، اعتبارسنجی از پیام‌های پیش‌فرض استفاده نمی‌کند. پیام خطا اگر به‌صراحت تنظیم نشده باشد، همیشه <code>undefined</code> خواهد بود.</td>
   </tr>
   <tr>
     <td><code>validationError.target</code></td>
     <td><code>boolean</code></td>
-    <td>Indicates if target should be exposed in <code>ValidationError</code>. <code>ValidationPipe</code> sets it to <code>false</code> by default, so an <code>exceptionFactory</code> that reads <code>error.target</code> gets <code>undefined</code> unless this is set to <code>true</code>.</td>
+    <td>مشخص می‌کند که آیا target باید در <code>ValidationError</code> در دسترس قرار گیرد یا خیر. <code>ValidationPipe</code> آن را به‌صورت پیش‌فرض روی <code>false</code> قرار می‌دهد؛ بنابراین یک <code>exceptionFactory</code> که <code>error.target</code> را می‌خواند مقدار <code>undefined</code> دریافت می‌کند، مگر اینکه این گزینه روی <code>true</code> تنظیم شود.</td>
   </tr>
   <tr>
     <td><code>validationError.value</code></td>
     <td><code>boolean</code></td>
-    <td>Indicates if validated value should be exposed in <code>ValidationError</code>.</td>
+    <td>مشخص می‌کند که آیا مقدار اعتبارسنجی‌شده باید در <code>ValidationError</code> در دسترس قرار گیرد یا خیر.</td>
   </tr>
   <tr>
     <td><code>stopAtFirstError</code></td>
     <td><code>boolean</code></td>
-    <td>When set to true, validation of the given property will stop after encountering the first error. Defaults to false.</td>
+    <td>وقتی روی true تنظیم شود، اعتبارسنجی ویژگی مورد نظر پس از برخورد با اولین خطا متوقف می‌شود. به‌صورت پیش‌فرض false است.</td>
   </tr>
   <tr>
     <td><code>errorFormat</code></td>
     <td><code>'list' | 'grouped'</code></td>
-    <td>Specifies the format of validation error messages. <code>'list'</code> (default) returns an array of error message strings. <code>'grouped'</code> returns an object with property paths as keys and arrays of unmodified error messages as values, preserving custom validation messages without prepending parent path prefixes.</td>
+    <td>قالب پیام‌های خطای اعتبارسنجی را مشخص می‌کند. مقدار <code>'list'</code> (پیش‌فرض) آرایه‌ای از رشته‌های پیام خطا برمی‌گرداند. مقدار <code>'grouped'</code> شیئی با مسیر ویژگی‌ها به‌عنوان کلید و آرایه‌هایی از پیام‌های خطای تغییرنیافته به‌عنوان مقدار برمی‌گرداند و پیام‌های اعتبارسنجی سفارشی را بدون افزودن پیشوند مسیر والد حفظ می‌کند.</td>
   </tr>
   <tr>
     <td><code>maxErrorMessagesLength</code></td>
     <td><code>number</code></td>
-    <td>Maximum total length, in characters, of the messages in an error response of the built-in exception factory. The errors past it are left out, and a last message says so. Set to <code>Infinity</code> to lift the limit. A value that isn't a number, such as the <code>NaN</code> that <code>Number()</code> makes of an unset environment variable, gets the default. Defaults to <code>1000000</code>.</td>
+    <td>حداکثر طول کل پیام‌ها (بر حسب کاراکتر) در پاسخ خطای Exception Factory توکار. خطاهای فراتر از این حد حذف می‌شوند و آخرین پیام این موضوع را اعلام می‌کند. برای برداشتن محدودیت، آن را روی <code>Infinity</code> تنظیم کنید. مقداری که عدد نباشد، مانند <code>NaN</code> که <code>Number()</code> از یک متغیر محیطی تنظیم‌نشده تولید می‌کند، مقدار پیش‌فرض را می‌گیرد. به‌صورت پیش‌فرض <code>1000000</code> است.</td>
   </tr>
 </table>
 
-> info **Notice** Find more information about the `class-validator` package in its [repository](https://github.com/typestack/class-validator).
+> info **توجه** اطلاعات بیشتر دربارهٔ پکیج `class-validator` را در [مخزن](https://github.com/typestack/class-validator) آن ببینید.
 
-#### Auto-validation
+#### اعتبارسنجی خودکار
 
-Start by binding `ValidationPipe` at the application level, so that every endpoint is protected from receiving invalid data.
+با اتصال `ValidationPipe` در سطح برنامه شروع کنید تا هر Endpoint در برابر دریافت داده‌های نامعتبر محافظت شود.
 
 ```typescript
 async function bootstrap() {
@@ -161,7 +160,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-To test the pipe, create a basic endpoint:
+برای تست این Pipe، یک Endpoint ساده ایجاد کنید:
 
 ```typescript
 @Post()
@@ -170,11 +169,11 @@ create(@Body() createUserDto: CreateUserDto) {
 }
 ```
 
-> info **Hint** TypeScript does not emit metadata for **generics or interfaces**, so `ValidationPipe` cannot validate DTOs declared with them. Use concrete classes for your DTOs.
+> info **نکته** TypeScript برای **Genericها یا Interfaceها** Metadata تولید نمی‌کند؛ بنابراین `ValidationPipe` نمی‌تواند DTOهایی را که با آن‌ها تعریف شده‌اند اعتبارسنجی کند. برای DTOهای خود از کلاس‌های Concrete استفاده کنید.
 
-> info **Hint** Don't import DTOs with a type-only import, because type-only imports are erased at runtime. Write `import {{ '{' }} CreateUserDto {{ '}' }}` instead of `import type {{ '{' }} CreateUserDto {{ '}' }}`.
+> info **نکته** برای Import کردن DTOها از Type-only Import استفاده نکنید، زیرا Type-only Importها در زمان اجرا حذف می‌شوند. به‌جای `import type {{ '{' }} CreateUserDto {{ '}' }}` از `import {{ '{' }} CreateUserDto {{ '}' }}` استفاده کنید.
 
-Next, add validation rules to the `CreateUserDto` with the decorators provided by the `class-validator` package (see the [full list](https://github.com/typestack/class-validator#validation-decorators)). Every route that uses `CreateUserDto` then enforces these rules.
+در گام بعدی، قواعد اعتبارسنجی را با Decoratorهای ارائه‌شده توسط پکیج `class-validator` به `CreateUserDto` اضافه کنید ([فهرست کامل](https://github.com/typestack/class-validator#validation-decorators) را ببینید). از آن پس، هر Route که از `CreateUserDto` استفاده کند، این قواعد را اعمال خواهد کرد.
 
 ```typescript
 import { IsEmail, IsNotEmpty } from 'class-validator';
@@ -188,7 +187,7 @@ export class CreateUserDto {
 }
 ```
 
-With these rules in place, a request whose body contains an invalid `email` property receives a `400 Bad Request` response with the following body:
+با اعمال این قواعد، درخواستی که بدنهٔ آن دارای ویژگی نامعتبر `email` باشد، پاسخ `400 Bad Request` با بدنهٔ زیر دریافت می‌کند:
 
 ```json
 {
@@ -198,7 +197,7 @@ With these rules in place, a request whose body contains an invalid `email` prop
 }
 ```
 
-`ValidationPipe` validates other parts of the request as well. For example, to accept only numeric values for the `:id` path parameter, use the following construct:
+`ValidationPipe` سایر بخش‌های درخواست را نیز اعتبارسنجی می‌کند. برای مثال، برای پذیرش فقط مقادیر عددی در پارامتر مسیر `:id`، از ساختار زیر استفاده کنید:
 
 ```typescript
 @Get(':id')
@@ -207,7 +206,7 @@ findOne(@Param() params: FindOneParams) {
 }
 ```
 
-Like a DTO, `FindOneParams` is a class that defines validation rules with `class-validator`:
+مانند یک DTO، `FindOneParams` کلاسی است که قواعد اعتبارسنجی را با `class-validator` تعریف می‌کند:
 
 ```typescript
 import { IsNumberString } from 'class-validator';
@@ -218,11 +217,11 @@ export class FindOneParams {
 }
 ```
 
-> warning **Warning** `@IsOptional()` skips a property's other validators when its value is `null`, not only when it's `undefined`. A body such as `{{ '{' }}"title": null{{ '}' }}` passes validation, and the `null` can reach your database. For a property that may be left out but must not be `null`, use `@ValidateIf((_, value) => value !== undefined)` in place of `@IsOptional()`, together with the property's other validators.
+> warning **هشدار** `@IsOptional()` سایر Validatorهای یک ویژگی را نه‌تنها وقتی مقدار آن `undefined` باشد، بلکه وقتی `null` باشد نیز نادیده می‌گیرد. بدنه‌ای مانند `{{ '{' }}"title": null{{ '}' }}` از اعتبارسنجی عبور می‌کند و مقدار `null` می‌تواند به پایگاه دادهٔ شما برسد. برای ویژگی‌ای که ممکن است ارسال نشود اما نباید `null` باشد، به‌جای `@IsOptional()` از `@ValidateIf((_, value) => value !== undefined)` در کنار سایر Validatorهای آن ویژگی استفاده کنید.
 
-#### Disable detailed errors
+#### غیرفعال کردن جزئیات خطاها
 
-Error messages explain what was wrong with a request, but some production environments prefer not to expose them. To disable detailed errors, pass an options object to the `ValidationPipe`:
+پیام‌های خطا توضیح می‌دهند که چه ایرادی در درخواست وجود داشته است، اما برخی محیط‌های Production ترجیح می‌دهند این جزئیات را افشا نکنند. برای غیرفعال کردن جزئیات خطاها، یک شیء تنظیمات به `ValidationPipe` ارسال کنید:
 
 ```typescript
 app.useGlobalPipes(
@@ -232,11 +231,11 @@ app.useGlobalPipes(
 );
 ```
 
-As a result, the response body no longer contains detailed error messages.
+در نتیجه، بدنهٔ پاسخ دیگر شامل جزئیات پیام‌های خطا نخواهد بود.
 
-#### Stripping properties
+#### حذف ویژگی‌های اضافی
 
-`ValidationPipe` can also filter out properties that the route handler should not receive. When you **whitelist** the acceptable properties, any property not included in the whitelist is stripped from the resulting object. For example, if the handler expects `email` and `password`, but a request also includes an `age` property, `age` is removed from the resulting DTO. To enable this behavior, set `whitelist` to `true`.
+`ValidationPipe` همچنین می‌تواند ویژگی‌هایی را که Route Handler نباید دریافت کند فیلتر کند. هنگامی که ویژگی‌های مجاز را در **Whitelist** قرار می‌دهید، هر ویژگی‌ای که در Whitelist نباشد از شیء نهایی حذف می‌شود. برای مثال، اگر Handler انتظار `email` و `password` را داشته باشد اما درخواست شامل ویژگی `age` نیز باشد، `age` از DTO نهایی حذف می‌شود. برای فعال کردن این رفتار، `whitelist` را روی `true` تنظیم کنید.
 
 ```typescript
 app.useGlobalPipes(
@@ -246,15 +245,15 @@ app.useGlobalPipes(
 );
 ```
 
-With this option enabled, properties without any decorator in the validation class are removed.
+با فعال بودن این گزینه، ویژگی‌هایی که در کلاس اعتبارسنجی هیچ Decorator ندارند حذف می‌شوند.
 
-Alternatively, you can reject requests that contain non-whitelisted properties with an error response. To do so, set `forbidNonWhitelisted` to `true` in addition to `whitelist`.
+همچنین می‌توانید به‌جای حذف این ویژگی‌ها، درخواست‌هایی را که حاوی ویژگی‌های خارج از Whitelist هستند با یک پاسخ خطا رد کنید. برای این کار، علاوه بر `whitelist`، گزینهٔ `forbidNonWhitelisted` را نیز روی `true` تنظیم کنید.
 
 <app-banner-courses></app-banner-courses>
 
-#### Transform payload objects
+#### تبدیل اشیای Payload
 
-Payloads arrive over the network as plain JavaScript objects. `ValidationPipe` can transform them into instances of their DTO classes. To enable auto-transformation, set `transform` to `true`. You can do this at the method level:
+Payloadها از طریق شبکه به‌صورت اشیای سادهٔ JavaScript دریافت می‌شوند. `ValidationPipe` می‌تواند آن‌ها را به نمونه‌هایی از کلاس‌های DTO خود تبدیل کند. برای فعال کردن تبدیل خودکار، `transform` را روی `true` تنظیم کنید. می‌توانید این کار را در سطح متد انجام دهید:
 
 ```typescript
 @@filename(cats.controller)
@@ -265,7 +264,7 @@ async create(@Body() createCatDto: CreateCatDto) {
 }
 ```
 
-To enable this behavior globally, set the option on a global pipe:
+برای فعال کردن سراسری این رفتار، این گزینه را روی یک Pipe سراسری تنظیم کنید:
 
 ```typescript
 app.useGlobalPipes(
@@ -275,7 +274,7 @@ app.useGlobalPipes(
 );
 ```
 
-With auto-transformation enabled, `ValidationPipe` also converts primitive types. In the following example, the `findOne()` method takes the `id` path parameter as an argument:
+با فعال بودن تبدیل خودکار، `ValidationPipe` انواع Primitive را نیز تبدیل می‌کند. در مثال زیر، متد `findOne()` پارامتر مسیر `id` را به‌عنوان آرگومان دریافت می‌کند:
 
 ```typescript
 @Get(':id')
@@ -285,13 +284,13 @@ findOne(@Param('id') id: number) {
 }
 ```
 
-Path parameters and query parameters always arrive as strings. Because the method signature declares `id` as a `number`, `ValidationPipe` converts the string identifier to a number.
+پارامترهای مسیر و پارامترهای Query همیشه به‌صورت رشته دریافت می‌شوند. از آنجا که امضای متد نوع `id` را `number` اعلان کرده است، `ValidationPipe` شناسهٔ رشته‌ای را به عدد تبدیل می‌کند.
 
-#### Explicit conversion
+#### تبدیل صریح
 
-The previous section showed how `ValidationPipe` implicitly converts query and path parameters based on their declared types. That conversion requires auto-transformation to be enabled.
+در بخش قبلی دیدیم که `ValidationPipe` چگونه پارامترهای Query و مسیر را بر اساس نوع اعلان‌شدهٔ آن‌ها به‌طور ضمنی تبدیل می‌کند. این تبدیل نیازمند فعال بودن تبدیل خودکار است.
 
-With auto-transformation disabled, you can convert values explicitly with `ParseIntPipe` or `ParseBoolPipe`. There is no `ParseStringPipe`, because path and query parameters are already strings.
+وقتی تبدیل خودکار غیرفعال است، می‌توانید مقادیر را به‌صورت صریح با `ParseIntPipe` یا `ParseBoolPipe` تبدیل کنید. `ParseStringPipe` وجود ندارد، زیرا پارامترهای مسیر و Query از پیش رشته هستند.
 
 ```typescript
 @Get(':id')
@@ -305,15 +304,15 @@ findOne(
 }
 ```
 
-> info **Hint** The `ParseIntPipe` and `ParseBoolPipe` are exported from the `@nestjs/common` package.
+> info **نکته** `ParseIntPipe` و `ParseBoolPipe` از پکیج `@nestjs/common` Export شده‌اند.
 
-#### Mapped types
+#### Mapped Types
 
-Features such as **CRUD** (Create/Read/Update/Delete) often need several variants of a base type. Nest provides utility functions that perform these type transformations.
+قابلیت‌هایی مانند **CRUD** (ایجاد، خواندن، به‌روزرسانی و حذف) اغلب به چند نسخهٔ متفاوت از یک نوع پایه نیاز دارند. Nest توابع کمکی فراهم می‌کند که این تبدیل‌های نوع را انجام می‌دهند.
 
-> warning **Warning** If your application uses the `@nestjs/swagger` package, see [this chapter](/openapi/mapped-types) for more information about mapped types. Likewise, if you use the `@nestjs/graphql` package, see [this chapter](/graphql/mapped-types). Both packages rely heavily on type metadata, so they export their own versions of these utilities. Importing them from `@nestjs/mapped-types` instead of `@nestjs/swagger` or `@nestjs/graphql` can cause undocumented side effects.
+> warning **هشدار** اگر برنامهٔ شما از پکیج `@nestjs/swagger` استفاده می‌کند، برای اطلاعات بیشتر دربارهٔ Mapped Types به [این فصل](/openapi/mapped-types) مراجعه کنید. به‌طور مشابه، اگر از پکیج `@nestjs/graphql` استفاده می‌کنید، [این فصل](/graphql/mapped-types) را ببینید. هر دو پکیج به‌شدت به Type Metadata وابسته‌اند و به همین دلیل نسخه‌های اختصاصی خود از این ابزارها را Export می‌کنند. Import کردن آن‌ها از `@nestjs/mapped-types` به‌جای `@nestjs/swagger` یا `@nestjs/graphql` می‌تواند پیامدهای جانبی مستندنشده‌ای ایجاد کند.
 
-Input validation types (DTOs) often come in **create** and **update** variants of the same type: the **create** variant requires all fields, while the **update** variant makes them optional. The mapped types utilities derive such variants without repeating the property declarations or their validation decorators. Consider the following **create** type:
+انواع اعتبارسنجی ورودی (DTOها) اغلب در دو گونهٔ **create** و **update** از یک نوع یکسان تعریف می‌شوند: گونهٔ **create** تمام فیلدها را الزامی می‌کند، در حالی که گونهٔ **update** آن‌ها را اختیاری می‌سازد. ابزارهای Mapped Types این گونه‌ها را بدون تکرار اعلان ویژگی‌ها یا Decoratorهای اعتبارسنجی آن‌ها مشتق می‌کنند. نوع **create** زیر را در نظر بگیرید:
 
 ```typescript
 export class CreateCatDto {
@@ -323,29 +322,29 @@ export class CreateCatDto {
 }
 ```
 
-> info **Hint** `PartialType()`, `PickType()`, `OmitType()`, and `IntersectionType()` are imported from the `@nestjs/mapped-types` package.
+> info **نکته** توابع `PartialType()`، `PickType()`، `OmitType()` و `IntersectionType()` از پکیج `@nestjs/mapped-types` Import می‌شوند.
 
-The `PartialType()` function returns a type (class) with all the properties of the input type set to optional:
+تابع `PartialType()` یک نوع (کلاس) برمی‌گرداند که تمام ویژگی‌های نوع ورودی در آن اختیاری هستند:
 
 ```typescript
 export class UpdateCatDto extends PartialType(CreateCatDto) {}
 ```
 
-> info **Hint** Like `@IsOptional()`, `PartialType()` skips validation for `null` as well as `undefined`. To validate `null` and skip only `undefined`, pass `{{ '{' }} skipNullProperties: false {{ '}' }}` as the second argument.
+> info **نکته** مانند `@IsOptional()`، تابع `PartialType()` اعتبارسنجی را علاوه بر `undefined` برای `null` نیز نادیده می‌گیرد. برای اعتبارسنجی `null` و صرف‌نظر کردن فقط از `undefined`، شیء `{{ '{' }} skipNullProperties: false {{ '}' }}` را به‌عنوان آرگومان دوم ارسال کنید.
 
-The `PickType()` function constructs a type from a subset of the input type's properties:
+تابع `PickType()` نوعی را از زیرمجموعه‌ای از ویژگی‌های نوع ورودی می‌سازد:
 
 ```typescript
 export class UpdateCatAgeDto extends PickType(CreateCatDto, ['age'] as const) {}
 ```
 
-The `OmitType()` function constructs a type with every property of the input type **except** the listed ones. The second argument is an array of property names:
+تابع `OmitType()` نوعی می‌سازد که تمام ویژگی‌های نوع ورودی را **به‌جز** موارد فهرست‌شده دارد. آرگومان دوم آرایه‌ای از نام ویژگی‌هاست:
 
 ```typescript
 export class UpdateCatDto extends OmitType(CreateCatDto, ['name'] as const) {}
 ```
 
-The `IntersectionType()` function combines the properties of two types into one new type (class). For example, given an additional type:
+تابع `IntersectionType()` ویژگی‌های دو نوع را در یک نوع (کلاس) جدید ترکیب می‌کند. برای مثال، با فرض وجود یک نوع اضافی:
 
 ```typescript
 export class AdditionalCatInfo {
@@ -353,7 +352,7 @@ export class AdditionalCatInfo {
 }
 ```
 
-The following type contains the properties of both:
+نوع زیر شامل ویژگی‌های هر دو است:
 
 ```typescript
 export class UpdateCatDto extends IntersectionType(
@@ -362,7 +361,7 @@ export class UpdateCatDto extends IntersectionType(
 ) {}
 ```
 
-The type mapping utility functions are composable. For example, the following type has all of the properties of `CreateCatDto` except `name`, all set to optional:
+توابع کمکی Mapped Types ترکیب‌پذیر هستند. برای مثال، نوع زیر تمام ویژگی‌های `CreateCatDto` به‌جز `name` را دارد و همهٔ آن‌ها اختیاری هستند:
 
 ```typescript
 export class UpdateCatDto extends PartialType(
@@ -370,9 +369,9 @@ export class UpdateCatDto extends PartialType(
 ) {}
 ```
 
-#### Parsing and validating arrays
+#### Parse کردن و اعتبارسنجی آرایه‌ها
 
-TypeScript does not emit metadata for generic types such as arrays, so `ValidationPipe` cannot validate the elements of an array parameter. In the following code, the elements of `createUserDtos` are not validated:
+TypeScript برای انواع Generic مانند آرایه‌ها Metadata تولید نمی‌کند؛ بنابراین `ValidationPipe` نمی‌تواند عناصر یک پارامتر آرایه‌ای را اعتبارسنجی کند. در کد زیر، عناصر `createUserDtos` اعتبارسنجی نمی‌شوند:
 
 ```typescript
 @Post()
@@ -381,7 +380,7 @@ createBulk(@Body() createUserDtos: CreateUserDto[]) {
 }
 ```
 
-To validate the array, create a dedicated class with a property that wraps the array, or use the `ParseArrayPipe`:
+برای اعتبارسنجی آرایه، یک کلاس اختصاصی با ویژگی‌ای که آرایه را در بر می‌گیرد بسازید یا از `ParseArrayPipe` استفاده کنید:
 
 ```typescript
 @Post()
@@ -393,7 +392,7 @@ createBulk(
 }
 ```
 
-`ParseArrayPipe` is also useful for parsing query parameters. Consider a `findByIds()` method that returns users based on identifiers passed in the query string:
+`ParseArrayPipe` برای Parse کردن پارامترهای Query نیز کاربردی است. متد `findByIds()` را در نظر بگیرید که کاربران را بر اساس شناسه‌های ارسال‌شده در Query String برمی‌گرداند:
 
 ```typescript
 @Get()
@@ -405,23 +404,23 @@ findByIds(
 }
 ```
 
-This construction parses and validates the query parameters of a request such as the following:
+این ساختار پارامترهای Query درخواستی مانند زیر را Parse و اعتبارسنجی می‌کند:
 
 ```bash
 GET /?ids=1,2,3
 ```
 
-By default, `ParseArrayPipe` rejects the array at its first invalid item. With the `stopAtFirstError` option set to `false`, it validates every item and reports the errors of all the invalid ones, each prefixed with the index of its item, such as `[2] email must be an email`. The `maxErrorMessagesLength` option, which `ParseArrayPipe` takes like `ValidationPipe`, then applies to the messages of all the items together: once they reach it, the next invalid item ends the validation, the items after it aren't validated, and a last message says that errors were left out. With a custom `exceptionFactory`, this limit doesn't apply.
+به‌صورت پیش‌فرض، `ParseArrayPipe` آرایه را در اولین عنصر نامعتبر رد می‌کند. با تنظیم گزینهٔ `stopAtFirstError` روی `false`، تمام عناصر را اعتبارسنجی می‌کند و خطای همهٔ عناصر نامعتبر را گزارش می‌دهد، به‌طوری که ابتدای هر پیام اندیس آن عنصر قرار می‌گیرد، مانند `[2] email must be an email`. در این حالت، گزینهٔ `maxErrorMessagesLength` که `ParseArrayPipe` نیز مانند `ValidationPipe` می‌پذیرد، روی مجموع پیام‌های همهٔ عناصر اعمال می‌شود: به‌محض رسیدن به این حد، عنصر نامعتبر بعدی اعتبارسنجی را متوقف می‌کند، عناصر پس از آن اعتبارسنجی نمی‌شوند و آخرین پیام اعلام می‌کند که برخی خطاها حذف شده‌اند. در صورت استفاده از یک `exceptionFactory` سفارشی، این محدودیت اعمال نمی‌شود.
 
-#### Schema-based validation
+#### اعتبارسنجی مبتنی بر Schema
 
-The `StandardSchemaValidationPipe` validates values against schemas instead of decorated classes. It accepts any schema that implements the [Standard Schema](https://standardschema.dev/) specification, which includes [Zod](https://zod.dev/), [Valibot](https://valibot.dev/), and [ArkType](https://arktype.io/). The schema is the single source of truth for a payload: it validates the value at runtime, and its inferred type is the handler parameter's TypeScript type. The examples in this section use Zod.
+`StandardSchemaValidationPipe` مقادیر را به‌جای کلاس‌های دارای Decorator، بر اساس Schemaها اعتبارسنجی می‌کند. این Pipe هر Schema را که مشخصات [Standard Schema](https://standardschema.dev/) را پیاده‌سازی کرده باشد می‌پذیرد، از جمله [Zod](https://zod.dev/)، [Valibot](https://valibot.dev/) و [ArkType](https://arktype.io/). Schema مرجع واحد برای یک Payload است: مقدار را در زمان اجرا اعتبارسنجی می‌کند و نوع استنتاج‌شده از آن، نوع TypeScript پارامتر Handler است. مثال‌های این بخش از Zod استفاده می‌کنند.
 
 ```bash
 $ npm i --save zod
 ```
 
-Define a schema and infer the DTO type from it:
+یک Schema تعریف کنید و نوع DTO را از روی آن استنتاج کنید:
 
 ```typescript
 @@filename(create-user.dto)
@@ -436,7 +435,7 @@ export const createUserSchema = z.object({
 export type CreateUserDto = z.infer<typeof createUserSchema>;
 ```
 
-Next, bind the pipe at the application level:
+سپس Pipe را در سطح برنامه متصل کنید:
 
 ```typescript
 @@filename(main)
@@ -452,7 +451,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-Then attach the schema to a parameter with the `schema` option of the parameter decorator:
+آنگاه Schema را با گزینهٔ `schema` در Parameter Decorator به یک پارامتر متصل کنید:
 
 ```typescript
 @@filename(users.controller)
@@ -462,7 +461,7 @@ create(@Body({ schema: createUserSchema }) createUserDto: CreateUserDto) {
 }
 ```
 
-The pipe validates only the parameters that declare a schema and passes every other value through unchanged, so binding it globally is safe. If the request body doesn't match the schema, the application responds with `400 Bad Request`. Each message is prefixed with the path of the invalid property:
+این Pipe فقط پارامترهایی را که برای آن‌ها Schema تعریف شده است اعتبارسنجی می‌کند و سایر مقادیر را بدون تغییر عبور می‌دهد؛ بنابراین اتصال سراسری آن ایمن است. اگر بدنهٔ درخواست با Schema مطابقت نداشته باشد، برنامه پاسخ `400 Bad Request` برمی‌گرداند. ابتدای هر پیام مسیر ویژگی نامعتبر قرار می‌گیرد:
 
 ```json
 {
@@ -475,7 +474,7 @@ The pipe validates only the parameters that declare a schema and passes every ot
 }
 ```
 
-The `schema` option is supported by `@Body()`, `@Query()`, and `@Param()`, as well as by `@MessageBody()` in [gateways](/websockets/gateways) and `@Payload()` in [microservices](/microservices/basics). Pass it as the only argument to validate the whole object, or after a property name to validate a single value:
+Decoratorهای `@Body()`، `@Query()` و `@Param()` و همچنین `@MessageBody()` در [Gatewayها](/websockets/gateways) و `@Payload()` در [Microserviceها](/microservices/basics) از گزینهٔ `schema` پشتیبانی می‌کنند. برای اعتبارسنجی کل شیء، آن را به‌عنوان تنها آرگومان ارسال کنید، یا برای اعتبارسنجی یک مقدار منفرد، آن را پس از نام ویژگی قرار دهید:
 
 ```typescript
 @Post('invitations')
@@ -484,9 +483,9 @@ invite(@Body('email', { schema: z.email() }) email: string) {
 }
 ```
 
-#### Coercion and transformation
+#### Coercion و تبدیل
 
-Path parameters and query parameters always arrive as strings. Coercing schemas, such as `z.coerce.number()`, convert them before validating:
+پارامترهای مسیر و پارامترهای Query همیشه به‌صورت رشته دریافت می‌شوند. Schemaهای دارای Coercion مانند `z.coerce.number()` آن‌ها را پیش از اعتبارسنجی تبدیل می‌کنند:
 
 ```typescript
 @Get(':id')
@@ -495,7 +494,7 @@ findOne(@Param('id', { schema: z.coerce.number().int().positive() }) id: number)
 }
 ```
 
-Schemas can also apply defaults and transformations. The following schema describes the query string of a paginated list:
+Schemaها می‌توانند مقادیر پیش‌فرض و تبدیل‌ها را نیز اعمال کنند. Schema زیر Query String یک فهرست صفحه‌بندی‌شده را توصیف می‌کند:
 
 ```typescript
 @@filename(list-users-query.dto)
@@ -517,21 +516,21 @@ findAll(@Query({ schema: listUsersQuerySchema }) query: ListUsersQuery) {
 }
 ```
 
-For the request `GET /users?page=2&search=%20kamil%20`, the handler receives `page` as the number `2`, `limit` as the default `20`, and `search` as the trimmed string `'kamil'`.
+برای درخواست `GET /users?page=2&search=%20kamil%20`، Handler مقدار `page` را به‌صورت عدد `2`، مقدار `limit` را با پیش‌فرض `20` و `search` را به‌صورت رشتهٔ `'kamil'` بدون فاصله‌های ابتدا و انتها دریافت می‌کند.
 
-By default, the pipe passes the schema's **output** to the handler, so coercion, defaults, and transformations take effect. To validate the value but pass the original input through unchanged, set `transform` to `false`. In that case, type the parameter with the schema's input type (`z.input<typeof schema>` in Zod).
+به‌صورت پیش‌فرض، این Pipe **خروجی** Schema را به Handler ارسال می‌کند؛ بنابراین Coercion، مقادیر پیش‌فرض و تبدیل‌ها اعمال می‌شوند. اگر می‌خواهید مقدار اعتبارسنجی شود اما ورودی اصلی بدون تغییر عبور کند، گزینهٔ `transform` را روی `false` تنظیم کنید. در این حالت، نوع پارامتر را برابر نوع ورودی Schema قرار دهید (`z.input<typeof schema>` در Zod).
 
-#### Unknown properties
+#### ویژگی‌های ناشناخته
 
-How a schema treats properties it doesn't declare is decided by the schema itself, not by the pipe. In Zod:
+نحوهٔ برخورد با ویژگی‌های تعریف‌نشده را خود Schema تعیین می‌کند، نه Pipe. در Zod:
 
-- `z.object()` strips unknown properties, like the `whitelist` option of `ValidationPipe`.
-- `z.strictObject()` rejects them, like the `forbidNonWhitelisted` option. The error message is `Unrecognized key: "age"`.
-- `z.looseObject()` keeps them.
+- `z.object()` ویژگی‌های ناشناخته را حذف می‌کند، مشابه گزینهٔ `whitelist` در `ValidationPipe`.
+- `z.strictObject()` آن‌ها را رد می‌کند، مشابه گزینهٔ `forbidNonWhitelisted`. پیام خطا `Unrecognized key: "age"` است.
+- `z.looseObject()` آن‌ها را حفظ می‌کند.
 
-#### Deriving schemas
+#### مشتق کردن Schemaها
 
-The [mapped types](#mapped-types) utilities derive new DTO classes from existing ones. With schemas, the library's own methods serve the same purpose:
+ابزارهای [Mapped Types](#mapped-types) کلاس‌های DTO جدید را از کلاس‌های موجود مشتق می‌کنند. در کار با Schemaها، متدهای خود کتابخانه همین نقش را ایفا می‌کنند:
 
 ```typescript
 @@filename(update-user.dto)
@@ -555,7 +554,7 @@ export const createAdminSchema = createUserSchema.extend({
 export type UpdateUserDto = z.infer<typeof updateUserSchema>;
 ```
 
-Arrays need no special handling either. Wrap the item schema in `z.array()`, and every element is validated:
+آرایه‌ها نیز به مدیریت ویژه‌ای نیاز ندارند. Schema هر عنصر را درون `z.array()` قرار دهید تا تمام عناصر اعتبارسنجی شوند:
 
 ```typescript
 @Post('bulk')
@@ -566,11 +565,11 @@ createBulk(
 }
 ```
 
-A message for an invalid element is prefixed with its index, e.g., `1.email: Invalid email address`.
+ابتدای پیام مربوط به هر عنصر نامعتبر اندیس آن قرار می‌گیرد؛ برای مثال `1.email: Invalid email address`.
 
-#### Validating custom decorators
+#### اعتبارسنجی Decoratorهای سفارشی
 
-Parameter decorators created with [`createParamDecorator()`](/custom-decorators) accept the `schema` option too. For example, the following decorator extracts a tenant identifier from a request header:
+Parameter Decoratorهایی که با [`createParamDecorator()`](/custom-decorators) ساخته می‌شوند نیز گزینهٔ `schema` را می‌پذیرند. برای مثال، Decorator زیر شناسهٔ Tenant را از یک Header درخواست استخراج می‌کند:
 
 ```typescript
 @@filename(tenant-id.decorator)
@@ -589,7 +588,7 @@ findAll(@TenantId({ schema: z.uuid() }) tenantId: string) {
 }
 ```
 
-The pipe skips custom decorators unless you enable the `validateCustomDecorators` option:
+این Pipe از Decoratorهای سفارشی صرف‌نظر می‌کند، مگر اینکه گزینهٔ `validateCustomDecorators` را فعال کنید:
 
 ```typescript
 app.useGlobalPipes(
@@ -599,49 +598,49 @@ app.useGlobalPipes(
 );
 ```
 
-#### Schema validation options
+#### گزینه‌های اعتبارسنجی Schema
 
-The `StandardSchemaValidationPipe` constructor accepts the following options:
+Constructor کلاس `StandardSchemaValidationPipe` گزینه‌های زیر را می‌پذیرد:
 
 <table>
   <tr>
-    <th>Option</th>
-    <th>Type</th>
-    <th>Description</th>
+    <th>گزینه</th>
+    <th>نوع</th>
+    <th>توضیحات</th>
   </tr>
   <tr>
     <td><code>transform</code></td>
     <td><code>boolean</code></td>
-    <td>If <code>true</code>, the handler receives the value produced by the schema. If <code>false</code>, it receives the original input after successful validation. Default: <code>true</code>.</td>
+    <td>اگر <code>true</code> باشد، Handler مقدار تولیدشده توسط Schema را دریافت می‌کند. اگر <code>false</code> باشد، پس از اعتبارسنجی موفق، ورودی اصلی را دریافت می‌کند. پیش‌فرض: <code>true</code>.</td>
   </tr>
   <tr>
     <td><code>validateCustomDecorators</code></td>
     <td><code>boolean</code></td>
-    <td>If <code>true</code>, parameters of custom decorators created with <code>createParamDecorator()</code> are validated as well. Default: <code>false</code>.</td>
+    <td>اگر <code>true</code> باشد، پارامترهای Decoratorهای سفارشی ایجادشده با <code>createParamDecorator()</code> نیز اعتبارسنجی می‌شوند. پیش‌فرض: <code>false</code>.</td>
   </tr>
   <tr>
     <td><code>validateOptions</code></td>
     <td><code>Record&lt;string, unknown&gt;</code></td>
-    <td>Options forwarded to the schema's <code>~standard.validate()</code> method, for libraries that support them.</td>
+    <td>گزینه‌هایی که در کتابخانه‌هایی که از آن‌ها پشتیبانی می‌کنند، به متد <code>~standard.validate()</code> مربوط به Schema ارسال می‌شوند.</td>
   </tr>
   <tr>
     <td><code>errorHttpStatusCode</code></td>
     <td><code>number</code></td>
-    <td>The HTTP status code of the exception thrown when validation fails. Default: <code>400</code>.</td>
+    <td>کد وضعیت HTTP مربوط به Exception پرتاب‌شده هنگام ناموفق بودن اعتبارسنجی. پیش‌فرض: <code>400</code>.</td>
   </tr>
   <tr>
     <td><code>exceptionFactory</code></td>
     <td><code>Function</code></td>
-    <td>Receives the array of validation issues and returns the exception to throw.</td>
+    <td>آرایه‌ای از ایرادهای اعتبارسنجی را دریافت می‌کند و Exception مورد نظر برای پرتاب شدن را برمی‌گرداند.</td>
   </tr>
   <tr>
     <td><code>maxErrorMessagesLength</code></td>
     <td><code>number</code></td>
-    <td>Maximum total length, in characters, of the messages in an error response of the built-in exception factory, counting the path that comes with each message. The issues past it are left out, and a last message says so. A custom <code>exceptionFactory</code> receives every issue. Set to <code>Infinity</code> to lift the limit. A value that isn't a number, such as the <code>NaN</code> that <code>Number()</code> makes of an unset environment variable, gets the default. Default: <code>1000000</code>.</td>
+    <td>حداکثر طول کل پیام‌ها (بر حسب کاراکتر) در پاسخ خطای Exception Factory توکار، با احتساب مسیری که همراه هر پیام می‌آید. ایرادهای فراتر از این حد حذف می‌شوند و آخرین پیام این موضوع را اعلام می‌کند. یک <code>exceptionFactory</code> سفارشی تمام ایرادها را دریافت می‌کند. برای برداشتن محدودیت، آن را روی <code>Infinity</code> تنظیم کنید. مقداری که عدد نباشد، مانند <code>NaN</code> که <code>Number()</code> از یک متغیر محیطی تنظیم‌نشده تولید می‌کند، مقدار پیش‌فرض را می‌گیرد. پیش‌فرض: <code>1000000</code>.</td>
   </tr>
 </table>
 
-Use `exceptionFactory` to change the shape of the error response. Each issue has a `message` and, for nested values, a `path` whose segments are either property keys or objects with a `key` property:
+برای تغییر شکل پاسخ خطا از `exceptionFactory` استفاده کنید. هر ایراد دارای یک `message` است و برای مقادیر تودرتو یک `path` دارد که بخش‌های آن یا کلید ویژگی هستند یا اشیایی با ویژگی `key`:
 
 ```typescript
 app.useGlobalPipes(
@@ -660,7 +659,7 @@ app.useGlobalPipes(
 );
 ```
 
-With this factory, an invalid request produces a `422 Unprocessable Entity` response:
+با این Factory، یک درخواست نامعتبر پاسخ `422 Unprocessable Entity` تولید می‌کند:
 
 ```json
 {
@@ -672,9 +671,9 @@ With this factory, an invalid request produces a `422 Unprocessable Entity` resp
 }
 ```
 
-#### Other schema libraries
+#### سایر کتابخانه‌های Schema
 
-Nothing in the pipe is specific to Zod. The same `schema` option accepts a Valibot schema:
+هیچ بخشی از این Pipe مختص Zod نیست. همین گزینهٔ `schema` یک Schema از Valibot را نیز می‌پذیرد:
 
 ```typescript
 import * as v from 'valibot';
@@ -687,7 +686,7 @@ export const createUserSchema = v.object({
 export type CreateUserDto = v.InferOutput<typeof createUserSchema>;
 ```
 
-Or an ArkType schema:
+یا یک Schema از ArkType:
 
 ```typescript
 import { type } from 'arktype';
@@ -700,15 +699,15 @@ export const createUserSchema = type({
 export type CreateUserDto = typeof createUserSchema.infer;
 ```
 
-Error messages come from the library, so their wording differs between libraries.
+پیام‌های خطا توسط خود کتابخانه تولید می‌شوند؛ بنابراین متن آن‌ها در کتابخانه‌های مختلف متفاوت است.
 
-> info **Hint** The same schemas can describe your API in the OpenAPI document. See [Standard Schema (Zod, Valibot)](/openapi/introduction#standard-schema-zod-valibot) in the OpenAPI chapter.
+> info **نکته** همین Schemaها می‌توانند API شما را در سند OpenAPI توصیف کنند. بخش [Standard Schema (Zod, Valibot)](/openapi/introduction#standard-schema-zod-valibot) را در فصل OpenAPI ببینید.
 
-A working example is available [here](https://github.com/nestjs/nest/tree/master/sample/35-zod-validation).
+یک مثال عملی [در اینجا](https://github.com/nestjs/nest/tree/master/sample/35-zod-validation) موجود است.
 
-#### WebSockets and Microservices
+#### WebSocketها و Microserviceها
 
-While this chapter shows examples using HTTP applications (e.g., Express or Fastify), both `ValidationPipe` and `StandardSchemaValidationPipe` work the same for WebSockets and microservices, regardless of the transport. By default, both throw an HTTP exception when validation fails. To report errors in a way the transport understands, return a `WsException` or an `RpcException` from the `exceptionFactory` option:
+اگرچه مثال‌های این فصل بر پایهٔ برنامه‌های HTTP (مانند Express یا Fastify) هستند، هر دو `ValidationPipe` و `StandardSchemaValidationPipe` برای WebSocketها و Microserviceها، صرف‌نظر از نوع Transport، دقیقاً به همین شکل عمل می‌کنند. به‌صورت پیش‌فرض، هر دو هنگام ناموفق بودن اعتبارسنجی یک HTTP Exception پرتاب می‌کنند. برای گزارش خطاها به شکلی که Transport درک کند، از گزینهٔ `exceptionFactory` یک `WsException` یا `RpcException` برگردانید:
 
 ```typescript
 new StandardSchemaValidationPipe({
@@ -717,6 +716,6 @@ new StandardSchemaValidationPipe({
 });
 ```
 
-#### Learn more
+#### اطلاعات بیشتر
 
-Read more about custom validators, error messages, and available decorators in the [class-validator](https://github.com/typestack/class-validator) repository. For schema libraries, see the [Zod](https://zod.dev/), [Valibot](https://valibot.dev/), and [ArkType](https://arktype.io/) documentation, and the list of [Standard Schema compatible libraries](https://standardschema.dev/schema#what-schema-libraries-implement-the-spec).
+برای آشنایی بیشتر با Validatorهای سفارشی، پیام‌های خطا و Decoratorهای موجود، به مخزن [class-validator](https://github.com/typestack/class-validator) مراجعه کنید. برای کتابخانه‌های Schema، به مستندات [Zod](https://zod.dev/)، [Valibot](https://valibot.dev/) و [ArkType](https://arktype.io/) و همچنین فهرست [کتابخانه‌های سازگار با Standard Schema](https://standardschema.dev/schema#what-schema-libraries-implement-the-spec) مراجعه کنید.
