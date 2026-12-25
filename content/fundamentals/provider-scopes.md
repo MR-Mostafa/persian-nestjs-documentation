@@ -1,33 +1,33 @@
-### Injection scopes
+### Injection Scopeها
 
-If you come from a different programming language background, you might be surprised to learn that in Nest, almost everything is shared across incoming requests: a connection pool to the database, singleton services with global state, and so on. Node.js doesn't follow the multi-threaded stateless request/response model, in which every request is processed by a separate thread. Using singleton instances is therefore fully **safe** in Nest applications.
+اگر از زبان برنامه‌نویسی دیگری به Nest آمده‌اید، شاید برایتان عجیب باشد که در Nest تقریباً همه‌چیز میان Requestهای ورودی به اشتراک گذاشته می‌شود: Connection Pool پایگاه داده، Serviceهای Singleton دارای State سراسری و مواردی از این دست. Node.js از مدل Request/Response چندنخی و Stateless پیروی نمی‌کند؛ مدلی که در آن هر Request در یک Thread جداگانه پردازش می‌شود. بنابراین استفاده از Instanceهای Singleton در برنامه‌های Nest کاملاً **ایمن** است.
 
-However, there are edge cases where a request-based lifetime is the desired behavior, e.g., per-request caching in GraphQL applications, request tracking, and multi-tenancy. Injection scopes let you obtain the provider lifetime you need.
+با این حال، موارد خاصی وجود دارد که در آن‌ها طول عمر مبتنی بر Request رفتار مطلوب است؛ برای نمونه، Cache کردن به ازای هر Request در برنامه‌های GraphQL، ردیابی Request و Multi-tenancy. Injection Scopeها به شما امکان می‌دهند طول عمر مورد نیاز خود را برای Provider تنظیم کنید.
 
-#### Provider scope
+#### Scope مربوط به Provider
 
-A provider can have any of the following scopes:
+یک Provider می‌تواند هر یک از Scopeهای زیر را داشته باشد:
 
 <table>
   <tr>
     <td><code>DEFAULT</code></td>
-    <td>A single instance of the provider is shared across the entire application. The instance lifetime is tied directly to the application lifecycle. Once the application has bootstrapped, all singleton providers have been instantiated. Singleton scope is the default.</td>
+    <td>یک Instance واحد از Provider در سراسر برنامه به اشتراک گذاشته می‌شود. طول عمر این Instance مستقیماً به Lifecycle برنامه وابسته است. پس از Bootstrap شدن برنامه، از تمام Providerهای Singleton نمونه‌سازی شده است. Scope پیش‌فرض همان Singleton است.</td>
   </tr>
   <tr>
     <td><code>REQUEST</code></td>
-    <td>A new instance of the provider is created exclusively for each incoming <strong>request</strong>. The instance is garbage-collected after the request has been processed.</td>
+    <td>یک Instance جدید از Provider به‌طور انحصاری برای هر <strong>Request</strong> ورودی ساخته می‌شود. این Instance پس از پردازش Request توسط Garbage Collector جمع‌آوری می‌شود.</td>
   </tr>
   <tr>
     <td><code>TRANSIENT</code></td>
-    <td>Transient providers are not shared across consumers. Each consumer that injects a transient provider receives a new, dedicated instance.</td>
+    <td>Providerهای Transient میان مصرف‌کنندگان به اشتراک گذاشته نمی‌شوند. هر مصرف‌کننده‌ای که یک Provider از نوع Transient تزریق کند، یک Instance جدید و اختصاصی دریافت می‌کند.</td>
   </tr>
 </table>
 
-> info **Hint** Singleton scope is **recommended** for most use cases. Sharing providers across consumers and across requests means that an instance can be cached, and its initialization occurs only once, during application startup.
+> info **نکته** Scope از نوع Singleton برای بیشتر کاربردها **توصیه** می‌شود. اشتراک‌گذاری Providerها میان مصرف‌کنندگان و میان Requestها به این معنا است که می‌توان Instance را Cache کرد و مقداردهی اولیهٔ آن تنها یک بار، هنگام راه‌اندازی برنامه، انجام می‌شود.
 
-#### Usage
+#### نحوهٔ استفاده
 
-Specify injection scope by passing the `scope` property to the `@Injectable()` decorator options object:
+Injection Scope را با ارسال Property `scope` در شیء گزینه‌های Decorator `@Injectable()` مشخص کنید:
 
 ```typescript
 import { Injectable, Scope } from '@nestjs/common';
@@ -36,7 +36,7 @@ import { Injectable, Scope } from '@nestjs/common';
 export class CatsService {}
 ```
 
-Similarly, for [custom providers](/fundamentals/custom-providers), set the `scope` property in the long-hand form of the provider registration:
+به‌طور مشابه، برای [Providerهای سفارشی](/fundamentals/custom-providers)، Property `scope` را در شکل کامل ثبت Provider تنظیم کنید:
 
 ```typescript
 {
@@ -46,19 +46,19 @@ Similarly, for [custom providers](/fundamentals/custom-providers), set the `scop
 }
 ```
 
-> info **Hint** Import the `Scope` enum from `@nestjs/common`.
+> info **نکته** Enum `Scope` را از `@nestjs/common` Import کنید.
 
-Singleton scope is the default and doesn't need to be declared. If you want to declare a provider as singleton-scoped explicitly, use the `Scope.DEFAULT` value for the `scope` property.
+Scope از نوع Singleton حالت پیش‌فرض است و نیازی به اعلام آن نیست. اگر می‌خواهید یک Provider را به‌طور صریح به‌صورت Singleton-scoped اعلام کنید، از مقدار `Scope.DEFAULT` برای Property `scope` استفاده کنید.
 
-> info **Hint** Starting with NestJS v12, WebSocket gateways support request-scoped providers. The scope is tied to the socket connection, not to a single message. See [Request-scoped gateways](/websockets/gateways#request-scoped-gateways).
+> info **نکته** از NestJS v12 به بعد، WebSocket Gatewayها از Providerهای Request-scoped پشتیبانی می‌کنند. این Scope به اتصال Socket وابسته است، نه به یک پیام واحد. بخش [Gatewayهای Request-scoped](/websockets/gateways#request-scoped-gateways) را ببینید.
 
-> warning **Notice** Some providers must act as singletons and should not use request-scoped providers, like [_Passport strategies_](/recipes/passport#request-scoped-strategies) or _Cron controllers_.
+> warning **توجه** برخی Providerها باید به‌صورت Singleton عمل کنند و نباید از Providerهای Request-scoped استفاده کنند، مانند [_Passport Strategyها_](/recipes/passport#request-scoped-strategies) یا _Cron Controllerها_.
 
-#### Controller scope
+#### Scope مربوط به Controller
 
-Controllers can also have a scope, which applies to all route handlers declared in that controller. Like provider scope, the scope of a controller declares its lifetime. For a request-scoped controller, a new instance is created for each inbound request and garbage-collected once the request has been processed.
+هر Controller نیز می‌تواند Scope داشته باشد که روی تمام Route Handlerهای تعریف‌شده در آن Controller اعمال می‌شود. مانند Scope مربوط به Provider، Scope یک Controller طول عمر آن را مشخص می‌کند. برای یک Controller از نوع Request-scoped، به ازای هر Request ورودی یک Instance جدید ساخته می‌شود و پس از پردازش Request توسط Garbage Collector جمع‌آوری می‌شود.
 
-Declare controller scope with the `scope` property of the `ControllerOptions` object:
+Scope مربوط به Controller را با Property `scope` در شیء `ControllerOptions` اعلام کنید:
 
 ```typescript
 @Controller({
@@ -68,23 +68,23 @@ Declare controller scope with the `scope` property of the `ControllerOptions` ob
 export class CatsController {}
 ```
 
-> warning **Warning** Controllers support only the `DEFAULT` and `REQUEST` scopes. No other class injects a controller, so one with `Scope.TRANSIENT` is never constructed. Starting with NestJS v12.7, Nest logs a warning for it at startup.
+> warning **هشدار** Controllerها تنها از Scopeهای `DEFAULT` و `REQUEST` پشتیبانی می‌کنند. هیچ Class دیگری یک Controller را تزریق نمی‌کند؛ بنابراین Controller دارای `Scope.TRANSIENT` هرگز ساخته نمی‌شود. از NestJS v12.7 به بعد، Nest هنگام راه‌اندازی برای آن یک هشدار در Log ثبت می‌کند.
 
-#### Scope hierarchy
+#### سلسله‌مراتب Scope
 
-The `REQUEST` scope bubbles up the injection chain. A controller that depends on a request-scoped provider is itself request-scoped.
+Scope از نوع `REQUEST` در زنجیرهٔ تزریق به سمت بالا سرایت می‌کند. اگر یک Controller به یک Provider از نوع Request-scoped وابسته باشد، خودش نیز Request-scoped می‌شود.
 
-Consider the following dependency graph: `CatsController <- CatsService <- CatsRepository`. If `CatsService` is request-scoped (and the others are default singletons), `CatsController` becomes request-scoped, because it depends on the injected service. `CatsRepository`, which doesn't depend on `CatsService`, remains singleton-scoped.
+گراف وابستگی زیر را در نظر بگیرید: `CatsController <- CatsService <- CatsRepository`. اگر `CatsService` به‌صورت Request-scoped باشد (و بقیه Singleton پیش‌فرض باشند)، `CatsController` نیز Request-scoped می‌شود، زیرا به Service تزریق‌شده وابسته است. `CatsRepository`، که به `CatsService` وابسته نیست، Singleton-scoped باقی می‌ماند.
 
-Transient-scoped dependencies don't follow that pattern. If a singleton-scoped `DogsService` injects a transient `LoggerService` provider, it receives a fresh instance of it. However, `DogsService` stays singleton-scoped, so injecting it anywhere does _not_ resolve to a new instance of `DogsService`. If you want that behavior, explicitly mark `DogsService` as `TRANSIENT` as well.
+وابستگی‌های Transient-scoped از این الگو پیروی نمی‌کنند. اگر `DogsService` (که Singleton-scoped است) Provider `LoggerService` را که Transient است تزریق کند، یک Instance تازه از آن دریافت می‌کند. با این حال، `DogsService` همچنان Singleton-scoped باقی می‌ماند؛ بنابراین تزریق آن در هر جای برنامه به یک Instance جدید از `DogsService` Resolve _نمی‌شود_. اگر چنین رفتاری می‌خواهید، `DogsService` را نیز به‌طور صریح به‌عنوان `TRANSIENT` علامت‌گذاری کنید.
 
 <app-banner-courses></app-banner-courses>
 
-#### Request provider
+#### Request Provider
 
-In an HTTP server-based application (e.g., using `@nestjs/platform-express` or `@nestjs/platform-fastify`), you may want to access a reference to the original request object when using request-scoped providers. To do so, inject the `REQUEST` object.
+در یک برنامهٔ مبتنی بر HTTP Server (برای نمونه، با `@nestjs/platform-express` یا `@nestjs/platform-fastify`)، ممکن است هنگام استفاده از Providerهای Request-scoped بخواهید به ارجاعی از شیء اصلی Request دسترسی داشته باشید. برای این کار، شیء `REQUEST` را تزریق کنید.
 
-The `REQUEST` provider is inherently request-scoped, so you don't need to specify the `REQUEST` scope explicitly when using it (if you do, it is disregarded). Any provider that relies on a request-scoped provider automatically adopts request scope, and this behavior cannot be changed.
+Provider مربوط به `REQUEST` ذاتاً Request-scoped است؛ بنابراین هنگام استفاده از آن نیازی به مشخص کردن صریح Scope از نوع `REQUEST` ندارید (اگر مشخص کنید، نادیده گرفته می‌شود). تمام Providerهایی که به یک Provider از نوع Request-scoped وابسته باشند، به‌طور خودکار Request-scoped می‌شوند و این رفتار قابل تغییر نیست.
 
 ```typescript
 import { Injectable, Scope, Inject } from '@nestjs/common';
@@ -97,7 +97,7 @@ export class CatsService {
 }
 ```
 
-Because of underlying platform and protocol differences, you access the inbound request slightly differently in microservice or GraphQL applications. In [GraphQL](/graphql/quick-start) applications, inject `CONTEXT` instead of `REQUEST`:
+به‌دلیل تفاوت‌های Platform زیربنایی و پروتکل، در برنامه‌های Microservice یا GraphQL دسترسی به Request ورودی اندکی متفاوت است. در برنامه‌های [GraphQL](/graphql/quick-start)، به‌جای `REQUEST`، `CONTEXT` را تزریق کنید:
 
 ```typescript
 import { Injectable, Scope, Inject } from '@nestjs/common';
@@ -109,11 +109,11 @@ export class CatsService {
 }
 ```
 
-Then configure your `context` value (in the `GraphQLModule`) to contain `request` as a property.
+سپس مقدار `context` خود را (در `GraphQLModule`) طوری پیکربندی کنید که `request` را به‌عنوان یک Property در بر داشته باشد.
 
-#### Inquirer provider
+#### Inquirer Provider
 
-To get the class in which a provider was constructed, e.g., in logging or metrics providers, inject the `INQUIRER` token:
+برای دریافت Class محل ساخت یک Provider (برای نمونه در Providerهای Logging یا Metrics)، Token `INQUIRER` را تزریق کنید:
 
 ```typescript
 import { Inject, Injectable, Scope } from '@nestjs/common';
@@ -129,7 +129,7 @@ export class HelloService {
 }
 ```
 
-Then use it as follows:
+سپس به شکل زیر از آن استفاده کنید:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -147,29 +147,29 @@ export class AppService {
 }
 ```
 
-In the example above, when `AppService#getRoot` is called, `"AppService: My name is getRoot"` is logged to the console.
+در مثال بالا، هنگامی که `AppService#getRoot` فراخوانی می‌شود، عبارت `"AppService: My name is getRoot"` در Console ثبت می‌شود.
 
-#### Performance
+#### کارایی
 
-Request-scoped providers affect application performance. Although Nest caches as much metadata as possible, it still has to create an instance of your class on each request, which slows down your average response time and overall benchmark results. Unless a provider must be request-scoped, we strongly recommend using the default singleton scope.
+Providerهای Request-scoped بر کارایی برنامه اثر می‌گذارند. اگرچه Nest تا حد ممکن Metadata را Cache می‌کند، همچنان باید به ازای هر Request یک Instance از Class شما بسازد که باعث کندتر شدن میانگین زمان پاسخ‌دهی و افت نتایج کلی Benchmark می‌شود. به‌شدت توصیه می‌کنیم از Scope پیش‌فرض Singleton استفاده کنید، مگر آنکه Request-scoped بودن یک Provider ضروری باشد.
 
-> info **Hint** A properly designed application that uses request-scoped providers should not see latency increase by more than ~5%.
+> info **نکته** در برنامه‌ای با طراحی مناسب که از Providerهای Request-scoped استفاده می‌کند، افزایش Latency نباید بیشتر از ~5% باشد.
 
-Many providers are request-scoped only to read a value that belongs to the current request: the authenticated user, the tenant, or a locale. For that, a per-request store based on `AsyncLocalStorage` keeps every provider a singleton and works the same way in HTTP handlers, microservice message handlers, and queue jobs. If your application uses [NestJS Observe](/observability/overview), it already keeps such a store for every request, message, and job it instruments: write to it with `TracerService.setAttribute()` and read from anywhere downstream with `getAttribute()`, with no scope changes and no store of your own to maintain. See [Async local storage](/recipes/async-local-storage#nestjs-observe) for details and the alternatives.
+بسیاری از Providerها تنها برای خواندن مقداری که به Request فعلی تعلق دارد (کاربر احراز هویت‌شده، Tenant یا Locale) به‌صورت Request-scoped تعریف می‌شوند. برای این منظور، یک Store مبتنی بر `AsyncLocalStorage` برای هر Request، همهٔ Providerها را به‌صورت Singleton نگه می‌دارد و به یک شکل در HTTP Handlerها، Message Handlerهای Microservice و Jobهای Queue کار می‌کند. اگر برنامهٔ شما از [NestJS Observe](/observability/overview) استفاده می‌کند، این ابزار از پیش یک Store از همین نوع را برای تمام Requestها، پیام‌ها و Jobهایی که Instrument می‌کند نگه می‌دارد: بدون نیاز به تغییر Scope یا نگهداری Store اختصاصی، با `TracerService.setAttribute()` در آن بنویسید و از هر نقطه‌ای در ادامهٔ مسیر با `getAttribute()` بخوانید. برای جزئیات و گزینه‌های جایگزین، به [Async Local Storage](/recipes/async-local-storage#nestjs-observe) مراجعه کنید.
 
-#### Durable providers
+#### Durable Providerها
 
-As mentioned in the previous section, request-scoped providers may increase latency, because having at least one request-scoped provider (injected into the controller instance, or deeper, into one of its providers) makes the controller request-scoped as well. The controller must then be recreated (instantiated) for each individual request and garbage-collected afterward. For, say, 30k requests in parallel, there are 30k ephemeral instances of the controller (and its request-scoped providers).
+همان‌طور که در بخش قبل اشاره شد، Providerهای Request-scoped ممکن است Latency را افزایش دهند، زیرا وجود دست‌کم یک Provider از نوع Request-scoped (تزریق‌شده به Instance مربوط به Controller، یا در لایه‌ای عمیق‌تر به یکی از Providerهای آن) باعث می‌شود خود Controller نیز Request-scoped شود. در نتیجه Controller باید به ازای هر Request جداگانه دوباره ساخته (نمونه‌سازی) و پس از آن توسط Garbage Collector جمع‌آوری شود. برای نمونه، در 30k Request موازی، 30k Instance موقت از Controller (و Providerهای Request-scoped آن) ایجاد می‌شود.
 
-If a common provider that most providers depend on (think of a database connection or a logger service) is request-scoped, all of those providers automatically become request-scoped as well. This can pose a challenge in **multi-tenant applications**, especially those with a central request-scoped "data source" provider that reads headers or a token from the request object and, based on their values, retrieves the corresponding database connection or schema for that tenant.
+اگر Provider مشترکی که بیشتر Providerها به آن وابسته‌اند (مانند یک اتصال پایگاه داده یا یک Logger Service) به‌صورت Request-scoped باشد، تمام آن Providerها نیز به‌طور خودکار Request-scoped می‌شوند. این موضوع می‌تواند در **برنامه‌های Multi-tenant** چالش‌برانگیز باشد؛ به‌ویژه برنامه‌هایی که یک Provider مرکزی و Request-scoped برای «منبع داده» دارند که Headerها یا یک Token را از شیء Request می‌خواند و بر اساس مقادیر آن‌ها، اتصال پایگاه داده یا Schema متناظر با همان Tenant را بازیابی می‌کند.
 
-For instance, suppose your application is used by 10 different customers. Each customer has its **own dedicated data source**, and you want to make sure customer A can never reach customer B's database. One way to achieve this is to declare a request-scoped "data source" provider that determines the "current customer" from the request object and retrieves the corresponding database. This approach turns your application into a multi-tenant application in a few minutes. Its major downside is that a large part of your application's components likely rely on the "data source" provider, so they implicitly become request-scoped, which degrades your application's performance.
+برای نمونه، فرض کنید 10 مشتری مختلف از برنامهٔ شما استفاده می‌کنند. هر مشتری **منبع دادهٔ اختصاصی خودش** را دارد و می‌خواهید مطمئن شوید مشتری A هرگز نمی‌تواند به پایگاه دادهٔ مشتری B دسترسی پیدا کند. یک راه برای دستیابی به این هدف، تعریف یک Provider از نوع Request-scoped برای «منبع داده» است که «مشتری فعلی» را از روی شیء Request تشخیص می‌دهد و پایگاه دادهٔ متناظر را بازیابی می‌کند. این رویکرد ظرف چند دقیقه برنامهٔ شما را به یک برنامهٔ Multi-tenant تبدیل می‌کند. ایراد اصلی آن این است که بخش بزرگی از Componentهای برنامهٔ شما احتمالاً به Provider «منبع داده» متکی هستند؛ در نتیجه به‌طور ضمنی Request-scoped می‌شوند و این موضوع کارایی برنامه را کاهش می‌دهد.
 
-With only 10 customers, you could instead have 10 individual [DI sub-trees](/fundamentals/module-ref#resolving-scoped-providers), one per customer, rather than recreating each tree per request. If your providers don't rely on any property that's truly unique to each request (e.g., a request UUID), but on specific attributes that let you aggregate (classify) requests, there's no reason to _recreate the DI sub-tree_ on every incoming request.
+وقتی تنها 10 مشتری دارید، می‌توانید به‌جای بازسازی هر درخت به ازای هر Request، 10 [DI Sub-tree](/fundamentals/module-ref#resolving-scoped-providers) مجزا (یکی به ازای هر مشتری) داشته باشید. اگر Providerهای شما به هیچ‌یک از Propertyهایی که واقعاً مختص هر Request هستند (مانند UUID یک Request) متکی نباشند، بلکه به ویژگی‌های مشخصی وابسته باشند که امکان تجمیع (دسته‌بندی) Requestها را فراهم می‌کنند، دلیلی برای _بازسازی DI Sub-tree_ در هر Request ورودی وجود ندارد.
 
-This is where **durable providers** come in.
+**Durable Providerها** دقیقاً برای همین منظور طراحی شده‌اند.
 
-Before flagging providers as durable, you must register a **strategy** that tells Nest what those "common request attributes" are, and provides the logic that groups requests, i.e., associates them with their corresponding DI sub-trees.
+پیش از علامت‌گذاری Providerها به‌عنوان Durable، باید یک **استراتژی** ثبت کنید که به Nest بگوید آن «ویژگی‌های مشترک Request» چه هستند و منطق گروه‌بندی Requestها (یعنی مرتبط کردن آن‌ها با DI Sub-treeهای متناظرشان) را فراهم کند.
 
 ```typescript
 import {
@@ -201,13 +201,13 @@ export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
 }
 ```
 
-> info **Hint** Like request scope, durability bubbles up the injection chain. If A depends on B, which is flagged as `durable`, A implicitly becomes durable too, provided that all of A's other request-scoped dependencies are durable as well (and unless A is explicitly declared with `Scope.REQUEST` and `durable: false`).
+> info **نکته** مانند Request Scope، ویژگی Durability نیز در زنجیرهٔ تزریق به سمت بالا سرایت می‌کند. اگر A به B وابسته باشد و B به‌عنوان `durable` علامت‌گذاری شده باشد، A نیز به‌طور ضمنی Durable می‌شود؛ مشروط بر اینکه تمام سایر وابستگی‌های Request-scoped مربوط به A نیز Durable باشند (و مگر آنکه A به‌طور صریح با `Scope.REQUEST` و `durable: false` تعریف شده باشد).
 
-> warning **Warning** This strategy is not ideal for applications with a large number of tenants.
+> warning **هشدار** این استراتژی برای برنامه‌هایی با تعداد زیاد Tenant ایده‌آل نیست.
 
-The value returned from the `attach` method tells Nest which context identifier to use for a given host. In this case, we specify that `tenantSubTreeId` should be used instead of the original, auto-generated `contextId` object when the host component (e.g., a request-scoped controller) is flagged as durable (you'll learn how to mark providers as durable below). Also, in the example above, **no payload** is registered (the payload being the `REQUEST`/`CONTEXT` provider that represents the "root", i.e., the parent of the sub-tree).
+مقدار بازگشتی از Method `attach` به Nest می‌گوید برای یک میزبان مشخص از کدام شناسهٔ Context استفاده کند. در این مثال، مشخص می‌کنیم که وقتی Component میزبان (برای نمونه یک Controller از نوع Request-scoped) به‌عنوان Durable علامت‌گذاری شده باشد، به‌جای شیء اصلی `contextId` که به‌طور خودکار تولید شده، از `tenantSubTreeId` استفاده شود (در ادامه یاد می‌گیرید چگونه Providerها را به‌عنوان Durable علامت‌گذاری کنید). همچنین در مثال بالا **هیچ‌گونه Payload** ثبت نشده است (Payload همان Provider مربوط به `REQUEST`/`CONTEXT` است که نمایندهٔ «ریشه»، یعنی والد این Sub-tree است).
 
-To register the payload for a durable tree, use the following construction instead:
+برای ثبت Payload برای یک درخت Durable، به‌جای آن از ساختار زیر استفاده کنید:
 
 ```typescript
 // The return of `AggregateByTenantContextIdStrategy#attach` method:
@@ -218,23 +218,23 @@ return {
 };
 ```
 
-Now, whenever you inject the `REQUEST` provider (or `CONTEXT` for GraphQL applications) with `@Inject(REQUEST)`/`@Inject(CONTEXT)`, the `payload` object is injected (consisting of a single property, `tenantId`, in this case).
+اکنون هر زمان که Provider مربوط به `REQUEST` (یا `CONTEXT` در برنامه‌های GraphQL) را با `@Inject(REQUEST)`/`@Inject(CONTEXT)` تزریق کنید، شیء `payload` تزریق می‌شود (که در این مثال شامل یک Property واحد یعنی `tenantId` است).
 
-> warning **Warning** When the controller or gateway that handles a request is durable, `REQUEST` is the `payload` for every provider of that request, including request-scoped guards, interceptors, and pipes that aren't durable. Read the request from the [`ExecutionContext`](/fundamentals/execution-context) there.
+> warning **هشدار** هنگامی که Controller یا Gateway پردازش‌کنندهٔ یک Request به‌صورت Durable باشد، `REQUEST` برای تمام Providerهای آن Request برابر با `payload` است؛ از جمله Guardها، Interceptorها و Pipeهای Request-scoped که Durable نیستند. در آن بخش‌ها، Request را از [`ExecutionContext`](/fundamentals/execution-context) بخوانید.
 
-For providers that aren't durable, the properties of the `payload` are copied onto the request object, where they replace properties of the same name. Choose names that the request doesn't use, such as `tenantId`.
+برای Providerهایی که Durable نیستند، Propertyهای `payload` روی شیء Request کپی می‌شوند و جایگزین Propertyهای هم‌نام می‌شوند. نام‌هایی را انتخاب کنید که Request از آن‌ها استفاده نمی‌کند، مانند `tenantId`.
 
-With this strategy in place, register it anywhere in your code (it applies globally), e.g., in the `main.ts` file:
+پس از آماده شدن این استراتژی، آن را در هر جای کد خود (به‌صورت سراسری اعمال می‌شود)، برای نمونه در فایل `main.ts`، ثبت کنید:
 
 ```typescript
 ContextIdFactory.apply(new AggregateByTenantContextIdStrategy());
 ```
 
-> info **Hint** The `ContextIdFactory` class is imported from the `@nestjs/core` package.
+> info **نکته** Class `ContextIdFactory` از Package `@nestjs/core` Import می‌شود.
 
-As long as the registration occurs before any request hits your application, everything works as intended.
+به شرطی که این ثبت پیش از رسیدن هرگونه Request به برنامهٔ شما انجام شود، همه‌چیز مطابق انتظار کار خواهد کرد.
 
-Finally, to turn a regular provider into a durable provider, set the `durable` flag to `true` and change its scope to `Scope.REQUEST`. Nest reads the `durable` flag only on providers explicitly declared with `Scope.REQUEST`; a provider that is request-scoped only implicitly (through its dependencies) derives its durability from those dependencies, as described in the hint above.
+در نهایت، برای تبدیل یک Provider معمولی به یک Durable Provider، Flag `durable` را روی `true` تنظیم کنید و Scope آن را به `Scope.REQUEST` تغییر دهید. Nest تنها روی Providerهایی که به‌طور صریح با `Scope.REQUEST` تعریف شده باشند، Flag `durable` را می‌خواند؛ اگر یک Provider تنها به‌طور ضمنی (از طریق وابستگی‌هایش) Request-scoped شده باشد، همان‌طور که در نکتهٔ بالا توضیح داده شد، Durability خود را از همان وابستگی‌ها به ارث می‌برد.
 
 ```typescript
 import { Injectable, Scope } from '@nestjs/common';
@@ -243,7 +243,7 @@ import { Injectable, Scope } from '@nestjs/common';
 export class CatsService {}
 ```
 
-Similarly, for [custom providers](/fundamentals/custom-providers), set the `durable` property in the long-hand form of the provider registration:
+به‌طور مشابه، برای [Providerهای سفارشی](/fundamentals/custom-providers)، Property `durable` را در شکل کامل ثبت Provider تنظیم کنید:
 
 ```typescript
 {
@@ -254,4 +254,4 @@ Similarly, for [custom providers](/fundamentals/custom-providers), set the `dura
 }
 ```
 
-> info **Hint** For durable providers in a complete multi-tenant application, with a bounded number of sub-trees, follow [Build a multi-tenant SaaS backend in Node.js](/tutorials/multi-tenant-saas#give-each-organization-its-own-di-sub-tree).
+> info **نکته** برای مشاهدهٔ Durable Providerها در یک برنامهٔ کامل Multi-tenant با تعداد محدودی Sub-tree، راهنمای [ساخت Backend یک Multi-tenant SaaS در Node.js](/tutorials/multi-tenant-saas#give-each-organization-its-own-di-sub-tree) را دنبال کنید.
