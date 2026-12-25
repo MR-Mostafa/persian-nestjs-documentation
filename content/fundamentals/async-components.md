@@ -1,8 +1,8 @@
-### Asynchronous providers
+### Providerهای Asynchronous
 
-Sometimes the application start should be delayed until one or more **asynchronous tasks** complete. For example, you may not want to start accepting requests until the connection to the database has been established. Asynchronous providers let you do this.
+گاهی باید راه‌اندازی برنامه تا تکمیل یک یا چند **عملیات Asynchronous** به تعویق بیفتد. برای نمونه، ممکن است نخواهید پیش از برقراری اتصال به پایگاه داده، پذیرش Requestها را آغاز کنید. Providerهای Asynchronous این امکان را برای شما فراهم می‌کنند.
 
-To create one, use `async/await` with the `useFactory` syntax. The factory returns a `Promise`, and the factory function can `await` asynchronous tasks. Nest awaits resolution of the promise before instantiating any class that depends on (injects) such a provider.
+برای ساخت این نوع Provider، از `async/await` همراه با Syntax مربوط به `useFactory` استفاده کنید. این Factory یک `Promise` برمی‌گرداند و Factory Function می‌تواند برای عملیات Asynchronous از `await` استفاده کند. Nest پیش از نمونه‌سازی از هر Class وابسته به این نوع Provider (که آن را تزریق می‌کند)، منتظر Resolve شدن Promise می‌ماند.
 
 ```typescript
 {
@@ -14,8 +14,8 @@ To create one, use `async/await` with the `useFactory` syntax. The factory retur
 }
 ```
 
-> info **Hint** Learn more about the custom provider syntax in the [custom providers](/fundamentals/custom-providers) chapter.
+> info **نکته** دربارهٔ Syntax مربوط به Providerهای سفارشی در فصل [Providerهای سفارشی](/fundamentals/custom-providers) بیشتر بخوانید.
 
-#### Injection
+#### تزریق
 
-Asynchronous providers are injected into other components by their tokens, like any other provider. In the example above, you would use `@Inject('ASYNC_CONNECTION')`.
+Providerهای Asynchronous نیز مانند هر Provider دیگری، از طریق Tokenهای خود به سایر Componentها تزریق می‌شوند. در مثال بالا، از `@Inject('ASYNC_CONNECTION')` استفاده می‌کنید.
