@@ -1,0 +1,64 @@
+name: Deploy documentation to GitHub Pages
+
+on:
+  push:
+    branches:
+      - docs/fa-translation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    permissions:
+      contents: read
+      pages: read
+    if: github.ref == 'refs/heads/docs/fa-translation'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install pnpm
+        run: npm install --global pnpm@12.29.0
+      - name: Configure dependency build scripts for CI
+        run: |
+          cat > pnpm-workspace.yaml <<'EOF'
+          allowBuilds:
+            '@parcel/watcher': true
+            esbuild: true
+            lmdb: true
+            msgpackr-extract: true
+          EOF
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Generate documentation
+        run: pnpm run docs
+      - name: Build static site
+        run: pnpm exec ng build --configuration production,github-pages --output-path .pages-build
+      - name: Prepare Pages artifact
+        run: node tools/prepare-github-pages.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

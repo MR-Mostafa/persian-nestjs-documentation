@@ -68,3 +68,7 @@ src/llms.txt
 src/llms-full.txt
 src/sitemap.xml
 src/md/
+
+# GitHub Pages build and deployment artifact
+.pages-build/
+_site/
