@@ -1,24 +1,24 @@
 ### Logger
 
-Nest comes with a built-in logger that is used during application bootstrapping and in several other circumstances, such as displaying caught exceptions (i.e., system logging). This functionality is provided by the `Logger` class in the `@nestjs/common` package. You can fully control the behavior of the logging system, including any of the following:
+Nest دارای یک Logger توکار است که هنگام راه‌اندازی برنامه و در چندین موقعیت دیگر، مانند نمایش Exceptionهای گرفته‌شده (یعنی ثبت Logهای سیستمی) استفاده می‌شود. این قابلیت را کلاس `Logger` در پکیج `@nestjs/common` فراهم می‌کند. می‌توانید رفتار سیستم ثبت Log را به‌طور کامل کنترل کنید؛ از جمله موارد زیر:
 
-- disable logging entirely
-- specify the level of detail (e.g., display errors, warnings, debug information, etc.)
-- configure the formatting of log messages (raw, JSON, colorized, etc.)
-- override the timestamp in the default logger (e.g., use the ISO 8601 standard as the date format)
-- completely override the default logger
-- customize the default logger by extending it
-- use dependency injection to simplify composing and testing your application
+- غیرفعال کردن کامل ثبت Log
+- تعیین سطح جزئیات (مانند نمایش خطاها، هشدارها، اطلاعات Debug و غیره)
+- پیکربندی قالب پیام‌های Log (خام، JSON، رنگی و غیره)
+- جایگزینی Timestamp در Logger پیش‌فرض (برای مثال، استفاده از استاندارد ISO 8601 به‌عنوان قالب تاریخ)
+- جایگزینی کامل Logger پیش‌فرض
+- سفارشی‌سازی Logger پیش‌فرض با ارث‌بری از آن
+- استفاده از Dependency Injection برای ساده‌تر کردن ترکیب و تست برنامه
 
-You can also use the built-in logger, or create your own custom implementation, to log your own application-level events and messages.
+همچنین می‌توانید از Logger توکار استفاده کنید یا پیاده‌سازی سفارشی خود را بسازید تا رویدادها و پیام‌های سطح برنامهٔ خود را Log کنید.
 
-The built-in logger is not only a development convenience. Combined with [JSON output](#json-logging), [structured logging params](#structured-logging-params), and the trace id that [NestJS Observe](#correlating-logs-with-requests) attaches to every line written during a request, it covers what most production applications need from a logger: one machine-readable record per line on stdout, queryable fields, log levels, and a way to tie each line back to the request that wrote it. Container platforms and log aggregators (CloudWatch, Cloud Logging, Datadog, Loki, Elasticsearch, and so on) ingest that output as-is, with no extra dependency in your application. The [Logging in production](#logging-in-production) section below shows the full setup.
+Logger توکار تنها یک ابزار ساده برای محیط توسعه نیست. این Logger در کنار [خروجی JSON](#json-logging)، [پارامترهای ساختاریافتهٔ Log](#structured-logging-params) و Trace ID پیوست‌شده توسط [NestJS Observe](#correlating-logs-with-requests) به هر خط نوشته‌شده در طول یک درخواست، نیازهای بیشتر برنامه‌های Production را پوشش می‌دهد: یک رکورد خوانا برای ماشین در هر خط روی stdout، فیلدهای قابل‌جست‌وجو، سطوح Log و راهی برای پیوند دادن هر خط به درخواستی که آن را نوشته است. پلتفرم‌های Container و Log Aggregatorها (مانند CloudWatch، Cloud Logging، Datadog، Loki، Elasticsearch و غیره) همین خروجی را بدون هیچ وابستگی اضافه‌ای در برنامهٔ شما دریافت و پردازش می‌کنند. بخش [ثبت Log در محیط Production](#logging-in-production) در ادامه، پیکربندی کامل آن را نشان می‌دهد.
 
-Reach for a dedicated library such as [Pino](https://github.com/pinojs/pino) or [Winston](https://github.com/winstonjs/winston) when you need something the built-in logger deliberately leaves out: writing to files or other transports from inside the process, custom serializers, or the last bit of throughput on very log-heavy services. See [Use external logger](#use-external-logger).
+زمانی به سراغ یک کتابخانهٔ اختصاصی مانند [Pino](https://github.com/pinojs/pino) یا [Winston](https://github.com/winstonjs/winston) بروید که به قابلیتی نیاز دارید که Logger توکار به‌عمد آن را کنار گذاشته است: نوشتن در فایل‌ها یا سایر Transportها از درون فرایند برنامه، Serializerهای سفارشی، یا بهره‌گیری از حداکثر Throughput در Serviceهایی با حجم بسیار بالای Log. بخش [استفاده از Logger خارجی](#use-external-logger) را ببینید.
 
 #### Basic customization
 
-To disable logging, set the `logger` property to `false` in the (optional) Nest application options object, passed as the second argument to the `NestFactory.create()` method.
+برای غیرفعال کردن ثبت Log، ویژگی `logger` را در شیء گزینه‌های (اختیاری) برنامهٔ Nest که به‌عنوان آرگومان دوم به متد `NestFactory.create()` ارسال می‌شود، روی `false` تنظیم کنید.
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -27,7 +27,7 @@ const app = await NestFactory.create(AppModule, {
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-To enable specific log levels, set the `logger` property to an array of strings specifying the log levels to display, as follows:
+برای فعال کردن سطوح مشخصی از Log، ویژگی `logger` را برابر آرایه‌ای از رشته‌ها قرار دهید که سطوح مورد نظر برای نمایش را مشخص می‌کنند:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -36,11 +36,11 @@ const app = await NestFactory.create(AppModule, {
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-Values in the array can be any combination of `'log'`, `'fatal'`, `'error'`, `'warn'`, `'debug'`, and `'verbose'`.
+مقادیر این آرایه می‌توانند هر ترکیبی از `'log'`، `'fatal'`، `'error'`، `'warn'`، `'debug'` و `'verbose'` باشند.
 
-> info **Hint** Log levels cascade from the most severe level in the array: every level at least as severe as that one is enabled too. `['log']` therefore also enables `'warn'`, `'error'`, and `'fatal'`. Less severe levels are enabled only if they are listed, so `['debug', 'error']` enables `'debug'`, `'error'`, and `'fatal'`, but not `'log'` or `'warn'`.
+> info **نکته** سطوح Log از شدیدترین سطح موجود در آرایه به بالا به‌صورت آبشاری فعال می‌شوند: هر سطحی که دست‌کم به همان اندازه شدید باشد نیز فعال می‌شود. بنابراین `['log']` سطوح `'warn'`، `'error'` و `'fatal'` را نیز فعال می‌کند. سطوح با شدت کمتر تنها در صورتی فعال می‌شوند که در فهرست آمده باشند؛ بنابراین `['debug', 'error']` سطوح `'debug'`، `'error'` و `'fatal'` را فعال می‌کند، اما `'log'` یا `'warn'` را نه.
 
-To enable a level and everything more severe than it, build the array with `filterLogLevels()` instead of listing the levels by hand. It takes a string, which makes it a good fit for an environment variable:
+برای فعال کردن یک سطح و تمام سطوح شدیدتر از آن، به‌جای فهرست کردن دستی سطوح، آرایه را با `filterLogLevels()` بسازید. این تابع یک رشته می‌پذیرد و به همین دلیل برای متغیر محیطی انتخاب مناسبی است:
 
 ```typescript
 import { filterLogLevels } from '@nestjs/common';
@@ -50,23 +50,23 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-Besides `'>=warn'`, it accepts `'>warn'` (more severe than `warn` only), a comma-separated list such as `'log,error'`, or a single level. An empty or unrecognized string returns all levels, and an unknown level after `>` or `>=` throws.
+علاوه بر `'>=warn'`، این تابع `'>warn'` (فقط شدیدتر از `warn`)، یک فهرست جداشده با ویرگول مانند `'log,error'`، یا یک سطح تکی را نیز می‌پذیرد. یک رشتهٔ خالی یا ناشناخته تمام سطوح را برمی‌گرداند و قرار دادن سطح ناشناخته پس از `>` یا `>=` خطا پرتاب می‌کند.
 
-You don't need to wire this up yourself to read the levels from the environment: when no levels are passed, the built-in `ConsoleLogger` reads the `NEST_LOG_LEVEL` environment variable, in the same formats:
+برای خواندن سطوح از محیط، نیازی نیست این کار را خودتان پیاده‌سازی کنید: وقتی هیچ سطحی ارسال نشده باشد، `ConsoleLogger` توکار متغیر محیطی `NEST_LOG_LEVEL` را با همین قالب‌ها می‌خواند:
 
 ```bash
 NEST_LOG_LEVEL='>=warn' node dist/main.js
 ```
 
-The variable is read the first time the logger checks a level, not when `@nestjs/common` is imported, so a value loaded later from a `.env` file is still picked up. Levels passed in code (through the `logger` option, the `logLevels` option, or `app.useLogger()`) take precedence over it. An invalid value logs a warning and enables every level.
+این متغیر نخستین باری خوانده می‌شود که Logger یک سطح را بررسی می‌کند، نه هنگام Import شدن `@nestjs/common`؛ بنابراین مقداری که بعداً از یک فایل `.env` بارگذاری شود نیز در نظر گرفته می‌شود. سطوحی که در کد ارسال شوند (از طریق گزینهٔ `logger`، گزینهٔ `logLevels` یا `app.useLogger()`) بر آن اولویت دارند. مقدار نامعتبر یک هشدار Log می‌کند و تمام سطوح را فعال می‌کند.
 
-To change the levels after the application has been created (for example, once your configuration has loaded), pass an array of levels to `app.useLogger()`. Nest hands it to the current logger's `setLogLevels()` method:
+برای تغییر سطوح پس از ایجاد برنامه (برای مثال، پس از بارگذاری پیکربندی)، آرایه‌ای از سطوح را به `app.useLogger()` ارسال کنید. Nest آن را به متد `setLogLevels()` مربوط به Logger فعلی تحویل می‌دهد:
 
 ```typescript
 app.useLogger(['error', 'warn']);
 ```
 
-To disable colorized output, pass a `ConsoleLogger` instance with the `colors` property set to `false` as the value of the `logger` property:
+برای غیرفعال کردن خروجی رنگی، یک نمونهٔ `ConsoleLogger` با ویژگی `colors` روی `false` را به‌عنوان مقدار ویژگی `logger` ارسال کنید:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -76,9 +76,9 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-Colors are also off by default when the `NO_COLOR` environment variable is set to any non-empty value.
+همچنین هنگامی که متغیر محیطی `NO_COLOR` روی هر مقدار غیرخالی تنظیم شده باشد، رنگ‌ها به‌صورت پیش‌فرض غیرفعال هستند.
 
-To configure a prefix for each log message, pass a `ConsoleLogger` instance with the `prefix` property set:
+برای تعیین یک پیشوند برای هر پیام Log، یک نمونهٔ `ConsoleLogger` با ویژگی `prefix` تنظیم‌شده ارسال کنید:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -88,29 +88,29 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-The following table lists all available options:
+جدول زیر تمام گزینه‌های موجود را فهرست می‌کند:
 
-| Option            | Description                                                                                                                                                                                                                                                                                                                                          | Default                                        |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `logLevels`       | Enabled log levels. When not set, read from the `NEST_LOG_LEVEL` environment variable.                                                                                                                                                                                                                                                                                                                                | `['log', 'fatal', 'error', 'warn', 'debug', 'verbose']` |
-| `timestamp`       | If enabled, will print timestamp (time difference) between current and previous log message. Note: This option is not used when `json` is enabled.                                                                                                                                                                                                   | `false`                                        |
-| `prefix`          | A prefix to be used for each log message. Note: This option is not used when `json` is enabled.                                                                                                                                                                                                                                                      | `Nest`                                         |
-| `json`            | If enabled, will print the log message in JSON format.                                                                                                                                                                                                                                                                                               | `false`                                        |
-| `colors`          | If enabled, will print the log message in color.                                                                                                                                                                                                                                                                                                     | `true` (`false` if `json` is enabled or `NO_COLOR` is set) |
-| `context`         | The context of the logger.                                                                                                                                                                                                                                                                                                                           | `undefined`                                    |
-| `forceConsole`    | If enabled, will use `console.log`/`console.error` instead of `process.stdout.write`/`process.stderr.write`. Useful in test environments, such as Jest, that buffer console calls.                                                                                                                                                                     | `false`                                        |
-| `compact`         | If enabled, will print the log message in a single line, even if it is an object with multiple properties. If set to a number, the most n inner elements are united on a single line as long as all properties fit into breakLength. Short array elements are also grouped together.                                                                 | `false` (`true` if `json` is enabled)          |
-| `maxArrayLength`  | Specifies the maximum number of Array, TypedArray, Map, Set, WeakMap, and WeakSet elements to include when formatting. Set to null or Infinity to show all elements. Set to 0 or negative to show no elements. Ignored when `json` is enabled, colors are disabled, and `compact` is set to true as it produces a parseable JSON output.             | `100`                                          |
-| `maxStringLength` | Specifies the maximum number of characters to include when formatting. Set to null or Infinity to show all elements. Set to 0 or negative to show no characters. Ignored when `json` is enabled, colors are disabled, and `compact` is set to true as it produces a parseable JSON output.                                                           | `10000`                                        |
-| `sorted`          | If enabled, will sort keys while formatting objects. Can also be a custom sorting function. Ignored when `json` is enabled, colors are disabled, and `compact` is set to true as it produces a parseable JSON output.                                                                                                                                | `false`                                        |
-| `depth`           | Specifies the number of times to recurse while formatting object. This is useful for inspecting large objects. To recurse up to the maximum call stack size pass Infinity or null. Ignored when `json` is enabled, colors are disabled, and `compact` is set to true as it produces a parseable JSON output.                                         | `5`                                            |
-| `showHidden`      | If true, object's non-enumerable symbols and properties are included in the formatted result. WeakMap and WeakSet entries are also included as well as user defined prototype properties                                                                                                                                                             | `false`                                        |
-| `redact`          | Properties to mask in logged values, as key names (`'password'`) or dotted paths (`'user.password'`). See [Redacting sensitive values](#redacting-sensitive-values). | `undefined` |
-| `breakLength`     | The length at which input values are split across multiple lines. Set to Infinity to format the input as a single line (in combination with "compact" set to true). Ignored when `json` is enabled, colors are disabled, and `compact` is set to true as it produces a parseable JSON output.                                                       | `Infinity` when `compact` is enabled, or when colors are off and `compact` isn't explicitly `false`; `80` otherwise |
+| گزینه | توضیحات | پیش‌فرض |
+| --- | --- | --- |
+| `logLevels` | سطوح Log فعال. در صورت تنظیم نشدن، از متغیر محیطی `NEST_LOG_LEVEL` خوانده می‌شود. | `['log', 'fatal', 'error', 'warn', 'debug', 'verbose']` |
+| `timestamp` | در صورت فعال بودن، Timestamp (اختلاف زمانی) میان پیام Log فعلی و قبلی را چاپ می‌کند. توجه: هنگام فعال بودن `json` از این گزینه استفاده نمی‌شود. | `false` |
+| `prefix` | پیشوندی که برای هر پیام Log استفاده می‌شود. توجه: هنگام فعال بودن `json` از این گزینه استفاده نمی‌شود. | `Nest` |
+| `json` | در صورت فعال بودن، پیام Log را در قالب JSON چاپ می‌کند. | `false` |
+| `colors` | در صورت فعال بودن، پیام Log را به‌صورت رنگی چاپ می‌کند. | `true` (`false` در صورت فعال بودن `json` یا تنظیم بودن `NO_COLOR`) |
+| `context` | Context مربوط به Logger. | `undefined` |
+| `forceConsole` | در صورت فعال بودن، به‌جای `process.stdout.write`/`process.stderr.write` از `console.log`/`console.error` استفاده می‌کند. در محیط‌های تست مانند Jest که فراخوانی‌های Console را Buffer می‌کنند کاربردی است. | `false` |
+| `compact` | در صورت فعال بودن، پیام Log را در یک خط چاپ می‌کند، حتی اگر شیئی با چند ویژگی باشد. اگر روی یک عدد تنظیم شود، حداکثر n عنصر درونی تا زمانی که تمام ویژگی‌ها در breakLength جا شوند در یک خط ترکیب می‌شوند. عناصر کوتاه آرایه نیز کنار هم گروه‌بندی می‌شوند. | `false` (`true` در صورت فعال بودن `json`) |
+| `maxArrayLength` | حداکثر تعداد عناصر Array، TypedArray، Map، Set، WeakMap و WeakSet را که هنگام قالب‌بندی نمایش داده می‌شوند مشخص می‌کند. برای نمایش همهٔ عناصر، آن را روی null یا Infinity قرار دهید. برای نمایش ندادن هیچ عنصری، روی 0 یا عدد منفی قرار دهید. وقتی `json` فعال، رنگ‌ها غیرفعال و `compact` روی true باشد نادیده گرفته می‌شود، زیرا خروجی JSON قابل Parse شدن تولید می‌شود. | `100` |
+| `maxStringLength` | حداکثر تعداد کاراکترهایی را که هنگام قالب‌بندی نمایش داده می‌شوند مشخص می‌کند. برای نمایش همهٔ کاراکترها، روی null یا Infinity قرار دهید. برای نمایش ندادن هیچ کاراکتری، روی 0 یا عدد منفی قرار دهید. وقتی `json` فعال، رنگ‌ها غیرفعال و `compact` روی true باشد نادیده گرفته می‌شود، زیرا خروجی JSON قابل Parse شدن تولید می‌شود. | `10000` |
+| `sorted` | در صورت فعال بودن، کلیدها را هنگام قالب‌بندی اشیا مرتب می‌کند. می‌تواند یک تابع مرتب‌سازی سفارشی نیز باشد. وقتی `json` فعال، رنگ‌ها غیرفعال و `compact` روی true باشد نادیده گرفته می‌شود، زیرا خروجی JSON قابل Parse شدن تولید می‌شود. | `false` |
+| `depth` | تعداد سطوح بازگشتی را هنگام قالب‌بندی شیء مشخص می‌کند. برای بررسی اشیای بزرگ کاربردی است. برای پیمایش بازگشتی تا حداکثر اندازهٔ Call Stack مقدار Infinity یا null ارسال کنید. وقتی `json` فعال، رنگ‌ها غیرفعال و `compact` روی true باشد نادیده گرفته می‌شود، زیرا خروجی JSON قابل Parse شدن تولید می‌شود. | `5` |
+| `showHidden` | اگر true باشد، Symbolها و ویژگی‌های غیرقابل‌شمارش شیء در نتیجهٔ قالب‌بندی‌شده گنجانده می‌شوند. عناصر WeakMap و WeakSet و همچنین ویژگی‌های Prototype تعریف‌شده توسط کاربر نیز در نتیجه گنجانده می‌شوند. | `false` |
+| `redact` | ویژگی‌هایی که باید در مقادیری که Log می‌شوند پوشانده شوند، به‌صورت نام کلید (`'password'`) یا مسیرهای نقطه‌دار (`'user.password'`). بخش [پوشاندن مقادیر حساس](#redacting-sensitive-values) را ببینید. | `undefined` |
+| `breakLength` | طولی که در آن مقادیر ورودی در چند خط شکسته می‌شوند. برای قالب‌بندی ورودی در یک خط (همراه با تنظیم «compact» روی true) آن را روی Infinity بگذارید. وقتی `json` فعال، رنگ‌ها غیرفعال و `compact` روی true باشد نادیده گرفته می‌شود، زیرا خروجی JSON قابل Parse شدن تولید می‌شود. | `Infinity` هنگام فعال بودن `compact`، یا وقتی رنگ‌ها غیرفعال باشند و `compact` به‌صراحت `false` نباشد؛ در غیر این صورت `80` |
 
-#### JSON logging
+#### ثبت Log در قالب JSON
 
-JSON logging is essential for application observability and for integration with log management systems. To enable it, create a `ConsoleLogger` instance with its `json` property set to `true`, and pass it as the value of the `logger` property when creating the application instance:
+ثبت Log در قالب JSON برای مشاهده‌پذیری برنامه و یکپارچه‌سازی با سیستم‌های مدیریت Log ضروری است. برای فعال کردن آن، یک نمونهٔ `ConsoleLogger` با ویژگی `json` روی `true` بسازید و آن را هنگام ایجاد نمونهٔ برنامه به‌عنوان مقدار ویژگی `logger` ارسال کنید:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -120,16 +120,16 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-This configuration outputs logs in a structured JSON format, which makes it easier to integrate with external systems such as log aggregators and cloud platforms. For example, platforms like **AWS ECS** (Elastic Container Service) natively support JSON logs, enabling features like:
+این پیکربندی Logها را در یک قالب JSON ساختاریافته چاپ می‌کند که یکپارچه‌سازی با سیستم‌های خارجی مانند Log Aggregatorها و پلتفرم‌های ابری را آسان‌تر می‌کند. برای مثال، پلتفرم‌هایی مانند **AWS ECS** (Elastic Container Service) به‌طور بومی از Logهای JSON پشتیبانی می‌کنند و قابلیت‌هایی مانند موارد زیر را فراهم می‌کنند:
 
-- **Log filtering**: narrow down logs based on fields like log level, timestamp, or custom metadata.
-- **Search and analysis**: use query tools to analyze and track trends in your application's behavior.
+- **فیلتر کردن Logها**: محدود کردن Logها بر اساس فیلدهایی مانند سطح Log، Timestamp یا Metadata سفارشی.
+- **جست‌وجو و تحلیل**: استفاده از ابزارهای Query برای تحلیل و ردیابی روندهای رفتاری برنامه.
 
-If you're using [NestJS Mau](https://mau.nestjs.com), JSON logging also lets you view logs in a well-organized, structured format, which is especially useful for debugging and performance monitoring.
+اگر از [NestJS Mau](https://mau.nestjs.com) استفاده می‌کنید، ثبت Log در قالب JSON همچنین امکان مشاهدهٔ Logها را در قالبی منظم و ساختاریافته فراهم می‌کند که به‌ویژه برای Debug و پایش کارایی بسیار مفید است.
 
-> info **Note** When `json` is set to `true`, the `ConsoleLogger` defaults `colors` to `false` and `compact` to `true`. With those two values, each entry is serialized with `JSON.stringify()`, so the output is valid JSON, free of formatting artifacts. For development, you can explicitly set `colors` to `true` (or `compact` to `false`). Entries are then rendered with Node's `util.inspect()`, which is easier to read during local debugging but is no longer strict JSON.
+> info **توجه** وقتی `json` روی `true` تنظیم شود، `ConsoleLogger` به‌صورت پیش‌فرض `colors` را `false` و `compact` را `true` قرار می‌دهد. با این دو مقدار، هر رکورد با `JSON.stringify()` Serialize می‌شود؛ بنابراین خروجی، JSON معتبر و عاری از نشانه‌های قالب‌بندی اضافی است. برای محیط توسعه می‌توانید به‌صراحت `colors` را روی `true` (یا `compact` را روی `false`) بگذارید. در این حالت رکوردها با `util.inspect()` مربوط به Node رندر می‌شوند که خواندن آن‌ها هنگام Debug محلی آسان‌تر است، اما دیگر JSON کامل و استاندارد نیستند.
 
-When JSON logging is enabled, the log output looks like this (on a single line):
+هنگامی که ثبت Log در قالب JSON فعال باشد، خروجی Log به شکل زیر (در یک خط) خواهد بود:
 
 ```json
 {
@@ -141,34 +141,34 @@ When JSON logging is enabled, the log output looks like this (on a single line):
 }
 ```
 
-Each entry has the following fields:
+هر رکورد دارای فیلدهای زیر است:
 
-- `level`: the log level.
-- `pid`: the process id.
-- `timestamp`: when the entry was written, in milliseconds since the Unix epoch. The `timestamp` and `prefix` options, and a [custom timestamp format](#extend-built-in-logger), apply to text output only.
-- `message`: the message, as passed to the logger.
-- `context`: the logger context, when there is one.
-- `stack`: the stack trace passed to `error()`, when there is one.
-- `params`: the [structured logging params](#structured-logging-params), when any were passed.
+- `level`: سطح Log.
+- `pid`: شناسهٔ فرایند.
+- `timestamp`: زمان نوشته شدن رکورد بر حسب میلی‌ثانیه از Unix Epoch. گزینه‌های `timestamp` و `prefix` و همچنین [قالب سفارشی Timestamp](#extend-built-in-logger) فقط روی خروجی متنی اعمال می‌شوند.
+- `message`: پیام، دقیقاً همان‌گونه که به Logger ارسال شده است.
+- `context`: Context مربوط به Logger، در صورت وجود.
+- `stack`: Stack Trace ارسال‌شده به `error()`، در صورت وجود.
+- `params`: [پارامترهای ساختاریافتهٔ Log](#structured-logging-params)، در صورت ارسال.
 
-As in text mode, `error` entries are written to stderr and all other levels to stdout.
+همانند حالت متنی، رکوردهای `error` در stderr و تمام سطوح دیگر در stdout نوشته می‌شوند.
 
-#### Structured logging params
+#### پارامترهای ساختاریافتهٔ Log
 
-Log messages often need to carry metadata: a user id, a request duration, a correlation id. Starting with NestJS v12, plain objects passed **after** the first message argument are treated as structured params and attached to the same log entry instead of being emitted as separate log records.
+پیام‌های Log اغلب نیاز دارند Metadata همراه خود داشته باشند: شناسهٔ کاربر، مدت‌زمان درخواست، یا Correlation ID. از NestJS نسخهٔ 12 به بعد، اشیای ساده‌ای که **پس از** اولین آرگومان پیام ارسال می‌شوند به‌عنوان پارامترهای ساختاریافته در نظر گرفته می‌شوند و به‌جای انتشار به‌عنوان رکوردهای جداگانه، به همان رکورد Log پیوست می‌شوند.
 
 ```typescript
 const logger = new Logger('UserService');
 logger.log('User created', { userId: 1, email: 'foo@bar.com' });
 ```
 
-In text mode, the params are appended inline to the same formatted line:
+در حالت متنی، پارامترها به‌صورت درون‌خطی به همان خط قالب‌بندی‌شده اضافه می‌شوند:
 
 ```plaintext
 [Nest] 3785  - 02/26/2026, 10:04:41 AM     LOG [UserService] User created { userId: 1, email: 'foo@bar.com' }
 ```
 
-When several plain objects are passed, they are merged into a single set of params:
+وقتی چند شیء ساده ارسال شود، در یک مجموعهٔ واحد از پارامترها ادغام می‌شوند:
 
 ```typescript
 logger.log('Request handled', { method: 'GET' }, { path: '/api', duration: 42 });
@@ -178,7 +178,7 @@ logger.log('Request handled', { method: 'GET' }, { path: '/api', duration: 42 })
 [Nest] 3785  - 02/26/2026, 10:04:41 AM     LOG [UserService] Request handled { method: 'GET', path: '/api', duration: 42 }
 ```
 
-In JSON mode, params are nested under a `params` key by default:
+در حالت JSON، پارامترها به‌صورت پیش‌فرض زیر کلید `params` قرار می‌گیرند:
 
 ```json
 {
@@ -191,7 +191,7 @@ In JSON mode, params are nested under a `params` key by default:
 }
 ```
 
-To spread them into the root of the JSON object instead (which some log aggregators prefer), enable `flattenParams`:
+برای اینکه به‌جای آن، پارامترها در ریشهٔ شیء JSON پخش شوند (روشی که برخی Log Aggregatorها ترجیح می‌دهند)، گزینهٔ `flattenParams` را فعال کنید:
 
 ```typescript
 new ConsoleLogger({ json: true, flattenParams: true });
@@ -209,18 +209,18 @@ new ConsoleLogger({ json: true, flattenParams: true });
 }
 ```
 
-The relevant `ConsoleLogger` options are:
+گزینه‌های مرتبط با این قابلیت در `ConsoleLogger` عبارت‌اند از:
 
-| Option             | Description                                                                                                   | Default |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------- |
-| `structuredParams` | If enabled, plain objects logged after the message are attached to the same entry as params.                  | `true`  |
-| `flattenParams`    | If enabled, params are spread into the root of the JSON record instead of nested under `params`. A param whose key the record already uses (such as `message` or `level`) is dropped. JSON mode only; requires `structuredParams`. | `false` |
+| گزینه | توضیحات | پیش‌فرض |
+| --- | --- | --- |
+| `structuredParams` | در صورت فعال بودن، اشیای ساده‌ای که پس از پیام Log می‌شوند به‌عنوان پارامتر به همان رکورد پیوست می‌شوند. | `true` |
+| `flattenParams` | در صورت فعال بودن، پارامترها به‌جای قرار گرفتن زیر `params`، در ریشهٔ رکورد JSON پخش می‌شوند. پارامتری که کلید آن از قبل در رکورد استفاده شده باشد (مانند `message` یا `level`) حذف می‌شود. فقط در حالت JSON؛ نیازمند `structuredParams` است. | `false` |
 
-> info **Hint** Only **plain objects** are treated as params. Arrays, strings, numbers, class instances, and `null` are still logged as separate messages (a string passed as the *last* argument is still treated as the context), and a plain object passed as the *first* argument is still treated as the message itself. Set `structuredParams: false` to restore the pre-v12 behavior.
+> info **نکته** تنها **اشیای ساده** به‌عنوان پارامتر در نظر گرفته می‌شوند. آرایه‌ها، رشته‌ها، اعداد، نمونه‌های کلاس و `null` همچنان به‌عنوان پیام‌های جداگانه Log می‌شوند (رشته‌ای که به‌عنوان *آخرین* آرگومان ارسال شود همچنان به‌عنوان Context در نظر گرفته می‌شود)، و شیء ساده‌ای که به‌عنوان *نخستین* آرگومان ارسال شود همچنان به‌عنوان خود پیام تلقی می‌شود. برای بازگرداندن رفتار پیش از نسخهٔ 12، گزینهٔ `structuredParams: false` را تنظیم کنید.
 
-#### Redacting sensitive values
+#### پوشاندن مقادیر حساس
 
-Headers, request bodies, and errors from HTTP clients passed to the logger often carry secrets. To keep them out of the output, list the properties to mask in the `redact` option:
+Headerها، بدنه‌های درخواست و خطاهای HTTP Clientهایی که به Logger ارسال می‌شوند اغلب حاوی اطلاعات محرمانه هستند. برای جلوگیری از ورود آن‌ها به خروجی، ویژگی‌هایی را که باید پوشانده شوند در گزینهٔ `redact` فهرست کنید:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -240,13 +240,13 @@ logger.log('User signed in', {
 // {"level":"log",...,"message":"User signed in","params":{"userId":1,"password":"[REDACTED]","headers":{"authorization":"[REDACTED]"}}}
 ```
 
-A name without dots (`password`) matches a property with that name at any depth. A dotted path (`user.token`) matches when the last keys leading to a property are those keys, also at any depth. Array indices are skipped, so `users.token` also matches `{{ '{' }} users: [{{ '{' }} token {{ '}' }}] {{ '}' }}`. Keys are compared case-insensitively. To use another replacement than `"[REDACTED]"`, pass an object: `redact: {{ '{' }} paths: ['password'], censor: '***' {{ '}' }}`.
+نام بدون نقطه (`password`) با هر ویژگی‌ای به همین نام در هر عمقی مطابقت دارد. یک مسیر نقطه‌دار (`user.token`) نیز در هر عمقی، زمانی مطابقت دارد که آخرین کلیدهای منتهی به یک ویژگی دقیقاً همان کلیدها باشند. اندیس‌های آرایه نادیده گرفته می‌شوند؛ بنابراین `users.token` با `{{ '{' }} users: [{{ '{' }} token {{ '}' }}] {{ '}' }}` نیز مطابقت دارد. مقایسهٔ کلیدها بدون حساسیت به بزرگی و کوچکی حروف انجام می‌شود. برای استفاده از جایگزینی غیر از `"[REDACTED]"`، یک شیء ارسال کنید: `redact: {{ '{' }} paths: ['password'], censor: '***' {{ '}' }}`.
 
-Redaction applies to structured params and to messages that are not strings (objects, arrays, and errors, including their `cause`), in both text and JSON mode. String messages, the error message, and the stack trace are printed as they are, so don't interpolate secrets into them. The values you log are never mutated: only the objects on the way to a masked property are copied.
+Redaction روی پارامترهای ساختاریافته و روی پیام‌هایی که رشته نیستند (اشیا، آرایه‌ها و خطاها، از جمله ویژگی `cause` آن‌ها)، در هر دو حالت متنی و JSON اعمال می‌شود. پیام‌های رشته‌ای، پیام خطا و Stack Trace عیناً چاپ می‌شوند؛ بنابراین اطلاعات محرمانه را درون آن‌ها قرار ندهید. مقادیری که Log می‌کنید هرگز تغییر نمی‌کنند: تنها اشیای موجود در مسیر رسیدن به یک ویژگی پوشانده‌شده کپی می‌شوند.
 
-#### Logging in production
+#### ثبت Log در محیط Production
 
-Put together, JSON output and structured params give you production-grade logs from the built-in logger alone:
+ترکیب خروجی JSON و پارامترهای ساختاریافته، تنها با همین Logger توکار، Logهایی در سطح Production در اختیارتان می‌گذارد:
 
 ```typescript
 // main.ts
@@ -271,21 +271,21 @@ export class OrdersService {
 }
 ```
 
-With [NestJS Observe](#correlating-logs-with-requests) installed, each line written during a request also carries that request's trace id, without changing a single log call:
+با نصب [NestJS Observe](#correlating-logs-with-requests)، هر خط نوشته‌شده در طول یک درخواست، بدون تغییر دادن حتی یک فراخوانی Log، Trace ID آن درخواست را نیز همراه دارد:
 
 ```json
 {"level":"log","pid":66803,"timestamp":1789978166281,"message":"Payment captured","context":"OrdersService","params":{"orderId":"ord_8f2a","amount":4200},"traceId":"0199a3f2-7c1e-7b40-9d2a-5e8f1c3b7a64"}
 ```
 
-That single line is filterable by level and context, queryable by `orderId`, and joinable to every other line from the same request, which is the job most teams install a third-party logger to do. Write logs to stdout like this and let the platform (Docker, Kubernetes, ECS, Cloud Run, and so on) collect and ship them. That keeps rotation, buffering, and delivery out of your application process.
+همین یک خط را می‌توان بر اساس سطح و Context فیلتر کرد، بر اساس `orderId` جست‌وجو کرد و به سایر خطوط همان درخواست پیوند داد؛ یعنی همان کاری که بیشتر تیم‌ها برای آن یک Logger شخص ثالث نصب می‌کنند. Logها را به همین شکل روی stdout بنویسید و جمع‌آوری و ارسال آن‌ها را به پلتفرم (Docker، Kubernetes، ECS، Cloud Run و غیره) بسپارید. این کار چرخش فایل‌ها، Buffering و ارسال Log را از فرایند برنامهٔ شما خارج نگه می‌دارد.
 
-> info **Hint** Set `flattenParams: true` if your aggregator indexes top-level fields only, so `orderId` becomes a root-level field instead of `params.orderId`.
+> info **نکته** اگر Log Aggregator شما فقط فیلدهای سطح ریشه را Index می‌کند، `flattenParams: true` را تنظیم کنید تا `orderId` به‌جای `params.orderId` به‌صورت یک فیلد در سطح ریشه قرار گیرد.
 
-#### Using the logger for application logging
+#### استفاده از Logger برای ثبت Logهای برنامه
 
-You can combine several of the techniques above to provide consistent behavior and formatting across both Nest system logging and your own application event/message logging.
+می‌توانید چند مورد از تکنیک‌های بالا را ترکیب کنید تا رفتار و قالب‌بندی یکدستی در هر دو بخش Logهای سیستمی Nest و Logهای رویدادها و پیام‌های خود برنامه داشته باشید.
 
-A good practice is to instantiate the `Logger` class from `@nestjs/common` in each of your services, supplying the service name as the `context` argument of the `Logger` constructor:
+یک رویهٔ خوب این است که در هر یک از Serviceهای خود یک نمونه از کلاس `Logger` از `@nestjs/common` بسازید و نام Service را به‌عنوان آرگومان `context` به Constructor کلاس `Logger` ارسال کنید:
 
 ```typescript
 import { Logger, Injectable } from '@nestjs/common';
@@ -300,27 +300,27 @@ class MyService {
 }
 ```
 
-In the default logger implementation, `context` is printed in square brackets, like `NestFactory` in the example below:
+در پیاده‌سازی پیش‌فرض Logger، مقدار `context` درون کروشه چاپ می‌شود، مانند `NestFactory` در مثال زیر:
 
 ```bash
 [Nest] 19096  - 12/08/2019, 7:12:59 AM     LOG [NestFactory] Starting Nest application...
 ```
 
-If a message is expensive to build, pass a function that returns it instead. In the default text format, the built-in `ConsoleLogger` calls the function only when the level is enabled, so a disabled `debug` line costs nothing:
+اگر ساخت یک پیام پرهزینه است، به‌جای خود پیام تابعی ارسال کنید که آن را برمی‌گرداند. در قالب متنی پیش‌فرض، `ConsoleLogger` توکار تنها زمانی این تابع را فراخوانی می‌کند که آن سطح فعال باشد؛ بنابراین یک خط `debug` غیرفعال هیچ هزینه‌ای ندارد:
 
 ```typescript
 this.logger.debug(() => `Cache state: ${JSON.stringify(this.cache.dump())}`);
 ```
 
-If you supply a custom logger via `app.useLogger()`, Nest uses it internally, and calls made through `Logger` instances are delegated to it. Your code remains implementation agnostic, and you can substitute the default logger with your own by calling `app.useLogger()`.
+اگر یک Logger سفارشی از طریق `app.useLogger()` معرفی کنید، Nest به‌صورت داخلی از آن استفاده می‌کند و فراخوانی‌های انجام‌شده از طریق نمونه‌های `Logger` به آن واگذار می‌شوند. کد شما مستقل از پیاده‌سازی باقی می‌ماند و می‌توانید با فراخوانی `app.useLogger()`، Logger پیش‌فرض را با Logger خود جایگزین کنید.
 
-For example, if you follow the steps in the <a href="application/logger#dependency-injection">Dependency injection</a> section below and call `app.useLogger(app.get(MyLogger))`, subsequent calls to `this.logger.log()` from `MyService` result in calls to the `log()` method of the `MyLogger` instance.
+برای مثال، اگر مراحل بخش <a href="application/logger#dependency-injection">Dependency Injection</a> در ادامه را دنبال کنید و `app.useLogger(app.get(MyLogger))` را فراخوانی کنید، فراخوانی‌های بعدی `this.logger.log()` از درون `MyService` باعث می‌شوند متد `log()` روی نمونهٔ `MyLogger` فراخوانی شود.
 
-This is suitable for most cases. If you need more customization (like adding and calling custom methods), see the <a href="application/logger#injecting-a-custom-logger">Injecting a custom logger</a> section.
+این روش برای بیشتر موارد کافی است. اگر به سفارشی‌سازی بیشتری (مانند افزودن و فراخوانی متدهای سفارشی) نیاز دارید، بخش <a href="application/logger#injecting-a-custom-logger">تزریق یک Logger سفارشی</a> را ببینید.
 
-#### Logs with timestamps
+#### Logها با Timestamp
 
-To print a timestamp difference for every logged message, pass the optional `timestamp: true` setting when creating the logger instance:
+برای چاپ اختلاف Timestamp در کنار هر پیامی که Log می‌شود، تنظیم اختیاری `timestamp: true` را هنگام ایجاد نمونهٔ Logger ارسال کنید:
 
 ```typescript
 import { Logger, Injectable } from '@nestjs/common';
@@ -335,17 +335,17 @@ class MyService {
 }
 ```
 
-This will produce output in the following format:
+این کد خروجی‌ای در قالب زیر تولید می‌کند:
 
 ```bash
 [Nest] 19096  - 04/19/2024, 7:12:59 AM     LOG [MyService] Doing something with timestamp here -> +5ms
 ```
 
-Note the `+5ms` at the end of the line. It is the time elapsed since the previous line written by any `ConsoleLogger` in the process, not only by this logger.
+به `+5ms` در انتهای خط توجه کنید. این مقدار، زمان سپری‌شده از آخرین خطی است که هر `ConsoleLogger` در فرایند نوشته است، نه فقط همین Logger.
 
-#### Custom implementation
+#### پیاده‌سازی سفارشی
 
-You can provide a custom logger implementation for Nest to use for system logging by setting the `logger` property to an object that fulfills the `LoggerService` interface. For example, you can tell Nest to use the global JavaScript `console` object (which implements the `LoggerService` interface), as follows:
+می‌توانید با تنظیم ویژگی `logger` روی شیئی که Interface `LoggerService` را پیاده‌سازی می‌کند، یک پیاده‌سازی سفارشی Logger برای ثبت Logهای سیستمی در اختیار Nest قرار دهید. برای مثال، می‌توانید به Nest بگویید از شیء سراسری `console` در JavaScript (که Interface `LoggerService` را پیاده‌سازی می‌کند) به شکل زیر استفاده کند:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -354,7 +354,7 @@ const app = await NestFactory.create(AppModule, {
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-To implement your own custom logger, implement each of the methods of the `LoggerService` interface, as shown below:
+برای پیاده‌سازی Logger سفارشی خود، هر یک از متدهای Interface `LoggerService` را مطابق زیر پیاده‌سازی کنید:
 
 ```typescript
 import { LoggerService, LogLevel, Injectable } from '@nestjs/common';
@@ -399,19 +399,19 @@ export class MyLogger implements LoggerService {
 }
 ```
 
-Nest passes the arguments of a call straight through to your logger, so in `error()` a stack trace and a context can arrive in the same position. A `Logger` instance created with a context appends it as the last argument and, when `error()` was called with the message alone, puts `undefined` in the stack position first:
+Nest آرگومان‌های یک فراخوانی را مستقیماً به Logger شما منتقل می‌کند؛ بنابراین در `error()` ممکن است یک Stack Trace و یک Context در جایگاه یکسانی قرار گیرند. یک نمونهٔ `Logger` که با یک Context ساخته شده است، آن را به‌عنوان آخرین آرگومان اضافه می‌کند و وقتی `error()` تنها با پیام فراخوانی شده باشد، ابتدا `undefined` را در جایگاه Stack قرار می‌دهد:
 
-| Call                                                 | `optionalParams` received by `error()` |
-| ---------------------------------------------------- | -------------------------------------- |
-| `Logger.error('Failed', err.stack)`                  | `[err.stack]`                          |
-| `Logger.error('Failed', 'MyService')`                | `['MyService']`                        |
-| `new Logger('MyService').error('Failed')`            | `[undefined, 'MyService']`             |
-| `new Logger('MyService').error('Failed', err.stack)` | `[err.stack, 'MyService']`             |
-| `new Logger('MyService').error(err)`                 | `[undefined, 'MyService']`             |
+| فراخوانی | مقدار `optionalParams` دریافت‌شده توسط `error()` |
+| --- | --- |
+| `Logger.error('Failed', err.stack)` | `[err.stack]` |
+| `Logger.error('Failed', 'MyService')` | `['MyService']` |
+| `new Logger('MyService').error('Failed')` | `[undefined, 'MyService']` |
+| `new Logger('MyService').error('Failed', err.stack)` | `[err.stack, 'MyService']` |
+| `new Logger('MyService').error(err)` | `[undefined, 'MyService']` |
 
-With one argument, it can be either. The built-in `ConsoleLogger` takes a string as a stack trace when it contains stack frames (an indented line such as `at bootstrap (main.ts:8:9)` after the first line), and as a context otherwise. With two, they are the stack trace (or `undefined`) and the context, in that order. When the message is an error, as in the last row, its stack trace is on the error itself (`message.stack`). Nest's exception filters log unhandled exceptions this way, with the `'ExceptionsHandler'` context.
+وقتی یک آرگومان اضافی وجود داشته باشد، می‌تواند هر کدام از این دو باشد. `ConsoleLogger` توکار یک رشته را زمانی به‌عنوان Stack Trace در نظر می‌گیرد که شامل Stack Frameها باشد (خطی با تورفتگی مانند `at bootstrap (main.ts:8:9)` پس از خط اول)، و در غیر این صورت آن را Context تلقی می‌کند. وقتی دو آرگومان وجود داشته باشد، به‌ترتیب Stack Trace (یا `undefined`) و Context هستند. وقتی پیام خود یک خطا باشد، مانند آخرین ردیف، Stack Trace روی خود شیء خطا قرار دارد (`message.stack`). Exception Filterهای Nest، Exceptionهای مدیریت‌نشده را به همین شکل و با Context `'ExceptionsHandler'` Log می‌کنند.
 
-You can then supply an instance of `MyLogger` via the `logger` property of the Nest application options object:
+سپس می‌توانید نمونه‌ای از `MyLogger` را از طریق ویژگی `logger` در شیء گزینه‌های برنامهٔ Nest ارسال کنید:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -420,11 +420,11 @@ const app = await NestFactory.create(AppModule, {
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-This technique, while simple, doesn't use dependency injection for the `MyLogger` class. This can pose challenges, particularly for testing, and limits the reusability of `MyLogger`. For a better solution, see the <a href="application/logger#dependency-injection">Dependency injection</a> section below.
+این تکنیک با وجود سادگی، از Dependency Injection برای کلاس `MyLogger` استفاده نمی‌کند. این موضوع می‌تواند به‌ویژه در تست‌نویسی چالش‌هایی ایجاد کند و قابلیت استفادهٔ مجدد `MyLogger` را محدود کند. برای راهکار بهتر، بخش <a href="application/logger#dependency-injection">Dependency Injection</a> در ادامه را ببینید.
 
-#### Extend built-in logger
+#### گسترش Logger توکار
 
-Rather than writing a logger from scratch, you may be able to meet your needs by extending the built-in `ConsoleLogger` class and overriding selected behavior of the default implementation:
+به‌جای نوشتن یک Logger از صفر، ممکن است بتوانید با ارث‌بری از کلاس توکار `ConsoleLogger` و جایگزینی بخش‌های دلخواه از رفتار پیاده‌سازی پیش‌فرض، نیازهای خود را برطرف کنید:
 
 ```typescript
 import { ConsoleLogger } from '@nestjs/common';
@@ -437,9 +437,9 @@ export class MyLogger extends ConsoleLogger {
 }
 ```
 
-The stack trace and the context reach `optionalParams` as listed in the <a href="application/logger#custom-implementation">Custom implementation</a> section.
+Stack Trace و Context همان‌طور که در بخش <a href="application/logger#custom-implementation">پیاده‌سازی سفارشی</a> فهرست شده است به `optionalParams` می‌رسند.
 
-The same approach changes the timestamp format. For example, to print ISO 8601 timestamps instead of the locale-formatted date, override the protected `getTimestamp()` method:
+همین رویکرد قالب Timestamp را نیز تغییر می‌دهد. برای مثال، برای چاپ Timestampهای ISO 8601 به‌جای تاریخ قالب‌بندی‌شدهٔ محلی، متد protected `getTimestamp()` را جایگزین کنید:
 
 ```typescript
 import { ConsoleLogger } from '@nestjs/common';
@@ -455,20 +455,20 @@ export class IsoTimestampLogger extends ConsoleLogger {
 [Nest] 19096  - 2026-09-28T06:46:17.869Z     LOG [NestFactory] Starting Nest application...
 ```
 
-This applies to text output only. With [JSON logging](#json-logging), the `timestamp` field is always milliseconds since the Unix epoch.
+این تغییر فقط روی خروجی متنی اعمال می‌شود. در [ثبت Log در قالب JSON](#json-logging)، فیلد `timestamp` همیشه بر حسب میلی‌ثانیه از Unix Epoch است.
 
-You can use such an extended logger in your feature modules as described in the <a href="application/logger#using-the-logger-for-application-logging">Using the logger for application logging</a> section above.
+می‌توانید از چنین Logger گسترش‌یافته‌ای در Feature Moduleهای خود همان‌طور که در بخش <a href="application/logger#using-the-logger-for-application-logging">استفاده از Logger برای ثبت Logهای برنامه</a> در بالا توضیح داده شد استفاده کنید.
 
-You can tell Nest to use your extended logger for system logging by passing an instance of it via the `logger` property of the application options object (as shown in the <a href="application/logger#custom-implementation">Custom implementation</a> section above), or by using the technique shown in the <a href="application/logger#dependency-injection">Dependency injection</a> section below. If you do so, call `super`, as shown in the sample code above, to delegate the log method call to the parent (built-in) class so that Nest can rely on the built-in features it expects.
+می‌توانید با ارسال نمونه‌ای از Logger گسترش‌یافتهٔ خود از طریق ویژگی `logger` در شیء گزینه‌های برنامه (همان‌طور که در بخش <a href="application/logger#custom-implementation">پیاده‌سازی سفارشی</a> بالا نشان داده شد) یا با استفاده از تکنیک بخش <a href="application/logger#dependency-injection">Dependency Injection</a> در ادامه، به Nest بگویید از آن برای ثبت Logهای سیستمی استفاده کند. در این صورت، همان‌طور که در کد نمونهٔ بالا نشان داده شده است، `super` را فراخوانی کنید تا فراخوانی متد Log به کلاس والد (توکار) واگذار شود و Nest بتواند همچنان از قابلیت‌های توکار مورد انتظار خود استفاده کند.
 
 <app-banner-courses></app-banner-courses>
 
-#### Dependency injection
+#### Dependency Injection
 
-For more advanced logging functionality, take advantage of dependency injection. For example, you may want to inject a `ConfigService` into your logger to customize it, and in turn inject your custom logger into other controllers and/or providers. To enable dependency injection for your custom logger, create a class that implements `LoggerService` and register that class as a provider in a module. For example, you can:
+برای قابلیت‌های پیشرفته‌تر ثبت Log، از Dependency Injection بهره ببرید. برای مثال، ممکن است بخواهید `ConfigService` را برای سفارشی‌سازی به Logger خود تزریق کنید و سپس Logger سفارشی خود را به سایر Controllerها و/یا Providerها تزریق کنید. برای فعال کردن Dependency Injection برای Logger سفارشی، کلاسی بسازید که `LoggerService` را پیاده‌سازی کند و آن کلاس را به‌عنوان یک Provider در یک Module ثبت کنید. برای مثال، می‌توانید:
 
-1. Define a `MyLogger` class that either extends the built-in `ConsoleLogger` or completely overrides it, as shown in the previous sections. Be sure to implement the `LoggerService` interface.
-2. Create a `LoggerModule` as shown below, and provide `MyLogger` from that module.
+1. کلاس `MyLogger` را تعریف کنید که یا از `ConsoleLogger` توکار ارث ببرد یا آن را به‌طور کامل جایگزین کند، همان‌طور که در بخش‌های قبلی نشان داده شد. مطمئن شوید Interface `LoggerService` را پیاده‌سازی کرده‌اید.
+2. یک `LoggerModule` مطابق زیر بسازید و `MyLogger` را از آن Module ارائه دهید.
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -481,11 +481,11 @@ import { MyLogger } from './my-logger.service.js';
 export class LoggerModule {}
 ```
 
-With this construct, your custom logger is available to any other module. Because your `MyLogger` class is part of a module, it can use dependency injection (for example, to inject a `ConfigService`). One more step is needed for Nest to use this custom logger for system logging (e.g., for bootstrapping and error handling).
+با این ساختار، Logger سفارشی شما در دسترس هر Module دیگری قرار می‌گیرد. از آنجا که کلاس `MyLogger` بخشی از یک Module است، می‌تواند از Dependency Injection استفاده کند (برای مثال برای تزریق `ConfigService`). یک گام دیگر لازم است تا Nest از این Logger سفارشی برای ثبت Logهای سیستمی (مانند راه‌اندازی و مدیریت خطاها) استفاده کند.
 
-Because application instantiation (`NestFactory.create()`) happens outside the context of any module, it doesn't participate in the normal dependency injection phase of initialization. So you must ensure that at least one application module imports the `LoggerModule`, which triggers Nest to instantiate a singleton instance of the `MyLogger` class.
+از آنجا که نمونه‌سازی برنامه (`NestFactory.create()`) بیرون از Context هر Module انجام می‌شود، در چرخهٔ معمول Dependency Injection هنگام مقداردهی اولیه قرار نمی‌گیرد. بنابراین باید مطمئن شوید دست‌کم یکی از Moduleهای برنامه `LoggerModule` را Import کرده است تا Nest یک نمونهٔ Singleton از کلاس `MyLogger` بسازد.
 
-You can then instruct Nest to use the same singleton instance of `MyLogger` with the following construction:
+سپس می‌توانید با ساختار زیر به Nest بگویید از همان نمونهٔ Singleton مربوط به `MyLogger` استفاده کند:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -495,19 +495,19 @@ app.useLogger(app.get(MyLogger));
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-> info **Note** In the example above, `bufferLogs` is set to `true` so that all logs are held in a buffer until a custom logger (`MyLogger` in this case) is attached. With `autoFlushLogs` enabled (the default), Nest flushes the buffer on its own: an HTTP application (or microservice) flushes it when it starts listening in `app.listen()`, and a standalone [application context](/standalone-applications) flushes it when you call `app.useLogger()`. If initialization fails, Nest flushes it right away. When Nest can't create a provider (for example, because its factory throws), it falls back to the original `ConsoleLogger` to print the buffer and the error. When a lifecycle hook such as `onModuleInit()` rejects, Nest prints the buffer through the logger you attached (or through the original one, if none is attached yet) but doesn't log the error: the call that started initialization, such as `app.listen()`, rejects with it. Set `autoFlushLogs` to `false` to flush the buffer yourself with `app.flushLogs()` (or the static `Logger.flush()`).
+> info **توجه** در مثال بالا، `bufferLogs` روی `true` تنظیم شده است تا تمام Logها تا زمان متصل شدن یک Logger سفارشی (در اینجا `MyLogger`) در یک Buffer نگهداری شوند. با فعال بودن `autoFlushLogs` (حالت پیش‌فرض)، Nest خودکار Buffer را Flush می‌کند: یک برنامهٔ HTTP (یا Microservice) هنگام شروع به گوش دادن در `app.listen()` آن را Flush می‌کند و یک [Application Context](/standalone-applications) مستقل هنگام فراخوانی `app.useLogger()` آن را Flush می‌کند. اگر مقداردهی اولیه ناموفق باشد، Nest بلافاصله آن را Flush می‌کند. وقتی Nest نتواند یک Provider بسازد (برای مثال به دلیل پرتاب خطا در Factory آن)، برای چاپ Buffer و خطا به `ConsoleLogger` اصلی بازمی‌گردد. وقتی یک Lifecycle Hook مانند `onModuleInit()` Reject شود، Nest، محتوای Buffer را از طریق Logger متصل‌شدهٔ شما (یا اگر هنوز هیچ Logger دیگری متصل نشده باشد، از طریق Logger اصلی) چاپ می‌کند، اما خود خطا را Log نمی‌کند: فراخوانی‌ای که مقداردهی اولیه را آغاز کرده است، مانند `app.listen()`، با آن خطا Reject می‌شود. برای اینکه Buffer را خودتان با `app.flushLogs()` (یا متد استاتیک `Logger.flush()`) Flush کنید، `autoFlushLogs` را روی `false` بگذارید.
 
-Here, the `get()` method of the `NestApplication` instance retrieves the singleton instance of `MyLogger`. This technique is essentially a way to "inject" a logger instance for use by Nest. The `app.get()` call depends on that instance first being instantiated through a module import, as described above.
+در اینجا، متد `get()` از نمونهٔ `NestApplication` نمونهٔ Singleton مربوط به `MyLogger` را بازیابی می‌کند. این تکنیک در واقع روشی برای «تزریق» یک نمونهٔ Logger برای استفاده در Nest است. فراخوانی `app.get()` به این وابسته است که آن نمونه ابتدا از طریق Import کردن Module، همان‌طور که در بالا توضیح داده شد، ایجاد شده باشد.
 
-You can also inject this `MyLogger` provider into your feature classes, ensuring consistent logging behavior across both Nest system logging and application logging. See <a href="application/logger#using-the-logger-for-application-logging">Using the logger for application logging</a> and <a href="application/logger#injecting-a-custom-logger">Injecting a custom logger</a> below for more information.
+همچنین می‌توانید این Provider یعنی `MyLogger` را به کلاس‌های Feature خود تزریق کنید تا رفتار ثبت Log در هر دو بخش Logهای سیستمی Nest و Logهای برنامه یکدست باشد. برای اطلاعات بیشتر بخش‌های <a href="application/logger#using-the-logger-for-application-logging">استفاده از Logger برای ثبت Logهای برنامه</a> و <a href="application/logger#injecting-a-custom-logger">تزریق یک Logger سفارشی</a> در ادامه را ببینید.
 
-> warning **Warning** If a provider factory or a lifecycle hook calls `process.exit()` itself (for example, after a failed connection check), or a startup step never settles (such as a connection that keeps retrying), nothing in the buffer is printed, not even when you stop the process with `Ctrl+C`. Throw an error instead, so that initialization fails and Nest flushes the buffer.
+> warning **هشدار** اگر یک Factory مربوط به Provider یا یک Lifecycle Hook خودش `process.exit()` را فراخوانی کند (برای مثال پس از ناموفق بودن بررسی اتصال)، یا یکی از مراحل راه‌اندازی هرگز به پایان نرسد (مانند اتصالی که مدام تلاش مجدد می‌کند)، هیچ چیزی از درون Buffer چاپ نمی‌شود؛ حتی وقتی فرایند را با `Ctrl+C` متوقف کنید. به‌جای آن خطا پرتاب کنید تا مقداردهی اولیه ناموفق شود و Nest این Buffer را Flush کند.
 
-When startup logs must always be visible, even if the process exits or stalls, don't buffer them: pass a logger instance as the `logger` option of `NestFactory.create()`, as shown in [Custom implementation](#custom-implementation), so that Nest hands each line to it as soon as it is logged. That instance is created outside the dependency injection system, so it can't inject providers such as `ConfigService`.
+هنگامی که Logهای راه‌اندازی باید همیشه قابل‌مشاهده باشند، حتی اگر فرایند خارج شود یا متوقف بماند، آن‌ها را Buffer نکنید: یک نمونهٔ Logger را به‌عنوان گزینهٔ `logger` به `NestFactory.create()` ارسال کنید (همان‌طور که در [پیاده‌سازی سفارشی](#custom-implementation) نشان داده شد) تا Nest هر خط را به‌محض ثبت شدن تحویل آن دهد. این نمونه بیرون از سیستم Dependency Injection ساخته می‌شود؛ بنابراین نمی‌تواند Providerهایی مانند `ConfigService` را تزریق کند.
 
-#### Injecting a custom logger
+#### تزریق یک Logger سفارشی
 
-To start, extend the built-in logger with code like the following. The `scope` option, supplied as configuration metadata for the `ConsoleLogger` subclass, specifies a [transient](/fundamentals/injection-scopes) scope so that each consumer gets its own logger instance. This is important because each module sets a unique context on its logger via `setContext()` — with a singleton, that call would overwrite the context across the entire app. In this example, we do not extend the individual `ConsoleLogger` methods (like `log()`, `warn()`, etc.), though you may choose to do so.
+برای شروع، Logger توکار را با کدی مشابه زیر گسترش دهید. گزینهٔ `scope` که به‌عنوان Metadata پیکربندی برای زیرکلاس `ConsoleLogger` ارسال شده است، Scope نوع [Transient](/fundamentals/injection-scopes) را مشخص می‌کند تا هر مصرف‌کننده نمونهٔ اختصاصی Logger خود را دریافت کند. این موضوع مهم است، زیرا هر Module از طریق `setContext()` یک Context یکتا روی Logger خود تنظیم می‌کند؛ با یک Singleton، این فراخوانی Context را در سراسر برنامه بازنویسی می‌کرد. در این مثال، متدهای جداگانهٔ `ConsoleLogger` (مانند `log()`، `warn()` و غیره) را گسترش نداده‌ایم، اما می‌توانید این کار را انجام دهید.
 
 ```typescript
 import { Injectable, Scope, ConsoleLogger } from '@nestjs/common';
@@ -520,7 +520,7 @@ export class MyLogger extends ConsoleLogger {
 }
 ```
 
-Next, create a `LoggerModule` with a construction like this:
+سپس یک `LoggerModule` با ساختاری مانند زیر بسازید:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -533,7 +533,7 @@ import { MyLogger } from './my-logger.service.js';
 export class LoggerModule {}
 ```
 
-Next, import the `LoggerModule` into your feature module. Because `MyLogger` extends `ConsoleLogger`, you can use its `setContext()` method and start using the context-aware custom logger, like this:
+در گام بعد، `LoggerModule` را در Feature Module خود Import کنید. از آنجا که `MyLogger` از `ConsoleLogger` ارث می‌برد، می‌توانید از متد `setContext()` آن استفاده کنید و کار با Logger سفارشی آگاه از Context را مطابق زیر شروع کنید:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -559,9 +559,9 @@ export class CatsService {
 }
 ```
 
-`MyLogger` inherits the rest of the `ConsoleLogger` API too: `resetContext()` restores the context passed to the constructor, and `isLevelEnabled('debug')` tells you whether a level is currently enabled, so you can skip preparing data for a line that would be discarded.
+`MyLogger` سایر بخش‌های API مربوط به `ConsoleLogger` را نیز به ارث می‌برد: `resetContext()` مقدار Context ارسال‌شده به Constructor را بازیابی می‌کند و `isLevelEnabled('debug')` مشخص می‌کند آیا یک سطح در حال حاضر فعال است یا خیر تا بتوانید از آماده‌سازی داده برای خطی که دور انداخته می‌شود صرف‌نظر کنید.
 
-Finally, instruct Nest to use an instance of the custom logger in your `main.ts` file, as shown below. This example doesn't customize the logger behavior (by overriding `ConsoleLogger` methods like `log()`, `warn()`, etc.), so this step isn't strictly needed here. It **is** needed if you add custom logic to those methods and want Nest to use the same implementation.
+در نهایت، در فایل `main.ts` مطابق زیر به Nest بگویید از یک نمونهٔ Logger سفارشی استفاده کند. این مثال رفتار Logger را (با جایگزینی متدهای `ConsoleLogger` مانند `log()`، `warn()` و غیره) تغییر نمی‌دهد، بنابراین این مرحله در اینجا کاملاً ضروری نیست. اما اگر منطق سفارشی به آن متدها اضافه کنید و بخواهید Nest از همان پیاده‌سازی استفاده کند، این مرحله **ضروری** است.
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -571,13 +571,13 @@ app.useLogger(new MyLogger());
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-> info **Hint** Alternatively, instead of setting `bufferLogs` to `true`, you could temporarily disable the logger with the `logger: false` option. Be aware that if you pass `logger: false` to `NestFactory.create()`, nothing is logged until you call `useLogger()`, so you may miss important initialization errors. If you don't mind some initial messages being logged with the default logger, omit the `logger: false` option.
+> info **نکته** به‌عنوان جایگزین، به‌جای تنظیم `bufferLogs` روی `true`، می‌توانید Logger را به‌طور موقت با گزینهٔ `logger: false` غیرفعال کنید. توجه داشته باشید که اگر `logger: false` را به `NestFactory.create()` ارسال کنید، تا زمانی که `useLogger()` را فراخوانی نکنید هیچ چیزی Log نمی‌شود و ممکن است خطاهای مهم مقداردهی اولیه را از دست بدهید. اگر برایتان مهم نیست چند پیام اولیه با Logger پیش‌فرض Log شوند، گزینهٔ `logger: false` را حذف کنید.
 
-#### Correlating logs with requests
+#### همبسته‌سازی Logها با درخواست‌ها
 
-Centralizing logs solves storage, not investigation. Once every instance ships to the same place, the hard part becomes reconstructing a *single* request out of thousands of interleaved lines. That is why so much production debugging is really the work of inventing a correlation id, threading it through every log call, and hoping nothing on the path forgot to pass it along.
+متمرکز کردن Logها مشکل ذخیره‌سازی را حل می‌کند، نه بررسی و عیب‌یابی را. به‌محض اینکه همهٔ نمونه‌ها Logهایشان را به یک محل ارسال کنند، بخش دشوار ماجرا بازسازی یک درخواست *واحد* از میان هزاران خط درهم‌تنیده می‌شود. به همین دلیل بخش بزرگی از Debug در محیط Production در واقع به ابداع یک Correlation ID، عبور دادن آن از تمام فراخوانی‌های Log و امید به اینکه هیچ نقطه‌ای در مسیر ارسال آن را فراموش نکرده باشد خلاصه می‌شود.
 
-[NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') removes that bookkeeping. Turn on `forwardLogs` and every line written through Nest's `Logger` is captured with the trace it was written in already attached:
+[NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') این زحمت را از میان برمی‌دارد. گزینهٔ `forwardLogs` را روشن کنید تا هر خط نوشته‌شده از طریق `Logger` در Nest به‌همراه همان Trace که در آن نوشته شده است، ثبت شود:
 
 ```typescript
 ObserveModule.forRoot({
@@ -586,20 +586,20 @@ ObserveModule.forRoot({
 });
 ```
 
-You keep calling `this.logger.log()` with an `orderId` param exactly as before: no correlation id to generate, no context object to thread through your service layer. On an execution page, the logs for that one request are then placed on the trace's own clock, each line sitting next to the span that was in flight when it was written, so "the retry warning fired *before* the timeout, not after" is something you can see instead of infer from timestamps across three log streams.
+دقیقاً مانند قبل `this.logger.log()` را با پارامتر `orderId` فراخوانی می‌کنید: نه نیازی به تولید Correlation ID است و نه نیازی به عبور دادن شیء Context از لایهٔ Service. سپس در صفحهٔ اجرا، Logهای همان درخواست روی زمان‌بندی خود Trace قرار می‌گیرند و هر خط کنار همان Span می‌نشیند که هنگام نوشتن آن در حال اجرا بوده است؛ بنابراین موضوعی مانند «هشدار تلاش مجدد *پیش از* Timeout رخ داد، نه پس از آن» را می‌توانید مستقیماً ببینید، به‌جای اینکه از روی Timestampها در سه جریان Log مختلف حدس بزنید.
 
-Structured logging params carry through as well, so `orderId` stays a queryable field rather than being flattened into the message text. Log lines are also alertable in their own right, for example: "tell me when `payment declined` appears more than 10 times in 15 minutes".
+پارامترهای ساختاریافتهٔ Log نیز منتقل می‌شوند؛ بنابراین `orderId` به‌جای ادغام شدن درون متن پیام، به‌صورت یک فیلد قابل‌جست‌وجو باقی می‌ماند. خطوط Log به‌تنهایی قابلیت تعریف هشدار نیز دارند؛ برای مثال: «وقتی `payment declined` در 15 دقیقه بیش از 10 بار ظاهر شد به من اطلاع بده».
 
-If you would rather keep log content in your own aggregator, you do not have to forward anything. Even with `forwardLogs` off, the SDK augments `ConsoleLogger` so every line written during a request carries that request's trace id: at the end of the line in the default format (`   Trace ID: <id>`, after the message), and as a `traceId` field with [JSON logging](#json-logging) enabled:
+اگر ترجیح می‌دهید محتوای Log را در Log Aggregator خودتان نگه دارید، نیازی به ارسال آن‌ها ندارید. حتی با خاموش بودن `forwardLogs`، SDK رفتار `ConsoleLogger` را به‌گونه‌ای گسترش می‌دهد که هر خط نوشته‌شده در طول یک درخواست Trace ID همان درخواست را همراه داشته باشد: در انتهای خط در قالب پیش‌فرض (`   Trace ID: <id>`، پس از پیام) و به‌صورت فیلد `traceId` هنگام فعال بودن [ثبت Log در قالب JSON](#json-logging):
 
 ```json
 {"level":"log","pid":66803,"timestamp":1789978166281,"message":"Payment captured","context":"OrdersService","traceId":"0199a3f2-7c1e-7b40-9d2a-5e8f1c3b7a64"}
 ```
 
-That id is enough to jump from a line in your existing stack to the full trace in the dashboard. It is on by default and controlled by the `attachTraceIdToLogs` option (see [Trace correlation](/observability/sdk#trace-correlation)). Lines written outside a request (during bootstrap, for example) are left as they are. The augmentation applies to Nest's built-in `ConsoleLogger` only, so if you replace it with an [external logger](#use-external-logger), read the id yourself with `TracerService.currentTraceId()`. See the [SDK reference](/observability/sdk#logs) for forwarding and its redaction settings.
+همین شناسه برای پرش از یک خط در ابزار فعلی شما به Trace کامل در داشبورد کافی است. این ویژگی به‌صورت پیش‌فرض فعال است و با گزینهٔ `attachTraceIdToLogs` کنترل می‌شود (بخش [همبسته‌سازی Trace](/observability/sdk#trace-correlation) را ببینید). خطوط نوشته‌شده بیرون از یک درخواست (برای مثال هنگام راه‌اندازی) بدون تغییر باقی می‌مانند. این قابلیت تنها روی `ConsoleLogger` توکار Nest اعمال می‌شود؛ بنابراین اگر آن را با یک [Logger خارجی](#use-external-logger) جایگزین کنید، شناسه را خودتان با `TracerService.currentTraceId()` بخوانید. برای تنظیمات ارسال و Redaction به [مرجع SDK](/observability/sdk#logs) مراجعه کنید.
 
-The trace id is not the only thing that lives for the length of a request. The SDK keeps an `AsyncLocalStorage` store for every request, job, and message it instruments, and `TracerService` exposes it through `setAttribute()` and `getAttribute()`. That is the natural place for the user or tenant a request is acting for, readable from anywhere downstream without threading it through every call. See [Request-scoped attributes](/observability/manual-instrumentation#request-scoped-attributes), and the [Async local storage](/recipes/async-local-storage) recipe for how it compares to a store you set up yourself.
+Trace ID تنها چیزی نیست که در طول عمر یک درخواست باقی می‌ماند. SDK برای هر درخواست، Job و پیامی که Instrument می‌کند یک مخزن `AsyncLocalStorage` نگه می‌دارد و `TracerService` آن را از طریق `setAttribute()` و `getAttribute()` در دسترس قرار می‌دهد. اینجا جایگاه طبیعی برای نگهداری کاربر یا Tenant مرتبط با درخواست است که از هر نقطه در ادامهٔ مسیر بدون عبور دادن آن از همهٔ فراخوانی‌ها قابل‌خواندن است. بخش [ویژگی‌های Request-scoped](/observability/manual-instrumentation#request-scoped-attributes) و همچنین دستورالعمل [Async Local Storage](/recipes/async-local-storage) را برای مقایسه با مخزنی که خودتان راه‌اندازی می‌کنید ببینید.
 
-#### Use external logger
+#### استفاده از Logger خارجی
 
-As [Logging in production](#logging-in-production) shows, the built-in logger already covers structured, centralized logging for most applications. Some requirements still call for a dedicated library such as [Pino](https://github.com/pinojs/pino) or [Winston](https://github.com/winstonjs/winston): multiple in-process transports (files, syslog, HTTP), custom serializers, or the lowest possible overhead on services that log at very high volume. As with any standard Node.js application, you can take full advantage of such modules in Nest: implement the `LoggerService` interface as described in [Custom implementation](#custom-implementation), or use a community integration.
+همان‌طور که بخش [ثبت Log در محیط Production](#logging-in-production) نشان می‌دهد، Logger توکار به‌تنهایی ثبت Log ساختاریافته و متمرکز را برای بیشتر برنامه‌ها پوشش می‌دهد. با این حال برخی نیازمندی‌ها همچنان به یک کتابخانهٔ اختصاصی مانند [Pino](https://github.com/pinojs/pino) یا [Winston](https://github.com/winstonjs/winston) نیاز دارند: چند Transport درون‌فرایندی (فایل‌ها، syslog، HTTP)، Serializerهای سفارشی، یا کمترین سربار ممکن در Serviceهایی که حجم بسیار بالایی Log تولید می‌کنند. مانند هر برنامهٔ استاندارد Node.js، می‌توانید از این Moduleها در Nest به‌طور کامل بهره ببرید: Interface `LoggerService` را همان‌طور که در [پیاده‌سازی سفارشی](#custom-implementation) توضیح داده شد پیاده‌سازی کنید، یا از یک یکپارچه‌سازی آمادهٔ جامعهٔ کاربری استفاده کنید.
