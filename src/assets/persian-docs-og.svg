@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#121318"/>
+  <rect x="72" y="92" width="12" height="446" rx="6" fill="#e0234e"/>
+  <text x="120" y="280" font-family="DejaVu Sans, sans-serif" font-size="78" font-weight="bold" fill="#ffffff">NestJS</text>
+  <text x="120" y="365" font-family="DejaVu Sans, sans-serif" font-size="40" fill="#d2d3da">Persian Documentation</text>
+  <text x="120" y="485" font-family="DejaVu Sans, sans-serif" font-size="25" fill="#a5a7b3">nestjs.mr-mostafa.ir</text>
+</svg>

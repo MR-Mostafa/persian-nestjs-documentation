@@ -1,4 +1,4 @@
-# https://docs.nestjs.com
+# https://nestjs.mr-mostafa.ir
 
 User-agent: *
 Allow: /
@@ -17,8 +17,8 @@ Disallow: /v10
 Disallow: /v11
 
 # Every chapter's URL, generated with llms.txt by tools/generate-llms-txt.ts.
-Sitemap: https://docs.nestjs.com/sitemap.xml
+Sitemap: https://nestjs.mr-mostafa.ir/sitemap.xml
 
 # The machine-readable index for language models (https://llmstxt.org) is at
-# https://docs.nestjs.com/llms.txt. It is markdown, not a sitemap: it links every
+# https://nestjs.mr-mostafa.ir/llms.txt. It is markdown, not a sitemap: it links every
 # chapter's plain-markdown copy, the chapter without the site around it.

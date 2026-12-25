@@ -1,14 +1,34 @@
 {% block content %}
 <div class="content" #contentReference>
   <div class="content-inner">{$ doc.description | nestjsmarked $}</div>
-  <a
-    class="github-links"
-    href="https://github.com/MR-Mostafa/persian-nestjs-documentation/edit/docs/fa-translation/{$ doc.fileInfo.projectRelativePath $}"
-    target="_blank"
-    rel="noopener"
-  >
-    <i class="ph ph-pencil-simple-line" aria-hidden="true"></i>
-    <span>Edit on GitHub</span>
-  </a>
+  <nav class="article-source-links" aria-label="منابع مقاله">
+    <a
+      class="github-links"
+      href="https://github.com/MR-Mostafa/persian-nestjs-documentation/edit/docs/fa-translation/{$ doc.fileInfo.projectRelativePath $}"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <i class="ph ph-pencil-simple-line" aria-hidden="true"></i>
+      <span>ویرایش ترجمهٔ فارسی در GitHub</span>
+    </a>
+    <a
+      class="github-links"
+      href="https://github.com/nestjs/docs.nestjs.com/edit/master/{$ doc.fileInfo.projectRelativePath $}"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <i class="ph ph-pencil-simple-line" aria-hidden="true"></i>
+      <span>ویرایش نسخه اصلی در GitHub</span>
+    </a>
+    <a
+      class="github-links"
+      href="https://docs.nestjs.com/{$ doc.path $}"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
+      <span>مشاهدهٔ نسخه اصلی</span>
+    </a>
+  </nav>
 </div>
 {% endblock %}

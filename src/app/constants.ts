@@ -1,3 +1,3 @@
-export const HOMEPAGE_TITLE = 'Documentation';
-export const TITLE_SUFFIX = ' | NestJS - A progressive Node.js framework';
-export const SITE_URL = 'https://docs.nestjs.com';
+export const HOMEPAGE_TITLE = 'مستندات فارسی NestJS';
+export const TITLE_SUFFIX = ' | مستندات فارسی NestJS';
+export const SITE_URL = 'https://nestjs.mr-mostafa.ir';

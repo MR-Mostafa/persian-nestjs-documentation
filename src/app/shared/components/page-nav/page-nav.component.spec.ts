@@ -63,10 +63,10 @@ describe('PageNavComponent', () => {
     await renderAt('/cli/overview');
 
     expect(links()[0].getAttribute('aria-label')).toBe(
-      'Previous page: Standalone apps',
+      'صفحهٔ قبلی: Standalone apps',
     );
     expect(links()[1].getAttribute('aria-label')).toBe(
-      'Next page: Workspaces, in CLI',
+      'صفحهٔ بعدی: Workspaces، از بخش CLI',
     );
   });
 
