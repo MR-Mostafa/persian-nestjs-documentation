@@ -1,14 +1,14 @@
-### Circular dependency
+### وابستگی چرخه‌ای
 
-A circular dependency occurs when two classes depend on each other. For example, class A needs class B, and class B also needs class A. Circular dependencies can arise in Nest between modules and between providers.
+وابستگی چرخه‌ای زمانی رخ می‌دهد که دو Class به یکدیگر وابسته باشند. برای نمونه، Class A به Class B نیاز دارد و Class B نیز به Class A نیاز دارد. وابستگی‌های چرخه‌ای در Nest می‌توانند میان Moduleها و میان Providerها به وجود آیند.
 
-Avoid circular dependencies where possible, but you can't always do so. In such cases, Nest lets you resolve circular dependencies between providers in two ways: with **forward referencing**, or by using the **ModuleRef** class to retrieve a provider instance from the DI container. This chapter describes both techniques, as well as how to resolve circular dependencies between modules.
+تا حد امکان از وابستگی‌های چرخه‌ای پرهیز کنید، اما همیشه این کار ممکن نیست. در چنین مواردی، Nest دو روش برای Resolve کردن وابستگی‌های چرخه‌ای میان Providerها در اختیار شما می‌گذارد: استفاده از **Forward Referencing** یا استفاده از Class **ModuleRef** برای بازیابی یک Provider Instance از DI Container. این فصل هر دو تکنیک و همچنین نحوهٔ Resolve کردن وابستگی‌های چرخه‌ای میان Moduleها را شرح می‌دهد.
 
-> warning **Warning** A circular dependency can also be caused by using "barrel files" (`index.ts` files) to group imports. Avoid barrel files for module and provider classes. In particular, don't use a barrel file to import files within the same directory as the barrel file, i.e., `cats/cats.controller` should not import `cats` to import the `cats/cats.service` file. For more details, see [this GitHub issue on barrel files and circular dependencies](https://github.com/nestjs/nest/issues/1181#issuecomment-430197191).
+> warning **هشدار** وابستگی چرخه‌ای می‌تواند بر اثر استفاده از «Barrel Fileها» (فایل‌های `index.ts`) برای دسته‌بندی Importها نیز رخ دهد. برای Classهای Module و Provider از Barrel Fileها استفاده نکنید. به‌ویژه، برای Import کردن فایل‌های موجود در همان دایرکتوری، از Barrel File استفاده نکنید؛ یعنی `cats/cats.controller` نباید برای Import کردن فایل `cats/cats.service`، مسیر `cats` را Import کند. برای جزئیات بیشتر، [این Issue در GitHub دربارهٔ Barrel Fileها و وابستگی‌های چرخه‌ای](https://github.com/nestjs/nest/issues/1181#issuecomment-430197191) را ببینید.
 
-#### Forward reference
+#### Forward Reference
 
-A **forward reference**, created with the `forwardRef()` utility function, lets Nest reference classes that aren't defined yet. For example, if `CatsService` and `CommonService` depend on each other, both sides of the relationship can use `@Inject()` and the `forwardRef()` utility to resolve the circular dependency. Otherwise, Nest won't instantiate them, because not all of the essential metadata will be available. Here's an example:
+یک **Forward Reference** که با تابع کمکی `forwardRef()` ساخته می‌شود، به Nest اجازه می‌دهد به Classهایی ارجاع دهد که هنوز تعریف نشده‌اند. برای نمونه، اگر `CatsService` و `CommonService` به یکدیگر وابسته باشند، هر دو طرف این رابطه می‌توانند از `@Inject()` و تابع کمکی `forwardRef()` برای Resolve کردن وابستگی چرخه‌ای استفاده کنند. در غیر این صورت، Nest آن‌ها را نمونه‌سازی نمی‌کند، زیرا تمام Metadata ضروری در دسترس نخواهد بود. در ادامه یک مثال آمده است:
 
 ```typescript
 @@filename(cats.service)
@@ -29,9 +29,9 @@ export class CatsService {
 }
 ```
 
-> info **Hint** The `forwardRef()` function is imported from the `@nestjs/common` package.
+> info **نکته** تابع `forwardRef()` از Package `@nestjs/common` Import می‌شود.
 
-That covers one side of the relationship. Now do the same with `CommonService`:
+با این کار، یک طرف رابطه تکمیل می‌شود. اکنون همین کار را برای `CommonService` نیز انجام دهید:
 
 ```typescript
 @@filename(common.service)
@@ -52,19 +52,19 @@ export class CommonService {
 }
 ```
 
-> warning **Warning** The order of instantiation is indeterminate. Make sure your code does not depend on which constructor is called first. Circular dependencies that depend on providers with `Scope.REQUEST` can lead to undefined dependencies. See [this GitHub issue on request-scoped circular dependencies](https://github.com/nestjs/nest/issues/5778) for more information.
+> warning **هشدار** ترتیب نمونه‌سازی نامعین است. مطمئن شوید کد شما به این وابسته نیست که کدام Constructor ابتدا فراخوانی می‌شود. وابستگی‌های چرخه‌ای که به Providerهای دارای `Scope.REQUEST` متکی هستند، می‌توانند باعث undefined شدن وابستگی‌ها شوند. برای اطلاعات بیشتر، [این Issue در GitHub دربارهٔ وابستگی‌های چرخه‌ای Request-scoped](https://github.com/nestjs/nest/issues/5778) را ببینید.
 
-> warning **Warning** A class with a `forwardRef()` constructor dependency isn't injected as the object its constructor ran on. Nest injects a placeholder created before the constructor ran, and copies the properties the constructor set onto it. As a result, the class can't use `#private` fields, and `this` captured in its constructor (for example, in an event listener or a timer) refers to an object the rest of the application never receives. This applies even when `forwardRef()` is only used to work around the order of imports. Circular dependencies come with quirks like this one and are a bad practice in general, so restructure your code to remove the cycle whenever you can.
+> warning **هشدار** وقتی یک Class در Constructor خود وابستگی `forwardRef()` دارد، همان شیئی که Constructor روی آن اجرا شده است تزریق نمی‌شود. Nest یک Placeholder را که پیش از اجرای Constructor ایجاد شده است تزریق می‌کند و Propertyهایی را که Constructor مقداردهی کرده روی آن کپی می‌کند. در نتیجه، این Class نمی‌تواند از فیلدهای `#private` استفاده کند و `this` که درون Constructor آن Capture شده است (برای نمونه، در یک Event Listener یا Timer) به شیئی اشاره می‌کند که بقیهٔ برنامه هرگز آن را دریافت نمی‌کند. این رفتار حتی زمانی که `forwardRef()` تنها برای دور زدن ترتیب Importها به کار رفته باشد نیز صدق می‌کند. وابستگی‌های چرخه‌ای رفتارهای غیرمنتظره‌ای از این دست به همراه دارند و به‌طور کلی رویهٔ نامناسبی هستند؛ بنابراین هر زمان که ممکن است ساختار کد خود را اصلاح کنید تا این چرخه حذف شود.
 
-> warning **Warning** With request-scoped and [durable](/fundamentals/injection-scopes#durable-providers) providers, don't read a class that has a `forwardRef()` dependency in the constructor of a class that injects it. Its own constructor may not have run yet, so a value copied from it there can be `undefined`, and a durable provider keeps that copy for later requests. Read the value when you need it instead.
+> warning **هشدار** در Providerهای Request-scoped و [Durable](/fundamentals/injection-scopes#durable-providers)، در Constructor مربوط به Class تزریق‌کننده، مقداری را از یک Class دارای وابستگی `forwardRef()` نخوانید. ممکن است Constructor خود آن Class هنوز اجرا نشده باشد؛ بنابراین مقداری که در آنجا از آن کپی می‌شود می‌تواند `undefined` باشد و یک Durable Provider همان کپی را برای Requestهای بعدی نگه می‌دارد. به‌جای این کار، مقدار را زمانی که به آن نیاز دارید بخوانید.
 
-#### ModuleRef class alternative
+#### راهکار جایگزین با Class ModuleRef
 
-An alternative to `forwardRef()` is to refactor your code and use the `ModuleRef` class to retrieve a provider on one side of the (otherwise) circular relationship. Learn more about the `ModuleRef` utility class in the [module reference](/fundamentals/module-ref) chapter.
+یک جایگزین برای `forwardRef()` این است که کد خود را Refactor کنید و از Class `ModuleRef` برای بازیابی یک Provider در یک طرف رابطه‌ای که در غیر این صورت چرخه‌ای می‌شد استفاده کنید. دربارهٔ Class کمکی `ModuleRef` در فصل [Module Reference](/fundamentals/module-ref) بیشتر بخوانید.
 
-#### Module forward reference
+#### Forward Reference برای Module
 
-To resolve circular dependencies between modules, use the same `forwardRef()` utility function on both sides of the module association. For example:
+برای Resolve کردن وابستگی‌های چرخه‌ای میان Moduleها، از همان تابع کمکی `forwardRef()` در هر دو طرف ارتباط Moduleها استفاده کنید. برای نمونه:
 
 ```typescript
 @@filename(common.module)
@@ -74,7 +74,7 @@ To resolve circular dependencies between modules, use the same `forwardRef()` ut
 export class CommonModule {}
 ```
 
-That covers one side of the relationship. Now do the same with `CatsModule`:
+با این کار، یک طرف رابطه تکمیل می‌شود. اکنون همین کار را برای `CatsModule` نیز انجام دهید:
 
 ```typescript
 @@filename(cats.module)
