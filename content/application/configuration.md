@@ -1,28 +1,28 @@
-### Configuration
+### پیکربندی
 
-Applications often run in different **environments**, and each environment needs its own configuration settings. For example, the local environment typically relies on database credentials that are valid only for the local database instance, while the production environment uses a separate set of credentials. Since configuration variables change between environments, best practice is to [store configuration variables](https://12factor.net/config) in the environment.
+برنامه‌ها اغلب در **محیط‌های** مختلفی اجرا می‌شوند و هر محیط به تنظیمات پیکربندی اختصاصی خود نیاز دارد. برای مثال، محیط محلی معمولاً به اطلاعات احراز هویت پایگاه داده متکی است که فقط برای نمونهٔ محلی آن معتبر است، در حالی که محیط Production از مجموعهٔ جداگانه‌ای از اطلاعات احراز هویت استفاده می‌کند. از آنجا که متغیرهای پیکربندی میان محیط‌ها تغییر می‌کنند، بهترین رویه این است که [متغیرهای پیکربندی را در محیط ذخیره کنید](https://12factor.net/config).
 
-Externally defined environment variables are visible inside Node.js through the `process.env` global. You could handle multiple environments by setting the environment variables separately in each one. This quickly gets unwieldy, especially in development and testing environments, where these values need to be easy to mock or change.
+متغیرهای محیطی که بیرون از برنامه تعریف شده‌اند، درون Node.js از طریق شیء سراسری `process.env` قابل‌دسترسی هستند. می‌توانید محیط‌های متعدد را با تنظیم جداگانهٔ متغیرهای محیطی در هر یک مدیریت کنید؛ اما این کار به‌سرعت دست‌وپاگیر می‌شود، به‌ویژه در محیط‌های توسعه و تست که این مقادیر باید به‌آسانی قابل‌تغییر باشند یا بتوان آن‌ها را Mock کرد.
 
-In Node.js applications, it's common to represent each environment with a `.env` file that holds key-value pairs. Running an app in a different environment is then a matter of swapping in the correct `.env` file.
+در برنامه‌های Node.js، مرسوم است که هر محیط را با یک فایل `.env` حاوی جفت‌های کلید-مقدار نمایش دهند. در این صورت، اجرای برنامه در محیطی دیگر تنها به معنای جایگزین کردن فایل `.env` مناسب است.
 
-A good way to apply this technique in Nest is to create a `ConfigModule` that exposes a `ConfigService`, which loads the appropriate `.env` file. You can write such a module yourself, but for convenience, Nest provides the `@nestjs/config` package. This chapter covers that package.
+راهکار مناسب برای پیاده‌سازی این تکنیک در Nest، ایجاد یک `ConfigModule` است که یک `ConfigService` ارائه می‌دهد و فایل `.env` متناسب را بارگذاری می‌کند. می‌توانید خودتان یک Module مشابه بنویسید، اما برای سهولت کار، Nest پکیج `@nestjs/config` را فراهم کرده است. این فصل به معرفی این پکیج می‌پردازد.
 
-#### Installation
+#### نصب
 
-To get started, install the required dependency:
+برای شروع، وابستگی مورد نیاز را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/config
 ```
 
-> info **Hint** The `@nestjs/config` package internally uses [dotenv](https://github.com/motdotla/dotenv).
+> info **نکته** پکیج `@nestjs/config` در لایهٔ درونی از [dotenv](https://github.com/motdotla/dotenv) استفاده می‌کند.
 
-> warning **Note** `@nestjs/config` requires TypeScript 4.1 or later.
+> warning **توجه** پکیج `@nestjs/config` به TypeScript نسخهٔ 4.1 یا بالاتر نیاز دارد.
 
-#### Getting started
+#### شروع به کار
 
-Once the installation is complete, import the `ConfigModule`. Typically, you import it into the root `AppModule` and control its behavior with the `.forRoot()` static method. During this step, environment variable key/value pairs are parsed and resolved. Later, you'll see several options for accessing the `ConfigService` class of the `ConfigModule` in other feature modules.
+پس از تکمیل نصب، `ConfigModule` را Import کنید. معمولاً آن را در `AppModule` ریشه Import می‌کنید و رفتار آن را با متد ایستای `.forRoot()` کنترل می‌کنید. در این مرحله، جفت‌های کلید-مقدار متغیرهای محیطی Parse و Resolve می‌شوند. در ادامه، با روش‌های مختلف دسترسی به کلاس `ConfigService` از `ConfigModule` در سایر Feature Moduleها آشنا می‌شوید.
 
 ```typescript
 @@filename(app.module)
@@ -35,24 +35,24 @@ import { ConfigModule } from '@nestjs/config';
 export class AppModule {}
 ```
 
-This code loads and parses a `.env` file from the default location (the directory the process is started from, typically the project root), merges the key/value pairs from the `.env` file with the environment variables assigned to `process.env`, and stores the result in a private structure that you can access through the `ConfigService`. The `forRoot()` method registers the `ConfigService` provider, which provides a `get()` method for reading these parsed and merged configuration variables. Since `@nestjs/config` relies on [dotenv](https://github.com/motdotla/dotenv), it uses that package's rules for resolving conflicts in environment variable names. When a key exists both in the runtime environment (e.g., set through a shell export like `export DATABASE_USER=test`) and in a `.env` file, the runtime environment variable takes precedence. To let values from the `.env` file win instead, set the `override` option to `true`.
+این کد یک فایل `.env` را از مسیر پیش‌فرض (دایرکتوری‌ای که فرایند از آن آغاز شده، معمولاً ریشهٔ پروژه) بارگذاری و Parse می‌کند، جفت‌های کلید-مقدار فایل `.env` را با متغیرهای محیطی موجود در `process.env` ادغام می‌کند و نتیجه را در یک ساختار خصوصی ذخیره می‌کند که از طریق `ConfigService` در دسترس است. متد `forRoot()`، Provider مربوط به `ConfigService` را ثبت می‌کند که متد `get()` را برای خواندن این متغیرهای پیکربندی Parse و ادغام‌شده ارائه می‌دهد. از آنجا که `@nestjs/config` بر [dotenv](https://github.com/motdotla/dotenv) متکی است، از قواعد آن پکیج برای حل تعارض نام متغیرهای محیطی استفاده می‌کند. هنگامی که یک کلید هم در محیط Runtime (مثلاً از طریق دستور Shell مانند `export DATABASE_USER=test`) و هم در فایل `.env` وجود داشته باشد، متغیر محیط Runtime اولویت دارد. اگر می‌خواهید مقادیر فایل `.env` اولویت داشته باشند، گزینهٔ `override` را روی `true` تنظیم کنید.
 
-A sample `.env` file looks like this:
+نمونه‌ای از یک فایل `.env` به شکل زیر است:
 
 ```json
 DATABASE_USER=test
 DATABASE_PASSWORD=test
 ```
 
-If you need some environment variables to be available before the `ConfigModule` is loaded and the Nest application is bootstrapped (for example, to pass the microservice configuration to the `NestFactory#createMicroservice()` method), use the `--env-file` option of the Nest CLI. It specifies the path to a `.env` file to load before the application starts. The CLI passes the file to the Node.js `--env-file` flag; see the [Node.js documentation](https://nodejs.org/dist/v20.18.1/docs/api/cli.html#--env-fileconfig) for details.
+اگر لازم است برخی متغیرهای محیطی پیش از بارگذاری `ConfigModule` و راه‌اندازی برنامهٔ Nest در دسترس باشند (برای مثال، برای ارسال پیکربندی Microservice به متد `NestFactory#createMicroservice()`)، از گزینهٔ `--env-file` در Nest CLI استفاده کنید. این گزینه مسیر فایل `.env` را مشخص می‌کند تا پیش از شروع برنامه بارگذاری شود. CLI این فایل را به Flag `--env-file` در Node.js ارسال می‌کند؛ برای جزئیات بیشتر به [مستندات Node.js](https://nodejs.org/dist/v20.18.1/docs/api/cli.html#--env-fileconfig) مراجعه کنید.
 
 ```bash
 $ nest start --env-file .env
 ```
 
-#### Custom env file path
+#### مسیر سفارشی فایل env
 
-By default, the package looks for a `.env` file in the current working directory (typically the root directory of the application). To specify another path for the `.env` file, set the `envFilePath` property of the optional options object you pass to `forRoot()`, as follows:
+به‌صورت پیش‌فرض، این پکیج به دنبال فایل `.env` در دایرکتوری کاری فعلی (معمولاً دایرکتوری ریشهٔ برنامه) می‌گردد. برای مشخص کردن مسیر دیگری برای فایل `.env`، ویژگی `envFilePath` را در شیء گزینه‌های اختیاری که به `forRoot()` ارسال می‌کنید، به شکل زیر تنظیم کنید:
 
 ```typescript
 ConfigModule.forRoot({
@@ -60,7 +60,7 @@ ConfigModule.forRoot({
 });
 ```
 
-You can also specify multiple paths for `.env` files:
+همچنین می‌توانید چند مسیر برای فایل‌های `.env` مشخص کنید:
 
 ```typescript
 ConfigModule.forRoot({
@@ -68,11 +68,11 @@ ConfigModule.forRoot({
 });
 ```
 
-If a variable is found in multiple files, the first one takes precedence.
+اگر متغیری در بیش از یک فایل وجود داشته باشد، اولین فایل اولویت دارد.
 
-#### Disable env variables loading
+#### غیرفعال کردن بارگذاری متغیرهای env
 
-If you don't want to load the `.env` file and only want to access environment variables from the runtime environment (e.g., set through shell exports like `export DATABASE_USER=test`), set the `ignoreEnvFile` property of the options object to `true`:
+اگر نمی‌خواهید فایل `.env` بارگذاری شود و فقط می‌خواهید به متغیرهای محیطی موجود در محیط Runtime (برای مثال، متغیرهایی که با دستورهای Shell مانند `export DATABASE_USER=test` تنظیم شده‌اند) دسترسی داشته باشید، ویژگی `ignoreEnvFile` را در شیء گزینه‌ها روی `true` تنظیم کنید:
 
 ```typescript
 ConfigModule.forRoot({
@@ -80,17 +80,17 @@ ConfigModule.forRoot({
 });
 ```
 
-#### Native `.env` support
+#### پشتیبانی بومی از `.env`
 
-Node.js can load a `.env` file by itself, with the `--env-file` flag (the `nest start --env-file` option shown above relies on it) or with the `process.loadEnvFile()` method. To let Node.js load the file and keep using `ConfigModule` for everything else, set `ignoreEnvFile` to `true` as shown above, so that the module reads only `process.env`:
+Node.js می‌تواند به‌تنهایی فایل `.env` را با Flag `--env-file` (که گزینهٔ `nest start --env-file` در بخش بالا بر آن متکی است) یا با متد `process.loadEnvFile()` بارگذاری کند. برای اینکه بارگذاری فایل را به Node.js بسپارید و برای سایر کارها همچنان از `ConfigModule` استفاده کنید، مطابق بخش بالا `ignoreEnvFile` را روی `true` قرار دهید تا این Module فقط `process.env` را بخواند:
 
 ```bash
 $ node --env-file=.env dist/main.js
 ```
 
-Since the variables are already in `process.env` when `forRoot()` runs, validation, `ConfigService#get()`, and `registerAs()` factories work as usual. `ConfigModule` treats these variables as predefined, though, so they're validated only while `validatePredefined` keeps its default value of `true`. A variable that is already set in the runtime environment always wins over the file (there's no equivalent of the `override` option), and with several `--env-file` flags, the last file takes precedence, which is the opposite of `envFilePath`.
+از آنجا که هنگام اجرای `forRoot()` متغیرها از قبل در `process.env` قرار دارند، اعتبارسنجی، `ConfigService#get()` و توابع Factory در `registerAs()` طبق معمول کار می‌کنند. با این حال، `ConfigModule` این متغیرها را از پیش تعریف‌شده در نظر می‌گیرد؛ بنابراین فقط تا زمانی اعتبارسنجی می‌شوند که `validatePredefined` مقدار پیش‌فرض `true` خود را حفظ کرده باشد. متغیری که از قبل در محیط Runtime تنظیم شده است همیشه بر فایل اولویت دارد (معادلی برای گزینهٔ `override` وجود ندارد)، و در صورت استفاده از چند Flag `--env-file`، آخرین فایل اولویت دارد که برخلاف رفتار `envFilePath` است.
 
-`process.loadEnvFile()` must run before `AppModule` is imported, because `forRoot()` reads `process.env` while the `app.module` file is being evaluated. A call in the body of `main.ts` comes too late, so put it in a separate file and import that file first:
+متد `process.loadEnvFile()` باید پیش از Import شدن `AppModule` اجرا شود، زیرا `forRoot()` هنگام ارزیابی فایل `app.module` مقادیر `process.env` را می‌خواند. فراخوانی آن در بدنهٔ `main.ts` دیر انجام می‌شود؛ بنابراین آن را در یک فایل جداگانه قرار دهید و آن فایل را در ابتدا Import کنید:
 
 ```typescript
 @@filename(main)
@@ -99,7 +99,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 ```
 
-Alternatively, keep `ConfigModule` in charge of loading the files (`envFilePath`, `override`, and so on) and replace only the parser through the `parser` option. The parser receives the contents of each file as a `Buffer` and returns the key/value pairs (the default is `dotenv.parse`). Since `util.parseEnv()` accepts only a string, convert the buffer first:
+به‌عنوان جایگزین، می‌توانید مسئولیت بارگذاری فایل‌ها (`envFilePath`، `override` و موارد مشابه) را بر عهدهٔ `ConfigModule` بگذارید و فقط Parser را از طریق گزینهٔ `parser` جایگزین کنید. Parser محتوای هر فایل را به‌صورت `Buffer` دریافت می‌کند و جفت‌های کلید-مقدار را برمی‌گرداند (پیش‌فرض `dotenv.parse` است). از آنجا که `util.parseEnv()` فقط رشته می‌پذیرد، ابتدا Buffer را به رشته تبدیل کنید:
 
 ```typescript
 import { parseEnv } from 'node:util';
@@ -109,11 +109,11 @@ ConfigModule.forRoot({
 });
 ```
 
-> warning **Warning** The Node.js parser behind these APIs isn't fully compatible with dotenv. For example, a UTF-8 BOM ends up in the first key name, a quote inside a quoted value ends the value (`'it's here'` becomes `it`), and a value made only of spaces swallows the next line, so the variable defined there is lost. Its behavior has also changed across Node.js 20.x and 22.x minor releases. Node.js doesn't expand variables, and `parseEnv()` returns the keys sorted by name, so don't combine the `parser` option with [`expandVariables`](/application/configuration#expandable-variables): a reference to a variable whose name sorts later resolves as if that variable weren't set.
+> warning **هشدار** Parser داخلی Node.js که پشت این APIها قرار دارد کاملاً با dotenv سازگار نیست. برای مثال، یک UTF-8 BOM در نام اولین کلید باقی می‌ماند، وجود علامت نقل‌قول درون یک مقدار نقل‌قول‌شده باعث پایان یافتن مقدار می‌شود (`'it's here'` به `it` تبدیل می‌شود) و مقداری که تنها از فاصله تشکیل شده باشد خط بعدی را می‌بلعد؛ در نتیجه متغیر تعریف‌شده در آن خط از دست می‌رود. همچنین رفتار آن در نسخه‌های جزئی Node.js 20.x و 22.x تغییر کرده است. Node.js متغیرها را بسط نمی‌دهد و `parseEnv()` کلیدها را به‌صورت مرتب‌شده بر اساس نام برمی‌گرداند؛ بنابراین گزینهٔ `parser` را با [`expandVariables`](/application/configuration#expandable-variables) ترکیب نکنید: ارجاع به متغیری که نامش در ترتیب مرتب‌سازی بعدتر قرار می‌گیرد، طوری Resolve می‌شود که گویی آن متغیر اصلاً تنظیم نشده است.
 
-#### Use module globally
+#### استفادهٔ سراسری از Module
 
-To use `ConfigModule` in other modules, you need to import it (as with any Nest module). Alternatively, declare it as a [global module](/modules#global-modules) by setting the `isGlobal` property of the options object to `true`, as shown below. In that case, once `ConfigModule` is loaded in the root module (e.g., `AppModule`), you don't need to import it in other modules.
+برای استفاده از `ConfigModule` در سایر Moduleها، باید آن را Import کنید (مانند هر Module دیگر در Nest). به‌عنوان جایگزین، می‌توانید با تنظیم ویژگی `isGlobal` در شیء گزینه‌ها روی `true`، آن را مطابق زیر به‌عنوان یک [Global Module](/modules#global-modules) تعریف کنید. در این حالت، پس از بارگذاری `ConfigModule` در Module ریشه (مثلاً `AppModule`)، نیازی به Import کردن آن در سایر Moduleها ندارید.
 
 ```typescript
 ConfigModule.forRoot({
@@ -121,11 +121,11 @@ ConfigModule.forRoot({
 });
 ```
 
-#### Custom configuration files
+#### فایل‌های پیکربندی سفارشی
 
-For more complex projects, you can use custom configuration files that return nested configuration objects. This lets you group related configuration settings by function (e.g., database-related settings) and store them in individual files, so you can manage them independently.
+برای پروژه‌های پیچیده‌تر، می‌توانید از فایل‌های پیکربندی سفارشی استفاده کنید که اشیای پیکربندی تودرتو برمی‌گردانند. این کار به شما امکان می‌دهد تنظیمات پیکربندی مرتبط را بر اساس کارکرد (مثلاً تنظیمات مربوط به پایگاه داده) دسته‌بندی کرده و در فایل‌های جداگانه ذخیره کنید تا بتوانید آن‌ها را به‌طور مستقل مدیریت کنید.
 
-A custom configuration file exports a factory function that returns a configuration object. The configuration object can be any arbitrarily nested plain JavaScript object. Inside the factory, the `process.env` object contains the fully resolved environment variable key/value pairs (with the `.env` file and externally defined variables resolved and merged as described in [Getting started](/application/configuration#getting-started)). Since you control the returned configuration object, you can add any logic you need to cast values to the appropriate type, set default values, and so on. For example:
+یک فایل پیکربندی سفارشی یک تابع Factory را Export می‌کند که یک شیء پیکربندی برمی‌گرداند. شیء پیکربندی می‌تواند هر شیء سادهٔ JavaScript با هر عمق تودرتویی باشد. درون تابع Factory، شیء `process.env` شامل جفت‌های کلید-مقدار متغیرهای محیطی است که به‌طور کامل Resolve شده‌اند (به‌طوری که فایل `.env` و متغیرهای تعریف‌شدهٔ بیرونی همان‌طور که در [شروع به کار](/application/configuration#getting-started) توضیح داده شد، Resolve و ادغام شده‌اند). از آنجا که کنترل شیء پیکربندی برگشتی در دست شماست، می‌توانید هر منطقی که نیاز دارید برای تبدیل مقادیر به نوع مناسب، تعیین مقادیر پیش‌فرض و موارد مشابه اضافه کنید. برای مثال:
 
 ```typescript
 @@filename(config/configuration)
@@ -138,7 +138,7 @@ export default () => ({
 });
 ```
 
-Load this file with the `load` property of the options object you pass to the `ConfigModule.forRoot()` method:
+این فایل را با ویژگی `load` در شیء گزینه‌هایی که به متد `ConfigModule.forRoot()` ارسال می‌کنید بارگذاری کنید:
 
 ```typescript
 import configuration from './config/configuration.js';
@@ -153,9 +153,9 @@ import configuration from './config/configuration.js';
 export class AppModule {}
 ```
 
-> info **Hint** The value assigned to the `load` property is an array, so you can load multiple configuration files (e.g., `load: [databaseConfig, authConfig]`).
+> info **نکته** مقدار اختصاص‌داده‌شده به ویژگی `load` یک آرایه است؛ بنابراین می‌توانید چند فایل پیکربندی را بارگذاری کنید (مثلاً `load: [databaseConfig, authConfig]`).
 
-Custom configuration files also let you load configuration from other formats, such as YAML. Here is an example of a configuration in YAML format:
+فایل‌های پیکربندی سفارشی همچنین امکان بارگذاری پیکربندی از قالب‌های دیگر مانند YAML را فراهم می‌کنند. در ادامه نمونه‌ای از پیکربندی در قالب YAML آورده شده است:
 
 ```yaml
 http:
@@ -172,13 +172,13 @@ db:
     database: 'sqlite.db'
 ```
 
-To read and parse YAML files, you can use the `js-yaml` package:
+برای خواندن و Parse کردن فایل‌های YAML می‌توانید از پکیج `js-yaml` استفاده کنید:
 
 ```bash
 $ npm i js-yaml
 ```
 
-Once the package is installed, use its `load()` function to read the YAML file created above:
+پس از نصب پکیج، از تابع `load()` آن برای خواندن فایل YAML ایجادشده در بالا استفاده کنید:
 
 ```typescript
 @@filename(config/configuration)
@@ -195,11 +195,11 @@ export default () => {
 };
 ```
 
-> warning **Note** The Nest CLI doesn't automatically copy your "assets" (non-TS files) to the `dist` folder during the build process. To make sure that your YAML files are copied, specify them in the `compilerOptions#assets` object in the `nest-cli.json` file. As an example, if the `config` folder is at the same level as the `src` folder, add `compilerOptions#assets` with the value `"assets": [{{ '{' }}"include": "../config/*.yaml", "outDir": "./dist/config"{{ '}' }}]`. See [Assets](/cli/monorepo#assets) for details.
+> warning **توجه** Nest CLI در طول فرایند Build فایل‌های «assets» (فایل‌های غیر TS) شما را به‌صورت خودکار در پوشهٔ `dist` کپی نمی‌کند. برای اطمینان از کپی شدن فایل‌های YAML، آن‌ها را در شیء `compilerOptions#assets` درون فایل `nest-cli.json` مشخص کنید. برای مثال، اگر پوشهٔ `config` هم‌سطح پوشهٔ `src` باشد، `compilerOptions#assets` را با مقدار `"assets": [{{ '{' }}"include": "../config/*.yaml", "outDir": "./dist/config"{{ '}' }}]` اضافه کنید. برای جزئیات بیشتر بخش [Assets](/cli/monorepo#assets) را ببینید.
 
-Configuration files aren't validated automatically, even if you use the `validationSchema` option of the `ConfigModule` (it only applies to environment variables). If you need validation or want to apply transformations, handle them in the factory function, where you have full control over the configuration object.
+فایل‌های پیکربندی به‌صورت خودکار اعتبارسنجی نمی‌شوند، حتی اگر از گزینهٔ `validationSchema` در `ConfigModule` استفاده کنید (این گزینه فقط روی متغیرهای محیطی اعمال می‌شود). اگر به اعتبارسنجی نیاز دارید یا می‌خواهید تبدیل‌هایی اعمال کنید، آن‌ها را درون تابع Factory انجام دهید که در آن کنترل کامل روی شیء پیکربندی دارید.
 
-For example, to ensure that the port is within a certain range, add a validation step to the factory function:
+برای مثال، برای اطمینان از اینکه پورت در بازهٔ مشخصی قرار دارد، یک مرحلهٔ اعتبارسنجی به تابع Factory اضافه کنید:
 
 ```typescript
 @@filename(config/configuration)
@@ -216,13 +216,13 @@ export default () => {
 };
 ```
 
-Now, if the port is outside the specified range, the application throws an error during startup.
+اکنون، اگر پورت خارج از بازهٔ مشخص‌شده باشد، برنامه هنگام راه‌اندازی خطا پرتاب می‌کند.
 
 <app-banner-observe></app-banner-observe>
 
-#### Using the `ConfigService`
+#### استفاده از `ConfigService`
 
-To access configuration values, first inject `ConfigService`. As with any provider, you need to import its containing module, the `ConfigModule`, into the module that uses it (unless you set the `isGlobal` property of the options object passed to `ConfigModule.forRoot()` to `true`). Import it into a feature module as shown below:
+برای دسترسی به مقادیر پیکربندی، ابتدا `ConfigService` را تزریق کنید. مانند هر Provider دیگر، باید Module دربرگیرندهٔ آن، یعنی `ConfigModule` را در Module استفاده‌کننده Import کنید (مگر اینکه ویژگی `isGlobal` را در شیء گزینه‌های ارسال‌شده به `ConfigModule.forRoot()` روی `true` تنظیم کرده باشید). آن را مطابق زیر در یک Feature Module Import کنید:
 
 ```typescript
 @@filename(feature.module)
@@ -232,15 +232,15 @@ To access configuration values, first inject `ConfigService`. As with any provid
 })
 ```
 
-Then inject it through the constructor:
+سپس آن را از طریق Constructor تزریق کنید:
 
 ```typescript
 constructor(private configService: ConfigService) {}
 ```
 
-> info **Hint** Import `ConfigService` from the `@nestjs/config` package.
+> info **نکته** `ConfigService` را از پکیج `@nestjs/config` Import کنید.
 
-Then use it in your class:
+سپس از آن در کلاس خود استفاده کنید:
 
 ```typescript
 // get an environment variable
@@ -250,9 +250,9 @@ const dbUser = this.configService.get<string>('DATABASE_USER');
 const dbHost = this.configService.get<string>('database.host');
 ```
 
-As shown above, use the `configService.get()` method to get a simple environment variable by passing the variable name. You can pass a type argument as a TypeScript type hint (e.g., `get<string>(...)`). The `get()` method can also traverse a nested custom configuration object (created with a [custom configuration file](/application/configuration#custom-configuration-files)), as shown in the second example.
+همان‌طور که در بالا نشان داده شد، از متد `configService.get()` برای دریافت یک متغیر محیطی ساده با ارسال نام متغیر استفاده کنید. می‌توانید یک آرگومان نوع به‌عنوان راهنمای نوع در TypeScript ارسال کنید (مثلاً `get<string>(...)`). همان‌طور که در مثال دوم نشان داده شده است، متد `get()` همچنین می‌تواند یک شیء پیکربندی سفارشی تودرتو (ایجادشده با یک [فایل پیکربندی سفارشی](/application/configuration#custom-configuration-files)) را پیمایش کند.
 
-You can also get the whole nested custom configuration object using an interface as the type hint:
+همچنین می‌توانید کل شیء پیکربندی سفارشی تودرتو را با استفاده از یک Interface به‌عنوان راهنمای نوع دریافت کنید:
 
 ```typescript
 interface DatabaseConfig {
@@ -266,21 +266,21 @@ const dbConfig = this.configService.get<DatabaseConfig>('database');
 const port = dbConfig.port;
 ```
 
-The `get()` method also takes an optional second argument that defines a default value, returned when the key doesn't exist:
+متد `get()` یک آرگومان دوم اختیاری نیز می‌پذیرد که مقدار پیش‌فرض را تعیین می‌کند تا در صورت نبود کلید برگردانده شود:
 
 ```typescript
 // use "localhost" when "database.host" is not defined
 const dbHost = this.configService.get<string>('database.host', 'localhost');
 ```
 
-If a value is required, use the `getOrThrow()` method instead. It accepts the same arguments as `get()`, but throws an error if the resolved value is `undefined`, and its return type excludes `undefined`:
+اگر مقداری الزامی است، به‌جای آن از متد `getOrThrow()` استفاده کنید. این متد همان آرگومان‌های `get()` را می‌پذیرد، اما اگر مقداری که Resolve شده برابر با `undefined` باشد خطا پرتاب می‌کند و نوع بازگشتی آن `undefined` را شامل نمی‌شود:
 
 ```typescript
 // throws if "DATABASE_USER" is not defined
 const dbUser = this.configService.getOrThrow<string>('DATABASE_USER');
 ```
 
-`ConfigService` has two optional generics (type arguments). The first one helps prevent accessing a configuration property that doesn't exist:
+کلاس `ConfigService` دو Generic اختیاری (آرگومان نوع) دارد. اولی از دسترسی به یک ویژگی ناموجود در پیکربندی جلوگیری می‌کند:
 
 ```typescript
 interface EnvironmentVariables {
@@ -297,9 +297,9 @@ constructor(private configService: ConfigService<EnvironmentVariables>) {
 }
 ```
 
-With the `infer` property set to `true`, the `ConfigService#get` method infers the property type from the interface. For example, `port` is typed as `number`, since `PORT` has a `number` type in the `EnvironmentVariables` interface (with the `strictNullChecks` compiler option enabled, the type is `number | undefined`).
+با تنظیم ویژگی `infer` روی `true`، متد `ConfigService#get` نوع ویژگی را از روی Interface استنتاج می‌کند. برای مثال، نوع `port` برابر `number` است، زیرا `PORT` در Interface `EnvironmentVariables` دارای نوع `number` است (در صورت فعال بودن گزینهٔ کامپایلر `strictNullChecks`، نوع آن `number | undefined` خواهد بود).
 
-With the `infer` feature, you can also infer the type of a nested custom configuration object's property, even when using dot notation:
+با قابلیت `infer`، همچنین می‌توانید نوع ویژگی یک شیء پیکربندی سفارشی تودرتو را حتی هنگام استفاده از Dot Notation استنتاج کنید:
 
 ```typescript
 constructor(private configService: ConfigService<{ database: { host: string } }>) {
@@ -309,7 +309,7 @@ constructor(private configService: ConfigService<{ database: { host: string } }>
 }
 ```
 
-The second generic relies on the first one. It acts as a type assertion that removes the `undefined` type that the `ConfigService` methods can return when `strictNullChecks` is enabled. For instance:
+دومین Generic به اولی وابسته است. این آرگومان مانند یک Type Assertion عمل می‌کند و نوع `undefined` را از خروجی احتمالی متدهای `ConfigService` در زمان فعال بودن `strictNullChecks` حذف می‌کند. برای مثال:
 
 ```typescript
 // ...
@@ -320,11 +320,11 @@ constructor(private configService: ConfigService<{ PORT: number }, true>) {
 }
 ```
 
-> info **Hint** To make the `ConfigService#get` method ignore `process.env` variables and retrieve values only from custom configuration files (and from validated environment variables, if you use validation), set the `skipProcessEnv` option to `true` in the options object passed to `ConfigModule.forRoot()`.
+> info **نکته** برای اینکه متد `ConfigService#get` متغیرهای `process.env` را نادیده بگیرد و مقادیر را فقط از فایل‌های پیکربندی سفارشی (و در صورت استفاده از اعتبارسنجی، از متغیرهای محیطی اعتبارسنجی‌شده) بازیابی کند، گزینهٔ `skipProcessEnv` را در شیء گزینه‌های ارسال‌شده به `ConfigModule.forRoot()` روی `true` تنظیم کنید.
 
-#### Configuration namespaces
+#### Namespaceهای پیکربندی
 
-The `ConfigModule` lets you define and load multiple custom configuration files, as shown in [Custom configuration files](/application/configuration#custom-configuration-files) above. You can manage complex configuration hierarchies with nested configuration objects, as shown in that section. Alternatively, you can return a "namespaced" configuration object with the `registerAs()` function, as follows:
+همان‌طور که در بخش [فایل‌های پیکربندی سفارشی](/application/configuration#custom-configuration-files) بالا نشان داده شد، `ConfigModule` به شما امکان می‌دهد چند فایل پیکربندی سفارشی تعریف و بارگذاری کنید. می‌توانید سلسله‌مراتب‌های پیچیدهٔ پیکربندی را با اشیای پیکربندی تودرتو، مطابق همان بخش، مدیریت کنید. به‌عنوان جایگزین، می‌توانید یک شیء پیکربندی دارای Namespace را با تابع `registerAs()` به شکل زیر برگردانید:
 
 ```typescript
 @@filename(config/database.config)
@@ -334,11 +334,11 @@ export default registerAs('database', () => ({
 }));
 ```
 
-As with custom configuration files, inside your `registerAs()` factory function, the `process.env` object contains the fully resolved environment variable key/value pairs (with the `.env` file and externally defined variables resolved and merged as described in [Getting started](/application/configuration#getting-started)).
+مانند فایل‌های پیکربندی سفارشی، درون تابع Factory مربوط به `registerAs()`، شیء `process.env` حاوی جفت‌های کلید-مقدار متغیرهای محیطی است که به‌طور کامل Resolve شده‌اند (به‌طوری که فایل `.env` و متغیرهای تعریف‌شدهٔ بیرونی همان‌طور که در [شروع به کار](/application/configuration#getting-started) توضیح داده شد، Resolve و ادغام شده‌اند).
 
-> info **Hint** The `registerAs()` function is exported from the `@nestjs/config` package.
+> info **نکته** تابع `registerAs()` از پکیج `@nestjs/config` Export شده است.
 
-Load a namespaced configuration with the `load` property of the `forRoot()` method's options object, in the same way you load a custom configuration file:
+پیکربندی دارای Namespace را با ویژگی `load` در شیء گزینه‌های متد `forRoot()` بارگذاری کنید، دقیقاً به همان روشی که یک فایل پیکربندی سفارشی را بارگذاری می‌کنید:
 
 ```typescript
 import databaseConfig from './config/database.config.js';
@@ -353,13 +353,13 @@ import databaseConfig from './config/database.config.js';
 export class AppModule {}
 ```
 
-To get the `host` value from the `database` namespace, use dot notation. Use `'database'` as the prefix of the property name. It corresponds to the name of the namespace (passed as the first argument to the `registerAs()` function):
+برای دریافت مقدار `host` از Namespace `database`، از Dot Notation استفاده کنید. `'database'` را به‌عنوان پیشوند نام ویژگی به کار ببرید. این پیشوند متناظر با نام Namespace است (که به‌عنوان آرگومان اول به تابع `registerAs()` ارسال شده است):
 
 ```typescript
 const dbHost = this.configService.get<string>('database.host');
 ```
 
-Alternatively, you can inject the `database` namespace directly, which gives you strong typing:
+به‌عنوان جایگزین، می‌توانید Namespace `database` را مستقیماً تزریق کنید که Strong Typing در اختیارتان می‌گذارد:
 
 ```typescript
 constructor(
@@ -368,11 +368,11 @@ constructor(
 ) {}
 ```
 
-> info **Hint** The `ConfigType` type is exported from the `@nestjs/config` package.
+> info **نکته** نوع `ConfigType` از پکیج `@nestjs/config` Export شده است.
 
-#### Namespaced configurations in modules
+#### پیکربندی‌های دارای Namespace در Moduleها
 
-To use a namespaced configuration as the configuration object of another module in your application, use the `.asProvider()` method of the configuration object. This method converts your namespaced configuration into a provider definition that you can pass to the `forRootAsync()` method (or equivalent) of the module you want to configure:
+برای استفاده از یک پیکربندی دارای Namespace به‌عنوان شیء پیکربندی یک Module دیگر در برنامه، از متد `.asProvider()` روی شیء پیکربندی استفاده کنید. این متد پیکربندی دارای Namespace شما را به یک تعریف Provider تبدیل می‌کند که می‌توانید آن را به متد `forRootAsync()` (یا معادل آن) در Module هدفی که می‌خواهید پیکربندی کنید ارسال کنید:
 
 ```typescript
 import databaseConfig from './config/database.config.js';
@@ -384,7 +384,7 @@ import databaseConfig from './config/database.config.js';
 })
 ```
 
-To understand how the `.asProvider()` method works, look at its return value:
+برای درک نحوهٔ عملکرد متد `.asProvider()`، به مقدار بازگشتی آن توجه کنید:
 
 ```typescript
 // Return value of the .asProvider() method
@@ -395,11 +395,11 @@ To understand how the `.asProvider()` method works, look at its return value:
 }
 ```
 
-This structure lets you plug namespaced configurations into other modules without writing repetitive boilerplate code, which keeps your application organized and modular.
+این ساختار به شما امکان می‌دهد پیکربندی‌های دارای Namespace را بدون نوشتن کد Boilerplate به سایر Moduleها متصل کنید و برنامهٔ خود را منظم و ماژولار نگه دارید.
 
-#### Cache environment variables
+#### Cache کردن متغیرهای محیطی
 
-Accessing `process.env` can be slow. To improve the performance of the `ConfigService#get` method for variables stored in `process.env`, set the `cache` property of the options object passed to `ConfigModule.forRoot()`:
+دسترسی به `process.env` می‌تواند کند باشد. برای بهبود کارایی متد `ConfigService#get` در خواندن متغیرهای ذخیره‌شده در `process.env`، ویژگی `cache` را در شیء گزینه‌های ارسال‌شده به `ConfigModule.forRoot()` تنظیم کنید:
 
 ```typescript
 ConfigModule.forRoot({
@@ -407,9 +407,9 @@ ConfigModule.forRoot({
 });
 ```
 
-#### Partial registration
+#### Partial Registration
 
-So far, we've processed configuration files in the root module (e.g., `AppModule`) with the `forRoot()` method. In a more complex project structure, you may have feature-specific configuration files located in several different directories. Rather than loading all these files in the root module, you can use a feature of the `@nestjs/config` package called **partial registration**, which references only the configuration files associated with each feature module. Use the `forFeature()` static method within a feature module to perform partial registration, as follows:
+تا اینجا فایل‌های پیکربندی را در Module ریشه (مثلاً `AppModule`) با متد `forRoot()` پردازش کرده‌ایم. در ساختار پروژه‌های پیچیده‌تر، ممکن است فایل‌های پیکربندی مخصوص هر قابلیت در چند دایرکتوری مختلف قرار داشته باشند. به‌جای بارگذاری همهٔ این فایل‌ها در Module ریشه، می‌توانید از قابلیتی در پکیج `@nestjs/config` به نام **Partial Registration** استفاده کنید که فقط به فایل‌های پیکربندی مرتبط با هر Feature Module ارجاع می‌دهد. برای انجام Partial Registration، از متد ایستای `forFeature()` درون یک Feature Module به شکل زیر استفاده کنید:
 
 ```typescript
 import databaseConfig from './config/database.config.js';
@@ -420,22 +420,22 @@ import databaseConfig from './config/database.config.js';
 export class DatabaseModule {}
 ```
 
-> warning **Warning** In some circumstances, you may need to access properties loaded through partial registration in the `onModuleInit()` hook rather than in a constructor. This is because the `forFeature()` method runs during module initialization, and the order of module initialization is indeterminate. If you access values loaded this way by another module in a constructor, the module that the configuration depends on may not have initialized yet. The `onModuleInit()` method runs only after all the modules it depends on have been initialized, so this technique is safe.
+> warning **هشدار** در برخی شرایط، ممکن است لازم باشد به ویژگی‌های بارگذاری‌شده از طریق Partial Registration به‌جای Constructor، درون Hook `onModuleInit()` دسترسی داشته باشید. دلیلش این است که متد `forFeature()` در طول مقداردهی اولیهٔ Module اجرا می‌شود و ترتیب مقداردهی اولیهٔ Moduleها نامعین است. اگر به مقادیری که به این شیوه توسط یک Module دیگر بارگذاری شده‌اند در Constructor دسترسی پیدا کنید، ممکن است آن Module که پیکربندی به آن وابسته است هنوز مقداردهی اولیه نشده باشد. متد `onModuleInit()` تنها پس از مقداردهی اولیهٔ تمام Moduleهایی که به آن‌ها وابسته است اجرا می‌شود؛ بنابراین این روش ایمن است.
 
-#### Schema validation
+#### اعتبارسنجی Schema
 
-It's standard practice to throw an exception during application startup if required environment variables haven't been provided or don't meet certain validation rules. The `@nestjs/config` package supports two ways to do this:
+اگر متغیرهای محیطی الزامی فراهم نشده باشند یا با قواعد اعتبارسنجی مشخصی مطابقت نداشته باشند، پرتاب کردن یک Exception هنگام راه‌اندازی برنامه یک رویهٔ استاندارد است. پکیج `@nestjs/config` از دو روش برای این کار پشتیبانی می‌کند:
 
-- A [Standard Schema](https://standardschema.dev/)-compatible schema passed through the `validationSchema` option. Any library that implements the specification works, such as [Zod](https://zod.dev/), [Valibot](https://valibot.dev/), and [ArkType](https://arktype.io/).
-- A custom `validate()` function that takes the environment variables as input.
+- یک Schema سازگار با [Standard Schema](https://standardschema.dev/) که از طریق گزینهٔ `validationSchema` ارسال می‌شود. هر کتابخانه‌ای که این مشخصات را پیاده‌سازی کند قابل‌استفاده است، مانند [Zod](https://zod.dev/)، [Valibot](https://valibot.dev/) و [ArkType](https://arktype.io/).
+- یک تابع سفارشی `validate()` که متغیرهای محیطی را به‌عنوان ورودی می‌گیرد.
 
-Install the validation library of your choice. This example uses Zod:
+کتابخانهٔ اعتبارسنجی دلخواه خود را نصب کنید. در این مثال از Zod استفاده شده است:
 
 ```bash
 $ npm install --save zod
 ```
 
-Now define a validation schema and pass it through the `validationSchema` property of the options object passed to `forRoot()`, as shown below:
+اکنون یک Schema اعتبارسنجی تعریف کنید و آن را از طریق ویژگی `validationSchema` در شیء گزینه‌های ارسال‌شده به `forRoot()` به شکل زیر ارسال کنید:
 
 ```typescript
 @@filename(app.module)
@@ -456,13 +456,13 @@ import { z } from 'zod';
 export class AppModule {}
 ```
 
-This schema sets default values for `NODE_ENV` and `PORT`, which are used if you don't provide these variables in the environment (`.env` file or process environment). To require a variable instead, leave it without a default. The validation step then throws an exception during bootstrap if the variable is missing.
+این Schema مقادیر پیش‌فرضی برای `NODE_ENV` و `PORT` تعیین می‌کند که اگر این متغیرها را در محیط (فایل `.env` یا محیط فرایند) فراهم نکنید، استفاده می‌شوند. برای الزامی کردن یک متغیر، آن را بدون مقدار پیش‌فرض بگذارید. در این صورت، مرحلهٔ اعتبارسنجی هنگام راه‌اندازی برنامه در نبود متغیر یک Exception پرتاب می‌کند.
 
-Environment variables always arrive as strings, which is why `PORT` uses `z.coerce.number()`. `ConfigService` serves the values returned by the schema, so coercions and transformations declared in the schema apply to the configuration your application reads. Variables that the schema doesn't declare remain available through `ConfigService` as well.
+متغیرهای محیطی همیشه به‌صورت رشته دریافت می‌شوند؛ به همین دلیل `PORT` از `z.coerce.number()` استفاده می‌کند. `ConfigService` مقادیر برگردانده‌شده توسط Schema را ارائه می‌دهد؛ بنابراین Coercionها و تبدیل‌های تعریف‌شده در Schema روی پیکربندی‌ای که برنامهٔ شما می‌خواند اعمال می‌شوند. متغیرهایی که در Schema تعریف نشده‌اند نیز همچنان از طریق `ConfigService` در دسترس باقی می‌مانند.
 
-By default, unknown environment variables (the many unrelated entries that `process.env` always carries, such as `PATH` and `HOME`) don't trigger a validation exception, and every failing variable is reported rather than only the first. Each validation error is formatted as `PATH: message`, and the errors are joined by newlines.
+به‌صورت پیش‌فرض، متغیرهای محیطی ناشناخته (تعداد زیاد متغیرهای نامرتبطی که `process.env` همیشه همراه دارد، مانند `PATH` و `HOME`) باعث ایجاد Exception اعتبارسنجی نمی‌شوند و تمام متغیرهای نامعتبر گزارش می‌شوند، نه فقط اولین مورد. هر خطای اعتبارسنجی در قالب `PATH: message` فرمت‌بندی می‌شود و خطاها با خط جدید به هم متصل می‌شوند.
 
-You can forward library-specific options through the `validationOptions` key. Because the option is typed against the Standard Schema specification, library-specific settings go under `libraryOptions`:
+می‌توانید گزینه‌های اختصاصی کتابخانه را از طریق کلید `validationOptions` ارسال کنید. از آنجا که نوع این گزینه بر اساس مشخصات Standard Schema تعریف شده است، تنظیمات اختصاصی کتابخانه زیر کلید `libraryOptions` قرار می‌گیرند:
 
 ```typescript
 @@filename(app.module)
@@ -488,18 +488,18 @@ import { z } from 'zod';
 export class AppModule {}
 ```
 
-> info **Hint** Joi is still supported, but it requires **Joi v18 or later**, which implements the Standard Schema specification. Pass `Joi.object({{ '{' }} ... &#125;)` to `validationSchema` as before, and put Joi settings such as `allowUnknown` and `abortEarly` under `validationOptions.libraryOptions`. For Joi schemas, `@nestjs/config` keeps its historical defaults of `allowUnknown: true` and `abortEarly: false`, and merges the options you pass on top of them. For new projects, we recommend a modern Standard Schema library such as Zod instead.
+> info **نکته** Joi همچنان پشتیبانی می‌شود، اما به **Joi v18 یا بالاتر** نیاز دارد که مشخصات Standard Schema را پیاده‌سازی می‌کند. مانند قبل `Joi.object({{ '{' }} ... &#125;)` را به `validationSchema` ارسال کنید و تنظیمات Joi مانند `allowUnknown` و `abortEarly` را زیر `validationOptions.libraryOptions` قرار دهید. برای Schemaهای Joi، پکیج `@nestjs/config` پیش‌فرض‌های قدیمی خود یعنی `allowUnknown: true` و `abortEarly: false` را حفظ می‌کند و گزینه‌هایی را که ارسال می‌کنید با اولویت بالاتر با آن‌ها ادغام می‌کند. برای پروژه‌های جدید، استفاده از یک کتابخانهٔ مدرن Standard Schema مانند Zod را توصیه می‌کنیم.
 
-> info **Hint** To disable validation of predefined environment variables, set the `validatePredefined` property to `false` in the options object passed to `forRoot()`. Predefined environment variables are process variables (`process.env` variables) that were set before the module was imported. For example, if you start your application with `PORT=3000 node main.js`, then `PORT` is a predefined environment variable.
+> info **نکته** برای غیرفعال کردن اعتبارسنجی متغیرهای محیطی از پیش تعریف‌شده، ویژگی `validatePredefined` را در شیء گزینه‌های ارسال‌شده به `forRoot()` روی `false` تنظیم کنید. متغیرهای محیطی از پیش تعریف‌شده، متغیرهای فرایند (متغیرهای `process.env`) هستند که پیش از Import شدن Module تنظیم شده‌اند. برای مثال، اگر برنامهٔ خود را با دستور `PORT=3000 node main.js` اجرا کنید، `PORT` یک متغیر محیطی از پیش تعریف‌شده است.
 
-#### Custom validate function
+#### تابع سفارشی validate
 
-Alternatively, you can specify a **synchronous** `validate` function. It takes an object containing the environment variables (from the `.env` file and the process) and returns an object containing the validated environment variables, so you can convert or modify them if needed. If the function throws an error, the application doesn't bootstrap.
+به‌عنوان جایگزین، می‌توانید یک تابع `validate` **همگام** مشخص کنید. این تابع شیئی شامل متغیرهای محیطی (از فایل `.env` و فرایند) دریافت می‌کند و شیئی شامل متغیرهای محیطی اعتبارسنجی‌شده برمی‌گرداند تا در صورت نیاز بتوانید آن‌ها را تبدیل یا ویرایش کنید. اگر این تابع خطایی پرتاب کند، برنامه راه‌اندازی نمی‌شود.
 
-This example uses the `class-transformer` and `class-validator` packages. First, define:
+در این مثال از پکیج‌های `class-transformer` و `class-validator` استفاده شده است. ابتدا موارد زیر را تعریف کنید:
 
-- a class with validation constraints,
-- a validate function that makes use of the `plainToInstance` and `validateSync` functions.
+- یک کلاس با قیدهای اعتبارسنجی،
+- یک تابع validate که از توابع `plainToInstance` و `validateSync` استفاده می‌کند.
 
 ```typescript
 @@filename(env.validation)
@@ -538,7 +538,7 @@ export function validate(config: Record<string, unknown>) {
 }
 ```
 
-With this in place, pass the `validate` function as a configuration option of the `ConfigModule`:
+پس از آماده شدن این بخش، تابع `validate` را به‌عنوان یکی از گزینه‌های پیکربندی `ConfigModule` ارسال کنید:
 
 ```typescript
 @@filename(app.module)
@@ -554,9 +554,9 @@ import { validate } from './env.validation.js';
 export class AppModule {}
 ```
 
-#### Custom getter functions
+#### توابع Getter سفارشی
 
-`ConfigService` defines a generic `get()` method that retrieves a configuration value by key. You can also add getter functions for a more natural coding style:
+`ConfigService` یک متد Generic به نام `get()` تعریف می‌کند که مقدار پیکربندی را بر اساس کلید بازیابی می‌کند. همچنین می‌توانید برای سبک کدنویسی طبیعی‌تر، توابع Getter اضافه کنید:
 
 ```typescript
 @@filename(api-config.service)
@@ -582,9 +582,9 @@ export class ApiConfigService {
 }
 ```
 
-> info **Hint** This example assumes that `AUTH_ENABLED` is a string. If your validation schema converts it to a boolean, `get()` returns the converted value, so return `this.configService.get<boolean>('AUTH_ENABLED')` directly instead of comparing it with `'true'`.
+> info **نکته** این مثال فرض می‌کند که `AUTH_ENABLED` یک رشته است. اگر Schema اعتبارسنجی شما آن را به مقدار بولی تبدیل کند، `get()` مقدار تبدیل‌شده را برمی‌گرداند؛ بنابراین به‌جای مقایسهٔ آن با `'true'`، مستقیماً `this.configService.get<boolean>('AUTH_ENABLED')` را برگردانید.
 
-Now you can use the getter function as follows:
+اکنون می‌توانید از تابع Getter به شکل زیر استفاده کنید:
 
 ```typescript
 @@filename(app.service)
@@ -608,9 +608,9 @@ export class AppService {
 }
 ```
 
-#### Environment variables loaded hook
+#### Hook بارگذاری متغیرهای محیطی
 
-If a module configuration depends on environment variables loaded from the `.env` file, use the `ConfigModule.envVariablesLoaded` hook to ensure that the file has been loaded before you read the `process.env` object:
+اگر پیکربندی یک Module به متغیرهای محیطی بارگذاری‌شده از فایل `.env` وابسته است، از Hook `ConfigModule.envVariablesLoaded` استفاده کنید تا پیش از خواندن شیء `process.env` مطمئن شوید فایل بارگذاری شده است:
 
 ```typescript
 export async function getStorageModule() {
@@ -619,11 +619,11 @@ export async function getStorageModule() {
 }
 ```
 
-This construction guarantees that all configuration variables are loaded once the `ConfigModule.envVariablesLoaded` promise resolves.
+این ساختار تضمین می‌کند که پس از Resolve شدن Promise مربوط به `ConfigModule.envVariablesLoaded`، تمام متغیرهای پیکربندی بارگذاری شده‌اند.
 
-#### Conditional module configuration
+#### پیکربندی شرطی Module
 
-Sometimes you may want to load a module conditionally and specify the condition in an environment variable. The `@nestjs/config` package provides a `ConditionalModule` for this purpose.
+گاهی ممکن است بخواهید یک Module را به‌صورت شرطی بارگذاری کنید و شرط را در یک متغیر محیطی مشخص کنید. پکیج `@nestjs/config` کلاس `ConditionalModule` را برای این منظور فراهم کرده است.
 
 ```typescript
 @Module({
@@ -635,7 +635,7 @@ Sometimes you may want to load a module conditionally and specify the condition 
 export class AppModule {}
 ```
 
-This module loads the `FooModule` unless the `USE_FOO` environment variable is set to `false` (case-insensitive). If the variable isn't defined, `FooModule` is loaded. You can also pass a custom condition: a function that receives the `process.env` reference and returns a boolean:
+این Module کلاس `FooModule` را بارگذاری می‌کند، مگر اینکه متغیر محیطی `USE_FOO` روی `false` تنظیم شده باشد (بدون حساسیت به بزرگی و کوچکی حروف). اگر این متغیر تعریف نشده باشد، `FooModule` بارگذاری می‌شود. همچنین می‌توانید یک شرط سفارشی ارسال کنید: تابعی که ارجاع `process.env` را دریافت می‌کند و یک مقدار بولی برمی‌گرداند:
 
 ```typescript
 @Module({
@@ -650,22 +650,22 @@ This module loads the `FooModule` unless the `USE_FOO` environment variable is s
 export class AppModule {}
 ```
 
-When you use the `ConditionalModule`, make sure the `ConfigModule` is also loaded in the application, so that the `ConfigModule.envVariablesLoaded` hook resolves. If the hook doesn't resolve within 5 seconds (or within the timeout, in milliseconds, set through the `timeout` property of the third `options` argument of the `registerWhen()` method), the `ConditionalModule` throws an error and Nest aborts starting the application.
+هنگام استفاده از `ConditionalModule`، مطمئن شوید که `ConfigModule` نیز در برنامه بارگذاری شده است تا Hook `ConfigModule.envVariablesLoaded` Resolve شود. اگر این Hook ظرف 5 ثانیه (یا ظرف زمان Timeout بر حسب میلی‌ثانیه که از طریق ویژگی `timeout` در آرگومان سوم `options` متد `registerWhen()` تنظیم شده است) Resolve نشود، `ConditionalModule` خطا پرتاب می‌کند و Nest راه‌اندازی برنامه را متوقف می‌کند.
 
-#### Expandable variables
+#### متغیرهای قابل‌بسط
 
-The `@nestjs/config` package supports environment variable expansion. With this technique, you can create nested environment variables, where one variable is referenced within the definition of another. For example:
+پکیج `@nestjs/config` از بسط متغیرهای محیطی پشتیبانی می‌کند. با این تکنیک می‌توانید متغیرهای محیطی تودرتو ایجاد کنید که در آن‌ها درون تعریف یک متغیر، به متغیر دیگری ارجاع داده می‌شود. برای مثال:
 
 ```json
 APP_URL=mywebsite.com
 SUPPORT_EMAIL=support@${APP_URL}
 ```
 
-With this construction, the variable `SUPPORT_EMAIL` resolves to `'support@mywebsite.com'`. The `${{ '{' }}...{{ '}' }}` syntax triggers resolving the value of the variable `APP_URL` inside the definition of `SUPPORT_EMAIL`.
+با این ساختار، متغیر `SUPPORT_EMAIL` به `'support@mywebsite.com'` Resolve می‌شود. Syntax مربوط به `${{ '{' }}...{{ '}' }}` باعث Resolve شدن مقدار متغیر `APP_URL` درون تعریف `SUPPORT_EMAIL` می‌شود.
 
-> info **Hint** For this feature, the `@nestjs/config` package internally uses [dotenv-expand](https://github.com/motdotla/dotenv-expand).
+> info **نکته** پکیج `@nestjs/config` برای این قابلیت در لایهٔ درونی از [dotenv-expand](https://github.com/motdotla/dotenv-expand) استفاده می‌کند.
 
-Enable environment variable expansion with the `expandVariables` property of the options object passed to `ConfigModule.forRoot()`, as shown below. Instead of `true`, you can also pass an object with options for `dotenv-expand`.
+بسط متغیرهای محیطی را با ویژگی `expandVariables` در شیء گزینه‌های ارسال‌شده به `ConfigModule.forRoot()` مطابق زیر فعال کنید. همچنین می‌توانید به‌جای `true`، شیئی حاوی گزینه‌های `dotenv-expand` ارسال کنید.
 
 ```typescript
 @@filename(app.module)
@@ -680,17 +680,17 @@ Enable environment variable expansion with the `expandVariables` property of the
 export class AppModule {}
 ```
 
-#### Using in the `main.ts`
+#### استفاده در `main.ts`
 
-Although the configuration is stored in a service, you can still use it in the `main.ts` file, for example, to read variables such as the application port or the CORS host.
+اگرچه پیکربندی در یک Service ذخیره می‌شود، همچنان می‌توانید از آن در فایل `main.ts` استفاده کنید؛ برای مثال، برای خواندن متغیرهایی مانند پورت برنامه یا Host مربوط به CORS.
 
-To access it, use the `app.get()` method with the service class:
+برای دسترسی به آن، از متد `app.get()` همراه با کلاس Service استفاده کنید:
 
 ```typescript
 const configService = app.get(ConfigService);
 ```
 
-You can then use it as usual, by calling the `get()` method with the configuration key:
+سپس می‌توانید مانند معمول با فراخوانی متد `get()` همراه با کلید پیکربندی از آن استفاده کنید:
 
 ```typescript
 const port = configService.get('PORT');
