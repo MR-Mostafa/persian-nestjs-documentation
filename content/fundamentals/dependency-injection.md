@@ -1,12 +1,12 @@
-### Custom providers
+### Providerهای سفارشی
 
-Earlier chapters touched on various aspects of **dependency injection (DI)** and how Nest uses it. One example is [constructor-based](/providers#dependency-injection) dependency injection, which injects instances (often service providers) into classes. Dependency injection is built into the Nest core at a fundamental level. So far, we've explored only one main pattern. As your application grows more complex, you may need the full feature set of the DI system, so this chapter explores it in more detail.
+در فصل‌های پیشین به جنبه‌های مختلفی از **Dependency Injection (DI)** و نحوهٔ استفادهٔ Nest از آن اشاره کردیم. یک نمونه، Dependency Injection [مبتنی بر Constructor](/providers#dependency-injection) است که Instanceها (معمولاً Service Providerها) را به Classها تزریق می‌کند. Dependency Injection به‌صورت بنیادی در هستهٔ Nest تعبیه شده است. تا اینجا تنها یک الگوی اصلی را بررسی کرده‌ایم. با پیچیده‌تر شدن برنامه، ممکن است به مجموعهٔ کامل قابلیت‌های سیستم DI نیاز پیدا کنید؛ بنابراین در این فصل آن را با جزئیات بیشتری بررسی می‌کنیم.
 
-#### DI fundamentals
+#### مبانی DI
 
-Dependency injection is an [inversion of control (IoC)](https://en.wikipedia.org/wiki/Inversion_of_control) technique in which you delegate the instantiation of dependencies to the IoC container (in our case, the NestJS runtime system) instead of instantiating them imperatively in your own code. Let's examine what happens in this example from the [Providers](/providers) chapter.
+Dependency Injection یک تکنیک [Inversion of Control (IoC)](https://en.wikipedia.org/wiki/Inversion_of_control) است که در آن، به‌جای نمونه‌سازی دستوری وابستگی‌ها در کد خودتان، مسئولیت نمونه‌سازی آن‌ها را به IoC Container (در اینجا، سیستم Runtime در NestJS) واگذار می‌کنید. در ادامه بررسی می‌کنیم که در این مثال از فصل [Providerها](/providers) چه اتفاقی می‌افتد.
 
-First, we define a provider. The `@Injectable()` decorator marks the `CatsService` class as a provider.
+نخست، یک Provider تعریف می‌کنیم. Decorator `@Injectable()`، Class `CatsService` را به‌عنوان یک Provider نشانه‌گذاری می‌کند.
 
 ```typescript
 @@filename(cats.service)
@@ -36,7 +36,7 @@ export class CatsService {
 }
 ```
 
-Then we request that Nest inject the provider into our controller class:
+سپس از Nest می‌خواهیم این Provider را به Controller Class ما تزریق کند:
 
 ```typescript
 @@filename(cats.controller)
@@ -71,7 +71,7 @@ export class CatsController {
 }
 ```
 
-Finally, we register the provider with the Nest IoC container:
+در نهایت، Provider را در Nest IoC Container ثبت می‌کنیم:
 
 ```typescript
 @@filename(app.module)
@@ -86,26 +86,26 @@ import { CatsService } from './cats/cats.service.js';
 export class AppModule {}
 ```
 
-Three key steps make this work:
+این فرایند در سه مرحلهٔ اصلی انجام می‌شود:
 
-1. In `cats.service.ts`, the `@Injectable()` decorator declares `CatsService` as a class that the Nest IoC container can manage.
-2. In `cats.controller.ts`, `CatsController` declares a dependency on the `CatsService` token with constructor injection:
+1. در فایل `cats.service.ts`، Decorator `@Injectable()` اعلام می‌کند که Nest IoC Container می‌تواند Class `CatsService` را مدیریت کند.
+2. در فایل `cats.controller.ts`، Class `CatsController` وابستگی خود به Token `CatsService` را از طریق تزریق در Constructor اعلام می‌کند:
 
 ```typescript
   constructor(private catsService: CatsService)
 ```
 
-3. In `app.module.ts`, we associate the token `CatsService` with the class `CatsService` from the `cats.service.ts` file. The <a href="/fundamentals/custom-providers#standard-providers">Standard providers</a> section below shows exactly how this association (also called _registration_) occurs.
+3. در فایل `app.module.ts`، Token `CatsService` را به Class `CatsService` از فایل `cats.service.ts` مرتبط می‌کنیم. بخش <a href="/fundamentals/custom-providers#standard-providers">Providerهای استاندارد</a> در ادامه دقیقاً نشان می‌دهد که این ارتباط (که به آن _ثبت_ نیز گفته می‌شود) چگونه انجام می‌شود.
 
-When the Nest IoC container instantiates a `CatsController`, it first looks for any dependencies\*. When it finds the `CatsService` dependency, it looks up the `CatsService` token, which returns the `CatsService` class, per the registration step (#3 above). Assuming `SINGLETON` scope (the default), Nest then either creates an instance of `CatsService`, caches it, and returns it, or, if an instance is already cached, returns the existing one.
+هنگامی که Nest IoC Container از `CatsController` نمونه‌سازی می‌کند، ابتدا به دنبال هرگونه وابستگی\* می‌گردد. وقتی وابستگی `CatsService` را پیدا می‌کند، Token `CatsService` را جست‌وجو می‌کند و طبق مرحلهٔ ثبت (شماره 3 در بالا)، به Class `CatsService` می‌رسد. Nest با فرض Scope پیش‌فرض `SINGLETON`، یا یک Instance از `CatsService` می‌سازد، آن را Cache می‌کند و برمی‌گرداند، یا اگر یک Instance از پیش Cache شده باشد، همان Instance موجود را برمی‌گرداند.
 
-\*This explanation is simplified to illustrate the point. In reality, analyzing the code for dependencies is a sophisticated process that happens during application bootstrapping. One key property is that dependency analysis (or "creating the dependency graph") is **transitive**: in the example above, if `CatsService` itself had dependencies, those would be resolved too. The dependency graph ensures that dependencies are resolved in the correct order, essentially "bottom up". This mechanism relieves you from having to manage complex dependency graphs yourself.
+\*این توضیح برای روشن شدن مفهوم ساده شده است. در عمل، تحلیل کد برای یافتن وابستگی‌ها فرایندی پیچیده است که هنگام Bootstrap شدن برنامه انجام می‌شود. یک ویژگی مهم این است که تحلیل وابستگی‌ها (یا «ساخت گراف وابستگی») به‌صورت **Transitive** عمل می‌کند: در مثال بالا، اگر خود `CatsService` نیز وابستگی‌هایی داشت، آن‌ها هم Resolve می‌شدند. گراف وابستگی تضمین می‌کند که وابستگی‌ها به ترتیب درست، یعنی به‌طور کلی «از پایین به بالا»، Resolve شوند. این سازوکار شما را از مدیریت دستی گراف‌های پیچیدهٔ وابستگی بی‌نیاز می‌کند.
 
 <app-banner-courses></app-banner-courses>
 
-#### Standard providers
+#### Providerهای استاندارد
 
-Let's take a closer look at the `@Module()` decorator. In `app.module`, we declare:
+Decorator `@Module()` را دقیق‌تر بررسی می‌کنیم. در `app.module` تعریف می‌کنیم:
 
 ```typescript
 @Module({
@@ -114,7 +114,7 @@ Let's take a closer look at the `@Module()` decorator. In `app.module`, we decla
 })
 ```
 
-The `providers` property takes an array of providers. So far, we've supplied those providers as a list of class names. In fact, the syntax `providers: [CatsService]` is shorthand for the more complete syntax:
+Property `providers` آرایه‌ای از Providerها می‌گیرد. تا اینجا این Providerها را به‌صورت فهرستی از نام Classها وارد کرده‌ایم. در واقع، Syntax `providers: [CatsService]` شکل خلاصه‌شدهٔ Syntax کامل‌تر زیر است:
 
 ```typescript
 providers: [
@@ -125,23 +125,23 @@ providers: [
 ];
 ```
 
-This explicit construction shows the registration process: it associates the token `CatsService` with the class `CatsService`. The shorthand notation is a convenience for the most common use case, where the token is used to request an instance of the class with the same name.
+این ساختار صریح، فرایند ثبت را نشان می‌دهد: Token `CatsService` را به Class `CatsService` مرتبط می‌کند. ساختار خلاصه برای رایج‌ترین کاربرد در نظر گرفته شده است؛ جایی که از یک Token برای درخواست یک Instance از Class هم‌نام با آن استفاده می‌شود.
 
-#### Custom providers
+#### Providerهای سفارشی
 
-Sometimes your requirements go beyond what _standard providers_ offer. For example:
+گاهی نیازمندی‌های شما فراتر از آن چیزی می‌رود که _Providerهای استاندارد_ ارائه می‌دهند. برای نمونه:
 
-- You want to create a custom instance instead of having Nest instantiate (or return a cached instance of) a class.
-- You want to reuse an existing class in a second dependency.
-- You want to override a class with a mock version for testing.
+- می‌خواهید به‌جای اینکه Nest از یک Class نمونه‌سازی کند (یا یک Instance موجود در Cache را برگرداند)، خودتان یک Instance سفارشی ایجاد کنید.
+- می‌خواهید در یک وابستگی دوم، دوباره از یک Class موجود استفاده کنید.
+- می‌خواهید برای تست کردن، یک Class را با نسخهٔ Mock آن Override کنید.
 
-Nest lets you define custom providers to handle these cases, and offers several ways to define them. The following sections walk through each one.
+Nest امکان تعریف Providerهای سفارشی را برای مدیریت این موارد فراهم می‌کند و چندین روش برای تعریف آن‌ها ارائه می‌دهد. بخش‌های زیر هر یک از این روش‌ها را بررسی می‌کنند.
 
-> info **Hint** If you run into problems with dependency resolution, set the `NEST_DEBUG` environment variable to get extra dependency resolution logs during startup.
+> info **نکته** اگر در Resolve کردن وابستگی‌ها به مشکل برخوردید، متغیر محیطی `NEST_DEBUG` را تنظیم کنید تا هنگام راه‌اندازی، Logهای بیشتری دربارهٔ Resolve شدن وابستگی‌ها دریافت کنید.
 
-#### Value providers: `useValue`
+#### Value Providerها: `useValue`
 
-The `useValue` syntax is useful for injecting a constant value, putting an external library into the Nest container, or replacing a real implementation with a mock object. For example, suppose you want Nest to use a mock `CatsService` for testing purposes:
+Syntax `useValue` برای تزریق یک مقدار ثابت، قرار دادن یک Library خارجی در Nest Container، یا جایگزین کردن یک پیاده‌سازی واقعی با یک شیء Mock مفید است. برای نمونه، فرض کنید می‌خواهید Nest برای تست از یک نسخهٔ Mock از `CatsService` استفاده کند:
 
 ```typescript
 import { CatsService } from './cats.service.js';
@@ -164,11 +164,11 @@ const mockCatsService = {
 export class AppModule {}
 ```
 
-In this example, the `CatsService` token resolves to the `mockCatsService` mock object. `useValue` requires a value, in this case a literal object that has the same interface as the `CatsService` class it replaces. Because of TypeScript's [structural typing](https://www.typescriptlang.org/docs/handbook/type-compatibility.html), you can use any object with a compatible interface, including a literal object or a class instance created with `new`.
+در این مثال، `mockCatsService` به‌عنوان شیء Mock تعریف شده است و Token `CatsService` به آن Resolve می‌شود. `useValue` به یک مقدار نیاز دارد؛ در این مثال، این مقدار یک Literal Object است که Interface یکسانی با Class `CatsService` دارد و جایگزین آن می‌شود. به دلیل ویژگی [Structural Typing](https://www.typescriptlang.org/docs/handbook/type-compatibility.html) در TypeScript، می‌توانید از هر شیئی با Interface سازگار استفاده کنید؛ از جمله یک Literal Object یا یک Instance از یک Class که با `new` ساخته شده است.
 
-#### Non-class-based provider tokens
+#### Tokenهای Provider غیرمبتنی بر Class
 
-So far, we've used class names as our provider tokens (the value of the `provide` property in a provider listed in the `providers` array). This matches the standard pattern used with [constructor-based injection](/providers#dependency-injection), where the token is also a class name. (See <a href="/fundamentals/custom-providers#di-fundamentals">DI fundamentals</a> for a refresher on tokens.) Sometimes you need the flexibility to use strings or symbols as DI tokens. For example:
+تا اینجا، از نام Classها به‌عنوان Provider Token (مقدار Property `provide` در یک Provider داخل آرایهٔ `providers`) استفاده کرده‌ایم. این روش با الگوی استاندارد [تزریق مبتنی بر Constructor](/providers#dependency-injection) هم‌خوانی دارد که در آن Token نیز نام یک Class است. (برای مرور مبحث Tokenها، بخش <a href="/fundamentals/custom-providers#di-fundamentals">مبانی DI</a> را ببینید.) گاهی لازم است با انعطاف‌پذیری بیشتری از رشته‌ها یا Symbolها به‌عنوان DI Token استفاده کنید. برای نمونه:
 
 ```typescript
 import { connection } from './connection.js';
@@ -184,11 +184,11 @@ import { connection } from './connection.js';
 export class AppModule {}
 ```
 
-In this example, we associate a string-valued token (`'CONNECTION'`) with a pre-existing `connection` object imported from an external file.
+در این مثال، یک Token رشته‌ای (`'CONNECTION'`) را به شیء `connection` که از قبل وجود دارد و از یک فایل خارجی Import شده است، مرتبط می‌کنیم.
 
-> warning **Notice** Besides strings, you can also use JavaScript [symbols](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol) or TypeScript [enums](https://www.typescriptlang.org/docs/handbook/enums.html) as token values.
+> warning **توجه** علاوه بر رشته‌ها، می‌توانید از [Symbolهای](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol) JavaScript یا [Enumهای](https://www.typescriptlang.org/docs/handbook/enums.html) TypeScript نیز به‌عنوان مقدار Token استفاده کنید.
 
-The standard [constructor-based injection](/providers#dependency-injection) pattern **requires** the dependency to be declared with a class name. The `'CONNECTION'` custom provider, however, uses a string-valued token. To inject such a provider, use the `@Inject()` decorator, which takes a single argument: the token.
+الگوی استاندارد [تزریق مبتنی بر Constructor](/providers#dependency-injection) **ایجاب می‌کند** که وابستگی با نام یک Class اعلام شود. اما Provider سفارشی `'CONNECTION'` از یک Token رشته‌ای استفاده می‌کند. برای تزریق این نوع Provider، از Decorator `@Inject()` استفاده کنید که تنها یک آرگومان می‌گیرد: همان Token.
 
 ```typescript
 @@filename()
@@ -204,17 +204,17 @@ export class CatsRepository {
 }
 ```
 
-> info **Hint** The `@Inject()` decorator is imported from the `@nestjs/common` package.
+> info **نکته** Decorator `@Inject()` از Package `@nestjs/common` Import می‌شود.
 
-`@Inject()` isn't limited to constructor parameters: you can also apply it to a class property. See [property-based injection](/providers#property-based-injection) for when that's useful.
+`@Inject()` تنها به پارامترهای Constructor محدود نیست: می‌توانید آن را روی یک Property از Class نیز اعمال کنید. برای دیدن موارد کاربرد آن، به بخش [تزریق مبتنی بر Property](/providers#property-based-injection) مراجعه کنید.
 
-The examples above use the string `'CONNECTION'` directly for illustration. For clean code organization, define tokens in a separate file, such as `constants.ts`, and import them where needed, as you would with symbols or enums.
+مثال‌های بالا برای سادگی توضیح، مستقیماً از رشتهٔ `'CONNECTION'` استفاده کرده‌اند. برای سازمان‌دهی بهتر و منظم‌تر کد، Tokenها را در یک فایل جداگانه مانند `constants.ts` تعریف کنید و هر جا نیاز بود، آن‌ها را Import کنید؛ درست همان‌طور که با Symbolها یا Enumها عمل می‌کنید.
 
-#### Interfaces and abstract classes
+#### Interfaceها و Abstract Classها
 
-TypeScript types and interfaces are erased during compilation, so Nest can't reference them at runtime. An interface can describe the shape of a dependency, but it can't serve as a DI token by itself.
+Typeها و Interfaceهای TypeScript هنگام Compile حذف می‌شوند؛ بنابراین Nest نمی‌تواند در Runtime به آن‌ها ارجاع دهد. یک Interface می‌تواند شکل یک وابستگی را توصیف کند، اما به‌تنهایی نمی‌تواند به‌عنوان یک DI Token عمل کند.
 
-Because Nest resolves providers by runtime tokens, use a string or `Symbol` token when registering a provider for an interface:
+از آنجا که Nest بر اساس Tokenهای Runtime، Providerها را Resolve می‌کند، هنگام ثبت یک Provider برای یک Interface از یک Token رشته‌ای یا `Symbol` استفاده کنید:
 
 ```typescript
 export interface LoggerService {
@@ -241,7 +241,7 @@ export class PinoLoggerService implements LoggerService {
 export class AppModule {}
 ```
 
-To inject this provider, pass that token to the `@Inject()` decorator:
+برای تزریق این Provider، همان Token را به Decorator `@Inject()` بدهید:
 
 ```typescript
 @Injectable()
@@ -253,7 +253,7 @@ export class CatsService {
 }
 ```
 
-Abstract classes, unlike interfaces, exist at runtime. You can use an abstract class as both the TypeScript contract and the DI token:
+برخلاف Interfaceها، Abstract Classها در Runtime وجود دارند. می‌توانید از یک Abstract Class هم به‌عنوان قرارداد TypeScript و هم به‌عنوان DI Token استفاده کنید:
 
 ```typescript
 export abstract class LoggerService {
@@ -278,7 +278,7 @@ export class PinoLoggerService implements LoggerService {
 export class AppModule {}
 ```
 
-With an abstract class token, constructor-based injection uses the abstract class type directly and doesn't require `@Inject()`:
+وقتی از Abstract Class به‌عنوان Token استفاده می‌کنید، تزریق مبتنی بر Constructor مستقیماً از Type آن استفاده می‌کند و نیازی به `@Inject()` ندارد:
 
 ```typescript
 @Injectable()
@@ -287,11 +287,11 @@ export class CatsService {
 }
 ```
 
-Use string or `Symbol` tokens when the runtime DI token should be decoupled from a class. `Symbol` tokens are especially useful for libraries and larger applications: each symbol has a unique runtime identity, which avoids the accidental collisions that can occur when unrelated providers use the same string token. When using a symbol token, export it from a shared file and reuse the same symbol instance wherever the provider is registered and injected. Use an abstract class when one artifact should act as both the contract and the runtime token, and you prefer simpler constructor injection. A plain interface remains a good choice when the type is used only for compile-time checking and no DI token is needed.
+زمانی که DI Token در Runtime باید از یک Class مستقل باشد، از Tokenهای رشته‌ای یا `Symbol` استفاده کنید. Tokenهای `Symbol` به‌ویژه برای Libraryها و برنامه‌های بزرگ‌تر مفید هستند: هر Symbol هویت یکتایی در Runtime دارد و از تداخل‌های ناخواسته‌ای جلوگیری می‌کند که ممکن است هنگام استفادهٔ Providerهای نامرتبط از یک Token رشته‌ای یکسان رخ دهد. هنگام استفاده از یک Token از نوع Symbol، آن را از یک فایل مشترک Export کنید و هر جا که Provider ثبت و تزریق می‌شود، از همان Instance از Symbol استفاده کنید. زمانی که می‌خواهید یک ساختار واحد هم نقش قرارداد و هم نقش Runtime Token را داشته باشد و تزریق ساده‌تر در Constructor را ترجیح می‌دهید، از Abstract Class استفاده کنید. وقتی Type تنها برای بررسی در زمان Compile به کار می‌رود و نیازی به DI Token نیست، یک Interface ساده همچنان گزینهٔ مناسبی است.
 
-#### Class providers: `useClass`
+#### Class Providerها: `useClass`
 
-The `useClass` syntax lets you dynamically determine the class that a token resolves to. For example, suppose we have an abstract (or default) `ConfigService` class, and we want Nest to provide a different implementation of the configuration service depending on the current environment. The following code implements this strategy:
+Syntax `useClass` به شما امکان می‌دهد به‌صورت پویا تعیین کنید که هنگام Resolve شدن یک Token، کدام Class انتخاب شود. برای نمونه، فرض کنید یک Abstract Class (یا Class پیش‌فرض) به نام `ConfigService` داریم و می‌خواهیم Nest بسته به محیط فعلی، پیاده‌سازی متفاوتی از Service پیکربندی ارائه دهد. کد زیر این رویکرد را پیاده‌سازی می‌کند:
 
 ```typescript
 const configServiceProvider = {
@@ -308,16 +308,16 @@ const configServiceProvider = {
 export class AppModule {}
 ```
 
-Two details in this sample are worth noting. First, we define `configServiceProvider` as a literal object, then pass it in the module decorator's `providers` property. This is only code organization; it is functionally equivalent to the examples used so far in this chapter.
+دو نکته در این نمونه قابل توجه است. نخست اینکه `configServiceProvider` را به‌صورت یک Literal Object تعریف کرده و سپس آن را در Property `providers` از Module Decorator قرار داده‌ایم. این کار صرفاً برای سازمان‌دهی کد است و از نظر عملکرد دقیقاً معادل مثال‌های پیشین این فصل است.
 
-Second, we use the `ConfigService` class name as the token. For any class that depends on `ConfigService`, Nest injects an instance of the provided class (`DevelopmentConfigService` or `ProductionConfigService`), overriding any default implementation that may have been declared elsewhere (e.g., a `ConfigService` declared with an `@Injectable()` decorator).
+دوم اینکه از نام Class `ConfigService` به‌عنوان Token استفاده کرده‌ایم. برای هر Class وابسته به `ConfigService`، Nest یک Instance از Class ارائه‌شده (`DevelopmentConfigService` یا `ProductionConfigService`) تزریق می‌کند و هر پیاده‌سازی پیش‌فرضی را که ممکن است در جای دیگری (برای نمونه یک `ConfigService` تعریف‌شده با Decorator `@Injectable()`) تعریف شده باشد، Override می‌کند.
 
-#### Factory providers: `useFactory`
+#### Factory Providerها: `useFactory`
 
-The `useFactory` syntax lets you create providers **dynamically**. The provider's value is whatever the factory function returns. The factory function can be as simple or as complex as needed. A simple factory may not depend on any other providers. A more complex factory can inject the providers it needs to compute its result. For the latter case, the factory provider syntax has a pair of related mechanisms:
+Syntax `useFactory` به شما امکان می‌دهد Providerها را **به‌صورت پویا** بسازید. مقدار Provider همان چیزی است که Factory Function برمی‌گرداند. Factory Function می‌تواند بسته به نیاز، ساده یا پیچیده باشد. یک Factory ساده ممکن است به هیچ Provider دیگری وابسته نباشد. یک Factory پیچیده‌تر می‌تواند Providerهایی را که برای محاسبهٔ نتیجه به آن‌ها نیاز دارد تزریق کند. برای حالت دوم، ساختار Factory Provider دو سازوکار مرتبط دارد:
 
-1. The factory function can accept (optional) arguments.
-2. The (optional) `inject` property accepts an array of providers that Nest resolves and passes as arguments to the factory function during instantiation. These providers can also be marked as optional. The two lists are correlated: Nest passes the instances from the `inject` list to the factory function as arguments, in the same order. The example below demonstrates this.
+1. Factory Function می‌تواند (به‌صورت اختیاری) آرگومان بپذیرد.
+2. Property (اختیاری) `inject` آرایه‌ای از Providerها می‌پذیرد که Nest هنگام نمونه‌سازی، آن‌ها را Resolve می‌کند و به‌عنوان آرگومان به Factory Function می‌دهد. این Providerها را می‌توان به‌صورت اختیاری نیز علامت‌گذاری کرد. این دو فهرست با هم متناظرند: Nest به همان ترتیب، Instanceهای فهرست `inject` را به‌عنوان آرگومان به Factory Function ارسال می‌کند. مثال زیر این رفتار را نشان می‌دهد.
 
 ```typescript
 @@filename()
@@ -364,9 +364,9 @@ const connectionProvider = {
 export class AppModule {}
 ```
 
-#### Alias providers: `useExisting`
+#### Alias Providerها: `useExisting`
 
-The `useExisting` syntax lets you create aliases for existing providers, which gives you two ways to access the same provider. In the example below, the (string-based) token `'AliasedLoggerService'` is an alias for the (class-based) token `LoggerService`. Assume we have two different dependencies, one on `'AliasedLoggerService'` and one on `LoggerService`. If both dependencies are specified with `SINGLETON` scope, they both resolve to the same instance.
+Syntax `useExisting` به شما امکان می‌دهد برای Providerهای موجود Alias بسازید؛ این کار دو مسیر برای دسترسی به یک Provider واحد فراهم می‌کند. در مثال زیر، Token (رشته‌ای) `'AliasedLoggerService'` یک Alias برای Token (مبتنی بر Class) `LoggerService` است. فرض کنید دو وابستگی متفاوت داریم: یکی به `'AliasedLoggerService'` و دیگری به `LoggerService`. اگر هر دو وابستگی با Scope `SINGLETON` مشخص شده باشند، هر دو به یک Instance واحد Resolve می‌شوند.
 
 ```typescript
 @Injectable()
@@ -385,9 +385,9 @@ const loggerAliasProvider = {
 export class AppModule {}
 ```
 
-#### Non-service based providers
+#### Providerهای غیرمبتنی بر Service
 
-Providers often supply services, but they aren't limited to that. A provider can supply **any** value. For example, a provider can supply a configuration object based on the current environment:
+Providerها اغلب Serviceها را تأمین می‌کنند، اما به این مورد محدود نیستند. یک Provider می‌تواند **هر** مقداری را تأمین کند. برای نمونه، یک Provider می‌تواند بر اساس محیط فعلی، یک شیء پیکربندی تأمین کند:
 
 ```typescript
 const configFactory = {
@@ -403,11 +403,11 @@ const configFactory = {
 export class AppModule {}
 ```
 
-#### Export custom provider
+#### Export کردن Provider سفارشی
 
-Like any provider, a custom provider is scoped to its declaring module. To make it visible to other modules, you must export it, using either its token or the full provider object.
+یک Provider سفارشی نیز مانند هر Provider دیگری، به Module تعریف‌کنندهٔ خود محدود است. برای اینکه در سایر Moduleها در دسترس باشد، باید آن را Export کنید؛ این کار را می‌توانید با Token آن یا با کل شیء Provider انجام دهید.
 
-The following example exports the provider by its token:
+مثال زیر Provider را از طریق Token آن Export می‌کند:
 
 ```typescript
 @@filename()
@@ -442,7 +442,7 @@ const connectionFactory = {
 export class AppModule {}
 ```
 
-Alternatively, export the full provider object:
+به‌جای آن، می‌توانید کل شیء Provider را Export کنید:
 
 ```typescript
 @@filename()
