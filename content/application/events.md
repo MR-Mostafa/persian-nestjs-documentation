@@ -1,18 +1,18 @@
-### Events
+### رویدادها
 
-The [Event Emitter](https://www.npmjs.com/package/@nestjs/event-emitter) package (`@nestjs/event-emitter`) provides an observer implementation that lets you subscribe to and listen for events that occur in your application. Events are a good way to decouple different parts of your application, since a single event can have multiple listeners that don't depend on each other.
+پکیج [Event Emitter](https://www.npmjs.com/package/@nestjs/event-emitter) (`@nestjs/event-emitter`) یک پیاده‌سازی از الگوی Observer ارائه می‌دهد که به شما امکان می‌دهد در رویدادهایی که در برنامهٔ شما رخ می‌دهند مشترک شوید و به آن‌ها گوش دهید. رویدادها راهکار مناسبی برای جداسازی بخش‌های مختلف برنامه هستند، زیرا یک رویداد واحد می‌تواند چند Listener داشته باشد که هیچ وابستگی‌ای به یکدیگر ندارند.
 
-`EventEmitterModule` internally uses the [eventemitter2](https://github.com/EventEmitter2/EventEmitter2) package.
+`EventEmitterModule` به‌صورت داخلی از پکیج [eventemitter2](https://github.com/EventEmitter2/EventEmitter2) استفاده می‌کند.
 
-#### Getting started
+#### شروع به کار
 
-First, install the required package:
+ابتدا پکیج مورد نیاز را نصب کنید:
 
 ```shell
 $ npm i --save @nestjs/event-emitter
 ```
 
-Once the installation is complete, import the `EventEmitterModule` into the root `AppModule` and call its `forRoot()` static method, as shown below:
+پس از تکمیل نصب، `EventEmitterModule` را در `AppModule` ریشه Import کنید و متد استاتیک `forRoot()` آن را مطابق زیر فراخوانی کنید:
 
 ```typescript
 @@filename(app.module)
@@ -27,9 +27,9 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 export class AppModule {}
 ```
 
-The `.forRoot()` call initializes the event emitter and registers any declarative event listeners that exist within your app. Registration happens in the `onApplicationBootstrap` lifecycle hook, which ensures that all modules have loaded and declared their event listeners. The module is registered as a [global module](/modules#global-modules) by default, so you can inject the event emitter anywhere without importing `EventEmitterModule` again. To change this, set the `global` option to `false`.
+فراخوانی `.forRoot()`، Event Emitter را مقداردهی اولیه می‌کند و تمام Event Listenerهای Declarative موجود در برنامه را ثبت می‌کند. ثبت Listenerها در Lifecycle Hook `onApplicationBootstrap` انجام می‌شود که تضمین می‌کند تمام Moduleها بارگذاری شده‌اند و Event Listenerهای خود را تعریف کرده‌اند. این Module به‌صورت پیش‌فرض به‌عنوان یک [Global Module](/modules#global-modules) ثبت می‌شود؛ بنابراین می‌توانید Event Emitter را در هر جایی بدون Import مجدد `EventEmitterModule` تزریق کنید. برای تغییر این رفتار، گزینهٔ `global` را روی `false` تنظیم کنید.
 
-To configure the underlying `EventEmitter2` instance, pass a configuration object to the `.forRoot()` method, as follows:
+برای پیکربندی نمونهٔ داخلی `EventEmitter2`، مطابق زیر یک شیء پیکربندی به متد `.forRoot()` ارسال کنید:
 
 ```typescript
 EventEmitterModule.forRoot({
@@ -50,17 +50,17 @@ EventEmitterModule.forRoot({
 });
 ```
 
-#### Dispatching events
+#### ارسال رویدادها
 
-To dispatch (i.e., fire) an event, first inject `EventEmitter2` through the constructor:
+برای ارسال (یعنی منتشر کردن) یک رویداد، ابتدا `EventEmitter2` را از طریق Constructor تزریق کنید:
 
 ```typescript
 constructor(private eventEmitter: EventEmitter2) {}
 ```
 
-> info **Hint** Import `EventEmitter2` from the `@nestjs/event-emitter` package.
+> info **نکته** `EventEmitter2` را از پکیج `@nestjs/event-emitter` Import کنید.
 
-Then use it in the class as follows:
+سپس مطابق زیر از آن در کلاس استفاده کنید:
 
 ```typescript
 this.eventEmitter.emit(
@@ -72,9 +72,9 @@ this.eventEmitter.emit(
 );
 ```
 
-#### Listening to events
+#### گوش دادن به رویدادها
 
-To declare an event listener, decorate the method that handles the event with the `@OnEvent()` decorator, as follows:
+برای تعریف یک Event Listener، متدی را که رویداد را مدیریت می‌کند با Decorator `@OnEvent()` مطابق زیر علامت‌گذاری کنید:
 
 ```typescript
 @OnEvent('order.created')
@@ -83,11 +83,11 @@ handleOrderCreatedEvent(payload: OrderCreatedEvent) {
 }
 ```
 
-> info **Hint** If an event listener belongs to a [request-scoped](/fundamentals/injection-scopes) provider, Nest creates a new instance of that provider for every event it handles. The event payload takes the place of the request object, so injecting `REQUEST` in that provider gives you the payload. If the payload you emit is the incoming request object itself (or carries its context ID), set the `inheritRequestContextId` option of `forRoot()` to `true` so that the listener reuses that request's DI sub-tree instead of creating a new one.
+> info **نکته** اگر یک Event Listener متعلق به یک Provider از نوع [Request-scoped](/fundamentals/injection-scopes) باشد، Nest برای هر رویدادی که مدیریت می‌کند یک نمونهٔ جدید از آن Provider می‌سازد. Payload رویداد جایگزین شیء Request می‌شود؛ بنابراین تزریق `REQUEST` در آن Provider، همان Payload را در اختیارتان می‌گذارد. اگر داده‌ای که به‌عنوان Payload منتشر می‌کنید خود شیء Request ورودی است (یا شناسهٔ Context آن را در بر دارد)، گزینهٔ `inheritRequestContextId` را در `forRoot()` روی `true` تنظیم کنید تا Listener به‌جای ساخت یک DI Sub-tree جدید، از همان DI Sub-tree آن Request دوباره استفاده کند.
 
-The first argument can be a `string` or a `symbol` for a simple event emitter, and a `string | symbol | Array<string | symbol>` for a wildcard emitter.
+آرگومان اول برای یک Event Emitter ساده می‌تواند `string` یا `symbol` باشد و برای یک Wildcard Emitter می‌تواند `string | symbol | Array<string | symbol>` باشد.
 
-The optional second argument is a listener options object:
+آرگومان دوم (اختیاری) شیئی شامل گزینه‌های Listener است:
 
 ```typescript
 export type OnEventOptions = OnOptions & {
@@ -116,9 +116,9 @@ export type OnEventOptions = OnOptions & {
 };
 ```
 
-> info **Hint** To learn more about the `OnOptions` object, see the [`eventemitter2` documentation](https://github.com/EventEmitter2/EventEmitter2#emitteronevent-listener-options-objectboolean).
+> info **نکته** برای آشنایی بیشتر با شیء `OnOptions`، به [مستندات `eventemitter2`](https://github.com/EventEmitter2/EventEmitter2#emitteronevent-listener-options-objectboolean) مراجعه کنید.
 
-For example, the following listener runs asynchronously:
+برای مثال، Listener زیر به‌صورت ناهمگام اجرا می‌شود:
 
 ```typescript
 @OnEvent('order.created', { async: true })
@@ -127,7 +127,7 @@ handleOrderCreatedEvent(payload: OrderCreatedEvent) {
 }
 ```
 
-To use namespaces and wildcards, pass the `wildcard` option to the `EventEmitterModule#forRoot()` method. When namespaces and wildcards are enabled, events can be either delimiter-separated strings (`foo.bar`) or arrays (`['foo', 'bar']`). You can configure the delimiter with the `delimiter` option. With namespaces enabled, you can subscribe to events using a wildcard:
+برای استفاده از Namespaceها و Wildcardها، گزینهٔ `wildcard` را به متد `EventEmitterModule#forRoot()` ارسال کنید. وقتی Namespaceها و Wildcardها فعال باشند، رویدادها می‌توانند یا رشته‌های تفکیک‌شده با جداکننده (`foo.bar`) یا آرایه (`['foo', 'bar']`) باشند. می‌توانید جداکننده را با گزینهٔ `delimiter` پیکربندی کنید. با فعال بودن Namespaceها، می‌توانید با استفاده از یک Wildcard در رویدادها مشترک شوید:
 
 ```typescript
 @OnEvent('order.*')
@@ -136,9 +136,9 @@ handleOrderEvents(payload: OrderCreatedEvent | OrderRemovedEvent | OrderUpdatedE
 }
 ```
 
-A single wildcard matches exactly one segment. For example, `order.*` matches the events `order.created` and `order.shipped`, but not `order.delayed.out_of_stock`. To listen to such events, use the multi-level wildcard pattern (i.e., `**`), described in the [EventEmitter2 documentation on multi-level wildcards](https://github.com/EventEmitter2/EventEmitter2#multi-level-wildcards).
+یک Wildcard تکی دقیقاً با یک بخش مطابقت دارد. برای مثال، `order.*` با رویدادهای `order.created` و `order.shipped` مطابقت دارد، اما با `order.delayed.out_of_stock` نه. برای گوش دادن به چنین رویدادهایی، از الگوی Wildcard چندسطحی (یعنی `**`) استفاده کنید که در [مستندات EventEmitter2 دربارهٔ Wildcardهای چندسطحی](https://github.com/EventEmitter2/EventEmitter2#multi-level-wildcards) توضیح داده شده است.
 
-With this pattern, you can, for example, create an event listener that catches all events:
+با این الگو می‌توانید برای مثال یک Event Listener بسازید که تمام رویدادها را دریافت کند:
 
 ```typescript
 @OnEvent('**')
@@ -147,11 +147,11 @@ handleEverything(payload: any) {
 }
 ```
 
-> info **Hint** The `EventEmitter2` class provides several useful methods for interacting with events, such as `waitFor()` and `onAny()`. See the [EventEmitter2 documentation](https://github.com/EventEmitter2/EventEmitter2) for details.
+> info **نکته** کلاس `EventEmitter2` چند متد کاربردی برای تعامل با رویدادها، مانند `waitFor()` و `onAny()`، فراهم می‌کند. برای جزئیات بیشتر به [مستندات EventEmitter2](https://github.com/EventEmitter2/EventEmitter2) مراجعه کنید.
 
-#### Listener priority
+#### اولویت Listenerها
 
-Pass `priority` in the `@OnEvent()` options to choose the order in which listeners of the same event are called. Nest collects every `@OnEvent` listener, sorts them by priority (highest first), and only then registers them. Listeners that omit `priority` use `0`: a positive priority runs before them, and a negative one after them. `Infinity` and `-Infinity` are allowed, and `NaN` falls back to `0`.
+برای تعیین ترتیب فراخوانی Listenerهای یک رویداد واحد، `priority` را در گزینه‌های `@OnEvent()` ارسال کنید. Nest تمام Listenerهای `@OnEvent` را گردآوری می‌کند، آن‌ها را بر اساس اولویت مرتب می‌کند (بیشترین مقدار اول) و تنها پس از آن ثبتشان می‌کند. Listenerهایی که `priority` را مشخص نکنند مقدار `0` می‌گیرند: اولویت مثبت پیش از آن‌ها و اولویت منفی پس از آن‌ها اجرا می‌شود. مقادیر `Infinity` و `-Infinity` مجاز هستند و `NaN` معادل `0` در نظر گرفته می‌شود.
 
 ```typescript
 @OnEvent('order.created', { priority: 10 })
@@ -170,22 +170,22 @@ recordAnalytics(payload: OrderCreatedEvent) {
 }
 ```
 
-Listeners with `prependListener: true` stay ahead of the other `@OnEvent` listeners, as they do without a priority. Nest orders each of those two groups by priority on its own, so a prepended listener still runs before an appended one that has a higher priority. Listeners with the same priority keep the order they have without one: discovery order for appended listeners, and reverse discovery order for prepended ones.
+Listenerهایی که `prependListener: true` دارند، همانند حالت بدون اولویت، پیش از سایر Listenerهای `@OnEvent` قرار می‌گیرند. Nest هر یک از این دو گروه را به‌طور جداگانه بر اساس اولویت مرتب می‌کند؛ بنابراین یک Listener ثبت‌شده در ابتدا همچنان پیش از یک Listener ثبت‌شده در انتها که اولویت بالاتری دارد، اجرا می‌شود. Listenerهای دارای اولویت یکسان همان ترتیبی را که بدون اولویت دارند حفظ می‌کنند: ترتیب شناسایی برای Listenerهای ثبت‌شده در انتها و ترتیب معکوس شناسایی برای Listenerهای ثبت‌شده در ابتدا.
 
-Priority orders `@OnEvent` listeners of the same event name among themselves. It leaves listeners added directly on `EventEmitter2` in the position they were added. It also leaves a wildcard listener (`order.*`) and an exact one (`order.created`) in the order [EventEmitter2](https://github.com/EventEmitter2/EventEmitter2) calls them.
+اولویت فقط ترتیب Listenerهای `@OnEvent` با نام رویداد یکسان را در میان خودشان تنظیم می‌کند. Listenerهایی را که مستقیماً روی `EventEmitter2` اضافه شده‌اند، در همان جایگاه اولیهٔ خود باقی می‌گذارد. همچنین یک Listener دارای Wildcard (`order.*`) و یک Listener با نام دقیق (`order.created`) را در همان ترتیبی نگه می‌دارد که [EventEmitter2](https://github.com/EventEmitter2/EventEmitter2) آن‌ها را فراخوانی می‌کند.
 
-Priority only holds for listeners that start their work synchronously when the event is emitted:
+اولویت تنها برای Listenerهایی برقرار است که کار خود را هنگام انتشار رویداد به‌صورت همگام آغاز می‌کنند:
 
-- Listeners registered with `async: true`, `nextTick: true`, or `promisify: true` are deferred, so they run after every synchronous listener, whatever their priority. For example, `@OnEvent('order.created', {{ '{' }} priority: 10, async: true {{ '}' }})` still runs after `notifyWarehouse()` above.
-- Listeners on [request-scoped](/fundamentals/injection-scopes) or durable providers resolve their instance before their body runs, so their body can start after lower-priority listeners. Priority does not hold for them.
+- Listenerهایی که با `async: true`، `nextTick: true` یا `promisify: true` ثبت شده‌اند به تعویق می‌افتند؛ بنابراین صرف‌نظر از اولویتشان، پس از تمام Listenerهای همگام اجرا می‌شوند. برای مثال، `@OnEvent('order.created', {{ '{' }} priority: 10, async: true {{ '}' }})` همچنان پس از `notifyWarehouse()` در مثال بالا اجرا می‌شود.
+- Listenerهای موجود روی Providerهای [Request-scoped](/fundamentals/injection-scopes) یا Durable، پیش از اجرای بدنهٔ خود نمونه‌شان را Resolve می‌کنند؛ بنابراین بدنهٔ آن‌ها ممکن است پس از Listenerهای با اولویت پایین‌تر شروع به اجرا کند. اولویت برای آن‌ها برقرار نیست.
 
-Priority decides the order listeners are called in, not whether the next one runs. In every mode, including a plain `emit()`, a higher-priority listener that throws or rejects still leaves the listeners after it to run. A security check at a higher priority cannot rely on a thrown error to skip a later listener, such as `notifyWarehouse()` above.
+اولویت تعیین می‌کند Listenerها به چه ترتیبی فراخوانی شوند، نه اینکه آیا Listener بعدی اجرا می‌شود یا خیر. در هر حالتی، از جمله در یک `emit()` ساده، اگر یک Listener با اولویت بالاتر خطا پرتاب کند یا Reject شود، Listenerهای پس از آن همچنان اجرا می‌شوند. یک بررسی امنیتی با اولویت بالاتر نمی‌تواند برای جلوگیری از اجرای Listener بعدی (مانند `notifyWarehouse()` در مثال بالا) بر پرتاب خطا تکیه کند.
 
-#### Preventing event loss
+#### جلوگیری از گم شدن رویدادها
 
-Events emitted before or during the `onApplicationBootstrap` lifecycle hook (for example, from constructors or `onModuleInit()` methods) may be missed, because the listeners might not be registered yet.
+رویدادهایی که پیش از Lifecycle Hook `onApplicationBootstrap` یا در طول آن منتشر می‌شوند (برای مثال از درون Constructorها یا متدهای `onModuleInit()`) ممکن است از دست بروند، زیرا احتمال دارد Listenerها هنوز ثبت نشده باشند.
 
-To avoid this, use the `waitUntilReady()` method of `EventEmitterReadinessWatcher` (exported from `@nestjs/event-emitter`). It returns a promise that resolves once all listeners have been registered. Call it in the `onApplicationBootstrap` lifecycle hook of your provider before emitting events:
+برای جلوگیری از این مشکل، از متد `waitUntilReady()` متعلق به `EventEmitterReadinessWatcher` (که از `@nestjs/event-emitter` Export شده است) استفاده کنید. این متد یک Promise برمی‌گرداند که پس از ثبت شدن تمام Listenerها Resolve می‌شود. آن را در Lifecycle Hook `onApplicationBootstrap` مربوط به Provider خود پیش از انتشار رویدادها فراخوانی کنید:
 
 ```typescript
 await this.eventEmitterReadinessWatcher.waitUntilReady();
@@ -195,8 +195,8 @@ this.eventEmitter.emit(
 );
 ```
 
-> info **Note** This is only necessary for events emitted before the `onApplicationBootstrap` lifecycle hook completes.
+> info **توجه** این کار تنها برای رویدادهایی ضروری است که پیش از تکمیل Lifecycle Hook `onApplicationBootstrap` منتشر می‌شوند.
 
-#### Example
+#### مثال
 
-A working example is available in the [event emitter sample](https://github.com/nestjs/nest/tree/master/sample/30-event-emitter).
+یک مثال عملی در [نمونهٔ Event Emitter](https://github.com/nestjs/nest/tree/master/sample/30-event-emitter) موجود است.
