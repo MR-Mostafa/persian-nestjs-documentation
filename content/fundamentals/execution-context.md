@@ -1,18 +1,18 @@
-### Execution context
+### Execution Context
 
-Nest provides several utility classes that help you write applications that function across multiple application contexts (e.g., HTTP server-based, microservices, and WebSockets application contexts). These utilities provide information about the current execution context, which you can use to build generic [guards](/guards), [filters](/exception-filters), and [interceptors](/interceptors) that work across a broad set of controllers, methods, and execution contexts.
+Nest چندین Class کمکی در اختیارتان می‌گذارد تا برنامه‌هایی بنویسید که در چندین Context برنامه (برای نمونه، Contextهای برنامهٔ مبتنی بر HTTP Server، Microserviceها و WebSockets) کار کنند. این ابزارهای کمکی اطلاعاتی دربارهٔ Execution Context فعلی ارائه می‌دهند که با استفاده از آن‌ها می‌توانید [Guardها](/guards)، [Filterها](/exception-filters) و [Interceptorهای](/interceptors) عمومی بسازید که در مجموعهٔ گسترده‌ای از Controllerها، Methodها و Execution Contextها کار می‌کنند.
 
-This chapter covers two such classes: `ArgumentsHost` and `ExecutionContext`.
+این فصل دو مورد از این Classها را پوشش می‌دهد: `ArgumentsHost` و `ExecutionContext`.
 
-#### ArgumentsHost class
+#### ArgumentsHost Class
 
-The `ArgumentsHost` class provides methods for retrieving the arguments being passed to a handler. It lets you choose the appropriate context (e.g., HTTP, RPC (microservice), or WebSockets) to retrieve the arguments from. The framework provides an instance of `ArgumentsHost`, typically referenced as a `host` parameter, in places where you may want to access it. For example, the `catch()` method of an [exception filter](/exception-filters#arguments-host) is called with an `ArgumentsHost` instance.
+Class `ArgumentsHost` چندین Method برای بازیابی آرگومان‌های ارسال‌شده به یک Handler فراهم می‌کند. این Class به شما امکان می‌دهد Context مناسب (برای نمونه، HTTP، RPC (Microservice) یا WebSockets) را برای بازیابی آرگومان‌ها انتخاب کنید. Framework در جاهایی که ممکن است بخواهید به `ArgumentsHost` دسترسی داشته باشید، یک Instance از آن را (که معمولاً با نام پارامتر `host` به آن اشاره می‌شود) فراهم می‌کند. برای نمونه، Method `catch()` در یک [Exception Filter](/exception-filters#arguments-host) با یک Instance از `ArgumentsHost` فراخوانی می‌شود.
 
-`ArgumentsHost` acts as an abstraction over a handler's arguments. For example, in HTTP server applications (when `@nestjs/platform-express` is used), the `host` object encapsulates Express's `[request, response, next]` array, where `request` is the request object, `response` is the response object, and `next` is a function that controls the application's request-response cycle. For [GraphQL](/graphql/quick-start) applications, on the other hand, the `host` object contains the `[root, args, context, info]` array.
+`ArgumentsHost` به‌عنوان یک Abstraction روی آرگومان‌های Handler عمل می‌کند. برای نمونه، در برنامه‌های HTTP Server (هنگام استفاده از `@nestjs/platform-express`)، شیء `host` آرایهٔ `[request, response, next]` در Express را کپسوله می‌کند؛ در این آرایه، `request` شیء Request، `response` شیء Response و `next` تابعی است که چرخهٔ Request-Response برنامه را کنترل می‌کند. در مقابل، در برنامه‌های [GraphQL](/graphql/quick-start)، شیء `host` حاوی آرایهٔ `[root, args, context, info]` است.
 
-#### Current application context
+#### Context فعلی برنامه
 
-When you build generic [guards](/guards), [filters](/exception-filters), and [interceptors](/interceptors) that are meant to run across multiple application contexts, you need a way to determine the type of application your method is currently running in. Use the `getType()` method of `ArgumentsHost` for this. It returns `'http'`, `'rpc'`, or `'ws'` out of the box, and packages such as `@nestjs/graphql` add their own types:
+هنگامی که [Guardها](/guards)، [Filterها](/exception-filters) و [Interceptorهای](/interceptors) عمومی می‌سازید که قرار است در چندین Context برنامه اجرا شوند، به راهی نیاز دارید تا نوع برنامه‌ای را که Method شما در حال حاضر در آن اجرا می‌شود تشخیص دهید. برای این کار از Method `getType()` در `ArgumentsHost` استفاده کنید. این Method به‌صورت آماده `'http'`، `'rpc'` یا `'ws'` را برمی‌گرداند و Packageهایی مانند `@nestjs/graphql` نیز Typeهای اختصاصی خودشان را اضافه می‌کنند:
 
 ```typescript
 if (host.getType() === 'http') {
@@ -24,26 +24,26 @@ if (host.getType() === 'http') {
 }
 ```
 
-> info **Hint** The `GqlContextType` type is imported from the `@nestjs/graphql` package.
+> info **نکته** Type `GqlContextType` از Package `@nestjs/graphql` Import می‌شود.
 
-With the application type available, you can write more generic components, as shown below.
+با در دست داشتن نوع برنامه، همان‌طور که در ادامه نشان داده شده است، می‌توانید Componentهای عمومی‌تری بنویسید.
 
-#### Host handler arguments
+#### آرگومان‌های Handler در Host
 
-One way to retrieve the array of arguments being passed to the handler is the host object's `getArgs()` method:
+یک راه برای بازیابی آرایهٔ آرگومان‌های ارسال‌شده به Handler، استفاده از Method `getArgs()` روی شیء host است:
 
 ```typescript
 const [req, res, next] = host.getArgs();
 ```
 
-You can pluck a particular argument by index using the `getArgByIndex()` method:
+با استفاده از Method `getArgByIndex()` می‌توانید یک آرگومان مشخص را بر اساس Index استخراج کنید:
 
 ```typescript
 const request = host.getArgByIndex(0);
 const response = host.getArgByIndex(1);
 ```
 
-These examples retrieve the request and response objects by index, which is not typically recommended, because it couples the application to a particular execution context. Instead, you can make your code more robust and reusable by using one of the `host` object's utility methods to switch to the appropriate application context. The context switch utility methods are shown below.
+این مثال‌ها اشیای Request و Response را بر اساس Index بازیابی می‌کنند که معمولاً توصیه نمی‌شود، زیرا برنامه را به یک Execution Context خاص وابسته می‌کند. به‌جای آن، می‌توانید با استفاده از یکی از Methodهای کمکی شیء `host` برای تغییر به Context مناسب برنامه، کد خود را مقاوم‌تر و قابل استفادهٔ مجدد کنید. Methodهای کمکی تغییر Context در زیر نشان داده شده‌اند.
 
 ```typescript
 /**
@@ -60,7 +60,7 @@ switchToHttp(): HttpArgumentsHost;
 switchToWs(): WsArgumentsHost;
 ```
 
-Let's rewrite the previous example using the `switchToHttp()` method. The `host.switchToHttp()` helper call returns an `HttpArgumentsHost` object that is appropriate for the HTTP application context. The `HttpArgumentsHost` object has two useful methods for extracting the desired objects. The example also passes Express types as type arguments, so the methods return natively typed Express objects:
+بیایید مثال قبلی را با استفاده از Method `switchToHttp()` بازنویسی کنیم. فراخوانی Method کمکی `host.switchToHttp()` یک شیء `HttpArgumentsHost` متناسب با Context برنامهٔ HTTP برمی‌گرداند. شیء `HttpArgumentsHost` دو Method کاربردی برای استخراج اشیای مورد نظر دارد. این مثال همچنین Typeهای Express را به‌عنوان Type Argument ارسال می‌کند تا این Methodها اشیای Express را با Type اصلی خودشان برگردانند:
 
 ```typescript
 const ctx = host.switchToHttp();
@@ -68,7 +68,7 @@ const request = ctx.getRequest<Request>();
 const response = ctx.getResponse<Response>();
 ```
 
-Similarly, `WsArgumentsHost` and `RpcArgumentsHost` have methods that return the appropriate objects in the WebSockets and microservices contexts. Here are the methods of `WsArgumentsHost`:
+به‌طور مشابه، `WsArgumentsHost` و `RpcArgumentsHost` نیز Methodهایی دارند که اشیای متناسب با Contextهای WebSockets و Microserviceها را برمی‌گردانند. Methodهای `WsArgumentsHost` به این شرح هستند:
 
 ```typescript
 export interface WsArgumentsHost {
@@ -83,7 +83,7 @@ export interface WsArgumentsHost {
 }
 ```
 
-And here are the methods of `RpcArgumentsHost`:
+و Methodهای `RpcArgumentsHost` به این شرح هستند:
 
 ```typescript
 export interface RpcArgumentsHost {
@@ -99,9 +99,9 @@ export interface RpcArgumentsHost {
 }
 ```
 
-#### ExecutionContext class
+#### ExecutionContext Class
 
-`ExecutionContext` extends `ArgumentsHost`, providing additional details about the current execution process. Like `ArgumentsHost`, Nest provides an instance of `ExecutionContext` in places where you may need it, such as the `canActivate()` method of a [guard](/guards#execution-context) and the `intercept()` method of an [interceptor](/interceptors#execution-context). It provides the following methods:
+`ExecutionContext` از `ArgumentsHost` ارث‌بری می‌کند و جزئیات بیشتری دربارهٔ فرایند اجرای فعلی ارائه می‌دهد. مانند `ArgumentsHost`، Nest در جاهایی که ممکن است به `ExecutionContext` نیاز داشته باشید (مانند Method `canActivate()` در یک [Guard](/guards#execution-context) و Method `intercept()` در یک [Interceptor](/interceptors#execution-context))، یک Instance از آن را فراهم می‌کند. این Interface شامل Methodهای زیر است:
 
 ```typescript
 export interface ExecutionContext extends ArgumentsHost {
@@ -117,22 +117,22 @@ export interface ExecutionContext extends ArgumentsHost {
 }
 ```
 
-The `getHandler()` method returns a reference to the handler about to be invoked. The `getClass()` method returns the type of the controller class that this handler belongs to. For example, in an HTTP context, if the currently processed request is a `POST` request bound to the `create()` method on `CatsController`, `getHandler()` returns a reference to the `create()` method, and `getClass()` returns the `CatsController` **class** (not an instance).
+Method `getHandler()` ارجاعی به آن Handler که در آستانهٔ فراخوانی است برمی‌گرداند. Method `getClass()` نیز Type مربوط به Controller Class را که این Handler به آن تعلق دارد برمی‌گرداند. برای نمونه، در یک Context مربوط به HTTP، اگر Request در حال پردازش از نوع `POST` باشد و به Method `create()` در `CatsController` متصل شده باشد، `getHandler()` ارجاعی به Method `create()` را برمی‌گرداند و `getClass()` خود **Class** `CatsController` را (نه یک Instance از آن) برمی‌گرداند.
 
 ```typescript
 const methodKey = ctx.getHandler().name; // "create"
 const className = ctx.getClass().name; // "CatsController"
 ```
 
-Access to both the current class and the handler method provides great flexibility. Most importantly, it lets you read, from within guards or interceptors, the metadata set by decorators created with `Reflector#createDecorator` or by the built-in `@SetMetadata()` decorator. The following sections cover this use case.
+دسترسی هم‌زمان به Class فعلی و Method مربوط به Handler انعطاف‌پذیری بالایی فراهم می‌کند. مهم‌تر از همه، به شما امکان می‌دهد از درون Guardها یا Interceptorها، Metadata تنظیم‌شده توسط Decoratorهای ساخته‌شده با `Reflector#createDecorator` یا Decorator توکار `@SetMetadata()` را بخوانید. بخش‌های زیر این کاربرد را پوشش می‌دهند.
 
 <app-banner-enterprise></app-banner-enterprise>
 
-#### Reflection and metadata
+#### Reflection و Metadata
 
-Nest lets you attach **custom metadata** to route handlers through decorators created with the `Reflector#createDecorator` method, or with the built-in `@SetMetadata()` decorator. This section compares the two approaches and shows how to access the metadata from within a guard or interceptor.
+Nest به شما امکان می‌دهد **Metadata سفارشی** را از طریق Decoratorهای ساخته‌شده با Method `Reflector#createDecorator` یا با Decorator توکار `@SetMetadata()` به Route Handlerها پیوست کنید. این بخش دو رویکرد را با هم مقایسه می‌کند و نشان می‌دهد چگونه می‌توان از درون یک Guard یا Interceptor به Metadata دسترسی پیدا کرد.
 
-To create strongly typed decorators with `Reflector#createDecorator`, specify the type argument. For example, let's create a `Roles` decorator that takes an array of strings as an argument.
+برای ساخت Decoratorهای Strongly Typed با `Reflector#createDecorator`، Type Argument را مشخص کنید. برای نمونه، بیایید یک Decorator به نام `Roles` بسازیم که آرایه‌ای از رشته‌ها را به‌عنوان آرگومان می‌گیرد.
 
 ```ts
 @@filename(roles.decorator)
@@ -141,9 +141,9 @@ import { Reflector } from '@nestjs/core';
 export const Roles = Reflector.createDecorator<string[]>();
 ```
 
-The `Roles` decorator here is a function that takes a single argument of type `string[]`.
+Decorator `Roles` در اینجا تابعی است که تنها یک آرگومان از نوع `string[]` می‌گیرد.
 
-To use this decorator, annotate the handler with it:
+برای استفاده از این Decorator، آن را روی Handler قرار دهید:
 
 ```typescript
 @@filename(cats.controller)
@@ -161,9 +161,9 @@ async create(createCatDto) {
 }
 ```
 
-This attaches the `Roles` decorator metadata to the `create()` method, indicating that only users with the `admin` role should be allowed to access this route.
+این کار Metadata مربوط به Decorator `Roles` را به Method `create()` پیوست می‌کند و نشان می‌دهد که تنها کاربران دارای نقش `admin` باید اجازهٔ دسترسی به این Route را داشته باشند.
 
-To access the route's role(s) (custom metadata), use the `Reflector` helper class again. `Reflector` can be injected into a class in the normal way:
+برای دسترسی به نقش یا نقش‌های Route (Metadata سفارشی)، دوباره از Class کمکی `Reflector` استفاده کنید. `Reflector` را می‌توان به روش معمول به یک Class تزریق کرد:
 
 ```typescript
 @@filename(roles.guard)
@@ -181,17 +181,17 @@ export class RolesGuard {
 }
 ```
 
-> info **Hint** The `Reflector` class is imported from the `@nestjs/core` package.
+> info **نکته** Class `Reflector` از Package `@nestjs/core` Import می‌شود.
 
-Now, to read the handler metadata, use the `get()` method:
+اکنون برای خواندن Metadata مربوط به Handler، از Method `get()` استفاده کنید:
 
 ```typescript
 const roles = this.reflector.get(Roles, context.getHandler());
 ```
 
-The `Reflector#get` method takes two arguments: a decorator reference and a **context** (decorator target) to retrieve the metadata from. In this example, the specified **decorator** is `Roles` (see the `roles.decorator.ts` file above). The context is provided by the call to `context.getHandler()`, which extracts the metadata for the currently processed route handler. Remember, `getHandler()` gives you a **reference** to the route handler function.
+Method `Reflector#get` دو آرگومان می‌گیرد: ارجاعی به یک Decorator و یک **Context** (Target مربوط به Decorator) که Metadata از آن بازیابی می‌شود. در این مثال، **Decorator** مشخص‌شده `Roles` است (فایل `roles.decorator.ts` در بالا را ببینید). Context با فراخوانی `context.getHandler()` فراهم می‌شود که Metadata را برای Route Handler در حال پردازش استخراج می‌کند. به یاد داشته باشید که `getHandler()` یک **ارجاع** به تابع Route Handler در اختیار شما می‌گذارد.
 
-Alternatively, you can apply metadata at the controller level, so that it applies to all routes in the controller class.
+به‌جای آن، می‌توانید Metadata را در سطح Controller تنظیم کنید تا روی تمام Routeهای موجود در Controller Class اعمال شود.
 
 ```typescript
 @@filename(cats.controller)
@@ -204,16 +204,16 @@ export class CatsController {}
 export class CatsController {}
 ```
 
-In this case, to extract controller metadata, pass `context.getClass()` as the second argument (to provide the controller class as the context for metadata extraction) instead of `context.getHandler()`:
+در این حالت، برای استخراج Metadata مربوط به Controller، به‌جای `context.getHandler()`، مقدار `context.getClass()` را به‌عنوان آرگومان دوم (برای ارائهٔ Controller Class به‌عنوان Context استخراج Metadata) ارسال کنید:
 
 ```typescript
 @@filename(roles.guard)
 const roles = this.reflector.get(Roles, context.getClass());
 ```
 
-Because metadata can be provided at multiple levels, you may need to extract and merge metadata from several contexts. The `Reflector` class provides two utility methods for this. They extract **both** controller and method metadata at once, and combine them in different ways.
+از آنجا که Metadata می‌تواند در چندین سطح تعریف شود، ممکن است نیاز داشته باشید آن را از چندین Context استخراج و ادغام کنید. Class `Reflector` دو Method کمکی برای این کار فراهم می‌کند که Metadata مربوط به **هر دو** سطح Controller و Method را یکجا استخراج کرده و به روش‌های متفاوتی با هم ترکیب می‌کنند.
 
-Consider the following scenario, where you've supplied `Roles` metadata at both levels.
+سناریوی زیر را در نظر بگیرید؛ در این سناریو، Metadata مربوط به `Roles` را در هر دو سطح تعریف کرده‌اید.
 
 ```typescript
 @@filename(cats.controller)
@@ -239,27 +239,27 @@ export class CatsController {
 }
 ```
 
-If your intent is to specify `'user'` as the default role and override it selectively for certain methods, use the `getAllAndOverride()` method. It returns the first defined value, checking the targets in the order you pass them:
+اگر قصد دارید `'user'` را به‌عنوان نقش پیش‌فرض مشخص کنید و آن را به‌صورت انتخابی برای برخی Methodها Override کنید، از Method `getAllAndOverride()` استفاده کنید. این Method با بررسی Targetها به ترتیبی که ارسال کرده‌اید، نخستین مقدار تعریف‌شده را برمی‌گرداند:
 
 ```typescript
 const roles = this.reflector.getAllAndOverride(Roles, [context.getHandler(), context.getClass()]);
 ```
 
-A guard with this code, running in the context of the `create()` method with the metadata above, results in `roles` containing `['admin']`.
+اگر یک Guard با این کد در Context مربوط به Method `create()` و با Metadata بالا اجرا شود، `roles` حاوی `['admin']` خواهد بود.
 
-To get the metadata from both levels and merge it (this method merges both arrays and objects), use the `getAllAndMerge()` method:
+برای دریافت Metadata از هر دو سطح و ادغام آن‌ها (این Method هم آرایه‌ها و هم اشیا را ادغام می‌کند)، از Method `getAllAndMerge()` استفاده کنید:
 
 ```typescript
 const roles = this.reflector.getAllAndMerge(Roles, [context.getHandler(), context.getClass()]);
 ```
 
-This results in `roles` containing `['admin', 'user']` (values are concatenated in the order of the targets).
+این کار باعث می‌شود `roles` حاوی `['admin', 'user']` باشد (مقادیر به ترتیب Targetها به هم الحاق می‌شوند).
 
-For both of these methods, you pass the decorator reference (or metadata key) as the first argument, and an array of metadata target contexts (i.e., calls to the `getHandler()` and/or `getClass()` methods) as the second argument.
+برای هر دو Method، ارجاع Decorator (یا کلید Metadata) را به‌عنوان آرگومان اول و آرایه‌ای از Contextهای Target مربوط به Metadata (یعنی فراخوانی‌های `getHandler()` و/یا `getClass()`) را به‌عنوان آرگومان دوم ارسال می‌کنید.
 
 #### Low-level approach
 
-As mentioned earlier, instead of using `Reflector#createDecorator`, you can use the built-in `@SetMetadata()` decorator to attach metadata to a handler.
+همان‌طور که پیش‌تر اشاره شد، به‌جای استفاده از `Reflector#createDecorator` می‌توانید از Decorator توکار `@SetMetadata()` برای پیوست کردن Metadata به یک Handler استفاده کنید.
 
 ```typescript
 @@filename(cats.controller)
@@ -277,9 +277,9 @@ async create(createCatDto) {
 }
 ```
 
-> info **Hint** The `@SetMetadata()` decorator is imported from the `@nestjs/common` package.
+> info **نکته** Decorator `@SetMetadata()` از Package `@nestjs/common` Import می‌شود.
 
-The construction above attaches the `roles` metadata (`roles` is the metadata key and `['admin']` is the associated value) to the `create()` method. While this works, it's not good practice to use `@SetMetadata()` directly in your routes. Instead, create your own decorators, as shown below:
+ساختار بالا Metadata مربوط به `roles` را (`roles` کلید Metadata و `['admin']` مقدار متناظر آن است) به Method `create()` پیوست می‌کند. هرچند این روش کار می‌کند، استفادهٔ مستقیم از `@SetMetadata()` در Routeها رویهٔ مناسبی نیست. به‌جای آن، همان‌طور که در ادامه نشان داده شده است، Decoratorهای اختصاصی خودتان را بسازید:
 
 ```typescript
 @@filename(roles.decorator)
@@ -292,9 +292,9 @@ import { SetMetadata } from '@nestjs/common';
 export const Roles = (...roles) => SetMetadata('roles', roles);
 ```
 
-This approach is cleaner and more readable, and resembles the `Reflector#createDecorator` approach. The difference is that with `@SetMetadata()` you have more control over the metadata key and value, and you can create decorators that take more than one argument.
+این رویکرد تمیزتر و خواناتر است و به رویکرد `Reflector#createDecorator` شباهت دارد. تفاوت در این است که با `@SetMetadata()` کنترل بیشتری روی کلید و مقدار Metadata دارید و می‌توانید Decoratorهایی بسازید که بیش از یک آرگومان می‌گیرند.
 
-With the custom `@Roles()` decorator in place, you can use it to decorate the `create()` method.
+با آماده شدن Decorator سفارشی `@Roles()`، می‌توانید از آن برای Decorate کردن Method `create()` استفاده کنید.
 
 ```typescript
 @@filename(cats.controller)
@@ -312,7 +312,7 @@ async create(createCatDto) {
 }
 ```
 
-To access the route's role(s) (custom metadata), use the `Reflector` helper class again:
+برای دسترسی به نقش یا نقش‌های Route (Metadata سفارشی)، دوباره از Class کمکی `Reflector` استفاده کنید:
 
 ```typescript
 @@filename(roles.guard)
@@ -330,12 +330,12 @@ export class RolesGuard {
 }
 ```
 
-> info **Hint** The `Reflector` class is imported from the `@nestjs/core` package.
+> info **نکته** Class `Reflector` از Package `@nestjs/core` Import می‌شود.
 
-Now, to read the handler metadata, use the `get()` method.
+اکنون برای خواندن Metadata مربوط به Handler، از Method `get()` استفاده کنید.
 
 ```typescript
 const roles = this.reflector.get<string[]>('roles', context.getHandler());
 ```
 
-Here, instead of a decorator reference, you pass the metadata **key** (in this case, `'roles'`) as the first argument. Everything else remains the same as in the `Reflector#createDecorator` example.
+در اینجا، به‌جای ارجاع به Decorator، **کلید** Metadata (در این مثال `'roles'`) را به‌عنوان آرگومان اول ارسال می‌کنید. بقیهٔ موارد مانند مثال `Reflector#createDecorator` است.
