@@ -1,12 +1,12 @@
-### Dynamic modules
+### Dynamic Moduleها
 
-The [Modules chapter](/modules) covers the basics of Nest modules and includes a brief introduction to [dynamic modules](/modules#dynamic-modules). This chapter expands on the subject: what dynamic modules are, how to build them, and when to use them.
+[فصل Moduleها](/modules) مبانی Moduleهای Nest را پوشش می‌دهد و معرفی کوتاهی از [Dynamic Moduleها](/modules#dynamic-modules) ارائه می‌کند. این فصل موضوع را بیشتر باز می‌کند: Dynamic Moduleها چه هستند، چگونه ساخته می‌شوند و چه زمانی باید از آن‌ها استفاده کرد.
 
-#### Introduction
+#### مقدمه
 
-Most code examples in the **Overview** section of the documentation use regular, or static, modules. Modules define groups of components, such as [providers](/providers) and [controllers](/controllers), that fit together as a modular part of an application. They provide an execution context, or scope, for these components. For example, providers defined in a module are visible to other members of the module without being exported. When a provider needs to be visible outside of a module, it is first exported from its host module, and then imported into its consuming module.
+بیشتر مثال‌های کد در بخش **Overview** مستندات از Moduleهای معمولی یا Static استفاده می‌کنند. Moduleها گروه‌هایی از Componentها مانند [Providerها](/providers) و [Controllerها](/controllers) را تعریف می‌کنند که در کنار هم بخش ماژولاری از برنامه را می‌سازند. آن‌ها یک Execution Context یا Scope برای این Componentها فراهم می‌کنند. برای نمونه، Providerهای تعریف‌شده در یک Module بدون نیاز به Export شدن برای سایر اعضای همان Module قابل دسترس هستند. وقتی لازم است یک Provider بیرون از یک Module در دسترس باشد، ابتدا از Module میزبان خود Export و سپس در Module مصرف‌کننده Import می‌شود.
 
-Consider a familiar example. First, a `UsersModule` provides and exports a `UsersService`. `UsersModule` is the **host** module for `UsersService`.
+یک مثال آشنا را در نظر بگیرید. ابتدا `UsersModule`، `UsersService` را فراهم و Export می‌کند. `UsersModule` Module **میزبان** برای `UsersService` است.
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -19,7 +19,7 @@ import { UsersService } from './users.service.js';
 export class UsersModule {}
 ```
 
-Next, an `AuthModule` imports `UsersModule`, which makes `UsersModule`'s exported providers available inside `AuthModule`:
+در گام بعد، `AuthModule`، `UsersModule` را Import می‌کند و به این ترتیب Providerهای Export شدهٔ `UsersModule` درون `AuthModule` در دسترس قرار می‌گیرند:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -34,7 +34,7 @@ import { UsersModule } from '../users/users.module.js';
 export class AuthModule {}
 ```
 
-These constructs allow us to inject `UsersService` into, for example, the `AuthService` hosted in `AuthModule`:
+این ساختارها به ما امکان می‌دهند برای نمونه `UsersService` را به `AuthService` (که در `AuthModule` میزبانی می‌شود) تزریق کنیم:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -49,25 +49,25 @@ export class AuthService {
 }
 ```
 
-We'll refer to this as **static** module binding. All the information Nest needs to wire the modules together is declared in the host and consuming modules. Nest makes `UsersService` available inside `AuthModule` by:
+به این روش، اتصال **Static** Moduleها می‌گوییم. تمام اطلاعاتی که Nest برای متصل کردن Moduleها به یکدیگر نیاز دارد در Moduleهای میزبان و مصرف‌کننده تعریف شده است. Nest با انجام مراحل زیر، `UsersService` را درون `AuthModule` در دسترس قرار می‌دهد:
 
-1. Instantiating `UsersModule`, including transitively importing the modules that `UsersModule` itself consumes, and transitively resolving any dependencies (see [Custom providers](/fundamentals/custom-providers)).
-2. Instantiating `AuthModule`, and making `UsersModule`'s exported providers available to components in `AuthModule` (as if they had been declared in `AuthModule`).
-3. Injecting an instance of `UsersService` into `AuthService`.
+1. نمونه‌سازی از `UsersModule`، شامل Import کردن Moduleهایی که خود `UsersModule` مصرف می‌کند و Resolve کردن هرگونه وابستگی به‌صورت Transitive (به [Providerهای سفارشی](/fundamentals/custom-providers) مراجعه کنید).
+2. نمونه‌سازی از `AuthModule` و در دسترس قرار دادن Providerهای Export شدهٔ `UsersModule` برای Componentهای درون `AuthModule` (گویی در خود `AuthModule` تعریف شده بودند).
+3. تزریق یک Instance از `UsersService` به `AuthService`.
 
-#### Dynamic module use case
+#### کاربرد Dynamic Module
 
-With static module binding, the consuming module has no way to **influence** how the providers of the host module are configured. This matters for general-purpose modules that need to behave differently for each consumer, much like a "plugin" that requires some configuration before it can be used.
+در اتصال Static Moduleها، Module مصرف‌کننده هیچ راهی برای **تأثیرگذاری** بر نحوهٔ پیکربندی Providerهای Module میزبان ندارد. این موضوع برای Moduleهای عمومی که باید برای هر مصرف‌کننده رفتار متفاوتی داشته باشند اهمیت دارد؛ درست مانند یک «Plugin» که پیش از استفاده به مقداری پیکربندی نیاز دارد.
 
-As an example, consider a module that generates the public identifiers of your entities. Identifiers that start with a type prefix, such as `usr_` for users and `ord_` for orders, tell you at a glance what kind of entity they refer to. The generation logic is the same for every entity, and only the prefix differs. With static binding, an `IdGeneratorModule` could provide only one generator, configured one way for every module that imports it. What we need instead is for `UsersModule` and `OrdersModule` to each import the module with their own prefix.
+به‌عنوان مثال، یک Module برای تولید شناسه‌های عمومی Entityهای شما در نظر بگیرید. شناسه‌هایی که با یک پیشوند نوع آغاز می‌شوند، مانند `usr_` برای کاربران و `ord_` برای سفارش‌ها، در یک نگاه مشخص می‌کنند به کدام نوع Entity اشاره دارند. منطق تولید برای همهٔ Entityها یکسان است و تنها پیشوند تفاوت دارد. با اتصال Static، یک `IdGeneratorModule` فقط می‌تواند یک تولیدکننده با یک پیکربندی ثابت برای همهٔ Moduleهایی که آن را Import می‌کنند فراهم کند. در حالی که می‌خواهیم `UsersModule` و `OrdersModule` هر یک این Module را با پیشوند اختصاصی خودشان Import کنند.
 
-This is where **dynamic modules** come into play. A dynamic module provides an API for importing one module into another and customizing the properties and behavior of that module at the time it is imported.
+**Dynamic Moduleها** دقیقاً برای همین نیاز طراحی شده‌اند. یک Dynamic Module، API لازم را فراهم می‌کند تا هنگام Import کردن یک Module در Module دیگر، Propertyها و رفتار آن را سفارشی کنید.
 
 <app-banner-observe></app-banner-observe>
 
-#### Dynamic module example
+#### مثال Dynamic Module
 
-It's helpful to start from how the module looks from the consuming module's perspective, and then work backwards. A static import leaves no room to pass a prefix:
+بهتر است ابتدا ببینیم این Module از دیدگاه Module مصرف‌کننده چگونه به نظر می‌رسد و سپس به ترتیب معکوس به پیاده‌سازی آن برسیم. در یک Static Import هیچ راهی برای ارسال پیشوند وجود ندارد:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -81,7 +81,7 @@ import { UsersService } from './users.service.js';
 export class UsersModule {}
 ```
 
-A dynamic import, on the other hand, passes an options object. Compare the `imports` arrays of the two examples:
+در مقابل، یک Dynamic Import یک شیء گزینه‌ها ارسال می‌کند. آرایه‌های `imports` در این دو مثال را مقایسه کنید:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -95,13 +95,13 @@ import { UsersService } from './users.service.js';
 export class UsersModule {}
 ```
 
-Let's look at the moving parts of the dynamic example:
+اجزای سازندهٔ مثال Dynamic را بررسی می‌کنیم:
 
-1. `IdGeneratorModule` is a normal class, so it must have a **static method** called `register()`. The method is static because it's called on the class, not on an **instance** of the class. The method can have any name, but by convention it's called `register()`, `forRoot()`, or `forFeature()` (see [Community guidelines](#community-guidelines)).
-2. We define the `register()` method ourselves, so it can accept any arguments we like. Typically, as here, it accepts an options object.
-3. The value returned by `register()` appears in the `imports` array, alongside module classes, so it must be something Nest can treat as a module.
+1. `IdGeneratorModule` یک Class معمولی است؛ بنابراین باید یک **Static Method** به نام `register()` داشته باشد. این Method به این دلیل Static است که روی خود Class فراخوانی می‌شود، نه روی یک **Instance** از آن Class. این Method می‌تواند هر نامی داشته باشد، اما طبق قرارداد `register()`، `forRoot()` یا `forFeature()` نام‌گذاری می‌شود (به [رهنمودهای جامعه](#community-guidelines) مراجعه کنید).
+2. Method `register()` را خودمان تعریف می‌کنیم؛ بنابراین می‌تواند هر آرگومانی را که بخواهیم بپذیرد. معمولاً، مانند همین مثال، یک شیء گزینه‌ها می‌پذیرد.
+3. مقدار بازگشتی از `register()` در آرایهٔ `imports`، در کنار Classهای Module قرار می‌گیرد؛ بنابراین باید چیزی باشد که Nest بتواند با آن مانند یک Module رفتار کند.
 
-In fact, `register()` returns a `DynamicModule`. A dynamic module is a module created at runtime. It has exactly the same properties as the metadata of a static module, plus one additional property called `module`. Here's a sample static module declaration, for comparison:
+در واقع، `register()` یک `DynamicModule` برمی‌گرداند. یک Dynamic Module، نوعی Module است که در Runtime ساخته می‌شود. این شیء دقیقاً همان Propertyهای Metadata یک Static Module را به اضافهٔ یک Property اضافی به نام `module` دارد. در ادامه، برای مقایسه، یک تعریف نمونه از Static Module آمده است:
 
 ```typescript
 @Module({
@@ -112,18 +112,18 @@ In fact, `register()` returns a `DynamicModule`. A dynamic module is a module cr
 })
 ```
 
-A dynamic module is an object with the same properties, plus the `module` property, which references the module class itself.
+یک Dynamic Module شیئی با همان Propertyها است، به‌علاوهٔ Property `module` که به خود Class مربوط به Module ارجاع می‌دهد.
 
-> info **Hint** For a dynamic module, all properties of the module options object are optional **except** `module`.
+> info **نکته** برای یک Dynamic Module، تمام Propertyهای شیء گزینه‌های Module اختیاری هستند، **به‌جز** `module`.
 
-The job of the static `register()` method is therefore to return an object that implements the `DynamicModule` interface. Calling it provides a module to the `imports` array, much like listing a module class does in the static case. The difference is that the module's properties are specified programmatically instead of being fixed in the `@Module()` decorator.
+بنابراین وظیفهٔ Static Method `register()` این است که شیئی را برگرداند که Interface `DynamicModule` را پیاده‌سازی می‌کند. فراخوانی آن یک Module را در اختیار آرایهٔ `imports` قرار می‌دهد؛ بسیار شبیه به فهرست کردن یک Class مربوط به Module در حالت Static. تفاوت در این است که Propertyهای Module به‌جای تعریف ثابت در Decorator `@Module()`، از طریق کد مشخص می‌شوند.
 
-Two more details complete the picture:
+دو نکتهٔ دیگر برای تکمیل این بحث:
 
-1. The `imports` array of the `@Module()` decorator accepts not only module classes (e.g., `imports: [UsersModule]`), but also the dynamic modules returned by static methods (e.g., `imports: [IdGeneratorModule.register(...)]`).
-2. A dynamic module can itself import other modules. If it depends on providers from other modules, list them in its optional `imports` property, exactly as you would in the `@Module()` decorator of a static module.
+1. آرایهٔ `imports` در Decorator `@Module()` نه‌تنها Classهای Module (برای نمونه `imports: [UsersModule]`)، بلکه Dynamic Moduleهای بازگشتی از Static Methodها (برای نمونه `imports: [IdGeneratorModule.register(...)]`) را نیز می‌پذیرد.
+2. یک Dynamic Module خودش هم می‌تواند Moduleهای دیگر را Import کند. اگر به Providerهایی از سایر Moduleها وابسته است، آن‌ها را در Property اختیاری `imports` آن فهرست کنید؛ دقیقاً همان‌طور که در Decorator `@Module()` یک Static Module انجام می‌دهید.
 
-With this in mind, here's a first version of the dynamic `IdGeneratorModule`:
+با در نظر گرفتن این موارد، نخستین نسخهٔ `IdGeneratorModule` به‌صورت Dynamic چنین است:
 
 ```typescript
 import { DynamicModule, Module } from '@nestjs/common';
@@ -141,15 +141,15 @@ export class IdGeneratorModule {
 }
 ```
 
-Calling `IdGeneratorModule.register()` returns a `DynamicModule` object whose properties are essentially the same as those that, until now, we've provided as metadata through the `@Module()` decorator.
+فراخوانی `IdGeneratorModule.register()` یک شیء `DynamicModule` برمی‌گرداند که Propertyهای آن اساساً همان مواردی است که تاکنون به‌عنوان Metadata از طریق Decorator `@Module()` فراهم می‌کردیم.
 
-> info **Hint** Import `DynamicModule` from `@nestjs/common`.
+> info **نکته** `DynamicModule` را از `@nestjs/common` Import کنید.
 
-This module isn't configurable yet, though. Let's address that next.
+با این حال، این Module هنوز قابل پیکربندی نیست. در بخش بعدی این موضوع را حل می‌کنیم.
 
-#### Module configuration
+#### پیکربندی Module
 
-The consuming module passes the options to `register()`, as shown above. The question is how to get them to the component that needs them. `IdGeneratorModule` hosts and exports an injectable service, `IdGenerator`, and it's `IdGenerator` that needs the prefix. For now, the service hard-codes it:
+Module مصرف‌کننده، همان‌طور که در بالا نشان داده شد، گزینه‌ها را به `register()` ارسال می‌کند. پرسش این است که چگونه این گزینه‌ها را به Component نیازمند آن‌ها برسانیم. `IdGeneratorModule` یک Service قابل تزریق به نام `IdGenerator` را میزبانی و Export می‌کند و این `IdGenerator` است که به پیشوند نیاز دارد. فعلاً مقدار پیشوند به‌صورت Hardcoded در این Service نوشته شده است:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -164,9 +164,9 @@ export class IdGenerator {
 }
 ```
 
-Our remaining task is to pass the `options` object from the `register()` method to `IdGenerator`, and we'll use _dependency injection_ to do it. This is the key point: `IdGeneratorModule` provides `IdGenerator`, and `IdGenerator` depends on an `options` object that is supplied only at runtime. So, at runtime, we first bind the `options` object to the Nest IoC container, and then let Nest inject it into `IdGenerator`. As the **Custom providers** chapter explains, providers can [be any value](/fundamentals/custom-providers#non-service-based-providers), not only services, so a plain `options` object works too.
+کار باقی‌ماندهٔ ما انتقال شیء `options` از Method `register()` به `IdGenerator` است و برای این کار از _Dependency Injection_ استفاده می‌کنیم. نکتهٔ کلیدی این است: `IdGeneratorModule`، `IdGenerator` را تأمین می‌کند و `IdGenerator` به شیء `options` وابسته است که تنها در Runtime فراهم می‌شود. بنابراین، در Runtime، ابتدا شیء `options` را به Nest IoC Container متصل می‌کنیم و سپس اجازه می‌دهیم Nest آن را به `IdGenerator` تزریق کند. همان‌طور که فصل **Providerهای سفارشی** توضیح می‌دهد، Providerها می‌توانند [هر مقداری باشند](/fundamentals/custom-providers#non-service-based-providers)، نه فقط Serviceها؛ بنابراین یک شیء سادهٔ `options` نیز کار می‌کند.
 
-First, describe the options with an interface, and define an injection token for them. A token defined as a constant (or a `Symbol`) in a separate file can be imported wherever it's needed:
+ابتدا گزینه‌ها را با یک Interface توصیف کنید و یک Injection Token برای آن‌ها تعریف کنید. اگر یک Token به‌عنوان ثابت (یا یک `Symbol`) در فایلی جداگانه تعریف شود، می‌توان آن را هر جا نیاز بود Import کرد:
 
 ```typescript
 @@filename(id-generator.interfaces)
@@ -177,7 +177,7 @@ export interface IdGeneratorModuleOptions {
 export const ID_GENERATOR_OPTIONS = 'ID_GENERATOR_OPTIONS';
 ```
 
-Next, bind the options object to the IoC container in the static `register()` method. We are constructing a module dynamically, and one of the properties of a module is its list of providers, so we define the options object as a provider. Pay attention to the `providers` array:
+سپس در Static Method `register()`، شیء گزینه‌ها را به IoC Container متصل کنید. از آنجا که Module را به‌صورت پویا می‌سازیم و یکی از Propertyهای Module فهرست Providerهای آن است، شیء گزینه‌ها را به‌عنوان یک Provider تعریف می‌کنیم. به آرایهٔ `providers` توجه کنید:
 
 ```typescript
 import { DynamicModule, Module } from '@nestjs/common';
@@ -205,7 +205,7 @@ export class IdGeneratorModule {
 }
 ```
 
-Now inject the options into `IdGenerator`. A provider registered with a non-class token is injected with the `@Inject()` decorator, as described in [Non-class-based provider tokens](/fundamentals/custom-providers#non-class-based-provider-tokens):
+اکنون گزینه‌ها را به `IdGenerator` تزریق کنید. یک Provider ثبت‌شده با Token غیرمبتنی بر Class، همان‌طور که در بخش [Tokenهای Provider غیرمبتنی بر Class](/fundamentals/custom-providers#non-class-based-provider-tokens) توضیح داده شده، با Decorator `@Inject()` تزریق می‌شود:
 
 ```typescript
 import { Inject, Injectable } from '@nestjs/common';
@@ -228,7 +228,7 @@ export class IdGenerator {
 }
 ```
 
-With that in place, each consuming module configures its own generator:
+با آماده شدن این بخش‌ها، هر Module مصرف‌کننده، Generator اختصاصی خودش را پیکربندی می‌کند:
 
 ```typescript
 @Module({
@@ -244,27 +244,27 @@ export class UsersModule {}
 export class OrdersModule {}
 ```
 
-`UsersService` and `OrdersService` both inject `IdGenerator`, but each receives its own instance, configured by the module that imported it: user identifiers start with `usr_`, and order identifiers with `ord_`.
+هر دو `UsersService` و `OrdersService`، `IdGenerator` را تزریق می‌کنند، اما هر یک Instance اختصاصی خودش را دریافت می‌کند که توسط Module Importکننده پیکربندی شده است: شناسه‌های کاربر با `usr_` و شناسه‌های سفارش با `ord_` آغاز می‌شوند.
 
-A working example is available in the [dynamic modules sample](https://github.com/nestjs/nest/tree/master/sample/25-dynamic-modules) on GitHub.
+یک مثال آماده و قابل اجرا در [نمونهٔ Dynamic Moduleها](https://github.com/nestjs/nest/tree/master/sample/25-dynamic-modules) روی GitHub در دسترس است.
 
-#### Community guidelines
+#### رهنمودهای جامعه
 
-You may have seen methods like `forRoot()`, `register()`, and `forFeature()` in some of the `@nestjs/` packages, and wondered how they differ. There is no hard rule, but the `@nestjs/` packages follow these guidelines:
+ممکن است در برخی Packageهای `@nestjs/` با Methodهایی مانند `forRoot()`، `register()` و `forFeature()` روبه‌رو شده باشید و کنجکاو بوده باشید چه تفاوتی با هم دارند. قانون سخت‌گیرانه‌ای وجود ندارد، اما Packageهای `@nestjs/` از این رهنمودها پیروی می‌کنند:
 
-- `register()` configures a dynamic module for use only by the calling module, as our `IdGeneratorModule` does. For example, with `@nestjs/http-client`, `HttpClientModule.register({{ '{' }} baseUrl: 'someUrl' {{ '}' }})` configures an HTTP client for the calling module. Another module can call `HttpClientModule.register({{ '{' }} baseUrl: 'somewhere else' {{ '}' }})` to get a differently configured client. You can do this in as many modules as you want.
-- `forRoot()` configures a dynamic module once and reuses that configuration in multiple places (possibly without the consumers being aware of it). This is why an application has one `GraphQLModule.forRoot()`, one `TypeOrmModule.forRoot()`, and so on.
-- `forFeature()` uses the configuration set up by `forRoot()`, but modifies some of it for the needs of the calling module (e.g., which repositories the module has access to, or the context a logger should use).
+- `register()` یک Dynamic Module را تنها برای استفادهٔ Module فراخوانی‌کننده پیکربندی می‌کند، درست مانند `IdGeneratorModule` ما. برای نمونه، با `@nestjs/http-client`، دستور `HttpClientModule.register({{ '{' }} baseUrl: 'someUrl' {{ '}' }})` یک HTTP Client برای Module فراخوانی‌کننده پیکربندی می‌کند. Module دیگری می‌تواند `HttpClientModule.register({{ '{' }} baseUrl: 'somewhere else' {{ '}' }})` را فراخوانی کند تا یک Client با پیکربندی متفاوت دریافت کند. می‌توانید این کار را در هر تعداد Module که بخواهید انجام دهید.
+- `forRoot()` یک Dynamic Module را یک بار پیکربندی می‌کند و از همان پیکربندی در چندین جا (احتمالاً بدون آگاهی مصرف‌کنندگان) دوباره استفاده می‌کند. به همین دلیل هر برنامه یک `GraphQLModule.forRoot()`، یک `TypeOrmModule.forRoot()` و مواردی از این دست دارد.
+- `forFeature()` از پیکربندی تنظیم‌شده توسط `forRoot()` استفاده می‌کند، اما بخشی از آن را متناسب با نیازهای Module فراخوانی‌کننده تغییر می‌دهد (برای نمونه، اینکه Module به کدام Repositoryها دسترسی دارد یا Logger باید از کدام Context استفاده کند).
 
-Each of these usually has an asynchronous counterpart, `registerAsync()`, `forRootAsync()`, and `forFeatureAsync()`, which means the same thing, but resolves the configuration through Nest's dependency injection.
+هر یک از این موارد معمولاً همتای Asynchronous نیز دارد (`registerAsync()`، `forRootAsync()` و `forFeatureAsync()`) که همان کاربرد را دارد، اما پیکربندی را از طریق Dependency Injection در Nest Resolve می‌کند.
 
 #### Dynamic module identity
 
-By default, Nest identifies each dynamic module by its object reference (`moduleIdGeneratorAlgorithm: 'reference'`). Calling `IdGeneratorModule.register({{ '{' }} prefix: 'usr' {{ '}' }})` in two different modules produces two distinct dynamic module objects and therefore two separate module instances (and separate instances of their providers), even when the options are identical.
+به‌صورت پیش‌فرض، Nest هر Dynamic Module را از طریق ارجاع شیء آن شناسایی می‌کند (`moduleIdGeneratorAlgorithm: 'reference'`). فراخوانی `IdGeneratorModule.register({{ '{' }} prefix: 'usr' {{ '}' }})` در دو Module متفاوت، دو شیء Dynamic Module مجزا و در نتیجه دو Instance جداگانه از Module (و Instanceهای جداگانه‌ای از Providerهای آن‌ها) تولید می‌کند، حتی زمانی که گزینه‌ها کاملاً یکسان باشند.
 
-To share a single instance of a dynamic module across multiple modules, assign the returned `DynamicModule` to a shared variable and import it wherever needed, or import it once in a module and [re-export it](/modules#dynamic-modules).
+برای اشتراک‌گذاری یک Instance واحد از یک Dynamic Module میان چندین Module، شیء `DynamicModule` بازگشتی را به یک متغیر مشترک اختصاص دهید و هر جا نیاز بود Import کنید، یا آن را یک بار در یک Module Import کرده و [دوباره Export کنید](/modules#dynamic-modules).
 
-If you want Nest to merge dynamic modules whose serialized definitions match instead, set `moduleIdGeneratorAlgorithm` to `'deep-hash'` when creating the application (or a microservice, application context, or testing module):
+اگر به‌جای آن می‌خواهید Nest آن دسته از Dynamic Moduleهایی را که تعاریف Serialize شدهٔ آن‌ها با هم مطابقت دارد ادغام کند، هنگام ایجاد برنامه (یا یک Microservice، Application Context یا Testing Module)، گزینهٔ `moduleIdGeneratorAlgorithm` را روی `'deep-hash'` تنظیم کنید:
 
 ```typescript
 const app = await NestFactory.create(AppModule, {
@@ -272,17 +272,17 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-With `'deep-hash'`, Nest serializes and hashes each dynamic module definition, so separate calls whose definitions serialize identically share one module instance. Serializing large objects attached to a dynamic module adds startup overhead, and definitions that cannot be serialized fall back to reference identity.
+با `'deep-hash'`، Nest تعریف هر Dynamic Module را Serialize و Hash می‌کند؛ بنابراین فراخوانی‌های جداگانه‌ای که تعاریف آن‌ها به شکل یکسانی Serialize می‌شوند، یک Instance واحد از Module را به اشتراک می‌گذارند. Serialize کردن اشیای بزرگی که به یک Dynamic Module متصل هستند سربار راه‌اندازی ایجاد می‌کند، و تعاریفی که قابل Serialize کردن نباشند به هویت مبتنی بر ارجاع بازمی‌گردند.
 
-> info **Hint** In [testing](/fundamentals/testing), `Test.createTestingModule()` accepts the same option as its second argument (`Test.createTestingModule(metadata, {{ '{' }} moduleIdGeneratorAlgorithm: 'deep-hash' {{ '}' }})`). Note that `overrideModule()` still matches dynamic modules by object reference regardless of this setting.
+> info **نکته** در [تست‌نویسی](/fundamentals/testing)، `Test.createTestingModule()` همین گزینه را به‌عنوان آرگومان دوم می‌پذیرد (`Test.createTestingModule(metadata, {{ '{' }} moduleIdGeneratorAlgorithm: 'deep-hash' {{ '}' }})`). توجه داشته باشید که `overrideModule()` صرف‌نظر از این تنظیم، همچنان Dynamic Moduleها را بر اساس ارجاع شیء تطبیق می‌دهد.
 
-#### Configurable module builder
+#### Configurable Module Builder
 
-Manually creating highly configurable dynamic modules that also expose asynchronous methods (`registerAsync()`, `forRootAsync()`, etc.) is complicated, especially for newcomers. To simplify this, Nest provides the `ConfigurableModuleBuilder` class, which constructs a module "blueprint" in a few lines of code.
+ساخت دستی Dynamic Moduleهایی با قابلیت پیکربندی بالا که Methodهای Asynchronous (`registerAsync()`، `forRootAsync()` و غیره) را نیز ارائه دهند، پیچیده است؛ به‌ویژه برای تازه‌واردان. Nest برای ساده‌سازی این کار، Class `ConfigurableModuleBuilder` را فراهم کرده است که در چند خط کد، یک «الگوی اولیه» برای Module می‌سازد.
 
-As an example, let's convert the `IdGeneratorModule` above to use the `ConfigurableModuleBuilder`. It keeps the `IdGeneratorModuleOptions` interface, but the builder generates the injection token, so the `ID_GENERATOR_OPTIONS` constant is no longer needed.
+به‌عنوان مثال، `IdGeneratorModule` بالا را طوری تبدیل می‌کنیم که از `ConfigurableModuleBuilder` استفاده کند. این Module همچنان Interface `IdGeneratorModuleOptions` را حفظ می‌کند، اما Builder خودش Injection Token را تولید می‌کند؛ بنابراین دیگر نیازی به ثابت `ID_GENERATOR_OPTIONS` نیست.
 
-Create a new file alongside `id-generator.module.ts`, named `id-generator.module-definition.ts`, and use the `ConfigurableModuleBuilder` to construct the `IdGeneratorModule` definition:
+فایل جدیدی در کنار `id-generator.module.ts` با نام `id-generator.module-definition.ts` بسازید و با `ConfigurableModuleBuilder` تعریف `IdGeneratorModule` را ایجاد کنید:
 
 ```typescript
 @@filename(id-generator.module-definition)
@@ -298,7 +298,7 @@ export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN } =
   new ConfigurableModuleBuilder().build();
 ```
 
-Next, change `id-generator.module.ts` to extend the generated `ConfigurableModuleClass`:
+در گام بعد، فایل `id-generator.module.ts` را تغییر دهید تا از `ConfigurableModuleClass` تولیدشده ارث‌بری کند:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -312,9 +312,9 @@ import { ConfigurableModuleClass } from './id-generator.module-definition.js';
 export class IdGeneratorModule extends ConfigurableModuleClass {}
 ```
 
-As with any dynamic module, the metadata returned by the generated methods extends the metadata in the `@Module()` decorator, so `IdGenerator` is provided and exported alongside the generated options provider.
+مانند هر Dynamic Module دیگری، Metadata بازگشتی از Methodهای تولیدشده، Metadata موجود در Decorator `@Module()` را گسترش می‌دهد؛ بنابراین `IdGenerator` در کنار Provider گزینه‌هایی که به‌صورت خودکار تولید شده است، تأمین و Export می‌شود.
 
-Finally, update `IdGenerator` to inject the generated options provider instead of the `ID_GENERATOR_OPTIONS` token:
+در نهایت، `IdGenerator` را به‌روزرسانی کنید تا به‌جای Token `ID_GENERATOR_OPTIONS`، Provider گزینه‌های تولیدشده توسط Builder را تزریق کند:
 
 ```typescript
 import { Inject, Injectable } from '@nestjs/common';
@@ -335,7 +335,7 @@ export class IdGenerator {
 }
 ```
 
-Extending `ConfigurableModuleClass` gives `IdGeneratorModule` not only the `register()` method (as the manual implementation did), but also `registerAsync()`, which lets consumers configure the module asynchronously. For example, the following factory reads the prefix with the `ConfigService` from [`@nestjs/config`](/application/configuration):
+ارث‌بری از `ConfigurableModuleClass` نه‌تنها Method `register()` را (مانند پیاده‌سازی دستی) در اختیار `IdGeneratorModule` می‌گذارد، بلکه `registerAsync()` را نیز فراهم می‌کند که به مصرف‌کنندگان امکان می‌دهد Module را به‌صورت Asynchronous پیکربندی کنند. برای نمونه، Factory زیر پیشوند را با استفاده از `ConfigService` از Package [`@nestjs/config`](/application/configuration) می‌خواند:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -358,7 +358,7 @@ import { UsersService } from './users.service.js';
 export class UsersModule {}
 ```
 
-The `registerAsync()` method takes an object with the following properties:
+Method `registerAsync()` شیئی با Propertyهای زیر می‌گیرد:
 
 ```typescript
 {
@@ -398,20 +398,20 @@ The `registerAsync()` method takes an object with the following properties:
 }
 ```
 
-Let's go through these properties one by one:
+این Propertyها را یک‌به‌یک بررسی می‌کنیم:
 
-- `imports` - modules to import into the dynamic module, so that the factory, class, or existing provider can inject their exported providers. The example above imports `ConfigModule` to inject `ConfigService`.
-- `useFactory` - a function that returns the options object. It can be either synchronous or asynchronous. To inject dependencies into the factory function, use the `inject` property. The example above uses this variant.
-- `inject` - an array of dependencies to inject into the factory function. The order of the dependencies must match the order of the factory function's parameters.
-- `useClass` - a class to instantiate as a provider. The class must implement the corresponding interface, which by default means providing a `create()` method that returns the options object. See [Custom options factory class](#custom-options-factory-class) below.
-- `useExisting` - a variant of `useClass` that reuses an existing provider instead of instructing Nest to create a new instance of the class. The provider must implement the same interface as a `useClass` class (and so must provide the `create()` method, unless you change the method name, as described in [Custom options factory class](#custom-options-factory-class) below).
-- `provideInjectionTokensFrom` - used together with `useFactory` (or `useExisting`) and `inject`: a list of providers from which Nest picks the ones listed in `inject` and registers them in the dynamic module. This is useful when a module passes its own options on to a nested module that it configures asynchronously.
+- `imports` - Moduleهایی که باید در Dynamic Module، Import شوند تا Factory، Class یا Provider موجود بتواند Providerهای Export شدهٔ آن‌ها را تزریق کند. مثال بالا `ConfigModule` را برای تزریق `ConfigService`، Import می‌کند.
+- `useFactory` - تابعی که شیء گزینه‌ها را برمی‌گرداند. این تابع می‌تواند Synchronous یا Asynchronous باشد. برای تزریق وابستگی‌ها به Factory Function، از Property `inject` استفاده کنید. مثال بالا از همین حالت استفاده می‌کند.
+- `inject` - آرایه‌ای از وابستگی‌ها برای تزریق به Factory Function. ترتیب وابستگی‌ها باید با ترتیب پارامترهای Factory Function مطابقت داشته باشد.
+- `useClass` - یک Class برای نمونه‌سازی به‌عنوان Provider. این Class باید Interface متناظر را پیاده‌سازی کند که به‌صورت پیش‌فرض به معنای ارائهٔ Method `create()` برای برگرداندن شیء گزینه‌ها است. بخش [Options Factory Class سفارشی](#custom-options-factory-class) در ادامه را ببینید.
+- `useExisting` - گونه‌ای از `useClass` که به‌جای دستور دادن به Nest برای ساخت یک Instance جدید از Class، از یک Provider موجود دوباره استفاده می‌کند. این Provider باید همان Interface مربوط به یک Class در `useClass` را پیاده‌سازی کند (و در نتیجه باید Method `create()` را فراهم کند، مگر آنکه نام Method را مطابق توضیح بخش [Options Factory Class سفارشی](#custom-options-factory-class) در ادامه تغییر دهید).
+- `provideInjectionTokensFrom` - همراه با `useFactory` (یا `useExisting`) و `inject` به کار می‌رود: فهرستی از Providerها که Nest موارد فهرست‌شده در `inject` را از میان آن‌ها انتخاب می‌کند و در Dynamic Module ثبت می‌کند. این ویژگی زمانی مفید است که یک Module گزینه‌های خودش را به Module تودرتویی منتقل می‌کند که آن را به‌صورت Asynchronous پیکربندی می‌کند.
 
-Always choose exactly one of `useFactory`, `useClass`, and `useExisting`, as they are mutually exclusive.
+همیشه دقیقاً یکی از سه گزینهٔ `useFactory`، `useClass` و `useExisting` را انتخاب کنید، زیرا این سه با هم قابل ترکیب نیستند.
 
-#### Custom method key
+#### کلید Method سفارشی
 
-By default, `ConfigurableModuleClass` provides the `register()` method and its `registerAsync()` counterpart. To use a different method name, use the `ConfigurableModuleBuilder#setClassMethodName` method. For example, if your module is meant to be configured once for the entire application, the [community guidelines](#community-guidelines) suggest `forRoot()`:
+به‌صورت پیش‌فرض، `ConfigurableModuleClass` دو Method به نام‌های `register()` و همتای آن یعنی `registerAsync()` فراهم می‌کند. برای استفاده از نام Method متفاوت، از Method `ConfigurableModuleBuilder#setClassMethodName` استفاده کنید. برای نمونه، اگر قرار است Module شما یک بار برای کل برنامه پیکربندی شود، [رهنمودهای جامعه](#community-guidelines) نام `forRoot()` را پیشنهاد می‌کنند:
 
 ```typescript
 @@filename(id-generator.module-definition)
@@ -424,7 +424,7 @@ export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN } =
   new ConfigurableModuleBuilder().setClassMethodName('forRoot').build();
 ```
 
-This instructs `ConfigurableModuleBuilder` to generate a class that exposes `forRoot()` and `forRootAsync()` instead:
+این کار به `ConfigurableModuleBuilder` دستور می‌دهد به‌جای آن، یک Class با Methodهای `forRoot()` و `forRootAsync()` تولید کند:
 
 ```typescript
 @Module({
@@ -440,9 +440,9 @@ This instructs `ConfigurableModuleBuilder` to generate a class that exposes `for
 export class AppModule {}
 ```
 
-#### Custom options factory class
+#### Options Factory Class سفارشی
 
-Because the `registerAsync()` method (or `forRootAsync()`, or any other name, depending on the configuration) lets consumers pass a provider definition that resolves to the module options, a consumer can also supply a class that constructs the options object:
+از آنجا که Method `registerAsync()` (یا `forRootAsync()`، یا هر نام دیگری بسته به پیکربندی) به مصرف‌کنندگان اجازه می‌دهد تعریف یک Provider را ارسال کنند که به گزینه‌های Module Resolve می‌شود، مصرف‌کننده می‌تواند یک Class برای ساخت شیء گزینه‌ها نیز معرفی کند:
 
 ```typescript
 @Module({
@@ -455,7 +455,7 @@ Because the `registerAsync()` method (or `forRootAsync()`, or any other name, de
 export class UsersModule {}
 ```
 
-By default, this class must provide a `create()` method that returns the module options. The `ConfigurableModuleOptionsFactory` interface, exported from `@nestjs/common`, describes this contract:
+به‌صورت پیش‌فرض، این Class باید Method `create()` را فراهم کند که گزینه‌های Module را برمی‌گرداند. Interface `ConfigurableModuleOptionsFactory` که از `@nestjs/common` Export شده است، این قرارداد را توصیف می‌کند:
 
 ```typescript
 import { ConfigurableModuleOptionsFactory, Injectable } from '@nestjs/common';
@@ -471,7 +471,7 @@ export class IdGeneratorConfigService
 }
 ```
 
-If your library follows a different naming convention, instruct `ConfigurableModuleBuilder` to expect a different method, for example, `createIdGeneratorOptions`, with the `ConfigurableModuleBuilder#setFactoryMethodName` method:
+اگر Library شما از قرارداد نام‌گذاری متفاوتی پیروی می‌کند، با Method `ConfigurableModuleBuilder#setFactoryMethodName` به `ConfigurableModuleBuilder` بگویید انتظار Method متفاوتی (برای نمونه `createIdGeneratorOptions`) را داشته باشد:
 
 ```typescript
 @@filename(id-generator.module-definition)
@@ -486,7 +486,7 @@ export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN } =
     .build();
 ```
 
-Now the `IdGeneratorConfigService` class must expose the `createIdGeneratorOptions()` method instead of `create()`:
+اکنون Class `IdGeneratorConfigService` باید به‌جای `create()`، Method `createIdGeneratorOptions()` را ارائه دهد:
 
 ```typescript
 @Module({
@@ -499,11 +499,11 @@ Now the `IdGeneratorConfigService` class must expose the `createIdGeneratorOptio
 export class UsersModule {}
 ```
 
-#### Extra options
+#### گزینه‌های اضافی
 
-In some cases, a module needs extra options that determine how it behaves, but that shouldn't be included in the `MODULE_OPTIONS_TOKEN` provider, because they are irrelevant to the providers registered within the module. A good example is an `isGlobal` flag: `IdGenerator` doesn't need to know whether its host module is registered as a global module.
+در برخی موارد، یک Module به گزینه‌های اضافی نیاز دارد که نحوهٔ رفتار آن را تعیین می‌کنند، اما نباید در Provider مربوط به `MODULE_OPTIONS_TOKEN` گنجانده شوند، زیرا به Providerهای ثبت‌شده در درون Module بی‌ربط‌اند. یک مثال خوب، Flag `isGlobal` است: `IdGenerator` نیازی ندارد بداند که آیا Module میزبان آن به‌عنوان یک Global Module ثبت شده است یا خیر.
 
-For such options, use the `ConfigurableModuleBuilder#setExtras` method:
+برای چنین گزینه‌هایی، از Method `ConfigurableModuleBuilder#setExtras` استفاده کنید:
 
 ```typescript
 export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN } =
@@ -520,9 +520,9 @@ export const { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN } =
     .build();
 ```
 
-The first argument passed to the `setExtras` method is an object with the default values of the extra properties. The second argument is a function that receives the auto-generated module definition (with `providers`, `exports`, etc.) and the `extras` object, which holds the extra properties (either specified by the consumer or the defaults). The function returns the modified module definition. In this example, the `extras.isGlobal` property is assigned to the `global` property of the module definition, which determines whether the module is global (see [Dynamic modules](/modules#dynamic-modules) in the Modules chapter).
+آرگومان اول ارسال‌شده به Method `setExtras` شیئی شامل مقادیر پیش‌فرض Propertyهای اضافی است. آرگومان دوم تابعی است که دو ورودی دریافت می‌کند: تعریف Module تولیدشده به‌صورت خودکار (شامل `providers`، `exports` و غیره) و شیء `extras` که Propertyهای اضافی (مقادیر مشخص‌شده توسط مصرف‌کننده یا مقادیر پیش‌فرض) را نگه می‌دارد. این تابع تعریف اصلاح‌شدهٔ Module را برمی‌گرداند. در این مثال، Property `extras.isGlobal` به Property `global` در تعریف Module نسبت داده می‌شود که تعیین می‌کند آیا Module سراسری است یا نه (به [Dynamic Moduleها](/modules#dynamic-modules) در فصل Moduleها مراجعه کنید).
 
-Now, when importing this module, consumers can pass the additional `isGlobal` flag. For example, an application that uses one prefix for all of its identifiers can register the module once, globally:
+اکنون هنگام Import کردن این Module، مصرف‌کنندگان می‌توانند Flag اضافی `isGlobal` را نیز ارسال کنند. برای نمونه، برنامه‌ای که از یک پیشوند واحد برای تمام شناسه‌های خود استفاده می‌کند می‌تواند Module را یک بار و به‌صورت سراسری ثبت کند:
 
 ```typescript
 @Module({
@@ -536,7 +536,7 @@ Now, when importing this module, consumers can pass the additional `isGlobal` fl
 export class AppModule {}
 ```
 
-However, since `isGlobal` is declared as an extra property, it isn't part of the options object provided by `MODULE_OPTIONS_TOKEN`:
+با این حال، از آنجا که `isGlobal` به‌عنوان یک Property اضافی تعریف شده است، بخشی از شیء گزینه‌های ارائه‌شده توسط `MODULE_OPTIONS_TOKEN` نیست:
 
 ```typescript
 @Injectable()
@@ -551,9 +551,9 @@ export class IdGenerator {
 }
 ```
 
-#### Extending auto-generated methods
+#### گسترش Methodهای تولیدشده به‌صورت خودکار
 
-The auto-generated static methods (`register()`, `registerAsync()`, etc.) can be extended if needed, as follows:
+Static Methodهای تولیدشده به‌صورت خودکار (`register()`، `registerAsync()` و غیره) را می‌توان در صورت نیاز به شکل زیر گسترش داد:
 
 ```typescript
 import { DynamicModule, Module } from '@nestjs/common';
@@ -585,7 +585,7 @@ export class IdGeneratorModule extends ConfigurableModuleClass {
 }
 ```
 
-Note the `OPTIONS_TYPE` and `ASYNC_OPTIONS_TYPE` types, which must be exported from the module definition file:
+به دو Type یعنی `OPTIONS_TYPE` و `ASYNC_OPTIONS_TYPE` توجه کنید که باید از فایل تعریف Module، Export شوند:
 
 ```typescript
 export const {
