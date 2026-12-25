@@ -1,25 +1,25 @@
-### Pipes
+### Pipeها
 
-A pipe is a class annotated with the `@Injectable()` decorator that implements the `PipeTransform` interface.
+یک Pipe، یک Class است که Decorator `@Injectable()` روی آن قرار گرفته و Interface `PipeTransform` را پیاده‌سازی می‌کند.
 
 <figure>
   <img class="illustrative-image" src="/assets/Pipe_1.png" />
 </figure>
 
-Pipes have two typical use cases:
+Pipeها دو کاربرد رایج دارند:
 
-- **transformation**: transform input data to the desired form (e.g., from string to integer)
-- **validation**: evaluate input data and, if valid, pass it through unchanged; otherwise, throw an exception
+- **تبدیل**: تبدیل داده‌های ورودی به شکل دلخواه (برای نمونه، از رشته به عدد صحیح)
+- **اعتبارسنجی**: ارزیابی داده‌های ورودی و عبور دادن آن‌ها بدون تغییر در صورت معتبر بودن؛ در غیر این صورت، پرتاب یک Exception
 
-In both cases, pipes operate on the arguments being processed by a <a href="controllers#route-parameters">controller route handler</a>. Nest interposes a pipe immediately before a method is invoked; the pipe receives the arguments destined for the method and operates on them. Any transformation or validation takes place at that point, after which the route handler is invoked with the (potentially) transformed arguments.
+در هر دو حالت، Pipeها روی آرگومان‌هایی عمل می‌کنند که توسط یک <a href="controllers#route-parameters">Route Handler در Controller</a> پردازش می‌شوند. Nest دقیقاً پیش از فراخوانی Method، یک Pipe را در مسیر اجرا قرار می‌دهد؛ Pipe آرگومان‌های ارسال‌شده برای آن Method را دریافت می‌کند و روی آن‌ها عمل می‌کند. هرگونه تبدیل یا اعتبارسنجی در همین نقطه انجام می‌شود و پس از آن، Route Handler با آرگومان‌های (احتمالاً) تبدیل‌شده فراخوانی می‌شود.
 
-Nest comes with a number of built-in pipes that you can use out of the box, and you can also build your own. This chapter introduces the built-in pipes and shows how to bind them to route handlers. It then walks through several custom pipes to show how to build one from scratch.
+Nest تعدادی Pipe توکار دارد که می‌توانید به‌صورت آماده از آن‌ها استفاده کنید؛ همچنین می‌توانید Pipeهای اختصاصی خودتان را بسازید. این فصل Pipeهای توکار را معرفی می‌کند و نحوهٔ اتصال آن‌ها به Route Handlerها را شرح می‌دهد. سپس با بررسی چند Pipe سفارشی، نشان می‌دهد چگونه یک Pipe را از صفر بسازید.
 
-> info **Hint** Pipes run inside the exceptions zone. An exception thrown by a pipe is handled by the exceptions layer (the global exception filter and any [exception filters](/exception-filters) applied to the current context). When a pipe throws an exception, the route handler is not executed. This makes pipes the recommended place to validate data that enters the application from external sources, at the system boundary.
+> info **نکته** Pipeها درون محدودهٔ Exceptionها اجرا می‌شوند. اگر یک Pipe یک Exception پرتاب کند، لایهٔ Exceptionها (Exception Filter سراسری و هر [Exception Filter](/exception-filters) اعمال‌شده روی Context فعلی) آن را مدیریت می‌کند. هنگامی که یک Pipe یک Exception پرتاب کند، Route Handler اجرا نمی‌شود. همین ویژگی باعث می‌شود Pipeها مکان توصیه‌شده برای اعتبارسنجی داده‌هایی باشند که از منابع خارجی و در مرز سیستم وارد برنامه می‌شوند.
 
-#### Built-in pipes
+#### Pipeهای توکار
 
-Nest provides the following pipes out of the box, all exported from the `@nestjs/common` package:
+Nest به‌صورت آماده Pipeهای زیر را فراهم می‌کند که همگی از Package `@nestjs/common` Export شده‌اند:
 
 - `ValidationPipe`
 - `StandardSchemaValidationPipe`
@@ -33,11 +33,11 @@ Nest provides the following pipes out of the box, all exported from the `@nestjs
 - `ParseFilePipe`
 - `ParseDatePipe`
 
-Let's start with `ParseIntPipe`. It is an example of the **transformation** use case: the pipe ensures that a route handler parameter is converted to a JavaScript integer, or throws an exception if the conversion fails. Later in this chapter, we'll build a simple custom implementation of `ParseIntPipe`. The techniques below also apply to the other built-in transformation pipes (`ParseBoolPipe`, `ParseFloatPipe`, `ParseEnumPipe`, `ParseArrayPipe`, `ParseDatePipe`, and `ParseUUIDPipe`), which this chapter refers to collectively as the `Parse*` pipes.
+بیایید با `ParseIntPipe` شروع کنیم. این Pipe نمونه‌ای از کاربرد **تبدیل** است: تضمین می‌کند که پارامتر Route Handler به یک عدد صحیح JavaScript تبدیل شود، یا در صورت ناموفق بودن تبدیل، یک Exception پرتاب می‌کند. در ادامهٔ این فصل، یک پیاده‌سازی سفارشی ساده از `ParseIntPipe` خواهیم ساخت. تکنیک‌های زیر دربارهٔ سایر Transformation Pipeهای توکار (`ParseBoolPipe`، `ParseFloatPipe`، `ParseEnumPipe`، `ParseArrayPipe`، `ParseDatePipe` و `ParseUUIDPipe`) نیز صدق می‌کنند که در این فصل به‌طور کلی به آن‌ها Pipeهای `Parse*` می‌گوییم.
 
-#### Binding pipes
+#### اتصال Pipeها
 
-To use a pipe, bind an instance of the pipe class to the appropriate context. In the `ParseIntPipe` example, we want to associate the pipe with a particular route handler method and make sure it runs before the method is called. The following construct does this; we refer to it as binding the pipe at the method parameter level:
+برای استفاده از یک Pipe، یک Instance از Class آن Pipe را به Context مناسب متصل کنید. در مثال `ParseIntPipe`، می‌خواهیم Pipe را به یک Method خاص از Route Handler مرتبط کنیم و مطمئن شویم پیش از فراخوانی Method اجرا می‌شود. ساختار زیر این کار را انجام می‌دهد؛ به این روش، اتصال Pipe در سطح پارامتر Method می‌گوییم:
 
 ```typescript
 @Get(':id')
@@ -46,15 +46,15 @@ async findOne(@Param('id', ParseIntPipe) id: number) {
 }
 ```
 
-This guarantees one of two outcomes: either the parameter received by `findOne()` is a number (as `this.catsService.findOne()` expects), or an exception is thrown before the route handler is called.
+این کار یکی از دو نتیجهٔ زیر را تضمین می‌کند: یا پارامتری که `findOne()` دریافت می‌کند یک عدد است (همان‌طور که `this.catsService.findOne()` انتظار دارد)، یا پیش از فراخوانی Route Handler یک Exception پرتاب می‌شود.
 
-For example, suppose the route is called as follows:
+برای نمونه، فرض کنید این Route به شکل زیر فراخوانی شود:
 
 ```bash
 GET localhost:3000/abc
 ```
 
-Nest throws an exception, which produces the following response:
+Nest یک Exception پرتاب می‌کند که Response زیر را تولید می‌کند:
 
 ```json
 {
@@ -64,9 +64,9 @@ Nest throws an exception, which produces the following response:
 }
 ```
 
-The exception prevents the body of the `findOne()` method from executing.
+این Exception از اجرای بدنهٔ Method `findOne()` جلوگیری می‌کند.
 
-In the example above, we pass a class (`ParseIntPipe`), not an instance. This leaves instantiation to the framework and enables dependency injection. As with guards and exception filters, you can instead pass an in-place instance, which is useful when you want to customize the built-in pipe's behavior by passing options:
+در مثال بالا، یک Class (`ParseIntPipe`) را ارسال کردیم، نه یک Instance. این کار نمونه‌سازی را بر عهدهٔ Framework می‌گذارد و استفاده از Dependency Injection را ممکن می‌سازد. درست مانند Guardها و Exception Filterها، می‌توانید به‌جای آن یک Instance درجا ارسال کنید؛ این کار زمانی مفید است که بخواهید با ارسال گزینه‌ها، رفتار Pipe توکار را سفارشی کنید:
 
 ```typescript
 @Get(':id')
@@ -78,9 +78,9 @@ async findOne(
 }
 ```
 
-The other transformation pipes (all of the **Parse\*** pipes) are bound the same way. They work with route parameters, query string parameters, and request body values.
+سایر Transformation Pipeها (همهٔ Pipeهای **Parse\***) به همین شیوه متصل می‌شوند. آن‌ها با Route Parameterها، پارامترهای Query String و مقادیر بدنهٔ Request کار می‌کنند.
 
-For example, with a query string parameter:
+برای نمونه، با یک پارامتر Query String:
 
 ```typescript
 @Get()
@@ -89,7 +89,7 @@ async findOne(@Query('id', ParseIntPipe) id: number) {
 }
 ```
 
-The following example uses `ParseUUIDPipe` to verify that a string parameter is a UUID:
+مثال زیر با استفاده از `ParseUUIDPipe` بررسی می‌کند که آیا یک پارامتر رشته‌ای، یک UUID است یا نه:
 
 ```typescript
 @@filename()
@@ -105,17 +105,17 @@ async findOne(uuid) {
 }
 ```
 
-> info **Hint** By default, `ParseUUIDPipe` accepts a UUID of any version (versions 1 through 8, Nil, and Max UUIDs). To require a specific version, pass the `version` option (`'1'`, `'2'`, `'3'`, `'4'`, `'5'`, `'6'`, `'7'`, or `'8'`). Starting with NestJS v12.1.2, the `version` option also accepts these versions as numbers (for example, `7`), and `'all'` to accept any version, the same as leaving `version` out. The `UUIDVersion` type describes these values and is exported from `@nestjs/common`.
+> info **نکته** به‌صورت پیش‌فرض، `ParseUUIDPipe` هر نسخه‌ای از UUID را می‌پذیرد (نسخه‌های 1 تا 8، Nil و Max UUID). برای محدود کردن آن به یک نسخهٔ مشخص، گزینهٔ `version` را ارسال کنید (`'1'`، `'2'`، `'3'`، `'4'`، `'5'`، `'6'`، `'7'` یا `'8'`). از NestJS v12.1.2 به بعد، گزینهٔ `version` این نسخه‌ها را به‌صورت عدد نیز می‌پذیرد (برای نمونه `7`)، و همچنین مقدار `'all'` را برای پذیرش هر نسخه‌ای می‌پذیرد (معادل ارسال نکردن `version`). Type `UUIDVersion` این مقادیر را مشخص می‌کند و از `@nestjs/common` Export شده است.
 
-Binding validation pipes works slightly differently; we cover it later in this chapter.
+اتصال Validation Pipeها اندکی متفاوت است که در ادامهٔ این فصل به آن می‌پردازیم.
 
-> info **Hint** See [Validation techniques](/application/validation) for extensive examples of validation pipes.
+> info **نکته** برای مشاهدهٔ مثال‌های گسترده از Validation Pipeها، به [تکنیک‌های اعتبارسنجی](/application/validation) مراجعه کنید.
 
-#### Custom pipes
+#### Pipeهای سفارشی
 
-As mentioned, you can build your own pipes. Although Nest provides robust built-in `ParseIntPipe` and `ValidationPipe` implementations, let's build simple versions of each from scratch to see how custom pipes are constructed.
+همان‌طور که اشاره شد، می‌توانید Pipeهای خودتان را بسازید. اگرچه Nest پیاده‌سازی‌های توکار و قدرتمندی از `ParseIntPipe` و `ValidationPipe` ارائه می‌دهد، بیایید نسخه‌های ساده‌ای از هر یک را از صفر بسازیم تا ببینیم Pipeهای سفارشی چگونه ساخته می‌شوند.
 
-We start with a simple `ValidationPipe`. Initially, it takes an input value and returns it unchanged, behaving like an identity function.
+کار را با یک `ValidationPipe` ساده شروع می‌کنیم. در ابتدا، این Pipe یک مقدار ورودی می‌گیرد و آن را بدون تغییر برمی‌گرداند؛ یعنی مانند یک تابع همانی عمل می‌کند.
 
 ```typescript
 @@filename(validation.pipe)
@@ -138,14 +138,14 @@ export class ValidationPipe {
 }
 ```
 
-> info **Hint** `PipeTransform<T, R>` is a generic interface that every pipe must implement. `T` indicates the type of the input `value`, and `R` indicates the return type of the `transform()` method.
+> info **نکته** `PipeTransform<T, R>` یک Generic Interface است که هر Pipe باید آن را پیاده‌سازی کند. `T` بیانگر Type مربوط به `value` ورودی و `R` بیانگر Type بازگشتی Method `transform()` است.
 
-Every pipe must implement the `transform()` method to fulfill the `PipeTransform` interface contract. This method has two parameters:
+هر Pipe برای رعایت قرارداد Interface `PipeTransform` باید Method `transform()` را پیاده‌سازی کند. این Method دو پارامتر دارد:
 
 - `value`
 - `metadata`
 
-The `value` parameter is the method argument currently being processed (before the route handler receives it), and `metadata` is that argument's metadata. The metadata object has the following properties:
+پارامتر `value` همان آرگومان Method است که در حال پردازش است (پیش از آنکه Route Handler آن را دریافت کند) و `metadata` نیز Metadata آن آرگومان است. شیء Metadata، Propertyهای زیر را دارد:
 
 ```typescript
 export interface ArgumentMetadata {
@@ -156,56 +156,56 @@ export interface ArgumentMetadata {
 }
 ```
 
-These properties describe the argument being processed:
+این Propertyها آرگومان در حال پردازش را توصیف می‌کنند:
 
 <table>
   <tr>
     <td>
       <code>type</code>
     </td>
-    <td>Indicates whether the argument is a body
-      (<code>@Body()</code>), query
-      (<code>@Query()</code>), param
-      (<code>@Param()</code>), or custom parameter (see
-      <a routerLink="/custom-decorators">custom decorators</a>).</td>
+    <td>نشان می‌دهد که آیا آرگومان یک body
+      (<code>@Body()</code>)، query
+      (<code>@Query()</code>)، param
+      (<code>@Param()</code>) یا پارامتر سفارشی است (به
+      <a routerLink="/custom-decorators">Decoratorهای سفارشی</a> مراجعه کنید).</td>
   </tr>
   <tr>
     <td>
       <code>metatype</code>
     </td>
     <td>
-      The metatype of the argument, for example,
-      <code>String</code>. The value is
-      <code>undefined</code> if you omit the type declaration in the route handler signature or use vanilla JavaScript.
+      Metatype آرگومان؛ برای نمونه
+      <code>String</code>. اگر اعلان Type را در امضای Route Handler حذف کنید یا از JavaScript خالص استفاده کنید، این مقدار
+      <code>undefined</code> خواهد بود.
     </td>
   </tr>
   <tr>
     <td>
       <code>data</code>
     </td>
-    <td>The string passed to the decorator, for example,
-      <code>@Body('string')</code>. It's
-      <code>undefined</code> if you don't pass a string to the decorator, as in <code>@Body()</code>.</td>
+    <td>رشته‌ای که به Decorator داده شده است؛ برای نمونه
+      <code>@Body('string')</code>. اگر رشته‌ای به Decorator ندهید (مانند <code>@Body()</code>)، مقدار آن
+      <code>undefined</code> است.</td>
   </tr>
   <tr>
     <td>
       <code>schema</code>
     </td>
     <td>
-      A Standard Schema compatible schema attached through parameter decorator options such as <code>@Body({{ '{' }} schema {{ '}' }})</code> or <code>@Param('id', {{ '{' }} schema {{ '}' }})</code>. It's <code>undefined</code> if no schema is attached.
+      یک Schema سازگار با Standard Schema که از طریق گزینه‌های Parameter Decorator مانند <code>@Body({{ '{' }} schema {{ '}' }})</code> یا <code>@Param('id', {{ '{' }} schema {{ '}' }})</code> پیوست شده است. در صورت پیوست نشدن Schema، مقدار آن <code>undefined</code> است.
     </td>
   </tr>
 </table>
 
-> warning **Warning** TypeScript interfaces disappear during transpilation. If a method parameter's type is declared as an interface instead of a class, the `metatype` value is `Object`.
+> warning **هشدار** Interfaceهای TypeScript هنگام Transpilation ناپدید می‌شوند. اگر Type یک پارامتر Method به‌جای یک Class به‌صورت یک Interface تعریف شده باشد، مقدار `metatype` برابر با `Object` خواهد بود.
 
-> info **Hint** The built-in `StandardSchemaValidationPipe` uses the `schema` field to validate arguments with any Standard Schema compatible library. Arguments without a schema pass through unchanged.
+> info **نکته** `StandardSchemaValidationPipe` توکار از فیلد `schema` برای اعتبارسنجی آرگومان‌ها با هر Library سازگار با Standard Schema استفاده می‌کند. آرگومان‌های بدون Schema بدون تغییر عبور می‌کنند.
 
-#### Schema based validation
+#### اعتبارسنجی مبتنی بر Schema
 
-> info **Hint** The following sections build validation pipes from scratch to show how pipes work. For schema-based validation in production, use the built-in `StandardSchemaValidationPipe` instead. It works with Zod, Valibot, ArkType, and any other [Standard Schema](https://standardschema.dev/) compatible library, and reads the schema you attach through the `schema` option of parameter decorators such as `@Body()` and `@Param()`. See [Schema-based validation](/application/validation#schema-based-validation) for details.
+> info **نکته** در بخش‌های زیر، برای نشان دادن نحوهٔ کارکرد Pipeها، Validation Pipeها را از صفر می‌سازیم. برای اعتبارسنجی مبتنی بر Schema در محیط Production، به‌جای آن از `StandardSchemaValidationPipe` توکار استفاده کنید. این Pipe با Zod، Valibot، ArkType و هر Library دیگری که با [Standard Schema](https://standardschema.dev/) سازگار است کار می‌کند و Schema پیوست‌شده از طریق گزینهٔ `schema` در Parameter Decoratorهایی مانند `@Body()` و `@Param()` را می‌خواند. برای جزئیات بیشتر، به [اعتبارسنجی مبتنی بر Schema](/application/validation#schema-based-validation) مراجعه کنید.
 
-Let's make our validation pipe more useful. Consider the `create()` method of the `CatsController`: we want to ensure that the POST body object is valid before running the service method.
+بیایید Validation Pipe خود را کاربردی‌تر کنیم. Method `create()` در `CatsController` را در نظر بگیرید: می‌خواهیم پیش از اجرای Method مربوط به Service، مطمئن شویم که شیء بدنهٔ POST معتبر است.
 
 ```typescript
 @@filename()
@@ -220,7 +220,7 @@ async create(@Body() createCatDto) {
 }
 ```
 
-The `createCatDto` body parameter is of type `CreateCatDto`:
+پارامتر بدنهٔ `createCatDto` از نوع `CreateCatDto` است:
 
 ```typescript
 @@filename(create-cat.dto)
@@ -231,33 +231,33 @@ export class CreateCatDto {
 }
 ```
 
-Every request to the `create()` method must contain a valid body, so we need to validate the three members of the `createCatDto` object. We could do this inside the route handler, but that would break the **single responsibility principle** (SRP).
+هر Request به Method `create()` باید بدنهٔ معتبری داشته باشد؛ بنابراین باید سه Member شیء `createCatDto` را اعتبارسنجی کنیم. می‌توانستیم این کار را درون Route Handler انجام دهیم، اما این کار **اصل تک‌مسئولیتی** (SRP) را نقض می‌کرد.
 
-Another approach is to create a **validator class** and delegate the task to it. The disadvantage is that we would have to remember to call the validator at the beginning of each method.
+رویکرد دیگر، ساخت یک **Class اعتبارسنج** و واگذاری این کار به آن است. ایراد این روش این است که باید همیشه به یاد داشته باشیم در ابتدای هر Method، اعتبارسنج را فراخوانی کنیم.
 
-What about validation middleware? This could work, but it's not possible to create **generic middleware** that can be used in every context across the application. Middleware is unaware of the **execution context**, including the handler that will be called and its parameters.
+دربارهٔ Middleware اعتبارسنجی چطور؟ این کار ممکن است جواب بدهد، اما نمی‌توان یک **Middleware عمومی** ساخت که در هر Context در سراسر برنامه قابل استفاده باشد. Middleware از **Execution Context**، از جمله اینکه کدام Handler قرار است فراخوانی شود و چه پارامترهایی دارد، آگاهی ندارد.
 
-Pipes are designed for exactly this use case, so we will refine our validation pipe.
+Pipeها دقیقاً برای همین کاربرد طراحی شده‌اند؛ بنابراین Validation Pipe خود را کامل‌تر می‌کنیم.
 
 <app-banner-courses></app-banner-courses>
 
-#### Object schema validation
+#### اعتبارسنجی Object Schema
 
-There are several ways to validate objects in a clean, [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) way. One common approach is **schema-based** validation, which we use here.
+چندین روش برای اعتبارسنجی اشیا به شیوه‌ای تمیز و مطابق اصل [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) وجود دارد. یکی از رویکردهای رایج، اعتبارسنجی **مبتنی بر Schema** است که در اینجا از آن استفاده می‌کنیم.
 
-The [Zod](https://zod.dev/) library lets you define schemas with a readable API. Let's build a validation pipe that uses Zod schemas.
+Library [Zod](https://zod.dev/) به شما امکان می‌دهد Schemaها را با یک API خوانا تعریف کنید. بیایید یک Validation Pipe بسازیم که از Schemaهای Zod استفاده می‌کند.
 
-Start by installing the required package:
+ابتدا Package مورد نیاز را نصب کنید:
 
 ```bash
 $ npm install --save zod
 ```
 
-The class below takes a schema as a constructor argument and calls `schema.parse()`, which validates the incoming argument against that schema.
+Class زیر یک Schema را به‌عنوان آرگومان Constructor می‌گیرد و `schema.parse()` را فراخوانی می‌کند که آرگومان ورودی را بر اساس آن Schema اعتبارسنجی می‌کند.
 
-As noted earlier, a **validation pipe** either returns the value or throws an exception. This pipe returns the value parsed by the schema, or throws a `BadRequestException` if validation fails.
+همان‌طور که پیش‌تر اشاره شد، یک **Validation Pipe** یا مقدار را برمی‌گرداند یا یک Exception پرتاب می‌کند. این Pipe مقداری را برمی‌گرداند که Schema آن را Parse کرده است، یا در صورت ناموفق بودن اعتبارسنجی، یک `BadRequestException` پرتاب می‌کند.
 
-The next section shows how to supply the appropriate schema for a given route handler using the `@UsePipes()` decorator. This makes the validation pipe reusable across contexts, which is what we set out to do.
+بخش بعدی نشان می‌دهد که چگونه با استفاده از Decorator `@UsePipes()`، Schema مناسب را برای یک Route Handler مشخص فراهم کنید. این کار Validation Pipe را در Contextهای مختلف قابل استفادهٔ مجدد می‌کند؛ دقیقاً همان هدفی که به دنبال آن بودیم.
 
 ```typescript
 @@filename()
@@ -295,17 +295,17 @@ export class ZodValidationPipe {
 }
 ```
 
-#### Binding validation pipes
+#### اتصال Validation Pipeها
 
-Earlier, we saw how to bind transformation pipes (such as `ParseIntPipe` and the rest of the `Parse*` pipes). Binding validation pipes is equally straightforward.
+پیش‌تر دیدیم چگونه Transformation Pipeها (مانند `ParseIntPipe` و بقیهٔ Pipeهای `Parse*`) را متصل کنیم. اتصال Validation Pipeها نیز به همان اندازه سرراست است.
 
-In this case, we want to bind the pipe at the method level. To use the `ZodValidationPipe` in our example, we need to:
+در این حالت، می‌خواهیم Pipe را در سطح Method متصل کنیم. برای استفاده از `ZodValidationPipe` در مثال خود، باید:
 
-1. Create an instance of the `ZodValidationPipe`
-2. Pass the context-specific Zod schema to the pipe's constructor
-3. Bind the pipe to the method
+1. یک Instance از `ZodValidationPipe` ایجاد کنیم
+2. Zod Schema مخصوص همان Context را به Constructor آن Pipe بدهیم
+3. Pipe را به Method متصل کنیم
 
-Here's an example Zod schema:
+در ادامه، نمونه‌ای از یک Zod Schema را می‌بینید:
 
 ```typescript
 import { z } from 'zod';
@@ -319,7 +319,7 @@ export const createCatSchema = z.object({
 export type CreateCatDto = z.infer<typeof createCatSchema>;
 ```
 
-Bind the pipe with the `@UsePipes()` decorator:
+Pipe را با Decorator `@UsePipes()` متصل کنید:
 
 ```typescript
 @@filename(cats.controller)
@@ -337,9 +337,9 @@ async create(createCatDto) {
 }
 ```
 
-> info **Hint** The `@UsePipes()` decorator is imported from the `@nestjs/common` package.
+> info **نکته** Decorator `@UsePipes()` از Package `@nestjs/common` Import می‌شود.
 
-You can also bind the `ZodValidationPipe` to a specific parameter, alongside built-in pipes. The following example validates the `id` route parameter with `ParseIntPipe` and the request body with `ZodValidationPipe`:
+همچنین می‌توانید `ZodValidationPipe` را در کنار Pipeهای توکار، به یک پارامتر مشخص متصل کنید. مثال زیر Route Parameter `id` را با `ParseIntPipe` و بدنهٔ Request را با `ZodValidationPipe` اعتبارسنجی می‌کند:
 
 ```typescript
 @Put('/:id')
@@ -351,21 +351,21 @@ async update(
 }
 ```
 
-> warning **Warning** The `zod` library requires the `strictNullChecks` compiler option to be enabled in your `tsconfig.json` file.
+> warning **هشدار** Library `zod` نیازمند فعال بودن گزینهٔ کامپایلر `strictNullChecks` در فایل `tsconfig.json` شما است.
 
-#### Class validator
+#### Class Validator
 
-> warning **Warning** The techniques in this section require TypeScript and are not available if your app is written in vanilla JavaScript.
+> warning **هشدار** تکنیک‌های این بخش نیازمند TypeScript هستند و اگر برنامهٔ شما با JavaScript خالص نوشته شده باشد در دسترس نیستند.
 
-This section presents an alternative implementation of our validation technique.
+این بخش پیاده‌سازی جایگزینی برای تکنیک اعتبارسنجی ما ارائه می‌دهد.
 
-Nest works well with the [class-validator](https://github.com/typestack/class-validator) library, which provides decorator-based validation. Decorator-based validation pairs well with Nest's **pipe** capabilities, because a pipe has access to the `metatype` of the processed argument. Before we start, install the required packages:
+Nest به‌خوبی با Library [class-validator](https://github.com/typestack/class-validator) کار می‌کند که اعتبارسنجی مبتنی بر Decorator را فراهم می‌کند. اعتبارسنجی مبتنی بر Decorator به‌خوبی با قابلیت‌های **Pipe** در Nest هماهنگ می‌شود، زیرا Pipe به `metatype` آرگومان در حال پردازش دسترسی دارد. پیش از شروع، Packageهای مورد نیاز را نصب کنید:
 
 ```bash
 $ npm i --save class-validator class-transformer
 ```
 
-Once these are installed, add a few decorators to the `CreateCatDto` class. This shows a significant advantage of the technique: the `CreateCatDto` class remains the single source of truth for the POST body object, so you don't need a separate validation class.
+پس از نصب این Packageها، چند Decorator به Class `CreateCatDto` اضافه کنید. این کار مزیت مهم این تکنیک را نشان می‌دهد: Class `CreateCatDto` همچنان مرجع واحد برای شیء بدنهٔ POST باقی می‌ماند و نیازی به یک Class اعتبارسنجی جداگانه ندارید.
 
 ```typescript
 @@filename(create-cat.dto)
@@ -383,9 +383,9 @@ export class CreateCatDto {
 }
 ```
 
-> info **Hint** Read more about class-validator decorators in the [class-validator documentation](https://github.com/typestack/class-validator#usage).
+> info **نکته** دربارهٔ Decoratorهای class-validator در [مستندات class-validator](https://github.com/typestack/class-validator#usage) بیشتر بخوانید.
 
-We can now create a `ValidationPipe` class that uses these decorators.
+اکنون می‌توانیم یک Class به نام `ValidationPipe` بسازیم که از این Decoratorها استفاده می‌کند.
 
 ```typescript
 @@filename(validation.pipe)
@@ -414,21 +414,21 @@ export class ValidationPipe implements PipeTransform<any> {
 }
 ```
 
-> info **Hint** This pipe is intentionally basic. You don't have to build a generic validation pipe yourself: Nest provides a more capable `ValidationPipe` out of the box, described at the end of this section.
+> info **نکته** این Pipe عمداً ساده نگه داشته شده است. نیازی نیست خودتان یک Validation Pipe عمومی بسازید: Nest به‌صورت آماده یک `ValidationPipe` توانمندتر ارائه می‌دهد که در پایان این بخش شرح داده شده است.
 
-> warning **Notice** The code above uses the [class-transformer](https://github.com/typestack/class-transformer) library, which is made by the same author as the **class-validator** library, so the two work well together.
+> warning **توجه** کد بالا از Library [class-transformer](https://github.com/typestack/class-transformer) استفاده می‌کند که توسط همان نویسندهٔ Library **class-validator** ساخته شده است و بنابراین این دو به‌خوبی با هم کار می‌کنند.
 
-Let's go through this code. First, the `transform()` method is marked as `async`. This is possible because Nest supports both synchronous and **asynchronous** pipes. We make this method `async` because some class-validator validations [can be async](https://github.com/typestack/class-validator#custom-validation-classes) (they return promises).
+بیایید این کد را بررسی کنیم. نخست، Method `transform()` با `async` علامت‌گذاری شده است. این کار ممکن است، زیرا Nest هم از Pipeهای Synchronous و هم از Pipeهای **Asynchronous** پشتیبانی می‌کند. این Method را `async` تعریف می‌کنیم چون برخی اعتبارسنجی‌های class-validator [می‌توانند Asynchronous باشند](https://github.com/typestack/class-validator#custom-validation-classes) (Promise برمی‌گردانند).
 
-Next, we use destructuring to extract the `metatype` field from the `ArgumentMetadata` object. This is shorthand for receiving the full `ArgumentMetadata` and then assigning the `metatype` variable in a separate statement.
+در ادامه، از Destructuring برای استخراج فیلد `metatype` از شیء `ArgumentMetadata` استفاده می‌کنیم. این روش خلاصه‌ای برای دریافت کامل `ArgumentMetadata` و سپس انتساب متغیر `metatype` در یک دستور جداگانه است.
 
-The helper method `toValidate()` skips validation when the argument being processed is a native JavaScript type. Native types can't have validation decorators attached, so there's no reason to validate them.
+Method کمکی `toValidate()` هنگامی که آرگومان در حال پردازش یک Type بومی JavaScript باشد، از اعتبارسنجی صرف‌نظر می‌کند. Typeهای بومی نمی‌توانند Decorator اعتبارسنجی داشته باشند؛ بنابراین دلیلی برای اعتبارسنجی آن‌ها وجود ندارد.
 
-Next, we use the class-transformer function `plainToInstance()` to transform the plain JavaScript argument object into a typed object so that we can apply validation. This is necessary because the incoming POST body, when deserialized from the network request, does **not have any type information** (this is how the underlying platform, such as Express, works). Because class-validator relies on the validation decorators defined on the DTO earlier, we transform the incoming body into an instance of the decorated class rather than validating a plain object.
+سپس، از تابع `plainToInstance()` در class-transformer برای تبدیل شیء سادهٔ JavaScript آرگومان به یک شیء دارای Type استفاده می‌کنیم تا بتوانیم اعتبارسنجی را اعمال کنیم. این کار ضروری است، زیرا بدنهٔ POST ورودی، هنگام Deserialize شدن از Request شبکه، **هیچ اطلاعاتی دربارهٔ Type ندارد** (نحوهٔ کار Platform زیربنایی مانند Express همین‌گونه است). از آنجا که class-validator به Decoratorهای اعتبارسنجی تعریف‌شده روی DTO متکی است، به‌جای اعتبارسنجی یک شیء ساده، بدنهٔ ورودی را به یک Instance از Class دارای Decorator تبدیل می‌کنیم.
 
-Finally, because this is a **validation pipe**, it either returns the value unchanged or throws an exception.
+در نهایت، از آنجا که این یک **Validation Pipe** است، یا مقدار را بدون تغییر برمی‌گرداند یا یک Exception پرتاب می‌کند.
 
-The last step is to bind the `ValidationPipe`. Pipes can be parameter-scoped, method-scoped, controller-scoped, or global-scoped. Earlier, we bound the Zod-based validation pipe at the method level with `@UsePipes()`. In the example below, we bind the pipe instance to the route handler's `@Body()` decorator so that the pipe validates the POST body.
+گام آخر، اتصال `ValidationPipe` است. Pipeها می‌توانند Parameter-scoped، Method-scoped، Controller-scoped یا Global-scoped باشند. پیش‌تر، Validation Pipe مبتنی بر Zod را در سطح Method و با `@UsePipes()` متصل کردیم. در مثال زیر، Instance آن Pipe را به Decorator `@Body()` در Route Handler متصل می‌کنیم تا Pipe بدنهٔ POST را اعتبارسنجی کند.
 
 ```typescript
 @@filename(cats.controller)
@@ -440,11 +440,11 @@ async create(
 }
 ```
 
-Parameter-scoped pipes are useful when the validation logic concerns only one parameter.
+Pipeهای Parameter-scoped زمانی مفید هستند که منطق اعتبارسنجی تنها به یک پارامتر مربوط باشد.
 
-#### Global scoped pipes
+#### Pipeهای Global-scoped
 
-Because the `ValidationPipe` is designed to be as generic as possible, it is most useful as a **global-scoped** pipe, applied to every route handler across the entire application.
+از آنجا که `ValidationPipe` طوری طراحی شده است که تا حد امکان عمومی باشد، بیشترین کاربرد آن به‌عنوان یک Pipe از نوع **Global-scoped** است که روی تمام Route Handlerها در سراسر برنامه اعمال می‌شود.
 
 ```typescript
 @@filename(main)
@@ -456,9 +456,9 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-> warning **Notice** In a hybrid application, `useGlobalPipes()` doesn't set up pipes for connected microservices by default (see [Hybrid application](/faq/hybrid-application) to change this behavior). In a standard (non-hybrid) microservice application, `useGlobalPipes()` does mount the pipes globally.
+> warning **توجه** در یک برنامهٔ Hybrid، Method `useGlobalPipes()` به‌صورت پیش‌فرض Pipeها را برای Microserviceهای متصل تنظیم نمی‌کند (برای تغییر این رفتار به [برنامهٔ Hybrid](/faq/hybrid-application) مراجعه کنید). در یک برنامهٔ Microservice استاندارد (غیر Hybrid)، Method `useGlobalPipes()`، Pipeها را به‌صورت سراسری ثبت می‌کند.
 
-Global pipes registered outside of any module (with `useGlobalPipes()`, as in the example above) cannot inject dependencies, because the binding happens outside the context of any module. To solve this, you can register a global pipe **directly from any module** using the following construction:
+Pipeهای سراسری که بیرون از هر Module ثبت می‌شوند (مانند مثال بالا با `useGlobalPipes()`) نمی‌توانند وابستگی‌ها را تزریق کنند، زیرا این اتصال خارج از Context هرگونه Module انجام می‌شود. برای حل این مسئله، می‌توانید یک Pipe سراسری را با استفاده از ساختار زیر **مستقیماً از درون هر Module** ثبت کنید:
 
 ```typescript
 @@filename(app.module)
@@ -476,19 +476,19 @@ import { APP_PIPE } from '@nestjs/core';
 export class AppModule {}
 ```
 
-> info **Hint** When you use this approach to perform dependency injection for the pipe, the pipe is global regardless of the module in which you register it. Register it in the module where the pipe (`ValidationPipe` in the example above) is defined. `useClass` is not the only way to register a custom provider; learn more in [Custom providers](/fundamentals/custom-providers).
+> info **نکته** هنگامی که از این رویکرد برای انجام Dependency Injection در Pipe استفاده می‌کنید، صرف‌نظر از اینکه آن را در کدام Module ثبت کرده باشید، Pipe در عمل سراسری خواهد بود. آن را در همان Module محل تعریف Pipe (`ValidationPipe` در مثال بالا) ثبت کنید. همچنین `useClass` تنها راه ثبت یک Provider سفارشی نیست؛ در [Providerهای سفارشی](/fundamentals/custom-providers) بیشتر بخوانید.
 
-#### The built-in ValidationPipe
+#### ValidationPipe توکار
 
-You don't have to build a generic validation pipe yourself: Nest provides `ValidationPipe` out of the box. The built-in `ValidationPipe` offers more options than the sample built in this chapter, which is kept basic to illustrate the mechanics of a custom pipe. For schema-based validation, Nest also provides the built-in `StandardSchemaValidationPipe`. See [Validation techniques](/application/validation) for full details and many examples.
+نیازی نیست خودتان یک Validation Pipe عمومی بسازید: Nest به‌صورت آماده `ValidationPipe` را فراهم می‌کند. `ValidationPipe` توکار گزینه‌های بیشتری نسبت به نمونهٔ ساخته‌شده در این فصل دارد؛ نمونه‌ای که برای نمایش سازوکار یک Pipe سفارشی، ساده نگه داشته شده است. برای اعتبارسنجی مبتنی بر Schema نیز Nest به‌صورت توکار `StandardSchemaValidationPipe` را ارائه می‌دهد. برای جزئیات کامل و مثال‌های متعدد به [تکنیک‌های اعتبارسنجی](/application/validation) مراجعه کنید.
 
-#### Transformation use case
+#### کاربرد تبدیل
 
-Validation isn't the only use case for custom pipes. As mentioned at the beginning of this chapter, a pipe can also **transform** input data to the desired format. This is possible because the value returned from the `transform()` method replaces the previous value of the argument.
+اعتبارسنجی تنها کاربرد Pipeهای سفارشی نیست. همان‌طور که در ابتدای این فصل اشاره شد، یک Pipe همچنین می‌تواند داده‌های ورودی را به قالب دلخواه **تبدیل** کند. این کار به این دلیل ممکن است که مقدار بازگشتی از Method `transform()` جایگزین مقدار قبلی آرگومان می‌شود.
 
-When is this useful? Sometimes the data passed from the client needs to be changed (for example, converted from a string to an integer) before the route handler can process it. Some required fields may also be missing, and you may want to apply default values. **Transformation pipes** perform these functions by interposing a processing function between the client request and the route handler.
+این قابلیت چه زمانی مفید است؟ گاهی اوقات داده‌های ارسال‌شده از سمت Client پیش از آنکه Route Handler بتواند آن‌ها را پردازش کند نیاز به تغییر دارند (برای نمونه، تبدیل از رشته به عدد صحیح). همچنین ممکن است برخی فیلدهای الزامی ارسال نشده باشند و بخواهید مقادیر پیش‌فرض اعمال کنید. **Transformation Pipeها** این وظایف را با قرار دادن یک تابع پردازشی میان Request سمت Client و Route Handler انجام می‌دهند.
 
-Here's a simple `ParseIntPipe` that parses a string into an integer. (As noted above, Nest has a more sophisticated built-in `ParseIntPipe`; this is a simple example of a custom transformation pipe.)
+در ادامه یک `ParseIntPipe` ساده آمده است که یک رشته را به عدد صحیح Parse می‌کند. (همان‌طور که پیش‌تر اشاره شد، Nest یک `ParseIntPipe` توکار و پیشرفته‌تر دارد؛ این تنها یک مثال ساده از یک Transformation Pipe سفارشی است.)
 
 ```typescript
 @@filename(parse-int.pipe)
@@ -519,7 +519,7 @@ export class ParseIntPipe {
 }
 ```
 
-We can then bind this pipe to the selected parameter:
+سپس می‌توانیم این Pipe را به پارامتر انتخاب‌شده متصل کنیم:
 
 ```typescript
 @@filename()
@@ -535,7 +535,7 @@ async findOne(id) {
 }
 ```
 
-Another useful transformation is to look up an **existing user** entity in the database using an ID supplied in the request:
+یکی دیگر از تبدیل‌های مفید، یافتن Entity یک **کاربر موجود** در پایگاه داده با استفاده از ID ارسال‌شده در Request است:
 
 ```typescript
 @@filename()
@@ -551,11 +551,11 @@ findOne(userEntity) {
 }
 ```
 
-We leave the implementation of this pipe to the reader. Like all other transformation pipes, it receives an input value (an `id`) and returns an output value (a `UserEntity` object). This makes your code more declarative and [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) by moving boilerplate out of the route handler and into a reusable pipe.
+پیاده‌سازی این Pipe را به خواننده واگذار می‌کنیم. مانند سایر Transformation Pipeها، این Pipe یک مقدار ورودی (یک `id`) دریافت می‌کند و یک مقدار خروجی (یک شیء `UserEntity`) برمی‌گرداند. این کار با انتقال کدهای Boilerplate از Route Handler به یک Pipe قابل استفادهٔ مجدد، باعث می‌شود کد شما بیشتر حالت Declarative پیدا کند و مطابق اصل [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) باشد.
 
-#### Providing defaults
+#### فراهم کردن مقادیر پیش‌فرض
 
-By default, `Parse*` pipes expect a parameter's value to be defined and throw an exception when they receive `null` or `undefined` (unless you set their `optional` option to `true`). To let an endpoint handle missing query string parameters, provide a default value that is applied before the `Parse*` pipes operate on it. The `DefaultValuePipe` serves this purpose. Instantiate a `DefaultValuePipe` in the `@Query()` decorator before the relevant `Parse*` pipe, as shown below:
+به‌صورت پیش‌فرض، Pipeهای `Parse*` انتظار دارند مقدار پارامتر تعریف‌شده باشد و هنگام دریافت `null` یا `undefined` یک Exception پرتاب می‌کنند (مگر آنکه گزینهٔ `optional` آن‌ها را روی `true` تنظیم کنید). برای اینکه یک Endpoint بتواند نبود پارامترهای Query String را مدیریت کند، یک مقدار پیش‌فرض فراهم کنید تا پیش از اجرای Pipeهای `Parse*` روی آن اعمال شود. `DefaultValuePipe` برای همین منظور طراحی شده است. همان‌طور که در زیر نشان داده شده است، یک `DefaultValuePipe` را در Decorator `@Query()` پیش از Pipe `Parse*` مرتبط نمونه‌سازی کنید:
 
 ```typescript
 @@filename()
