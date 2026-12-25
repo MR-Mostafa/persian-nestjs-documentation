@@ -1,16 +1,16 @@
-### Lazy loading modules
+### Lazy Loading برای Moduleها
 
-By default, modules are eagerly loaded: as soon as the application loads, so do all the modules, whether or not they are immediately needed. This is fine for most applications, but it can become a bottleneck for apps and workers running in a **serverless environment**, where startup latency ("cold start") is crucial.
+به‌صورت پیش‌فرض، Moduleها به‌صورت Eager بارگذاری می‌شوند: به‌محض بارگذاری برنامه، تمام Moduleها نیز بارگذاری می‌شوند، چه فوراً به آن‌ها نیاز باشد و چه نباشد. این رفتار برای بیشتر برنامه‌ها مناسب است، اما می‌تواند برای برنامه‌ها و Workerهایی که در یک **محیط Serverless** اجرا می‌شوند و در آن Latency راه‌اندازی («Cold Start») اهمیت حیاتی دارد، به گلوگاه تبدیل شود.
 
-Lazy loading can decrease bootstrap time by loading only the modules required by a specific serverless function invocation. You can also load other modules asynchronously once the serverless function is "warm", to further speed up bootstrap time for subsequent calls (deferred module registration).
+Lazy Loading می‌تواند با بارگذاری تنها Moduleهایی که یک فراخوانی خاص از تابع Serverless به آن‌ها نیاز دارد، زمان Bootstrap را کاهش دهد. همچنین می‌توانید پس از «Warm» شدن تابع Serverless، سایر Moduleها را به‌صورت Asynchronous بارگذاری کنید تا زمان Bootstrap برای فراخوانی‌های بعدی باز هم کوتاه‌تر شود (ثبت با تأخیر Module).
 
-> info **Hint** If you're familiar with the **[Angular](https://angular.dev/)** framework, you might have seen the term "[lazy-loading modules](https://angular.dev/guide/ngmodules/lazy-loading#lazy-loading-basics)" before. This technique is **functionally different** in Nest, so think of it as an entirely different feature that happens to share a similar name.
+> info **نکته** اگر با Framework **[Angular](https://angular.dev/)** آشنا باشید، ممکن است پیش‌تر با اصطلاح «[lazy-loading modules](https://angular.dev/guide/ngmodules/lazy-loading#lazy-loading-basics)» روبه‌رو شده باشید. این تکنیک در Nest **از نظر عملکردی متفاوت** است؛ بنابراین آن را قابلیتی کاملاً جداگانه در نظر بگیرید که صرفاً نام مشابهی دارد.
 
-> warning **Warning** [Lifecycle hook methods](/fundamentals/lifecycle-events) are not invoked in lazy loaded modules and services.
+> warning **هشدار** [Methodهای Lifecycle Hook](/fundamentals/lifecycle-events) در Moduleها و Serviceهایی که به‌صورت Lazy بارگذاری شده‌اند فراخوانی نمی‌شوند.
 
-#### Getting started
+#### شروع کار
 
-To load modules on demand, Nest provides the `LazyModuleLoader` class, which you inject into a class like any other dependency:
+برای بارگذاری Moduleها در زمان نیاز، Nest با ارائهٔ Class `LazyModuleLoader` این امکان را فراهم می‌کند که آن را مانند هر وابستگی دیگری به یک Class تزریق کنید:
 
 ```typescript
 @@filename(cats.service)
@@ -28,23 +28,23 @@ export class CatsService {
 }
 ```
 
-> info **Hint** The `LazyModuleLoader` class is imported from the `@nestjs/core` package.
+> info **نکته** Class `LazyModuleLoader` از Package `@nestjs/core` Import می‌شود.
 
-Alternatively, you can obtain a reference to the `LazyModuleLoader` provider from within your application bootstrap file (`main.ts`):
+به‌عنوان روش جایگزین، می‌توانید از درون فایل Bootstrap برنامهٔ خود (`main.ts`) ارجاعی به Provider مربوط به `LazyModuleLoader` به دست آورید:
 
 ```typescript
 // "app" represents a Nest application instance
 const lazyModuleLoader = app.get(LazyModuleLoader);
 ```
 
-With this in place, you can load any module using the following construction:
+با آماده شدن این بخش، می‌توانید هر Module را با ساختار زیر بارگذاری کنید:
 
 ```typescript
 const { LazyModule } = await import('./lazy.module.js');
 const moduleRef = await this.lazyModuleLoader.load(() => LazyModule);
 ```
 
-> info **Hint** Lazy loaded modules are **cached** on the first `LazyModuleLoader#load` method invocation. Each subsequent attempt to load `LazyModule` is therefore **very fast** and returns a cached instance instead of loading the module again.
+> info **نکته** Moduleهای بارگذاری‌شده به‌صورت Lazy در نخستین باری که Method `LazyModuleLoader#load` فراخوانی می‌شود، **Cache می‌شوند**. بنابراین هر تلاش بعدی برای بارگذاری `LazyModule` **بسیار سریع** است و به‌جای بارگذاری مجدد Module، همان Instance موجود در Cache را برمی‌گرداند.
 >
 > ```bash
 > Load "LazyModule" attempt: 1
@@ -55,15 +55,15 @@ const moduleRef = await this.lazyModuleLoader.load(() => LazyModule);
 > time: 0.303ms
 > ```
 >
-> Also, lazy loaded modules share the same module graph as the modules eagerly loaded on application bootstrap, as well as any other lazy modules registered later in your app.
+> همچنین، Moduleهای بارگذاری‌شده به‌صورت Lazy با Moduleهایی که هنگام Bootstrap برنامه به‌صورت Eager بارگذاری شده‌اند و نیز هر Lazy Module دیگری که بعداً در برنامهٔ شما ثبت شود، گراف Module یکسانی دارند.
 
-Here, `lazy.module.ts` is a TypeScript file that exports a **regular Nest module** (no extra changes are required).
+در اینجا، `lazy.module.ts` یک فایل TypeScript است که یک **Module معمولی Nest** را Export می‌کند (نیازی به هیچ تغییر اضافه‌ای نیست).
 
-The `LazyModuleLoader#load` method returns the [module reference](/fundamentals/module-ref) (of `LazyModule`), which lets you navigate the internal list of providers and obtain a reference to any provider, using its injection token as a lookup key.
+Method `LazyModuleLoader#load` یک [Module Reference](/fundamentals/module-ref) (مربوط به `LazyModule`) برمی‌گرداند که به شما امکان می‌دهد فهرست داخلی Providerها را پیمایش کنید و با استفاده از Injection Token هر Provider به‌عنوان کلید جست‌وجو، ارجاعی به آن به دست آورید.
 
-> info **Hint** The `load()` method accepts an optional second argument, an options object. Set its `logger` property to `false` to suppress the logs Nest generates while loading the module.
+> info **نکته** Method `load()` یک آرگومان دوم اختیاری به‌صورت یک Object تنظیمات می‌پذیرد. Property `logger` آن را روی `false` تنظیم کنید تا Logهایی که Nest هنگام بارگذاری Module تولید می‌کند، نمایش داده نشوند.
 
-For example, suppose we have a `LazyModule` with the following definition:
+برای نمونه، فرض کنید یک `LazyModule` با تعریف زیر داریم:
 
 ```typescript
 @Module({
@@ -73,9 +73,9 @@ For example, suppose we have a `LazyModule` with the following definition:
 export class LazyModule {}
 ```
 
-> info **Hint** Lazy loaded modules cannot be registered as **global modules**, because they are registered lazily, on demand, after all the statically registered modules have been instantiated. Likewise, registered **global enhancers** (guards, interceptors, etc.) **will not work** properly either.
+> info **نکته** Moduleهای بارگذاری‌شده به‌صورت Lazy نمی‌توانند به‌عنوان **Global Module** ثبت شوند، زیرا به‌صورت Lazy و در زمان نیاز، پس از نمونه‌سازی تمام Moduleهای ثبت‌شده به‌صورت Static، ثبت می‌شوند. به همین ترتیب، **Global Enhancerهای** ثبت‌شده (Guardها، Interceptorها و غیره) نیز به‌درستی **کار نخواهند کرد**.
 
-With this, we can obtain a reference to the `LazyService` provider:
+با این تعریف، می‌توانیم ارجاعی به Provider مربوط به `LazyService` به دست آوریم:
 
 ```typescript
 const { LazyModule } = await import('./lazy.module.js');
@@ -85,7 +85,7 @@ const { LazyService } = await import('./lazy.service.js');
 const lazyService = moduleRef.get(LazyService);
 ```
 
-> warning **Warning** If you use **webpack**, update your `tsconfig.json` file: set `compilerOptions.module` to `"esnext"` and add the `compilerOptions.moduleResolution` property with `"node"` as its value:
+> warning **هشدار** اگر از **webpack** استفاده می‌کنید، فایل `tsconfig.json` خود را به‌روزرسانی کنید: مقدار `compilerOptions.module` را روی `"esnext"` قرار دهید و Property `compilerOptions.moduleResolution` را با مقدار `"node"` اضافه کنید:
 >
 > ```json
 > {
@@ -97,20 +97,20 @@ const lazyService = moduleRef.get(LazyService);
 > }
 > ```
 >
-> With these options set, you can use webpack's [code splitting](https://webpack.js.org/guides/code-splitting/) feature.
+> با تنظیم این گزینه‌ها، می‌توانید از قابلیت [Code Splitting](https://webpack.js.org/guides/code-splitting/) در webpack استفاده کنید.
 
-#### Lazy loading controllers, gateways, and resolvers
+#### Lazy Loading برای Controllerها، Gatewayها و Resolverها
 
-Because controllers (or resolvers, in GraphQL applications) in Nest represent sets of routes, paths, or topics (or queries and mutations), you **cannot lazy load them** using the `LazyModuleLoader` class.
+از آنجا که Controllerها (یا Resolverها در برنامه‌های GraphQL) در Nest نمایندهٔ مجموعه‌ای از Routeها، مسیرها یا Topicها (یا Queryها و Mutationها) هستند، با استفاده از Class `LazyModuleLoader` **نمی‌توانید آن‌ها را به‌صورت Lazy بارگذاری کنید**.
 
-> error **Warning** Controllers, [resolvers](/graphql/resolvers), and [gateways](/websockets/gateways) registered inside lazy loaded modules will not behave as expected. Similarly, you cannot register middleware (by implementing the `NestModule` interface's `configure()` method with the `MiddlewareConsumer`) on demand.
+> error **هشدار** Controllerها، [Resolverها](/graphql/resolvers) و [Gatewayهایی](/websockets/gateways) که درون Moduleهای بارگذاری‌شده به‌صورت Lazy ثبت شده‌اند، مطابق انتظار عمل نخواهند کرد. به‌طور مشابه، نمی‌توانید Middleware را (با پیاده‌سازی Method `configure()` از Interface `NestModule` همراه با `MiddlewareConsumer`) در زمان نیاز ثبت کنید.
 
-For example, suppose you're building a REST API (HTTP application) with Fastify under the hood (using the `@nestjs/platform-fastify` package). Fastify doesn't let you register routes after the application is ready and listening. So even if Nest analyzed the route mappings registered in the module's controllers, the lazy loaded routes would not be accessible, because there is no way to register them at runtime.
+برای نمونه، فرض کنید در حال ساخت یک REST API (برنامهٔ HTTP) با Fastify در لایهٔ زیرین (با استفاده از Package `@nestjs/platform-fastify`) هستید. Fastify به شما اجازه نمی‌دهد پس از آنکه برنامه آماده شد و شروع به گوش دادن کرد، Route جدیدی ثبت کنید. بنابراین حتی اگر Nest نگاشت Routeهای ثبت‌شده در Controllerهای Module را تحلیل می‌کرد، Routeهای بارگذاری‌شده به‌صورت Lazy قابل دسترس نبودند، زیرا هیچ راهی برای ثبت آن‌ها در Runtime وجود ندارد.
 
-Likewise, some transport strategies provided by the `@nestjs/microservices` package (including Kafka, gRPC, and RabbitMQ) must subscribe to specific topics or channels before the connection is established. Once your application starts listening to messages, the framework can't subscribe to new topics.
+به‌طور مشابه، برخی Transport Strategyهای ارائه‌شده توسط Package `@nestjs/microservices` (از جمله Kafka، gRPC و RabbitMQ) باید پیش از برقراری اتصال، به Topicها یا Channelهای مشخصی Subscribe شوند. به‌محض اینکه برنامهٔ شما شروع به گوش دادن به پیام‌ها کند، Framework نمی‌تواند به Topicهای جدید Subscribe شود.
 
-Finally, the `@nestjs/graphql` package, with the code first approach enabled, generates the GraphQL schema on the fly based on metadata. This requires all classes to be loaded beforehand; otherwise, it can't create a valid schema.
+در نهایت، Package `@nestjs/graphql` با فعال بودن رویکرد Code First، Schema مربوط به GraphQL را در لحظه بر اساس Metadata تولید می‌کند. این کار نیازمند آن است که تمام Classها از پیش بارگذاری شده باشند؛ در غیر این صورت نمی‌تواند یک Schema معتبر بسازد.
 
-#### Common use-cases
+#### کاربردهای رایج
 
-Lazy loaded modules are most common when a worker, cron job, lambda or other serverless function, or webhook must trigger different services (different logic) based on its input arguments (route path, date, query parameters, etc.). Lazy loading modules makes less sense for monolithic applications, where startup time is largely irrelevant.
+Moduleهای بارگذاری‌شده به‌صورت Lazy بیشتر زمانی کاربرد دارند که یک Worker، Cron Job، Lambda یا تابع Serverless دیگر، یا یک Webhook باید بر اساس آرگومان‌های ورودی خود (مسیر Route، تاریخ، Query Parameterها و غیره)، Serviceهای متفاوتی (منطق متفاوتی) را اجرا کند. Lazy Loading برای Moduleها در برنامه‌های Monolithic که در آن‌ها زمان راه‌اندازی چندان اهمیتی ندارد، توجیه کمتری دارد.
