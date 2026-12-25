@@ -1,13 +1,13 @@
-### Platform agnosticism
+### استقلال از Platform
 
-Nest is a platform-agnostic framework. You can develop **reusable logical parts** and use them across different types of applications. For example, most components can be reused without change across different underlying HTTP server frameworks (e.g., Express and Fastify), and even across different _types_ of applications (e.g., HTTP servers, microservices with different transport layers, and WebSockets).
+Nest یک Framework مستقل از Platform است. می‌توانید **بخش‌های منطقی قابل‌استفادهٔ مجدد** توسعه دهید و آن‌ها را در انواع مختلف برنامه‌ها به کار ببرید. برای نمونه، بیشتر Componentها را می‌توان بدون تغییر روی HTTP Server Frameworkهای زیربنایی مختلف (مانند Express و Fastify) و حتی در _انواع_ مختلف برنامه‌ها (مانند HTTP Serverها، Microserviceهایی با لایه‌های Transport متفاوت و WebSockets) دوباره به کار برد.
 
-#### Build once, use everywhere
+#### یک بار بسازید، همه‌جا استفاده کنید
 
-The **Overview** section of the documentation primarily shows coding techniques using HTTP server frameworks (e.g., apps providing a REST API or an MVC-style server-side rendered app). However, all those building blocks can be used on top of different transport layers ([microservices](/microservices/basics) or [WebSockets](/websockets/gateways)).
+بخش **Overview** مستندات عمدتاً تکنیک‌های کدنویسی را با استفاده از HTTP Server Frameworkها نشان می‌دهد (برای نمونه، برنامه‌هایی که REST API ارائه می‌دهند یا یک برنامهٔ Server-side Rendered به سبک MVC). با این حال، تمام این اجزای سازنده را می‌توان روی لایه‌های Transport متفاوت ([Microserviceها](/microservices/basics) یا [WebSockets](/websockets/gateways)) نیز به کار برد.
 
-Nest also comes with a dedicated [GraphQL](/graphql/quick-start) module. You can use GraphQL as your API layer interchangeably with a REST API.
+Nest همچنین دارای یک Module اختصاصی [GraphQL](/graphql/quick-start) است. می‌توانید از GraphQL و REST API به‌جای یکدیگر به‌عنوان لایهٔ API خود استفاده کنید.
 
-In addition, the [application context](/standalone-applications) feature lets you build any kind of Node.js application on top of Nest, including cron jobs and CLI apps.
+علاوه بر این، قابلیت [Application Context](/standalone-applications) به شما امکان می‌دهد هر نوع برنامهٔ Node.js را، از جمله Cron Jobها و برنامه‌های CLI، بر پایهٔ Nest بسازید.
 
-Nest aims to be a full-fledged platform for Node.js apps that brings a higher level of modularity and reusability to your applications. Build once, use everywhere.
+هدف Nest این است که به یک Platform کامل برای برنامه‌های Node.js تبدیل شود و سطح بالاتری از Modularity و قابلیت استفادهٔ مجدد را برای برنامه‌های شما فراهم کند. یک بار بسازید، همه‌جا استفاده کنید.
