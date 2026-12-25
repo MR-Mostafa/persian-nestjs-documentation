@@ -1,10 +1,10 @@
-### Discovery service
+### Discovery Service
 
-The `DiscoveryService`, provided by the `@nestjs/core` package, lets you dynamically inspect and retrieve providers, controllers, and their metadata within a NestJS application. This is particularly useful when building plugins, decorators, or advanced features that rely on runtime introspection, and lets you build more flexible, modular architectures with automated, dynamic behavior.
+`DiscoveryService` که در Package `@nestjs/core` ارائه می‌شود، به شما امکان می‌دهد Providerها، Controllerها و Metadata آن‌ها را به‌صورت پویا درون یک برنامهٔ NestJS بررسی و بازیابی کنید. این قابلیت به‌ویژه هنگام ساخت Pluginها، Decoratorها یا قابلیت‌های پیشرفته‌ای که بر Introspection در Runtime متکی هستند، کاربردی است و امکان ساخت معماری‌های انعطاف‌پذیرتر و ماژولارتر با رفتار خودکار و پویا را فراهم می‌کند.
 
-#### Getting started
+#### شروع کار
 
-Before using `DiscoveryService`, import the `DiscoveryModule` into the module where you intend to use it. This makes the service available for dependency injection:
+پیش از استفاده از `DiscoveryService`، `DiscoveryModule` را در Module مورد نظر خود که قصد استفاده از این Service را در آن دارید، Import کنید. این کار Service را برای Dependency Injection در دسترس قرار می‌دهد:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -18,7 +18,7 @@ import { ExampleService } from './example.service.js';
 export class ExampleModule {}
 ```
 
-Once the module is set up, you can inject `DiscoveryService` into any provider that needs dynamic discovery:
+پس از تنظیم Module، می‌توانید `DiscoveryService` را به هر Provider که به کشف پویا نیاز دارد، تزریق کنید:
 
 ```typescript
 @@filename(example.service)
@@ -36,25 +36,25 @@ export class ExampleService {
 }
 ```
 
-#### Discovering providers and controllers
+#### کشف Providerها و Controllerها
 
-A key capability of `DiscoveryService` is retrieving all registered providers in the application, which is useful for dynamically processing providers based on specific conditions. The following snippet retrieves all providers:
+یکی از قابلیت‌های کلیدی `DiscoveryService` بازیابی تمام Providerهای ثبت‌شده در برنامه است که برای پردازش پویای Providerها بر اساس شرایط خاص مفید است. قطعهٔ کد زیر تمام Providerها را بازیابی می‌کند:
 
 ```typescript
 const providers = this.discoveryService.getProviders();
 console.log(providers);
 ```
 
-Each returned object is an `InstanceWrapper`, which holds information such as the provider's instance, token, and class (`metatype`). Similarly, to retrieve all registered controllers within the application, use:
+هر شیء بازگشتی یک `InstanceWrapper` است که اطلاعاتی مانند Instance، Token و Class (`metatype`) مربوط به Provider را در بر دارد. به‌طور مشابه، برای بازیابی تمام Controllerهای ثبت‌شده در برنامه از کد زیر استفاده کنید:
 
 ```typescript
 const controllers = this.discoveryService.getControllers();
 console.log(controllers);
 ```
 
-This is useful when controllers need to be processed dynamically, e.g., for analytics tracking or automatic registration mechanisms.
+این کار زمانی مفید است که Controllerها باید به‌صورت پویا پردازش شوند؛ برای نمونه، در ردیابی Analytics یا سازوکارهای ثبت خودکار.
 
-Both methods accept an optional options object. Pass an `include` array of module classes to limit discovery to those modules:
+هر دو Method یک شیء اختیاری حاوی گزینه‌ها می‌پذیرند. برای محدود کردن کشف به Moduleهای مشخص، آرایهٔ `include` شامل Classهای آن Moduleها را ارسال کنید:
 
 ```typescript
 const providers = this.discoveryService.getProviders({
@@ -62,11 +62,11 @@ const providers = this.discoveryService.getProviders({
 });
 ```
 
-#### Extracting metadata
+#### استخراج Metadata
 
-Beyond discovering providers and controllers, `DiscoveryService` also retrieves metadata attached to these components. This is particularly valuable when working with custom decorators that store metadata at runtime.
+علاوه بر کشف Providerها و Controllerها، `DiscoveryService`، Metadata پیوست‌شده به این Componentها را نیز بازیابی می‌کند. این قابلیت به‌ویژه هنگام کار با Decoratorهای سفارشی که Metadata را در Runtime ذخیره می‌کنند، ارزشمند است.
 
-For example, consider a custom decorator used to tag providers with specific metadata:
+برای نمونه، یک Decorator سفارشی را در نظر بگیرید که برای برچسب‌گذاری Providerها با Metadata خاص به کار می‌رود:
 
 ```typescript
 import { DiscoveryService } from '@nestjs/core';
@@ -74,7 +74,7 @@ import { DiscoveryService } from '@nestjs/core';
 export const FeatureFlag = DiscoveryService.createDecorator();
 ```
 
-Applying this decorator to a service stores metadata that can later be queried:
+اعمال این Decorator روی یک Service، Metadata را ذخیره می‌کند تا بعداً بتوان آن را Query کرد:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -85,7 +85,7 @@ import { FeatureFlag } from './custom-metadata.decorator.js';
 export class CustomService {}
 ```
 
-Once metadata is attached to providers this way, you can use `DiscoveryService` to filter providers based on the assigned metadata. The following snippet retrieves a provider tagged with a specific metadata value:
+پس از آنکه Metadata به این شیوه به Providerها پیوست شد، می‌توانید از `DiscoveryService` برای فیلتر کردن Providerها بر اساس Metadata اختصاص‌یافته استفاده کنید. قطعهٔ کد زیر یک Provider را که با مقدار Metadata مشخصی برچسب‌گذاری شده است، بازیابی می‌کند:
 
 ```typescript
 const providers = this.discoveryService.getProviders();
@@ -102,7 +102,7 @@ console.log(
 );
 ```
 
-Decorators created with `DiscoveryService.createDecorator()` also register the classes they decorate, so you can retrieve only those classes by passing the decorator's `KEY` as the `metadataKey` option, instead of filtering all providers yourself:
+Decoratorهایی که با `DiscoveryService.createDecorator()` ساخته می‌شوند، Classهایی را که روی آن‌ها اعمال می‌شوند نیز ثبت می‌کنند؛ بنابراین می‌توانید به‌جای فیلتر کردن دستی تمام Providerها، با ارسال `KEY` آن Decorator به‌عنوان گزینهٔ `metadataKey`، تنها همان Classها را بازیابی کنید:
 
 ```typescript
 const providers = this.discoveryService.getProviders({
@@ -110,8 +110,8 @@ const providers = this.discoveryService.getProviders({
 });
 ```
 
-The same decorator can also be applied to methods. To read method-level metadata, pass the method name as the third argument to `getMetadataByDecorator()`.
+همین Decorator را می‌توان روی Methodها نیز اعمال کرد. برای خواندن Metadata در سطح Method، نام Method را به‌عنوان آرگومان سوم به `getMetadataByDecorator()` ارسال کنید.
 
-#### Conclusion
+#### جمع‌بندی
 
-`DiscoveryService` enables runtime introspection in NestJS applications. By discovering providers, controllers, and their metadata dynamically, it serves as a building block for extensible frameworks, plugins, and automation-driven features, whether you need to scan and process providers, extract metadata for further processing, or build modular architectures.
+`DiscoveryService` در برنامه‌های NestJS، امکان Introspection در Runtime را فراهم می‌کند. این Service با کشف پویای Providerها، Controllerها و Metadata آن‌ها، یکی از اجزای سازندهٔ Frameworkهای توسعه‌پذیر، Pluginها و قابلیت‌های مبتنی بر خودکارسازی است؛ چه به اسکن و پردازش Providerها نیاز داشته باشید، چه به استخراج Metadata برای پردازش‌های بعدی و چه به ساخت معماری‌های ماژولار.
