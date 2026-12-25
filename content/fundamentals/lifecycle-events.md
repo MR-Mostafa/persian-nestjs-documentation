@@ -1,40 +1,40 @@
-### Lifecycle Events
+### رویدادهای Lifecycle
 
-A Nest application, as well as every application element, has a lifecycle managed by Nest. Nest provides **lifecycle hooks** that give you visibility into key lifecycle events and let you act (run registered code on your modules, providers, or controllers) when they occur.
+یک برنامهٔ Nest و همین‌طور هر یک از اجزای آن، دارای یک Lifecycle است که توسط Nest مدیریت می‌شود. Nest برای شما **Lifecycle Hookهایی** فراهم می‌کند که دید روشنی نسبت به رویدادهای کلیدی Lifecycle می‌دهند و امکان می‌دهند هنگام رخ دادن آن‌ها واکنش نشان دهید (کدهای ثبت‌شده را روی Moduleها، Providerها یا Controllerهای خود اجرا کنید).
 
-#### Lifecycle sequence
+#### توالی Lifecycle
 
-The following diagram depicts the sequence of key application lifecycle events, from the time the application is bootstrapped until the Node.js process exits. The overall lifecycle divides into three phases: **initializing**, **running**, and **terminating**. With this lifecycle in mind, you can plan for the appropriate initialization of modules and services, manage active connections, and gracefully shut down your application when it receives a termination signal.
+نمودار زیر توالی رویدادهای کلیدی Lifecycle برنامه را از زمان Bootstrap شدن برنامه تا خروج Process در Node.js نمایش می‌دهد. کل Lifecycle به سه فاز تقسیم می‌شود: **مقداردهی اولیه**، **اجرا** و **خاتمه**. با در نظر داشتن این Lifecycle می‌توانید برای مقداردهی اولیهٔ مناسب Moduleها و Serviceها برنامه‌ریزی کنید، اتصال‌های فعال را مدیریت کنید و هنگام دریافت سیگنال خاتمه، برنامهٔ خود را به‌صورت کنترل‌شده متوقف کنید.
 
 <figure><img class="illustrative-image" src="/assets/lifecycle-events.png" /></figure>
 
-#### Lifecycle events
+#### رویدادهای Lifecycle
 
-Lifecycle events happen during application bootstrapping and shutdown. Nest calls registered lifecycle hook methods on modules, providers, and controllers at each of the following lifecycle events (**shutdown hooks** must be enabled first, as described in [Application shutdown](/fundamentals/lifecycle-events#application-shutdown)). As shown in the diagram above, Nest also calls the appropriate underlying methods to begin and stop listening for connections.
+رویدادهای Lifecycle هنگام Bootstrap شدن و Shutdown برنامه رخ می‌دهند. Nest در هر یک از رویدادهای Lifecycle زیر، Methodهای ثبت‌شدهٔ Lifecycle Hook روی Moduleها، Providerها و Controllerها را فراخوانی می‌کند (همان‌طور که در بخش [خاتمهٔ برنامه](/fundamentals/lifecycle-events#application-shutdown) توضیح داده شده است، **Shutdown Hookها** باید ابتدا فعال شده باشند). همان‌طور که در نمودار بالا نشان داده شده است، Nest همچنین Methodهای زیربنایی مناسب را برای آغاز و توقف گوش دادن به اتصال‌ها فراخوانی می‌کند.
 
-In the following table, `onModuleInit()` and `onApplicationBootstrap()` are triggered only when the application is initialized: when you call `app.init()` or `app.listen()` explicitly, or when you create a standalone application with `NestFactory.createApplicationContext()`, which initializes it for you.
+در جدول زیر، `onModuleInit()` و `onApplicationBootstrap()` تنها زمانی فراخوانی می‌شوند که برنامه مقداردهی اولیه شود: هنگامی که `app.init()` یا `app.listen()` را به‌طور صریح فراخوانی کنید، یا زمانی که یک برنامهٔ مستقل با `NestFactory.createApplicationContext()` ایجاد کنید که خودش مقداردهی اولیه را برای شما انجام می‌دهد.
 
-The `onModuleDestroy()`, `beforeApplicationShutdown()`, and `onApplicationShutdown()` hooks are triggered only when you call `app.close()` explicitly, or when the process receives a system signal (such as `SIGTERM`) and you have called `enableShutdownHooks()` at application bootstrap (see [Application shutdown](/fundamentals/lifecycle-events#application-shutdown) below).
+Hookهای `onModuleDestroy()`، `beforeApplicationShutdown()` و `onApplicationShutdown()` تنها زمانی فراخوانی می‌شوند که `app.close()` را به‌طور صریح فراخوانی کنید، یا هنگامی که Process یک سیگنال سیستمی (مانند `SIGTERM`) دریافت کند و شما در زمان Bootstrap برنامه، `enableShutdownHooks()` را فراخوانی کرده باشید (بخش [خاتمهٔ برنامه](/fundamentals/lifecycle-events#application-shutdown) را در ادامه ببینید).
 
-| Lifecycle hook method           | Lifecycle event triggering the hook method call                                                                                                                                                                   |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `onModuleInit()`                | Called once the host module's dependencies have been resolved.                                                                                                                                                    |
-| `onApplicationBootstrap()`      | Called once all modules have been initialized, but before listening for connections.                                                                                                                              |
-| `onModuleDestroy()`\*           | Called after a termination signal (e.g., `SIGTERM`) has been received.                                                                                                                                            |
-| `beforeApplicationShutdown()`\* | Called after all `onModuleDestroy()` handlers have completed (Promises resolved or rejected);<br />once complete (Promises resolved or rejected), all existing connections will be closed (`app.close()` called). |
-| `onApplicationShutdown()`\*     | Called after connections close, as the last step of `app.close()`.                                                                                                                                                |
+| Method مربوط به Lifecycle Hook  | رویداد Lifecycle که باعث فراخوانی Method مربوط به Hook می‌شود                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onModuleInit()`                | پس از Resolve شدن وابستگی‌های Module میزبان فراخوانی می‌شود.                                                                                                                                                         |
+| `onApplicationBootstrap()`      | پس از مقداردهی اولیهٔ تمام Moduleها، اما پیش از شروع گوش دادن به اتصال‌ها فراخوانی می‌شود.                                                                                                                             |
+| `onModuleDestroy()`\*           | پس از دریافت سیگنال خاتمه (برای نمونه، `SIGTERM`) فراخوانی می‌شود.                                                                                                                                                   |
+| `beforeApplicationShutdown()`\* | پس از تکمیل تمام Handlerهای `onModuleDestroy()` (Resolve یا Reject شدن Promiseها) فراخوانی می‌شود؛<br />پس از تکمیل (Resolve یا Reject شدن Promiseها)، تمام اتصال‌های موجود بسته می‌شوند (`app.close()` فراخوانی می‌شود). |
+| `onApplicationShutdown()`\*     | پس از بسته شدن اتصال‌ها، به‌عنوان آخرین گام `app.close()` فراخوانی می‌شود.                                                                                                                                             |
 
-\* For these events, if you're not calling `app.close()` explicitly, you must opt in to make them work with system signals such as `SIGTERM`. See [Application shutdown](/fundamentals/lifecycle-events#application-shutdown) below.
+\* برای این رویدادها، اگر `app.close()` را به‌طور صریح فراخوانی نمی‌کنید، باید این قابلیت را فعال کنید تا با سیگنال‌های سیستمی مانند `SIGTERM` کار کنند. بخش [خاتمهٔ برنامه](/fundamentals/lifecycle-events#application-shutdown) را در ادامه ببینید.
 
-> info **Hint** A microservice transporter with the `gracefulShutdown` option (see [TCP](/microservices/basics#getting-started), [Redis](/microservices/redis#options), [NATS](/microservices/nats#options), [MQTT](/microservices/mqtt#options), [RabbitMQ](/microservices/rabbitmq#options), and [gRPC](/microservices/grpc#options)) lets the requests and events being handled finish before `onApplicationShutdown()` is called.
+> info **نکته** یک Microservice Transporter که گزینهٔ `gracefulShutdown` را دارد (به [TCP](/microservices/basics#getting-started)، [Redis](/microservices/redis#options)، [NATS](/microservices/nats#options)، [MQTT](/microservices/mqtt#options)، [RabbitMQ](/microservices/rabbitmq#options) و [gRPC](/microservices/grpc#options) مراجعه کنید)، اجازه می‌دهد Requestها و رویدادهای در حال پردازش پیش از فراخوانی `onApplicationShutdown()` به پایان برسند.
 
-> warning **Warning** The lifecycle hooks listed above are not triggered for **request-scoped** classes. Request-scoped classes are not tied to the application lifecycle, and their lifespan is unpredictable. They are created exclusively for each request and garbage-collected after the response is sent.
+> warning **هشدار** Lifecycle Hookهای فهرست‌شده در بالا برای Classهای **Request-scoped** فراخوانی نمی‌شوند. Classهای Request-scoped به Lifecycle برنامه وابسته نیستند و طول عمر آن‌ها غیرقابل‌پیش‌بینی است. این Classها به‌طور انحصاری برای هر Request ساخته می‌شوند و پس از ارسال Response توسط Garbage Collector جمع‌آوری می‌شوند.
 
-> info **Hint** Nest calls `onModuleInit()` and `onApplicationBootstrap()` module by module, ordered by each module's distance from the root module in the import graph: the most deeply imported modules (and global modules) go first, and the root module goes last. Each module's hooks are awaited before Nest moves on to the next module. The shutdown hooks run in the reverse order.
+> info **نکته** Nest دو Method `onModuleInit()` و `onApplicationBootstrap()` را Module به Module و بر اساس فاصلهٔ هر Module از Root Module در گراف Import فراخوانی می‌کند: ابتدا عمیق‌ترین Moduleهای Import‌شده (و Global Moduleها) اجرا می‌شوند و در انتها Root Module اجرا می‌شود. Nest پیش از رفتن به Module بعدی، منتظر تکمیل Hookهای هر Module می‌ماند. Shutdown Hookها به ترتیب معکوس اجرا می‌شوند.
 
-#### Usage
+#### نحوهٔ استفاده
 
-Each lifecycle hook is represented by an interface. Interfaces are technically optional because they do not exist after TypeScript compilation. Nonetheless, it's good practice to use them to benefit from strong typing and editor tooling. To register a lifecycle hook, implement the appropriate interface. For example, to register a method to be called during module initialization on a particular class (e.g., a controller, provider, or module), implement the `OnModuleInit` interface by supplying an `onModuleInit()` method:
+هر Lifecycle Hook با یک Interface نمایش داده می‌شود. Interfaceها از نظر فنی اختیاری هستند، زیرا پس از Compile شدن TypeScript دیگر وجود ندارند. با این حال، استفاده از آن‌ها برای بهره‌مندی از Strong Typing و ابزارهای ویرایشگر رویهٔ مناسبی است. برای ثبت یک Lifecycle Hook، Interface متناظر را پیاده‌سازی کنید. برای نمونه، برای ثبت یک Method که هنگام مقداردهی اولیهٔ Module روی یک Class مشخص (مانند یک Controller، Provider یا Module) فراخوانی شود، Interface مربوط به `OnModuleInit` را با تعریف Method `onModuleInit()` پیاده‌سازی کنید:
 
 ```typescript
 @@filename()
@@ -57,9 +57,9 @@ export class UsersService {
 }
 ```
 
-#### Asynchronous initialization
+#### مقداردهی اولیهٔ Asynchronous
 
-Both the `OnModuleInit` and `OnApplicationBootstrap` hooks let you defer the application initialization process. Return a `Promise`, or mark the method as `async` and `await` the completion of an asynchronous operation in the method body.
+هر دو Hook یعنی `OnModuleInit` و `OnApplicationBootstrap` به شما اجازه می‌دهند فرایند مقداردهی اولیهٔ برنامه را به تعویق بیندازید. یک `Promise` برگردانید یا Method را به‌صورت `async` تعریف کنید و در بدنهٔ Method با `await` منتظر تکمیل یک عملیات Asynchronous بمانید.
 
 ```typescript
 @@filename()
@@ -74,9 +74,9 @@ async onModuleInit() {
 
 #### Application shutdown
 
-The `onModuleDestroy()`, `beforeApplicationShutdown()`, and `onApplicationShutdown()` hooks are called in the terminating phase, in response to an explicit call to `app.close()` or, if you opted in, upon receipt of system signals such as `SIGTERM`. This feature is often used with [Kubernetes](https://kubernetes.io/) to manage container lifecycles, with [Heroku](https://www.heroku.com/) dynos, and with similar services.
+Hookهای `onModuleDestroy()`، `beforeApplicationShutdown()` و `onApplicationShutdown()` در فاز خاتمه، در پاسخ به فراخوانی صریح `app.close()` یا (در صورت فعال‌سازی) هنگام دریافت سیگنال‌های سیستمی مانند `SIGTERM` فراخوانی می‌شوند. این قابلیت اغلب همراه با [Kubernetes](https://kubernetes.io/) برای مدیریت Lifecycle مربوط به Containerها، همراه با Dynoهای [Heroku](https://www.heroku.com/) و خدمات مشابه استفاده می‌شود.
 
-Shutdown hook listeners consume system resources, so they are disabled by default. To use shutdown hooks, you **must enable listeners** by calling `enableShutdownHooks()`:
+Listenerهای Shutdown Hook منابع سیستم را مصرف می‌کنند؛ بنابراین به‌صورت پیش‌فرض غیرفعال هستند. برای استفاده از Shutdown Hookها، با فراخوانی `enableShutdownHooks()` **باید Listenerها را فعال کنید**:
 
 ```typescript
 import { NestFactory } from '@nestjs/core';
@@ -93,11 +93,11 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-> warning **Warning** Due to inherent platform limitations, NestJS has limited support for application shutdown hooks on Windows. You can expect `SIGINT` to work, as well as `SIGBREAK` and, to some extent, `SIGHUP`. However, `SIGTERM` never works on Windows, because killing a process in the Task Manager is unconditional (there is no way for an application to detect or prevent it). To learn more about how `SIGINT`, `SIGBREAK`, and other signals are handled on Windows, see the [libuv signal handling documentation](https://docs.libuv.org/en/v1.x/signal.html) and the Node.js documentation on [signal events](https://nodejs.org/api/process.html#process_signal_events).
+> warning **هشدار** به‌دلیل محدودیت‌های ذاتی Platform، پشتیبانی NestJS از Shutdown Hookهای برنامه در Windows محدود است. می‌توانید انتظار داشته باشید که `SIGINT`، `SIGBREAK` و تا حدی `SIGHUP` کار کنند. با این حال، `SIGTERM` در Windows هرگز کار نمی‌کند، زیرا خاتمه دادن به یک Process در Task Manager بدون قید و شرط است (برنامه هیچ راهی برای تشخیص یا جلوگیری از آن ندارد). برای اطلاعات بیشتر دربارهٔ نحوهٔ مدیریت `SIGINT`، `SIGBREAK` و سایر سیگنال‌ها در Windows، [مستندات مدیریت سیگنال در libuv](https://docs.libuv.org/en/v1.x/signal.html) و مستندات Node.js دربارهٔ [رویدادهای سیگنال](https://nodejs.org/api/process.html#process_signal_events) را ببینید.
 
-> info **Hint** `enableShutdownHooks()` consumes memory by starting listeners. When you run multiple Nest apps in a single Node.js process (e.g., during parallel test runs), Node.js may warn about too many listeners. For this reason, shutdown hooks are not enabled by default. Keep this in mind when running multiple instances in a single Node.js process.
+> info **نکته** `enableShutdownHooks()` با راه‌اندازی Listenerها حافظه مصرف می‌کند. هنگامی که چندین برنامهٔ Nest را در یک Process واحد از Node.js اجرا می‌کنید (برای نمونه، هنگام اجرای موازی Testها)، ممکن است Node.js دربارهٔ تعداد زیاد Listenerها هشدار دهد. به همین دلیل، Shutdown Hookها به‌صورت پیش‌فرض فعال نیستند. هنگام اجرای چندین Instance در یک Process واحد از Node.js، این نکته را در نظر داشته باشید.
 
-When the application receives a termination signal, it calls any registered `onModuleDestroy()`, `beforeApplicationShutdown()`, and `onApplicationShutdown()` methods, in that order. `beforeApplicationShutdown()` and `onApplicationShutdown()` receive the corresponding signal as their first parameter (`onModuleDestroy()` takes no arguments). If a registered method returns a promise, Nest doesn't continue the sequence until the promise is resolved or rejected.
+هنگامی که برنامه یک سیگنال خاتمه دریافت می‌کند، تمام Methodهای ثبت‌شدهٔ `onModuleDestroy()`، `beforeApplicationShutdown()` و `onApplicationShutdown()` را به همین ترتیب فراخوانی می‌کند. `beforeApplicationShutdown()` و `onApplicationShutdown()` سیگنال متناظر را به‌عنوان پارامتر اول خود دریافت می‌کنند (`onModuleDestroy()` هیچ آرگومانی نمی‌گیرد). اگر یک Method ثبت‌شده Promise برگرداند، Nest تا زمانی که آن Promise به وضعیت Resolve یا Reject نرسد، توالی را ادامه نمی‌دهد.
 
 ```typescript
 @@filename()
@@ -116,4 +116,4 @@ class UsersService {
 }
 ```
 
-> info **Hint** Calling `app.close()` doesn't terminate the Node.js process. It only runs the shutdown sequence (the `onModuleDestroy()`, `beforeApplicationShutdown()`, and `onApplicationShutdown()` hooks, plus closing the underlying server). If there are active intervals, long-running background tasks, and so on, the process won't exit on its own.
+> info **نکته** فراخوانی `app.close()` باعث خاتمهٔ Process در Node.js نمی‌شود. این کار تنها توالی Shutdown (شامل Hookهای `onModuleDestroy()`، `beforeApplicationShutdown()` و `onApplicationShutdown()`، به‌علاوهٔ بستن Server زیربنایی) را اجرا می‌کند. اگر Intervalهای فعال، Taskهای پس‌زمینهٔ طولانی‌مدت و مواردی از این دست وجود داشته باشد، Process خودبه‌خود خارج نخواهد شد.
