@@ -1,16 +1,16 @@
-### Custom route decorators
+### Decoratorهای سفارشی Route
 
-Nest is built around a language feature called **decorators**. Decorators are well established in many programming languages but are still relatively new to JavaScript. For a deeper look at how decorators work, see [this article](https://medium.com/google-developers/exploring-es7-decorators-76ecb65fb841). Here's a simple definition:
+Nest بر پایهٔ قابلیتی از زبان به نام **Decoratorها** ساخته شده است. Decoratorها در بسیاری از زبان‌های برنامه‌نویسی مفهومی جاافتاده هستند، اما در JavaScript هنوز نسبتاً جدید محسوب می‌شوند. برای آشنایی عمیق‌تر با نحوهٔ کارکرد Decoratorها، [این مقاله](https://medium.com/google-developers/exploring-es7-decorators-76ecb65fb841) را ببینید. در ادامه یک تعریف ساده آمده است:
 
 <blockquote class="external">
-  An ES2016 decorator is an expression which returns a function and can take a target, name and property descriptor as arguments.
-  You apply it by prefixing the decorator with an <code>@</code> character and placing this at the very top of what
-  you are trying to decorate. Decorators can be defined for either a class, a method or a property.
+  یک Decorator در ES2016 عبارتی است که یک تابع برمی‌گرداند و می‌تواند Target، Name و Property Descriptor را به‌عنوان آرگومان دریافت کند.
+  برای اعمال آن، کاراکتر <code>@</code> را در ابتدای Decorator قرار می‌دهید و آن را دقیقاً بالای بخشی می‌گذارید که قصد Decorate کردن آن را دارید.
+  Decoratorها را می‌توان برای یک Class، یک Method یا یک Property تعریف کرد.
 </blockquote>
 
-#### Param decorators
+#### Param Decoratorها
 
-Nest provides a set of **param decorators** that you can use in HTTP route handlers. The following table lists them along with the plain Express (or Fastify) objects they represent:
+Nest مجموعه‌ای از **Param Decoratorها** را فراهم می‌کند که می‌توانید در Route Handlerهای HTTP از آن‌ها استفاده کنید. جدول زیر فهرست آن‌ها را در کنار اشیای سادهٔ Express (یا Fastify) معادل هر یک نشان می‌دهد:
 
 <table>
   <tbody>
@@ -57,13 +57,13 @@ Nest provides a set of **param decorators** that you can use in HTTP route handl
   </tbody>
 </table>
 
-You can also create your own **custom decorators**. To see why this is useful, consider a common pattern in Node.js applications: properties are attached to the **request** object and then extracted manually in each route handler, with code like the following:
+همچنین می‌توانید **Decoratorهای سفارشی** خودتان را بسازید. برای اینکه ببینید این کار چرا مفید است، الگویی رایج در برنامه‌های Node.js را در نظر بگیرید: Propertyها به شیء **Request** اضافه می‌شوند و سپس در هر Route Handler به‌صورت دستی با کدی شبیه به زیر استخراج می‌شوند:
 
 ```typescript
 const user = req.user;
 ```
 
-To make your code more readable and transparent, you can create a `@User()` decorator and reuse it across all of your controllers:
+برای اینکه کد شما خواناتر و شفاف‌تر شود، می‌توانید یک Decorator به نام `@User()` بسازید و در تمام Controllerهای خود دوباره از آن استفاده کنید:
 
 ```typescript
 @@filename(user.decorator)
@@ -77,7 +77,7 @@ export const User = createParamDecorator(
 );
 ```
 
-You can then use it wherever you need it:
+سپس می‌توانید هر جا که نیاز داشتید از آن استفاده کنید:
 
 ```typescript
 @@filename()
@@ -93,9 +93,9 @@ async findOne(user) {
 }
 ```
 
-#### Passing data
+#### ارسال داده
 
-When the behavior of your decorator depends on some condition, use the `data` parameter to pass an argument to the decorator's factory function. One use case is a custom decorator that extracts a property from the request object by key. Suppose, for example, that your [authentication layer](/security/authentication#read-the-current-user) validates requests and attaches a user entity to the request object. The user entity for an authenticated request might look like this:
+هنگامی که رفتار Decorator شما به شرط خاصی وابسته است، از پارامتر `data` برای ارسال آرگومان به Factory Function آن Decorator استفاده کنید. یکی از کاربردهای آن، ساخت یک Decorator سفارشی است که یک Property را بر اساس کلید از شیء Request استخراج می‌کند. برای نمونه، فرض کنید [لایهٔ Authentication](/security/authentication#read-the-current-user) شما Requestها را اعتبارسنجی می‌کند و یک Entity کاربر را به شیء Request اضافه می‌کند. Entity کاربر برای یک Request احراز هویت‌شده ممکن است به این شکل باشد:
 
 ```json
 {
@@ -107,7 +107,7 @@ When the behavior of your decorator depends on some condition, use the `data` pa
 }
 ```
 
-Let's define a decorator that takes a property name as a key and returns the associated value if it exists (or `undefined` if it doesn't, or if the `user` object has not been created):
+بیایید یک Decorator تعریف کنیم که نام یک Property را به‌عنوان کلید دریافت کند و در صورت وجود، مقدار متناظر آن را برگرداند (یا اگر وجود نداشت یا شیء `user` ایجاد نشده بود، `undefined` برگرداند):
 
 ```typescript
 @@filename(user.decorator)
@@ -132,7 +132,7 @@ export const User = createParamDecorator((data, ctx) => {
 });
 ```
 
-You can then access a particular property through the `@User()` decorator in the controller:
+سپس می‌توانید از طریق Decorator `@User()` در Controller به یک Property خاص دسترسی پیدا کنید:
 
 ```typescript
 @@filename()
@@ -148,13 +148,13 @@ async findOne(firstName) {
 }
 ```
 
-You can use the same decorator with different keys to access different properties. If the `user` object is deep or complex, this keeps route handler implementations simpler and more readable.
+می‌توانید از همین Decorator با کلیدهای مختلف برای دسترسی به Propertyهای متفاوت استفاده کنید. اگر شیء `user` عمیق یا پیچیده باشد، این رویکرد پیاده‌سازی Route Handler را ساده‌تر و خواناتر می‌کند.
 
-> info **Hint** `createParamDecorator<T>()` is generic, so you can enforce type safety explicitly, e.g., `createParamDecorator<string>((data, ctx) => ...)`. Alternatively, specify a parameter type in the factory function, e.g., `createParamDecorator((data: string, ctx) => ...)`. If you omit both, `data` is typed as `any`.
+> info **نکته** `createParamDecorator<T>()` به‌صورت Generic تعریف شده است؛ بنابراین می‌توانید Type Safety را به‌طور صریح اعمال کنید، برای نمونه: `createParamDecorator<string>((data, ctx) => ...)`. به‌عنوان جایگزین، می‌توانید Type پارامتر را در Factory Function مشخص کنید، برای نمونه: `createParamDecorator((data: string, ctx) => ...)`. اگر هر دو را حذف کنید، Type پارامتر `data` به‌صورت `any` در نظر گرفته می‌شود.
 
-#### Working with pipes
+#### کار با Pipeها
 
-Nest treats custom param decorators the same way as the built-in ones (`@Body()`, `@Param()`, and `@Query()`). This means pipes also run for parameters annotated with custom decorators (in our examples, the `user` argument). You can also apply a pipe directly to the custom decorator:
+Nest با Param Decoratorهای سفارشی دقیقاً مانند موارد توکار (`@Body()`، `@Param()` و `@Query()`) رفتار می‌کند. این یعنی Pipeها برای پارامترهایی که با Decoratorهای سفارشی نشانه‌گذاری شده‌اند (در مثال‌های ما، آرگومان `user`) نیز اجرا می‌شوند. همچنین می‌توانید یک Pipe را مستقیماً روی Decorator سفارشی اعمال کنید:
 
 ```typescript
 @@filename()
@@ -173,9 +173,9 @@ async findOne(user) {
 }
 ```
 
-> info **Hint** By default, `ValidationPipe` does not validate arguments annotated with custom decorators. That's why the example above sets the `validateCustomDecorators` option to `true`.
+> info **نکته** به‌صورت پیش‌فرض، `ValidationPipe` آرگومان‌هایی را که با Decoratorهای سفارشی نشانه‌گذاری شده‌اند اعتبارسنجی نمی‌کند. به همین دلیل در مثال بالا گزینهٔ `validateCustomDecorators` روی `true` تنظیم شده است.
 
-Custom decorators also accept the `schema` option of the built-in parameter decorators. Pass a [Standard Schema](https://standardschema.dev/) compatible schema, such as a Zod schema, and a `StandardSchemaValidationPipe` with the `validateCustomDecorators` option enabled validates the decorator's value against it:
+Decoratorهای سفارشی گزینهٔ `schema` مربوط به Parameter Decoratorهای توکار را نیز می‌پذیرند. یک Schema سازگار با [Standard Schema](https://standardschema.dev/) مانند Zod Schema ارسال کنید تا `StandardSchemaValidationPipe` با گزینهٔ فعال `validateCustomDecorators`، مقدار Decorator را بر اساس همان Schema اعتبارسنجی کند:
 
 ```typescript
 @Get()
@@ -184,11 +184,11 @@ async findOne(@User('email', { schema: z.email() }) email: string) {
 }
 ```
 
-See [Validating custom decorators](/application/validation#validating-custom-decorators) for details.
+برای جزئیات بیشتر به [اعتبارسنجی Decoratorهای سفارشی](/application/validation#validating-custom-decorators) مراجعه کنید.
 
-#### Decorator composition
+#### ترکیب Decoratorها
 
-Nest provides the `applyDecorators()` helper to compose multiple decorators. For example, suppose you want to combine all authentication-related decorators into a single decorator:
+Nest تابع کمکی `applyDecorators()` را برای ترکیب چندین Decorator فراهم می‌کند. برای نمونه، فرض کنید می‌خواهید تمام Decoratorهای مرتبط با Authentication را در یک Decorator واحد ترکیب کنید:
 
 ```typescript
 @@filename(auth.decorator)
@@ -217,7 +217,7 @@ export function Auth(...roles) {
 }
 ```
 
-You can then use this custom `@Auth()` decorator as follows:
+سپس می‌توانید از این Decorator سفارشی `@Auth()` به شکل زیر استفاده کنید:
 
 ```typescript
 @Get('users')
@@ -225,6 +225,6 @@ You can then use this custom `@Auth()` decorator as follows:
 findAllUsers() {}
 ```
 
-This applies all four decorators with a single declaration.
+این کار هر چهار Decorator را با یک اعلان واحد اعمال می‌کند.
 
-> warning **Warning** The `@ApiHideProperty()` decorator from the `@nestjs/swagger` package is not composable and does not work correctly with the `applyDecorators()` function.
+> warning **هشدار** Decorator `@ApiHideProperty()` از Package `@nestjs/swagger` قابل ترکیب نیست و با تابع `applyDecorators()` به‌درستی کار نمی‌کند.
