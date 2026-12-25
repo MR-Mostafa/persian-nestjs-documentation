@@ -1,22 +1,22 @@
 ### Serialization
 
-Serialization happens before objects are returned in a network response. It is the right place to define rules for transforming and sanitizing the data sent to the client. For example, sensitive data such as passwords must always be excluded from the response, and some properties may need further transformation, such as returning only a subset of an entity's properties. Performing these transformations manually in every handler is tedious and error-prone, and makes it hard to be sure that every case is covered.
+فرایند Serialization پیش از بازگرداندن اشیا در یک پاسخ شبکه انجام می‌شود. این مرحله جای مناسبی برای تعریف قواعد تبدیل و پاک‌سازی داده‌هایی است که به Client ارسال می‌شوند. برای مثال، داده‌های حساس مانند رمزهای عبور باید همیشه از پاسخ حذف شوند و برخی ویژگی‌ها ممکن است به تبدیل بیشتر نیاز داشته باشند، مانند بازگرداندن تنها زیرمجموعه‌ای از ویژگی‌های یک Entity. انجام دستی این تبدیل‌ها در هر Handler خسته‌کننده و مستعد خطاست و اطمینان از پوشش داده شدن همهٔ موارد را دشوار می‌کند.
 
-#### Overview
+#### مرور کلی
 
-Nest provides two built-in interceptors that apply these rules declaratively:
+Nest دو Interceptor توکار فراهم کرده است که این قواعد را به‌صورت Declarative اعمال می‌کنند:
 
-- `ClassSerializerInterceptor` uses the [class-transformer](https://github.com/typestack/class-transformer) package. It takes the value returned by a route handler and applies the `instanceToPlain()` function to it, which honors the `class-transformer` decorators declared on the entity or DTO class. The first part of this chapter covers this approach.
+- `ClassSerializerInterceptor` از پکیج [class-transformer](https://github.com/typestack/class-transformer) استفاده می‌کند. این Interceptor مقدار برگشتی یک Route Handler را می‌گیرد و تابع `instanceToPlain()` را روی آن اعمال می‌کند؛ این تابع Decoratorهای `class-transformer` تعریف‌شده روی کلاس Entity یا DTO را در نظر می‌گیرد. بخش نخست این فصل به این رویکرد می‌پردازد.
 
-- `StandardSchemaSerializerInterceptor` validates and transforms responses with a schema written in [Zod](https://zod.dev/), [Valibot](https://valibot.dev/), [ArkType](https://arktype.io/), or any other [Standard Schema](https://standardschema.dev/) compatible library. See [Schema-based serialization](#schema-based-serialization).
+- `StandardSchemaSerializerInterceptor` پاسخ‌ها را با یک Schema نوشته‌شده در [Zod](https://zod.dev/)، [Valibot](https://valibot.dev/)، [ArkType](https://arktype.io/) یا هر کتابخانهٔ دیگری که با [Standard Schema](https://standardschema.dev/) سازگار است، اعتبارسنجی و تبدیل می‌کند. بخش [Serialization مبتنی بر Schema](#schema-based-serialization) را ببینید.
 
-> info **Hint** Neither interceptor serializes [StreamableFile](/http/file-upload#streaming-files) responses.
+> info **نکته** هیچ‌یک از این دو Interceptor پاسخ‌های [StreamableFile](/http/file-upload#streaming-files) را Serialize نمی‌کند.
 
-A [streamed response](/http/streaming-responses#interceptors) is serialized one object at a time on HTTP routes: each object that an async generator, an object-mode `Readable`, or a `ReadableStream` yields goes through the interceptor before it is sent as a line of JSON. Strings and binary chunks are sent unchanged.
+یک [پاسخ به‌صورت Stream](/http/streaming-responses#interceptors) در Routeهای HTTP شیءبه‌شیء Serialize می‌شود: هر شیئی که یک Async Generator، یک `Readable` در حالت Object Mode یا یک `ReadableStream` تولید می‌کند، پیش از ارسال به‌عنوان یک خط JSON از Interceptor عبور می‌کند. رشته‌ها و تکه‌های باینری بدون تغییر ارسال می‌شوند.
 
-#### Exclude properties
+#### حذف ویژگی‌ها
 
-Suppose you want to exclude the `password` property of a user entity from every response. Annotate the entity as follows:
+فرض کنید می‌خواهید ویژگی `password` یک Entity کاربر را از تمام پاسخ‌ها حذف کنید. روی Entity به شکل زیر Decorator بگذارید:
 
 ```typescript
 import { Exclude } from 'class-transformer';
@@ -35,7 +35,7 @@ export class UserEntity {
 }
 ```
 
-Now consider a controller with a route handler that returns an instance of this class:
+اکنون یک Controller با یک Route Handler در نظر بگیرید که نمونه‌ای از این کلاس را برمی‌گرداند:
 
 ```typescript
 @UseInterceptors(ClassSerializerInterceptor)
@@ -50,11 +50,11 @@ findOne(): UserEntity {
 }
 ```
 
-> warning **Warning** The handler must return an instance of the class. A plain JavaScript object, such as `{{ '{' }} user: new UserEntity() {{ '}' }}`, is not serialized correctly. To serialize plain objects, see [Transform plain objects](#transform-plain-objects).
+> warning **هشدار** Handler باید نمونه‌ای از کلاس را برگرداند. یک شیء سادهٔ JavaScript، مانند `{{ '{' }} user: new UserEntity() {{ '}' }}`، به‌درستی Serialize نمی‌شود. برای Serialize کردن اشیای ساده، بخش [تبدیل اشیای ساده](#transform-plain-objects) را ببینید.
 
-> info **Hint** The `ClassSerializerInterceptor` is imported from `@nestjs/common`.
+> info **نکته** `ClassSerializerInterceptor` از `@nestjs/common` Import می‌شود.
 
-When this endpoint is requested, the client receives the following response:
+هنگامی که به این Endpoint درخواست ارسال شود، Client پاسخ زیر را دریافت می‌کند:
 
 ```json
 {
@@ -64,11 +64,11 @@ When this endpoint is requested, the client receives the following response:
 }
 ```
 
-The interceptor can also be bound application-wide (see [Binding interceptors](/interceptors#binding-interceptors)). Together, the interceptor and the entity class declaration ensure that **every** route handler that returns a `UserEntity` omits the `password` property, which enforces this rule in one place.
+این Interceptor را می‌توان در سطح کل برنامه نیز متصل کرد (بخش [اتصال Interceptorها](/interceptors#binding-interceptors) را ببینید). این Interceptor در کنار تعریف کلاس Entity تضمین می‌کند که **هر** Route Handler که یک `UserEntity` برمی‌گرداند، ویژگی `password` را حذف کند و این قاعده در یک جا اعمال شود.
 
-#### Expose properties
+#### نمایش ویژگی‌ها
 
-Use the `@Expose()` decorator to provide alias names for properties, or to compute a property value with a function (similar to a **getter**), as shown below.
+از Decorator `@Expose()` برای تعیین نام‌های مستعار برای ویژگی‌ها یا محاسبهٔ مقدار یک ویژگی با یک تابع (مشابه یک **Getter**) به شکل زیر استفاده کنید.
 
 ```typescript
 @Expose()
@@ -77,18 +77,18 @@ get fullName(): string {
 }
 ```
 
-#### Transform
+#### تبدیل
 
-Use the `@Transform()` decorator for additional data transformation. For example, the following construct returns the `name` property of the `RoleEntity` instead of the whole object.
+برای تبدیل‌های بیشتر روی داده‌ها از Decorator `@Transform()` استفاده کنید. برای مثال، ساختار زیر به‌جای کل شیء `RoleEntity`، تنها ویژگی `name` آن را برمی‌گرداند.
 
 ```typescript
 @Transform(({ value }) => value.name)
 role: RoleEntity;
 ```
 
-#### Pass options
+#### ارسال گزینه‌ها
 
-To override the default behavior of the transformation functions, pass options to the `@SerializeOptions()` decorator.
+برای جایگزینی رفتار پیش‌فرض توابع تبدیل، گزینه‌ها را به Decorator `@SerializeOptions()` ارسال کنید.
 
 ```typescript
 @SerializeOptions({
@@ -100,15 +100,15 @@ findOne(): UserEntity {
 }
 ```
 
-> info **Hint** The `@SerializeOptions()` decorator is imported from `@nestjs/common`.
+> info **نکته** Decorator `@SerializeOptions()` از `@nestjs/common` Import می‌شود.
 
-Options passed to `@SerializeOptions()` are forwarded as the second argument of the underlying `instanceToPlain()` function. In this example, all properties that begin with the `_` prefix are excluded.
+گزینه‌های ارسال‌شده به `@SerializeOptions()` به‌عنوان آرگومان دوم به تابع زیربنایی `instanceToPlain()` منتقل می‌شوند. در این مثال، تمام ویژگی‌هایی که با پیشوند `_` آغاز می‌شوند حذف می‌شوند.
 
-#### Transform plain objects
+#### تبدیل اشیای ساده
 
-The `type` option of `@SerializeOptions()` converts responses into instances of the specified class before they are serialized, so the class's `class-transformer` decorators apply even when the handler returns a plain object. This removes the need to instantiate the class or call `plainToInstance()` in every handler.
+گزینهٔ `type` در `@SerializeOptions()` پاسخ‌ها را پیش از Serialization به نمونه‌هایی از کلاس مشخص‌شده تبدیل می‌کند؛ بنابراین Decoratorهای `class-transformer` آن کلاس حتی زمانی که Handler یک شیء ساده برمی‌گرداند نیز اعمال می‌شوند. این کار نیاز به نمونه‌سازی از کلاس یا فراخوانی `plainToInstance()` در هر Handler را از بین می‌برد.
 
-In the example below, both conditional branches return plain JavaScript objects, which are converted into `UserEntity` instances with the relevant decorators applied:
+در مثال زیر، هر دو شاخهٔ شرطی اشیای سادهٔ JavaScript برمی‌گردانند که به نمونه‌های `UserEntity` تبدیل شده و Decoratorهای مربوط روی آن‌ها اعمال می‌شود:
 
 ```typescript
 @UseInterceptors(ClassSerializerInterceptor)
@@ -133,16 +133,16 @@ findOne(@Query('id', ParseIntPipe) id: number): UserEntity {
 }
 ```
 
-> info **Hint** Declaring the handler's return type lets TypeScript check that the returned plain object matches the shape of the DTO or entity. The `plainToInstance()` function doesn't provide this type checking, so a mismatched object can go unnoticed.
+> info **نکته** اعلان نوع بازگشتی Handler به TypeScript امکان می‌دهد بررسی کند که شیء سادهٔ برگشتی با ساختار DTO یا Entity مطابقت دارد. تابع `plainToInstance()` این بررسی نوع را انجام نمی‌دهد؛ در نتیجه، ممکن است یک شیء ناسازگار شناسایی نشود.
 
-> warning **Warning** The response is shaped by the `type` class, not by the class of the returned value. A value that isn't an instance of the `type` class, such as an instance of another entity, is converted like a plain object: the decorators of its own class, such as `@Exclude()`, are ignored, and properties that the `type` class doesn't declare are copied unchanged. To send only the properties of the `type` class, decorate each of them with `@Expose()` and add `excludeExtraneousValues: true` to the options of the same `@SerializeOptions()` decorator.
+> warning **هشدار** شکل پاسخ بر اساس کلاس `type` تعیین می‌شود، نه بر اساس کلاس مقدار برگشتی. مقداری که نمونه‌ای از کلاس `type` نباشد، مانند نمونه‌ای از یک Entity دیگر، همانند یک شیء ساده تبدیل می‌شود: Decoratorهای کلاس خود آن مقدار (مانند `@Exclude()`) نادیده گرفته می‌شوند و ویژگی‌هایی که کلاس `type` تعریف نکرده است بدون تغییر کپی می‌شوند. برای ارسال تنها ویژگی‌های کلاس `type`، روی هر یک از آن‌ها Decorator `@Expose()` بگذارید و `excludeExtraneousValues: true` را به گزینه‌های همان Decorator `@SerializeOptions()` اضافه کنید.
 
 
-#### Schema-based serialization
+#### Serialization مبتنی بر Schema
 
-The `StandardSchemaSerializerInterceptor` shapes responses with a schema instead of class decorators. The schema describes exactly what leaves the API: the interceptor runs the value returned by the route handler through the schema and sends the schema's output to the client. It accepts any schema that implements the [Standard Schema](https://standardschema.dev/) specification. The examples in this section use Zod.
+`StandardSchemaSerializerInterceptor` ساختار پاسخ‌ها را به‌جای Decoratorهای کلاس، با یک Schema تعیین می‌کند. Schema دقیقاً مشخص می‌کند چه داده‌ای از API خارج می‌شود: این Interceptor مقدار برگشتی Route Handler را از Schema عبور می‌دهد و خروجی Schema را به Client ارسال می‌کند. همچنین هر نوع Schema را که مشخصات [Standard Schema](https://standardschema.dev/) را پیاده‌سازی کرده باشد می‌پذیرد. مثال‌های این بخش از Zod استفاده می‌کنند.
 
-Because `z.object()` strips properties the schema doesn't declare, a response schema is also an allowlist. The following schema guarantees that a user's `password` is never sent, even when the service returns the full database row:
+از آنجا که `z.object()` ویژگی‌هایی را که در Schema تعریف نشده‌اند حذف می‌کند، یک Schema پاسخ در عین حال نقش یک Allowlist را نیز دارد. Schema زیر تضمین می‌کند که `password` کاربر هرگز ارسال نشود، حتی زمانی که Service کل ردیف پایگاه داده را برمی‌گرداند:
 
 ```typescript
 @@filename(user-response.schema)
@@ -157,7 +157,7 @@ export const userResponseSchema = z.object({
 export type UserResponse = z.infer<typeof userResponseSchema>;
 ```
 
-Bind the interceptor and select the schema with the `schema` option of the `@SerializeOptions()` decorator:
+این Interceptor را متصل کنید و Schema را با گزینهٔ `schema` در Decorator `@SerializeOptions()` انتخاب کنید:
 
 ```typescript
 @@filename(users.controller)
@@ -192,7 +192,7 @@ export class UsersController {
 }
 ```
 
-The service returns user records that include a `password` property, but the client receives only the declared properties:
+Service رکوردهای کاربری را برمی‌گرداند که شامل ویژگی `password` هستند، اما Client فقط ویژگی‌های تعریف‌شده را دریافت می‌کند:
 
 ```json
 {
@@ -202,13 +202,13 @@ The service returns user records that include a `password` property, but the cli
 }
 ```
 
-When a handler returns an array, as `findAll()` does, the interceptor applies the schema to **each element**, as it does to each object of a [streamed response](/http/streaming-responses#interceptors) on an HTTP route. Pass the schema of a single item, not an array schema.
+هنگامی که یک Handler (مانند `findAll()`) آرایه‌ای برمی‌گرداند، این Interceptor، Schema را روی **هر عنصر** اعمال می‌کند، همان‌طور که روی هر شیء در یک [پاسخ به‌صورت Stream](/http/streaming-responses#interceptors) در Routeهای HTTP عمل می‌کند. Schema یک عنصر واحد را ارسال کنید، نه Schema یک آرایه را.
 
-`null`, `undefined`, primitive values, and `StreamableFile` responses are sent unchanged, as are responses of handlers without a schema.
+مقادیر `null`، `undefined`، مقادیر Primitive و پاسخ‌های `StreamableFile` بدون تغییر ارسال می‌شوند؛ پاسخ‌های Handlerهایی که Schema ندارند نیز به همین ترتیب هستند.
 
-#### Transforming responses with schemas
+#### تبدیل پاسخ‌ها با Schemaها
 
-Schema transformations cover what `@Expose()` and `@Transform()` do for classes. The following schema adds a computed `fullName` property and replaces the nested `role` object with its name:
+تبدیل‌های Schema همان کار `@Expose()` و `@Transform()` را در کلاس‌ها انجام می‌دهند. Schema زیر یک ویژگی محاسبه‌شدهٔ `fullName` اضافه می‌کند و شیء تودرتوی `role` را با نام آن جایگزین می‌کند:
 
 ```typescript
 @@filename(user-response.schema)
@@ -228,7 +228,7 @@ export const userResponseSchema = z
   }));
 ```
 
-For a user with the `admin` role, the client receives:
+برای کاربری با نقش `admin`، Client پاسخ زیر را دریافت می‌کند:
 
 ```json
 {
@@ -238,7 +238,7 @@ For a user with the `admin` role, the client receives:
 }
 ```
 
-The same schema written with Valibot uses `v.pipe()` and `v.transform()`:
+همین Schema در Valibot با استفاده از `v.pipe()` و `v.transform()` نوشته می‌شود:
 
 ```typescript
 import * as v from 'valibot';
@@ -258,9 +258,9 @@ export const userResponseSchema = v.pipe(
 );
 ```
 
-#### Binding the schema serializer
+#### اتصال Schema Serializer
 
-`@SerializeOptions()` can decorate a controller class as well as a route handler. A schema set on the class applies to all of its handlers, and a schema set on a handler takes precedence:
+`@SerializeOptions()` می‌تواند علاوه بر Route Handler، روی کلاس Controller نیز قرار گیرد. Schema تنظیم‌شده روی کلاس برای تمام Handlerهای آن اعمال می‌شود و Schema تنظیم‌شده روی یک Handler اولویت دارد:
 
 ```typescript
 @Controller('users')
@@ -269,7 +269,7 @@ export const userResponseSchema = v.pipe(
 export class UsersController {}
 ```
 
-To bind the interceptor application-wide, pass it the `Reflector` instance, which the interceptor uses to read the `@SerializeOptions()` metadata:
+برای اتصال این Interceptor در سطح کل برنامه، نمونهٔ `Reflector` را به آن ارسال کنید؛ Interceptor از این نمونه برای خواندن Metadata مربوط به `@SerializeOptions()` استفاده می‌کند:
 
 ```typescript
 @@filename(main)
@@ -279,35 +279,35 @@ app.useGlobalInterceptors(
 );
 ```
 
-Alternatively, register it with the `APP_INTERCEPTOR` token, as described in [Binding interceptors](/interceptors#binding-interceptors), and Nest injects the `Reflector` for you. Handlers without a schema are not affected by the global interceptor.
+به‌عنوان جایگزین، همان‌طور که در [اتصال Interceptorها](/interceptors#binding-interceptors) توضیح داده شده است، آن را با Token `APP_INTERCEPTOR` ثبت کنید تا Nest، `Reflector` را برای شما تزریق کند. Handlerهایی که Schema ندارند تحت تأثیر Interceptor سراسری قرار نمی‌گیرند.
 
-The interceptor constructor also accepts default options, which apply when neither the handler nor its controller sets a schema:
+Constructor این Interceptor گزینه‌های پیش‌فرض را نیز می‌پذیرد؛ این گزینه‌ها زمانی اعمال می‌شوند که نه Handler و نه Controller آن هیچ‌گونه Schema تنظیم نکرده باشند:
 
 <table>
   <tr>
     <td><code>schema</code></td>
-    <td>The default schema used when <code>@SerializeOptions()</code> doesn't provide one.</td>
+    <td>Schema پیش‌فرضی که زمانی استفاده می‌شود که <code>@SerializeOptions()</code> هیچ‌گونه Schema ارائه نداده باشد.</td>
   </tr>
   <tr>
     <td><code>validateOptions</code></td>
-    <td>Options forwarded to the schema's <code>~standard.validate()</code> method, for libraries that support them. A handler can override them with the <code>validateOptions</code> option of <code>@SerializeOptions()</code>.</td>
+    <td>گزینه‌هایی که (در کتابخانه‌های پشتیبان) به متد <code>~standard.validate()</code> مربوط به Schema ارسال می‌شوند. یک Handler می‌تواند آن‌ها را با گزینهٔ <code>validateOptions</code> در <code>@SerializeOptions()</code> جایگزین کند.</td>
   </tr>
 </table>
 
-#### Serialization errors
+#### خطاهای Serialization
 
-A response that doesn't match its schema, such as a record with a missing or mistyped property, indicates a bug on the server, not a problem with the request. In that case, the interceptor throws an error that lists the schema's issues, and the client receives a `500 Internal Server Error` response instead of partially serialized data. The error message, including the issues, is logged by the default exception filter.
+پاسخی که با Schema خود مطابقت ندارد، مانند رکوردی که یکی از ویژگی‌های آن وجود ندارد یا نوع اشتباهی دارد، نشانهٔ یک Bug در Server است، نه مشکل در درخواست. در این حالت، Interceptor خطایی پرتاب می‌کند که ایرادهای Schema را فهرست می‌کند و Client به‌جای داده‌هایی که به‌طور ناقص Serialize شده‌اند، پاسخ `500 Internal Server Error` دریافت می‌کند. پیام خطا به‌همراه این ایرادها توسط Exception Filter پیش‌فرض Log می‌شود.
 
-A working example that uses Valibot is available [here](https://github.com/nestjs/nest/tree/master/sample/36-valibot-serializer).
+یک مثال عملی که از Valibot استفاده می‌کند [در اینجا](https://github.com/nestjs/nest/tree/master/sample/36-valibot-serializer) موجود است.
 
-#### Example
+#### مثال
 
-A working example of the `ClassSerializerInterceptor` is available [here](https://github.com/nestjs/nest/tree/master/sample/21-serializer).
+یک مثال عملی از `ClassSerializerInterceptor` [در اینجا](https://github.com/nestjs/nest/tree/master/sample/21-serializer) موجود است.
 
-#### WebSockets and Microservices
+#### WebSocketها و Microserviceها
 
-While this chapter shows examples using HTTP applications (e.g., Express or Fastify), both `ClassSerializerInterceptor` and `StandardSchemaSerializerInterceptor` work the same for WebSockets and microservices, regardless of the transport. The exception is a stream: only on HTTP routes is each object it yields serialized, and other transports, such as WebSockets, microservices, and GraphQL subscriptions, receive the stream as the handler returned it.
+اگرچه مثال‌های این فصل بر پایهٔ برنامه‌های HTTP (مانند Express یا Fastify) هستند، هم `ClassSerializerInterceptor` و هم `StandardSchemaSerializerInterceptor` برای WebSocketها و Microserviceها، صرف‌نظر از نوع Transport، دقیقاً به همین شکل عمل می‌کنند. استثنا مربوط به Stream است: تنها در Routeهای HTTP هر شیئی که Stream تولید می‌کند Serialize می‌شود و سایر Transportها، مانند WebSocketها، Microserviceها و Subscriptionهای GraphQL، Stream را دقیقاً همان‌گونه که Handler برگردانده است دریافت می‌کنند.
 
-#### Learn more
+#### اطلاعات بیشتر
 
-Read more about available decorators and options in the [class-transformer](https://github.com/typestack/class-transformer) repository. For schema libraries, see the [Zod](https://zod.dev/), [Valibot](https://valibot.dev/), and [ArkType](https://arktype.io/) documentation.
+دربارهٔ Decoratorها و گزینه‌های موجود در مخزن [class-transformer](https://github.com/typestack/class-transformer) بیشتر بخوانید. برای کتابخانه‌های Schema، به مستندات [Zod](https://zod.dev/)، [Valibot](https://valibot.dev/) و [ArkType](https://arktype.io/) مراجعه کنید.
