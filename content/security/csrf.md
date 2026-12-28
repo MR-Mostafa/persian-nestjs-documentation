@@ -1,25 +1,25 @@
-### CSRF Protection
+### محافظت در برابر CSRF
 
-Cross-site request forgery (CSRF or XSRF) is an attack in which a malicious site makes a user's browser send unwanted, state-changing requests to your application. Because the browser attaches the user's cookies to those requests, the application treats them as if the user had sent them on purpose.
+جعل درخواست میان‌سایتی (CSRF یا XSRF) حمله‌ای است که در آن یک سایت مخرب، مرورگر کاربر را وادار به ارسال Requestهای ناخواسته و تغییردهندهٔ وضعیت به برنامهٔ شما می‌کند. از آنجا که مرورگر Cookieهای کاربر را به آن Requestها پیوست می‌کند، برنامه با آن‌ها طوری برخورد می‌کند که گویی خود کاربر عمداً آن‌ها را ارسال کرده است.
 
-Starting with NestJS v12.1, Nest has built-in CSRF protection. It works the same way on Express, Fastify and the [Node adapter](/http/performance#node-adapter), and needs no extra package, cookie, session, or change to your client code.
+از نسخهٔ 12.1 به بعد، NestJS به‌صورت داخلی از برنامه در برابر CSRF محافظت می‌کند. این قابلیت روی Express، Fastify و [Node Adapter](/http/performance#node-adapter) به‌طور یکسان کار می‌کند و به هیچ پکیج اضافی، Cookie، Session یا تغییری در کد Client شما نیاز ندارد.
 
-#### How it works
+#### نحوهٔ کارکرد
 
-Modern browsers tell the server where each request comes from. They send a [`Sec-Fetch-Site`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Sec-Fetch-Site) header (part of Fetch Metadata), which is `same-origin` when one of your own pages made the request, and `same-site` or `cross-site` when another site did. They also send an `Origin` header with cross-origin requests. The built-in protection rejects state-changing requests that the browser reports as cross-origin, following the algorithm of Go 1.25's [`CrossOriginProtection`](https://pkg.go.dev/net/http#CrossOriginProtection).
+مرورگرهای مدرن به Server می‌گویند هر Request از کجا آمده است. آن‌ها یک Header [`Sec-Fetch-Site`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Sec-Fetch-Site) (بخشی از Fetch Metadata) ارسال می‌کنند که وقتی یکی از صفحات خودتان Request را ارسال کرده باشد برابر `same-origin` و وقتی سایت دیگری آن را ارسال کرده باشد برابر `same-site` یا `cross-site` است. همچنین در Requestهای Cross-Origin یک Header `Origin` ارسال می‌کنند. محافظت داخلی، Requestهای تغییردهندهٔ وضعیتی را که مرورگر به‌عنوان Cross-Origin گزارش می‌دهد، مطابق الگوریتم [`CrossOriginProtection`](https://pkg.go.dev/net/http#CrossOriginProtection) در Go 1.25 رد می‌کند.
 
-In detail, each request is checked as follows:
+به‌طور دقیق، هر Request به شکل زیر بررسی می‌شود:
 
-1. `GET`, `HEAD` and `OPTIONS` requests are always allowed.
-2. If the request has a `Sec-Fetch-Site` header, the values `same-origin` and `none` (a navigation the user started, such as opening a bookmark) are allowed. Any other value, including `same-site`, is rejected.
-3. If the request has neither a `Sec-Fetch-Site` nor an `Origin` header, it is allowed, because it does not come from a browser.
-4. Otherwise, the host of the `Origin` header must match the request's `Host` header (`:authority` on HTTP/2). The comparison is case-insensitive and ignores the default port of the scheme, so `https://example.com` matches `example.com:443`. The `X-Forwarded-Host` header is ignored.
+1. Requestهای `GET`، `HEAD` و `OPTIONS` همیشه مجاز هستند.
+2. اگر Request دارای Header `Sec-Fetch-Site` باشد، مقادیر `same-origin` و `none` (پیمایشی که خود کاربر آغاز کرده است، مانند باز کردن یک نشانک) مجاز هستند. هر مقدار دیگری، از جمله `same-site`، رد می‌شود.
+3. اگر Request نه Header `Sec-Fetch-Site` و نه `Origin` داشته باشد، مجاز است، زیرا از یک مرورگر نمی‌آید.
+4. در غیر این صورت، Host موجود در Header `Origin` باید با Header `Host` مربوط به Request (یا `:authority` در HTTP/2) مطابقت داشته باشد. مقایسه بدون حساسیت به بزرگی و کوچکی حروف است و Port پیش‌فرض Scheme را نادیده می‌گیرد؛ بنابراین `https://example.com` با `example.com:443` مطابقت دارد. Header `X-Forwarded-Host` نادیده گرفته می‌شود.
 
-A request that would be rejected is still allowed when it matches an [excluded route](/security/csrf#excluding-routes), or when its `Origin` is one of the [trusted origins](/security/csrf#trusted-origins).
+Requestهایی که در حالت عادی رد می‌شوند، در صورتی که با یک [Route مستثنا](/security/csrf#excluding-routes) مطابقت داشته باشند یا `Origin` آن‌ها یکی از [Originهای مورد اعتماد](/security/csrf#originهای-مورد-اعتماد) باشد، همچنان مجاز خواهند بود.
 
-#### Getting started
+#### شروع کار
 
-To enable the protection, call the `enableCsrfProtection()` method on the Nest application object:
+برای فعال کردن این محافظت، متد `enableCsrfProtection()` را روی شیء برنامهٔ Nest فراخوانی کنید:
 
 ```typescript
 // main.ts
@@ -28,17 +28,17 @@ app.enableCsrfProtection();
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-The check runs for every request, including requests to routes that do not exist, before Nest middleware, body parsing, guards, interceptors and route handlers. The following rules apply:
+این بررسی برای تمام Requestها، از جمله Request به Routeهایی که وجود ندارند، پیش از Middlewareهای Nest، تجزیهٔ Body، Guardها، Interceptorها و Route Handlerها اجرا می‌شود. قواعد زیر برقرارند:
 
-- Call `enableCsrfProtection()` before `app.init()` or `app.listen()`. Calling it afterwards, or calling it twice, throws an error.
-- Options are validated when you call the method, so a bad configuration fails at startup. For example, a misspelled option throws `Invalid CSRF protection options: unknown option "trustedOrigin" (expected "trustedOrigins", "exclude").`
-- The check is registered as a framework-level middleware (Express and the Node adapter) or `onRequest` hook (Fastify) at the point where you call the method. Middleware registered with `app.use()` before that call runs first, so call `enableCsrfProtection()` right after `NestFactory.create()`.
-- `app.useSecurityHeaders()` (see [Security headers](/security/helmet)) shares the same request hook. You can call the two methods in any order: the headers are always written before the CSRF check runs, so rejected requests carry them too.
-- `setGlobalPrefix()` and `enableVersioning()` can be called before or after `enableCsrfProtection()`, because exclusions are resolved when the application initializes.
+- متد `enableCsrfProtection()` را پیش از `app.init()` یا `app.listen()` فراخوانی کنید. فراخوانی آن پس از این متد‌ها یا فراخوانی دوبارهٔ آن، خطا پرتاب می‌کند.
+- گزینه‌ها هنگام فراخوانی متد اعتبارسنجی می‌شوند؛ بنابراین اگر پیکربندی نادرست باشد، برنامه هنگام راه‌اندازی با خطا مواجه می‌شود. برای نمونه، یک گزینه با املای نادرست خطای `Invalid CSRF protection options: unknown option "trustedOrigin" (expected "trustedOrigins", "exclude").` پرتاب می‌کند.
+- این بررسی به‌عنوان یک Middleware در سطح Framework (در Express و Node Adapter) یا Hook `onRequest` (در Fastify) دقیقاً در نقطهٔ فراخوانی متد ثبت می‌شود. Middlewareهایی که پیش از آن فراخوانی با `app.use()` ثبت شده باشند زودتر اجرا می‌شوند؛ بنابراین `enableCsrfProtection()` را بلافاصله پس از `NestFactory.create()` فراخوانی کنید.
+- متد `app.useSecurityHeaders()` (بخش [Headerهای امنیتی](/security/helmet) را ببینید) از همان Request Hook استفاده می‌کند. می‌توانید این دو متد را به هر ترتیبی فراخوانی کنید: Headerها همیشه پیش از اجرای بررسی CSRF نوشته می‌شوند تا Requestهای ردشده نیز آن‌ها را داشته باشند.
+- متد‌های `setGlobalPrefix()` و `enableVersioning()` را می‌توان پیش یا پس از `enableCsrfProtection()` فراخوانی کرد، زیرا استثناها هنگام مقداردهی اولیهٔ برنامه Resolve می‌شوند.
 
-#### Rejected requests
+#### Requestهای ردشده
 
-A rejected request becomes a `ForbiddenException`, which goes through your global [exception filters](/exception-filters) like any other exception. Without a custom filter, the client receives a `403` response like this:
+یک Request ردشده به یک `ForbiddenException` تبدیل می‌شود که مانند هر Exception دیگری از [Exception Filterهای](/exception-filters) سراسری شما عبور می‌کند. بدون Filter سفارشی، Client پاسخ `403` زیر را دریافت می‌کند:
 
 ```json
 {
@@ -48,13 +48,13 @@ A rejected request becomes a `ForbiddenException`, which goes through your globa
 }
 ```
 
-When the request has no `Sec-Fetch-Site` header and its `Origin` does not match `Host`, the message is `Cross-origin request detected, and/or browser is out of date: Sec-Fetch-Site is missing, and Origin does not match Host`.
+هنگامی که Request فاقد Header `Sec-Fetch-Site` باشد و `Origin` آن با `Host` مطابقت نداشته باشد، پیام برابر `Cross-origin request detected, and/or browser is out of date: Sec-Fetch-Site is missing, and Origin does not match Host` است.
 
-Since the check runs before routing, controller-scoped filters, guards and interceptors don't run for rejected requests.
+از آنجا که این بررسی پیش از مسیریابی اجرا می‌شود، Filterها، Guardها و Interceptorهای سطح Controller برای Requestهای ردشده اجرا نمی‌شوند.
 
-#### Options
+#### گزینه‌ها
 
-The `enableCsrfProtection()` method takes an optional options object:
+متد `enableCsrfProtection()` یک شیء اختیاری برای تنظیم گزینه‌ها می‌پذیرد:
 
 ```typescript
 app.enableCsrfProtection({
@@ -63,16 +63,16 @@ app.enableCsrfProtection({
 });
 ```
 
-| Option           | Type                                                      | Description                                                                                  |
+| گزینه | نوع | توضیح |
 | ---------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `trustedOrigins` | `string[]`                                                | Origins that may send cross-origin, state-changing requests. Defaults to none.               |
-| `exclude`        | an array of paths and `RouteInfo` objects, or a function  | Requests that skip the check. Consulted only for requests that would otherwise be rejected. |
+| `trustedOrigins` | `string[]` | Originهایی که مجاز به ارسال Requestهای Cross-Origin و تغییردهندهٔ وضعیت هستند. به‌صورت پیش‌فرض خالی است. |
+| `exclude` | آرایه‌ای از مسیرها و اشیای `RouteInfo`، یا یک تابع | Requestهایی که از بررسی مستثنا می‌شوند. تنها برای Requestهایی بررسی می‌شود که در غیر این صورت رد می‌شدند. |
 
-Any other option is rejected when the method is called.
+هر گزینهٔ دیگری هنگام فراخوانی متد رد می‌شود.
 
-#### Trusted origins
+#### Originهای مورد اعتماد
 
-A frontend served from another origin, such as an admin panel on a sibling subdomain, sends cross-origin requests. The browser reports them as `same-site` or `cross-site`, so they are rejected unless you list the frontend's origin in `trustedOrigins`:
+یک Frontend ارائه‌شده از Origin دیگر، مانند پنل مدیریت روی یک زیردامنهٔ هم‌تراز، Requestهای Cross-Origin ارسال می‌کند. مرورگر آن‌ها را به‌عنوان `same-site` یا `cross-site` گزارش می‌دهد؛ بنابراین رد می‌شوند مگر آنکه Origin آن Frontend را در `trustedOrigins` فهرست کنید:
 
 ```typescript
 app.enableCsrfProtection({
@@ -80,21 +80,21 @@ app.enableCsrfProtection({
 });
 ```
 
-Each entry must be a serialized origin in the form `scheme://host[:port]`:
+هر ورودی باید نمایش رشته‌ای یک Origin در قالب `scheme://host[:port]` باشد:
 
-- A path (even a trailing `/`), query string, fragment, credentials and wildcards are not allowed. List every origin separately.
-- Entries are normalized the way browsers serialize the `Origin` header: lower-case, without the default port. `https://Example.com:443` becomes `https://example.com`.
-- A request is exempt when its `Origin` header equals one of the entries exactly.
+- مسیر (حتی یک `/` پایانی)، Query String، Fragment، Credentials و Wildcardها مجاز نیستند. هر Origin را به‌صورت جداگانه فهرست کنید.
+- ورودی‌ها به همان شیوه‌ای نرمال‌سازی می‌شوند که مرورگرها Header `Origin` را به رشته تبدیل می‌کنند: حروف کوچک و بدون Port پیش‌فرض. `https://Example.com:443` به `https://example.com` تبدیل می‌شود.
+- یک Request زمانی معاف است که Header `Origin` آن دقیقاً برابر یکی از ورودی‌ها باشد.
 
-An invalid entry throws at startup, for example `Invalid trusted origin "https://example.com/": expected "scheme://host[:port]", without a path, query string or fragment.`
+یک ورودی نامعتبر هنگام راه‌اندازی خطا پرتاب می‌کند، برای نمونه `Invalid trusted origin "https://example.com/": expected "scheme://host[:port]", without a path, query string or fragment.`
 
-> warning **Warning** Origins allowed by [CORS](/security/cors) are not trusted automatically. If a cross-origin frontend sends state-changing requests with credentials, list its origin in `trustedOrigins` too.
+> warning **هشدار** Originهای مجازشده توسط [CORS](/security/cors) به‌صورت خودکار مورد اعتماد نیستند. اگر یک Frontend از Origin دیگر Requestهای تغییردهندهٔ وضعیت همراه با Credentials ارسال می‌کند، Origin آن را در `trustedOrigins` نیز فهرست کنید.
 
-#### Excluding routes
+#### مستثنا کردن Routeها
 
-Server-to-server requests usually carry neither `Sec-Fetch-Site` nor `Origin`, so they pass the check without any configuration. Exclude a route when it must accept requests with a foreign origin, for example from a webhook sender that sets an `Origin` header, or from an identity provider that sends the user back to your application with a cross-site form `POST` (SAML, or OAuth's `form_post` response mode).
+Requestهای Server به Server معمولاً نه `Sec-Fetch-Site` و نه `Origin` دارند؛ بنابراین بدون نیاز به پیکربندی مجاز شناخته می‌شوند. یک Route را زمانی مستثنا کنید که باید Requestهایی با Origin خارجی بپذیرد؛ برای نمونه هنگامی که یک ارسال‌کنندهٔ Webhook، Header `Origin` را تنظیم می‌کند، یا یک Identity Provider کاربر را با یک فرم Cross-Site از نوع `POST` به برنامهٔ شما برمی‌گرداند (SAML یا حالت پاسخ `form_post` در OAuth).
 
-Exclusions are declared like the ones of `MiddlewareConsumer.exclude()` (see [Middleware](/middleware)): as a path, which matches every request method, or as a `RouteInfo` object with a `path`, a `method`, and an optional `version`. Paths are declared without the global prefix:
+استثناها همانند `MiddlewareConsumer.exclude()` (بخش [Middleware](/middleware) را ببینید) تعریف می‌شوند: به‌صورت مسیری که با تمام متد‌های Request مطابقت دارد، یا به‌صورت یک شیء `RouteInfo` با `path`، `method` و یک `version` اختیاری. مسیرها بدون Global Prefix تعریف می‌شوند:
 
 ```typescript
 // main.ts
@@ -111,19 +111,19 @@ app.enableCsrfProtection({
 });
 ```
 
-Exclusions are resolved when the application initializes:
+استثناها هنگام مقداردهی اولیهٔ برنامه Resolve می‌شوند:
 
-- The [global prefix](/faq/global-prefix) is added, unless the route is excluded from it. If an exclusion matches a path that is excluded from the prefix and has no parameters or wildcards, it also applies to that path, which is served without the prefix. This match is always case-sensitive. For example, with `webhooks/stripe` excluded from the prefix, `webhooks/*path` excludes both `/api/webhooks/github` and `/webhooks/stripe`.
-- With [URI versioning](/http/versioning), the version segment of the `version` property is added. The default version is not applied, so set `version` on the exclusion of a versioned route.
-- Route parameters and wildcards work as in route paths, for example `webhooks/:provider` or `webhooks/*path`.
+- [Global Prefix](/faq/global-prefix) اضافه می‌شود، مگر آنکه Route از آن مستثنا شده باشد. اگر یک استثنا با مسیری مطابقت داشته باشد که از Prefix مستثنا شده و فاقد پارامتر یا Wildcard است، روی آن مسیر نیز که بدون Prefix ارائه می‌شود اعمال می‌شود. این تطبیق همیشه به بزرگی و کوچکی حروف حساس است. برای نمونه، در حالی که `webhooks/stripe` از Prefix مستثنا شده، `webhooks/*path` هر دو مسیر `/api/webhooks/github` و `/webhooks/stripe` را مستثنا می‌کند.
+- با [نسخه‌بندی URI](/http/versioning)، بخش نسخه از ویژگی `version` اضافه می‌شود. نسخهٔ پیش‌فرض اعمال نمی‌شود؛ بنابراین روی استثنای یک Route نسخه‌بندی‌شده، `version` را تنظیم کنید.
+- پارامترهای Route و Wildcardها مانند مسیرهای Route کار می‌کنند، برای نمونه `webhooks/:provider` یا `webhooks/*path`.
 
-Unlike `MiddlewareConsumer.exclude()`, the match is exact, because a lenient match could let a request reach a route that is not excluded:
+برخلاف `MiddlewareConsumer.exclude()`، تطبیق دقیق است، زیرا در صورت تطبیق سهل‌گیرانه ممکن است Request به یک Route برسد که از بررسی مستثنا نشده است:
 
-- Matching is case-sensitive, and a trailing slash does not match. The query string is ignored.
-- Non-canonical request paths never match: paths that contain `//`, `.` or `..` segments, `;`, `#`, `\`, or a percent-encoded `.`, `/` or `\`. Such requests go through the check like any other, so the protection fails closed.
-- On Fastify, exclusions are matched against the URL before `rewriteUrl` runs, as with `MiddlewareConsumer.exclude()`.
+- تطبیق به بزرگی و کوچکی حروف حساس است و علامت / پایانی مطابقت نمی‌کند. Query String نادیده گرفته می‌شود.
+- مسیرهای غیرمتعارف Request هرگز مطابقت نمی‌کنند: مسیرهایی که شامل `//`، بخش‌های `.` یا `..`، `;`، `#`، `\` یا نسخه‌های Percent-Encoded از `.`، `/` یا `\` باشند. این Requestها هم مانند سایر Requestها بررسی می‌شوند. به این ترتیب، سازوکار محافظت به‌صورت Fail Closed عمل می‌کند.
+- در Fastify، استثناها همانند `MiddlewareConsumer.exclude()` پیش از اجرای `rewriteUrl` با URL تطبیق داده می‌شوند.
 
-If your Fastify application enables the `ignoreTrailingSlash` or `caseSensitive: false` router options, variants of an excluded path still reach the route but are not excluded, so they are rejected. If clients need such variants, list them explicitly. Because a trailing slash is stripped from an exclusion path, use an optional group to match it:
+اگر برنامهٔ Fastify شما گزینه‌های Router یعنی `ignoreTrailingSlash` یا `caseSensitive: false` را فعال کرده باشد، گونه‌های مختلف یک مسیر مستثنا همچنان به Route می‌رسند اما مستثنا نمی‌شوند و بنابراین رد می‌شوند. اگر Clientها به چنین گونه‌هایی نیاز دارند، آن‌ها را به‌صراحت فهرست کنید. از آنجا که علامت / پایانی از مسیر استثنا حذف می‌شود، برای تطبیق آن از یک گروه اختیاری استفاده کنید:
 
 ```typescript
 app.enableCsrfProtection({
@@ -136,39 +136,39 @@ app.enableCsrfProtection({
 });
 ```
 
-Instead of a list, `exclude` also accepts a predicate that receives the platform request object (an Express `Request`, a `FastifyRequest` or a `NodeRequest`) and returns `true` to skip the check. It is called only for requests that would otherwise be rejected.
+به‌جای فهرست، `exclude` یک تابع Predicate نیز می‌پذیرد که شیء Request پلتفرم (یک `Request` در Express، یک `FastifyRequest` یا یک `NodeRequest`) را دریافت می‌کند و برای صرف‌نظر کردن از بررسی `true` برمی‌گرداند. این تابع تنها برای Requestهایی فراخوانی می‌شود که در غیر این صورت رد می‌شدند.
 
-> warning **Warning** A predicate receives the raw request, so none of the matching rules above apply to it. For example, a predicate that tests whether `request.url` starts with `/public/` also skips the check for `/public/../account`, which a router or proxy may resolve to `/account`. Prefer a list of routes where you can.
+> warning **هشدار** یک تابع Predicate شیء Request خام را دریافت می‌کند؛ بنابراین هیچ‌یک از قواعد تطبیق بالا روی آن اعمال نمی‌شود. برای نمونه، تابعی که بررسی می‌کند آیا `request.url` با `/public/` شروع می‌شود، برای `/public/../account` نیز از بررسی صرف‌نظر می‌کند که یک Router یا Proxy ممکن است آن را به `/account` نگاشت کند. هرجا می‌توانید فهرست Routeها را ترجیح دهید.
 
-#### Limitations
+#### محدودیت‌ها
 
-- The protection is not a token scheme. It relies on the browser's `Sec-Fetch-Site` header, which browsers only send to secure origins (HTTPS or `localhost`), or on the `Origin` header.
-- `GET`, `HEAD` and `OPTIONS` requests are never checked, so handlers for these methods must not change state.
-- The `Origin`/`Host` fallback does not know the scheme. For browsers that don't send `Sec-Fetch-Site`, a request from `http://example.com` to `https://example.com` is allowed (fails open), as in Go. [HSTS](/security/helmet#default-headers), which `app.useSecurityHeaders()` sends by default, mitigates this.
-- `X-Forwarded-Host` is ignored. Behind a proxy that rewrites the `Host` header, browsers that don't send `Sec-Fetch-Site` hit the fallback and receive a `403`. Configure the proxy to preserve `Host`, or add your public origin to `trustedOrigins`.
-- A `403` response does not carry CORS headers when CORS is registered after the protection, which is the case with the `cors` option of `NestFactory.create()`.
-- Middleware registered with `app.use()` before `enableCsrfProtection()` runs before the check, and requests that such middleware answers are not checked.
-- WebSocket upgrade requests are not checked. If your [gateways](/websockets/gateways) authenticate connections with cookies, validate the handshake's `Origin` header yourself.
+- این محافظت یک روش مبتنی بر Token نیست. بلکه به Header `Sec-Fetch-Site` مرورگر (که مرورگرها تنها برای Originهای امن یعنی HTTPS یا `localhost` ارسال می‌کنند) یا به Header `Origin` متکی است.
+- Requestهای `GET`، `HEAD` و `OPTIONS` هرگز بررسی نمی‌شوند؛ بنابراین Handlerهای این متد‌ها نباید وضعیت را تغییر دهند.
+- روش جایگزین `Origin`/`Host` از Scheme اطلاعی ندارد. برای مرورگرهایی که `Sec-Fetch-Site` ارسال نمی‌کنند، Request از `http://example.com` به `https://example.com` مجاز است (Fail Open)، همانند Go. قابلیت [HSTS](/security/helmet#default-headers) که `app.useSecurityHeaders()` به‌صورت پیش‌فرض ارسال می‌کند، این خطر را کاهش می‌دهد.
+- Header `X-Forwarded-Host` نادیده گرفته می‌شود. اگر Proxy شما Header `Host` را بازنویسی می‌کند، مرورگرهایی که `Sec-Fetch-Site` ارسال نمی‌کنند به روش جایگزین می‌رسند و پاسخ `403` دریافت می‌کنند. Proxy را برای حفظ `Host` پیکربندی کنید یا Public Origin خود را به `trustedOrigins` اضافه کنید.
+- هنگامی که CORS پس از محافظت ثبت شده باشد (مانند حالت گزینهٔ `cors` در `NestFactory.create()`)، پاسخ `403` شامل Headerهای CORS نیست.
+- Middlewareهایی که پیش از `enableCsrfProtection()` با `app.use()` ثبت شده باشند، پیش از بررسی اجرا می‌شوند و Requestهایی که این Middlewareها به آن‌ها پاسخ می‌دهند بررسی نمی‌شوند.
+- Requestهای ارتقای WebSocket بررسی نمی‌شوند. اگر [Gatewayهای](/websockets/gateways) شما اتصالات را با Cookie احراز هویت می‌کنند، خودتان Header `Origin` مربوط به Handshake را اعتبارسنجی کنید.
 
-#### When you need a token-based approach
+#### چه زمانی به رویکرد مبتنی بر Token نیاز دارید
 
-CSRF abuses the credentials that a browser attaches to requests automatically, so non-browser clients, such as mobile apps, CLI tools and other servers, don't need CSRF protection. Their requests carry neither `Sec-Fetch-Site` nor `Origin`, and are allowed.
+CSRF از Credentialهایی سوءاستفاده می‌کند که مرورگر به‌صورت خودکار به Requestها پیوست می‌کند؛ بنابراین Clientهای غیرمرورگری مانند برنامه‌های موبایل، ابزارهای CLI و سایر Serverها به محافظت CSRF نیازی ندارند. Requestهای آن‌ها نه `Sec-Fetch-Site` و نه `Origin` دارند و مجاز هستند.
 
-Every evergreen browser has sent `Sec-Fetch-Site` since 2023. Very old browsers that send neither header look like non-browser clients, so their requests are allowed too. If you must protect users of such browsers, add a token-based scheme, as described below.
+همهٔ مرورگرهایی که به‌صورت خودکار به‌روز می‌شوند از سال 2023 Header `Sec-Fetch-Site` را ارسال می‌کنند. مرورگرهای بسیار قدیمی که هیچ‌یک از این دو Header را نمی‌فرستند شبیه Clientهای غیرمرورگری به نظر می‌رسند و بنابراین Requestهای آن‌ها نیز مجاز است. اگر ملزم به محافظت از کاربران چنین مرورگرهایی هستید، یک روش مبتنی بر Token را مطابق زیر اضافه کنید.
 
-#### Token-based protection
+#### محافظت مبتنی بر Token
 
-Token-based schemes store a secret in a cookie or session, and require the client to send a matching token with each state-changing request. They need changes to your client code and a package that depends on the underlying platform.
+روش‌های مبتنی بر Token یک Secret را در Cookie یا Session ذخیره می‌کنند و Client را ملزم می‌کنند همراه هر Request تغییردهندهٔ وضعیت یک Token متناظر ارسال کند. این روش‌ها نیازمند تغییر در کد Client شما و یک پکیج وابسته به پلتفرم زیربنایی هستند.
 
 ##### Express
 
-Install the [csrf-csrf](https://github.com/Psifi-Solutions/csrf-csrf) package:
+پکیج [csrf-csrf](https://github.com/Psifi-Solutions/csrf-csrf) را نصب کنید:
 
 ```bash
 $ npm i csrf-csrf
 ```
 
-Then register its middleware as global middleware. The `doubleCsrf()` function requires the `getSecret` and `getSessionIdentifier` options; the other options have defaults:
+سپس Middleware آن را به‌صورت سراسری ثبت کنید. تابع `doubleCsrf()` نیازمند گزینه‌های `getSecret` و `getSessionIdentifier` است؛ سایر گزینه‌ها مقدار پیش‌فرض دارند:
 
 ```typescript
 // main.ts
@@ -178,17 +178,17 @@ const { doubleCsrfProtection } = doubleCsrf(doubleCsrfOptions);
 app.use(doubleCsrfProtection);
 ```
 
-> warning **Warning** As noted in the [csrf-csrf documentation](https://github.com/Psifi-Solutions/csrf-csrf?tab=readme-ov-file#getting-started), this middleware requires session middleware or `cookie-parser` to be initialized beforehand. `doubleCsrf()` also returns a function that generates the tokens your routes hand to clients. Please refer to the documentation for further details.
+> warning **هشدار** همان‌طور که در [مستندات csrf-csrf](https://github.com/Psifi-Solutions/csrf-csrf?tab=readme-ov-file#getting-started) ذکر شده است، پیش از استفاده از این Middleware باید یک Session Middleware یا `cookie-parser` را مقداردهی اولیه کنید. `doubleCsrf()` همچنین تابعی برمی‌گرداند که Tokenهایی را که Routeهای شما به Clientها می‌دهند تولید می‌کند. برای جزئیات بیشتر به مستندات مراجعه کنید.
 
 ##### Fastify
 
-Install the [@fastify/csrf-protection](https://github.com/fastify/csrf-protection) package:
+پکیج [@fastify/csrf-protection](https://github.com/fastify/csrf-protection) را نصب کنید:
 
 ```bash
 $ npm i @fastify/csrf-protection
 ```
 
-Then register it as a Fastify plugin:
+سپس آن را به‌عنوان یک Fastify Plugin ثبت کنید:
 
 ```typescript
 // main.ts
@@ -198,4 +198,4 @@ import fastifyCsrf from '@fastify/csrf-protection';
 await app.register(fastifyCsrf);
 ```
 
-> warning **Warning** As explained in the [@fastify/csrf-protection documentation](https://github.com/fastify/csrf-protection#usage), this plugin requires a storage plugin (`@fastify/cookie`, `@fastify/session`, or `@fastify/secure-session`) to be registered first.
+> warning **هشدار** همان‌طور که در [مستندات @fastify/csrf-protection](https://github.com/fastify/csrf-protection#usage) توضیح داده شده است، پیش از ثبت این Plugin باید یک Storage Plugin (`@fastify/cookie`، `@fastify/session` یا `@fastify/secure-session`) ثبت کنید.

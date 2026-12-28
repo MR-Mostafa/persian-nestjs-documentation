@@ -1,12 +1,12 @@
 ### Rate Limiting
 
-A common technique to protect applications from brute-force attacks is **rate limiting**. To get started, install the `@nestjs/throttler` package.
+یکی از روش‌های رایج برای محافظت از برنامه‌ها در برابر حملات Brute-Force، **Rate Limiting** است. برای شروع، پکیج `@nestjs/throttler` را نصب کنید.
 
 ```bash
 $ npm i --save @nestjs/throttler
 ```
 
-Once the installation is complete, configure the `ThrottlerModule` like any other Nest package, with the `forRoot()` or `forRootAsync()` method.
+پس از تکمیل نصب، `ThrottlerModule` را مانند سایر پکیج‌های Nest با متد `forRoot()` یا `forRootAsync()` پیکربندی کنید.
 
 ```typescript
 @@filename(app.module)
@@ -25,9 +25,9 @@ Once the installation is complete, configure the `ThrottlerModule` like any othe
 export class AppModule {}
 ```
 
-This sets the global options for the guarded routes of your application: `ttl`, the time to live in milliseconds, and `limit`, the maximum number of requests within the `ttl`.
+این کار گزینه‌های سراسری را برای Routeهای محافظت‌شدهٔ برنامهٔ شما تنظیم می‌کند: `ttl` (زمان ماندگاری به میلی‌ثانیه) و `limit` (حداکثر تعداد Requestها درون بازهٔ `ttl`).
 
-Once the module has been imported, choose how to bind the `ThrottlerGuard`. Any kind of binding described in the [guards](/guards#binding-guards) chapter works. For example, to bind the guard globally, add this provider to any module:
+پس از Import کردن Module، نحوهٔ متصل کردن `ThrottlerGuard` را انتخاب کنید. هر نوع اتصال توضیح‌داده‌شده در فصل [Guardها](/guards#guardها) کار می‌کند. برای نمونه، برای متصل کردن Guard به‌صورت سراسری، این Provider را به یکی از Moduleها اضافه کنید:
 
 ```typescript
 {
@@ -36,9 +36,9 @@ Once the module has been imported, choose how to bind the `ThrottlerGuard`. Any 
 }
 ```
 
-#### Multiple Throttler Definitions
+#### چند تعریف Throttler
 
-Sometimes you want multiple throttling definitions, such as no more than 3 calls per second, 20 calls per 10 seconds, and 100 calls per minute. To do so, define them in the array with named options. You can reference these names later in the `@SkipThrottle()` and `@Throttle()` decorators to change the options per route or controller.
+گاهی به چند تعریف Throttling نیاز دارید، مانند حداکثر 3 فراخوانی در ثانیه، 20 فراخوانی در 10 ثانیه و 100 فراخوانی در دقیقه. برای این کار، آن‌ها را در آرایه با گزینه‌های نام‌گذاری‌شده تعریف کنید. بعداً می‌توانید در Decoratorهای `@SkipThrottle()` و `@Throttle()` به این نام‌ها ارجاع دهید تا گزینه‌ها را به‌ازای هر Route یا Controller تغییر دهید.
 
 ```typescript
 @@filename(app.module)
@@ -66,9 +66,9 @@ Sometimes you want multiple throttling definitions, such as no more than 3 calls
 export class AppModule {}
 ```
 
-#### Customization
+#### سفارشی‌سازی
 
-You may want to bind the guard to a controller or globally, but disable rate limiting for one or more endpoints. For that, use the `@SkipThrottle()` decorator to disable the throttler for an entire class or a single route. The `@SkipThrottle()` decorator also accepts an object with string keys (throttler names) and boolean values. This is useful when you want to exclude _most_ of a controller, but not every route, and to configure skipping per throttler set if you have more than one. If you don't pass an object, the default is `{{ '{' }} default: true {{ '}' }}`.
+ممکن است بخواهید Guard را به یک Controller یا به‌صورت سراسری متصل کنید، اما Rate Limiting را برای یک یا چند Endpoint غیرفعال کنید. برای این منظور، از Decorator `@SkipThrottle()` برای غیرفعال کردن Throttler روی کل یک کلاس یا یک Route واحد استفاده کنید. Decorator `@SkipThrottle()` همچنین شیئی با کلیدهای رشته‌ای (نام‌های Throttler) و مقادیر Boolean می‌پذیرد. این قابلیت زمانی مفید است که می‌خواهید _بیشتر_ بخش‌های یک Controller را مستثنا کنید اما نه تمام Routeها را، و همچنین زمانی که بیش از یک مجموعهٔ Throttler دارید و می‌خواهید مستثنا کردن را به‌ازای هر مجموعه پیکربندی کنید. اگر شیئی ارسال نکنید، مقدار پیش‌فرض برابر `{{ '{' }} default: true {{ '}' }}` است.
 
 ```typescript
 @SkipThrottle()
@@ -76,7 +76,7 @@ You may want to bind the guard to a controller or globally, but disable rate lim
 export class UsersController {}
 ```
 
-The `@SkipThrottle()` decorator can skip a route or a class, or negate the skipping of a route within a skipped class.
+Decorator `@SkipThrottle()` می‌تواند یک Route یا کلاس را مستثنا کند، یا Rate Limiting را برای یک Route در کلاسی که مستثنا شده است، دوباره فعال کند.
 
 ```typescript
 @SkipThrottle()
@@ -94,7 +94,7 @@ export class UsersController {
 }
 ```
 
-The `@Throttle()` decorator overrides the `limit` and `ttl` set in the root module, to give tighter or looser security options. You can apply it to a class or a method. Since version 5, the decorator takes an object whose keys are throttler set names and whose values are objects with `limit` and `ttl` keys (and, optionally, `blockDuration`), similar to the options passed to the root module. If you didn't set a name in the root options, use the key `default`:
+Decorator `@Throttle()` مقادیر `limit` و `ttl` تنظیم‌شده در Module ریشه را بازنویسی می‌کند تا گزینه‌های امنیتی سخت‌گیرانه‌تر یا آزادتر اعمال شود. می‌توانید آن را روی کلاس یا متد اعمال کنید. از نسخهٔ 5 به بعد، این Decorator شیئی می‌پذیرد که کلیدهای آن نام مجموعه‌های Throttler و مقادیر آن اشیایی با کلیدهای `limit` و `ttl` (و به‌صورت اختیاری `blockDuration`) هستند، مشابه گزینه‌های ارسالی به Module ریشه. اگر در گزینه‌های ریشه نامی تنظیم نکرده‌اید، از کلید `default` استفاده کنید:
 
 ```typescript
 // Override default configuration for Rate limiting and duration.
@@ -105,11 +105,11 @@ findAll() {
 }
 ```
 
-#### Proxies
+#### Proxyها
 
-If your application runs behind a proxy server, configure the HTTP adapter to trust the proxy. See the `trust proxy` options of [Express](http://expressjs.com/en/guide/behind-proxies.html), [Fastify](https://www.fastify.io/docs/latest/Reference/Server/#trustproxy), and the [Node adapter](/http/performance#node-adapter-options).
+اگر برنامهٔ شما پشت یک Proxy Server اجرا می‌شود، HTTP Adapter را برای اعتماد به Proxy پیکربندی کنید. گزینه‌های `trust proxy` در [Express](http://expressjs.com/en/guide/behind-proxies.html)، [Fastify](https://www.fastify.io/docs/latest/Reference/Server/#trustproxy) و [Node Adapter](/http/performance#node-adapter) را ببینید.
 
-The following example enables `trust proxy` for the Express adapter:
+مثال زیر `trust proxy` را برای Express Adapter فعال می‌کند:
 
 ```typescript
 @@filename(main)
@@ -138,7 +138,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-For the Fastify adapter, pass the `trustProxy` option instead:
+برای Fastify Adapter، به‌جای آن گزینهٔ `trustProxy` را ارسال کنید:
 
 ```typescript
 @@filename(main)
@@ -153,9 +153,9 @@ const app = await NestFactory.create(
 );
 ```
 
-> warning **Warning** In Fastify v5.12.1 and later, which `@nestjs/platform-fastify` v12 installs, a number passed as `trustProxy` (a hop count such as `1`) makes Fastify trust no proxy at all. `request.ip` is then the proxy's address, and the throttler counts every client behind the proxy as one. Pass the address or range of your proxy instead, as in the example above.
+> warning **هشدار** در Fastify نسخهٔ 5.12.1 و بالاتر، که `@nestjs/platform-fastify` نسخهٔ 12 نصب می‌کند، ارسال یک عدد به‌عنوان `trustProxy` (تعداد Hop مانند `1`) باعث می‌شود Fastify به هیچ Proxy اعتماد نکند. در این صورت `request.ip` نشانی خود Proxy است و Throttler تمام Clientهای پشت Proxy را یکی می‌شمارد. به‌جای آن، مانند مثال بالا، نشانی یا بازهٔ Proxy خود را ارسال کنید.
 
-For the Node adapter, pass its `trustProxy` option, which takes the same values as Fastify's (a number trusts no proxy there either):
+برای Node Adapter، گزینهٔ `trustProxy` آن را ارسال کنید که همان مقادیر Fastify را می‌پذیرد (در اینجا نیز ارسال یک عدد باعث می‌شود به هیچ Proxy اعتماد نشود):
 
 ```typescript
 @@filename(main)
@@ -170,7 +170,7 @@ const app = await NestFactory.create(
 );
 ```
 
-Enabling `trust proxy` lets you retrieve the original IP address from the `X-Forwarded-For` header. You can also override the `getTracker()` method to extract the IP address from this header instead of relying on `req.ip`. The following example is for Express and the Node adapter, which order `req.ips` the same way:
+فعال کردن `trust proxy` به شما امکان می‌دهد نشانی IP اصلی را از Header `X-Forwarded-For` بازیابی کنید. همچنین می‌توانید متد `getTracker()` را بازنویسی کنید تا به‌جای اتکا به `req.ip`، نشانی IP را از این Header استخراج کنید. مثال زیر برای Express و Node Adapter است که `req.ips` را به یک شکل مرتب می‌کنند:
 
 ```typescript
 @@filename(throttler-behind-proxy.guard)
@@ -185,11 +185,11 @@ export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
 }
 ```
 
-> info **Hint** On Fastify, `request.ips` is ordered from the closest address to the furthest, so its first entry is the proxy's address, and this guard would count every client behind the proxy as one. Keep the default tracker there, which uses `request.ip`. See the request object API for [Express](https://expressjs.com/en/api.html#req.ips) and [Fastify](https://www.fastify.io/docs/latest/Reference/Request/).
+> info **نکته** در Fastify، آرایهٔ `request.ips` از نزدیک‌ترین نشانی به دورترین مرتب می‌شود؛ بنابراین نخستین عنصر آن نشانی Proxy است و این Guard تمام Clientهای پشت Proxy را یکی می‌شمارد. در این حالت، Tracker پیش‌فرض را که از `request.ip` استفاده می‌کند نگه دارید. API شیء Request را برای [Express](https://expressjs.com/en/api.html#req.ips) و [Fastify](https://www.fastify.io/docs/latest/Reference/Request/) ببینید.
 
-#### WebSockets
+#### WebSocketها
 
-This module works with WebSockets, but it requires extending the `ThrottlerGuard` class and overriding its `handleRequest()` method, as follows:
+این Module با WebSocketها کار می‌کند، اما مستلزم ارث‌بری از کلاس `ThrottlerGuard` و بازنویسی متد `handleRequest()` آن به شکل زیر است:
 
 ```typescript
 @Injectable()
@@ -229,18 +229,18 @@ export class WsThrottlerGuard extends ThrottlerGuard {
 }
 ```
 
-> info **Hint** The example above reads the client address from `client._socket`, which works with the `@nestjs/platform-ws` package. If you use `@nestjs/platform-socket.io`, replace `client._socket` with `client.conn`.
+> info **نکته** مثال بالا نشانی Client را از `client._socket` می‌خواند که با پکیج `@nestjs/platform-ws` کار می‌کند. اگر از `@nestjs/platform-socket.io` استفاده می‌کنید، `client._socket` را با `client.conn` جایگزین کنید.
 
-Keep the following in mind when working with WebSockets:
+هنگام کار با WebSocketها نکات زیر را در نظر داشته باشید:
 
-- Don't register this guard with `APP_GUARD` or `app.useGlobalGuards()`. Global guards also run for HTTP routes, and this guard handles only WebSocket contexts.
-- When a limit is reached, Nest emits an `exception` event, so make sure a listener is ready for it.
+- این Guard را با `APP_GUARD` یا `app.useGlobalGuards()` ثبت نکنید. Guardهای سراسری برای Routeهای HTTP نیز اجرا می‌شوند، در حالی که این Guard تنها Contextهای WebSocket را مدیریت می‌کند.
+- وقتی تعداد Requestها به حد مجاز می‌رسد، Nest یک Event `exception` منتشر می‌کند؛ بنابراین مطمئن شوید یک Listener برای آن آماده است.
 
-> info **Hint** When you configure [multiple throttler definitions](/security/rate-limiting#multiple-throttler-definitions), `handleRequest()` runs once for each throttler set. Pass `throttler.name` from the `ThrottlerRequest` when generating the storage key and when calling `storageService.increment()`, as shown above, so that each named throttler tracks its own limit.
+> info **نکته** هنگامی که [چند تعریف Throttler](/security/rate-limiting#چند-تعریف-throttler) پیکربندی می‌کنید، `handleRequest()` یک بار به‌ازای هر مجموعهٔ Throttler اجرا می‌شود. همان‌طور که در بالا نشان داده شده است، هنگام تولید کلید ذخیره‌سازی و هنگام فراخوانی `storageService.increment()` مقدار `throttler.name` را از `ThrottlerRequest` ارسال کنید تا هر Throttler نام‌گذاری‌شده محدودیت خود را ردیابی کند.
 
 #### GraphQL
 
-The `ThrottlerGuard` also works with GraphQL requests. Again, extend the guard, but this time override the `getRequestResponse()` method:
+`ThrottlerGuard` با Requestهای GraphQL نیز کار می‌کند. دوباره از Guard ارث‌بری کنید، اما این بار متد `getRequestResponse()` را بازنویسی کنید:
 
 ```typescript
 @Injectable()
@@ -253,9 +253,9 @@ export class GqlThrottlerGuard extends ThrottlerGuard {
 }
 ```
 
-The guard reads `req` and `res` from the GraphQL context, so the `context` option must put both there, as shown in [Accessing the request and response objects](/graphql/quick-start#accessing-the-request-and-response-objects). With Fastify, the option receives the request and the reply: `context: (request, reply) => ({{ '{' }} req: request, res: reply {{ '}' }})`. Without `res`, every request fails with `Cannot read properties of undefined (reading 'header')`, unless `setHeaders` is `false`.
+Guard مقادیر `req` و `res` را از Context مربوط به GraphQL می‌خواند؛ بنابراین گزینهٔ `context` باید هر دو را در آن قرار دهد، همان‌طور که در بخش [دسترسی به اشیای Request و Response](/graphql/quick-start#accessing-the-request-and-response-objects) نشان داده شده است. در Fastify، این گزینه Request و Reply را دریافت می‌کند: `context: (request, reply) => ({{ '{' }} req: request, res: reply {{ '}' }})`. بدون `res`، تمام Requestها با خطای `Cannot read properties of undefined (reading 'header')` شکست می‌خورند، مگر آنکه `setHeaders` برابر `false` باشد.
 
-Subscriptions have no HTTP request and response, so the guard fails on them the same way. To leave them out of rate limiting, also override the `shouldSkip()` method:
+Subscriptionها هیچ Request و Response از نوع HTTP ندارند؛ بنابراین Guard روی آن‌ها نیز به همین شکل شکست می‌خورد. برای مستثنا کردن آن‌ها از Rate Limiting، متد `shouldSkip()` را نیز بازنویسی کنید:
 
 ```typescript
 @Injectable()
@@ -273,97 +273,97 @@ export class GqlThrottlerGuard extends ThrottlerGuard {
 }
 ```
 
-You can also put `@SkipThrottle()` on each subscription resolver instead. It skips the `default` throttler, so with [named throttlers](/security/rate-limiting#multiple-throttler-definitions), pass their names: `@SkipThrottle({{ '{' }} short: true, long: true {{ '}' }})`.
+به‌عنوان جایگزین، می‌توانید `@SkipThrottle()` را روی هر Subscription Resolver قرار دهید. این Decorator، Throttler پیش‌فرض یعنی `default` را مستثنا می‌کند؛ بنابراین با [Throttlerهای نام‌گذاری‌شده](/security/rate-limiting#multiple-throttler-definitions)، نام آن‌ها را ارسال کنید: `@SkipThrottle({{ '{' }} short: true, long: true {{ '}' }})`.
 
-#### Configuration
+#### پیکربندی
 
-The following options are valid for each object in the array passed to the `ThrottlerModule`:
+گزینه‌های زیر برای هر شیء درون آرایهٔ ارسالی به `ThrottlerModule` معتبر هستند:
 
 <table>
   <tr>
     <td><code>name</code></td>
-    <td>the name used internally to track which throttler set is in use. Defaults to <code>default</code> if not passed. For named throttlers, the name is also appended to the rate limit response headers (e.g., <code>X-RateLimit-Remaining-long</code>)</td>
+    <td>نامی که به‌صورت داخلی برای ردیابی مجموعهٔ Throttler در حال استفاده به کار می‌رود. در صورت ارسال نشدن، پیش‌فرض <code>default</code> است. برای Throttlerهای نام‌گذاری‌شده، نام به Headerهای Response مربوط به Rate Limit نیز اضافه می‌شود (برای نمونه <code>X-RateLimit-Remaining-long</code>)</td>
   </tr>
   <tr>
     <td><code>ttl</code></td>
-    <td>the number of milliseconds that each request is kept in storage</td>
+    <td>تعداد میلی‌ثانیه‌هایی که هر Request در فضای ذخیره‌سازی نگه داشته می‌شود</td>
   </tr>
   <tr>
     <td><code>limit</code></td>
-    <td>the maximum number of requests within the TTL</td>
+    <td>حداکثر تعداد Requestها درون بازهٔ TTL</td>
   </tr>
   <tr>
     <td><code>blockDuration</code></td>
-    <td>the number of milliseconds for which requests are blocked once the limit is reached. Defaults to the <code>ttl</code> value</td>
+    <td>تعداد میلی‌ثانیه‌هایی که پس از رسیدن به محدودیت، Requestها مسدود می‌شوند. پیش‌فرض آن مقدار <code>ttl</code> است</td>
   </tr>
   <tr>
     <td><code>ignoreUserAgents</code></td>
-    <td>an array of regular expressions matching user agents to ignore when throttling requests</td>
+    <td>آرایه‌ای از عبارت‌های باقاعده مطابق با User Agentهایی که هنگام Throttling باید نادیده گرفته شوند</td>
   </tr>
   <tr>
     <td><code>skipIf</code></td>
-    <td>a function that takes the <code>ExecutionContext</code> and returns a <code>boolean</code> to short-circuit the throttler logic. Like <code>@SkipThrottle()</code>, but based on the request</td>
+    <td>تابعی که <code>ExecutionContext</code> را می‌گیرد و یک <code>boolean</code> برای صرف‌نظر از منطق Throttler برمی‌گرداند. مانند <code>@SkipThrottle()</code>، اما مبتنی بر Request</td>
   </tr>
   <tr>
     <td><code>getTracker</code></td>
-    <td>a function that overrides the default tracker logic for this throttler set (see the table below)</td>
+    <td>تابعی که منطق Tracker پیش‌فرض را برای این مجموعهٔ Throttler بازنویسی می‌کند (جدول زیر را ببینید)</td>
   </tr>
   <tr>
     <td><code>generateKey</code></td>
-    <td>a function that overrides the default key generation logic for this throttler set (see the table below)</td>
+    <td>تابعی که منطق تولید کلید پیش‌فرض را برای این مجموعهٔ Throttler بازنویسی می‌کند (جدول زیر را ببینید)</td>
   </tr>
   <tr>
     <td><code>setHeaders</code></td>
-    <td>whether to add the rate limit headers to the response. Defaults to <code>true</code></td>
+    <td>مشخص می‌کند آیا Headerهای Rate Limit به Response اضافه شوند یا نه. پیش‌فرض <code>true</code> است</td>
   </tr>
 </table>
 
-To set up a custom storage, or to apply some of the above options globally to every throttler set, pass an options object instead of an array. Define the throttler sets in its `throttlers` property, and use the options in the following table:
+برای تنظیم یک Storage سفارشی، یا اعمال برخی از گزینه‌های بالا به‌صورت سراسری روی تمام مجموعه‌های Throttler، به‌جای آرایه یک شیء گزینه‌ها ارسال کنید. مجموعه‌های Throttler را در ویژگی `throttlers` آن تعریف کنید و از گزینه‌های جدول زیر استفاده کنید:
 
 <table>
   <tr>
     <td><code>storage</code></td>
-    <td>a custom storage service that keeps track of the throttling. See <a href="/security/rate-limiting#storages">Storages</a></td>
+    <td>یک Storage Service سفارشی که وضعیت Throttling را ردیابی می‌کند. بخش <a href="/security/rate-limiting#storageها">Storageها</a> را ببینید</td>
   </tr>
   <tr>
     <td><code>ignoreUserAgents</code></td>
-    <td>an array of regular expressions matching user agents to ignore when throttling requests</td>
+    <td>آرایه‌ای از عبارت‌های باقاعده مطابق با User Agentهایی که هنگام Throttling باید نادیده گرفته شوند</td>
   </tr>
   <tr>
     <td><code>skipIf</code></td>
-    <td>a function that takes the <code>ExecutionContext</code> and returns a <code>boolean</code> to short-circuit the throttler logic. Like <code>@SkipThrottle()</code>, but based on the request</td>
+    <td>تابعی که <code>ExecutionContext</code> را می‌گیرد و یک <code>boolean</code> برای صرف‌نظر از منطق Throttler برمی‌گرداند. مانند <code>@SkipThrottle()</code>، اما مبتنی بر Request</td>
   </tr>
   <tr>
     <td><code>throttlers</code></td>
-    <td>an array of throttler sets, defined using the table above</td>
+    <td>آرایه‌ای از مجموعه‌های Throttler که با استفاده از جدول بالا تعریف می‌شوند</td>
   </tr>
   <tr>
     <td><code>errorMessage</code></td>
-    <td>a <code>string</code>, or a function that takes the <code>ExecutionContext</code> and the <code>ThrottlerLimitDetail</code> and returns a <code>string</code>, which overrides the default throttler error message</td>
+    <td>یک <code>string</code> یا تابعی که <code>ExecutionContext</code> و <code>ThrottlerLimitDetail</code> را می‌گیرد و یک <code>string</code> برمی‌گرداند که پیام خطای پیش‌فرض Throttler را بازنویسی می‌کند</td>
   </tr>
   <tr>
     <td><code>getTracker</code></td>
-    <td>a function that takes the request and the <code>ExecutionContext</code> and returns a <code>string</code> (or a <code>Promise</code> of one), overriding the default logic of the <code>getTracker()</code> method</td>
+    <td>تابعی که Request و <code>ExecutionContext</code> را می‌گیرد و یک <code>string</code> (یا <code>Promise</code> از آن) برمی‌گرداند و منطق پیش‌فرض متد <code>getTracker()</code> را بازنویسی می‌کند</td>
   </tr>
   <tr>
     <td><code>generateKey</code></td>
-    <td>a function that takes the <code>ExecutionContext</code>, the tracker <code>string</code>, and the throttler name as a <code>string</code>, and returns the <code>string</code> used as the storage key for the rate limit value. This overrides the default logic of the <code>generateKey()</code> method</td>
+    <td>تابعی که <code>ExecutionContext</code>، رشتهٔ Tracker (<code>string</code>) و نام Throttler (<code>string</code>) را می‌گیرد و یک <code>string</code> برمی‌گرداند که کلید ذخیره‌سازی مقدار Rate Limit است. این تابع منطق پیش‌فرض متد <code>generateKey()</code> را بازنویسی می‌کند</td>
   </tr>
   <tr>
     <td><code>setHeaders</code></td>
-    <td>whether to add the rate limit headers to the response. Defaults to <code>true</code></td>
+    <td>مشخص می‌کند آیا Headerهای Rate Limit به Response اضافه شوند یا نه. پیش‌فرض <code>true</code> است</td>
   </tr>
   <tr>
     <td><code>ipv6SubnetPrefix</code></td>
-    <td>the prefix length used to group IPv6 addresses into a single tracker, so that a client cannot evade the limit by rotating through the addresses of its subnet. Applies only to the built-in tracker (not to a custom <code>getTracker</code>). Defaults to <code>64</code></td>
+    <td>طول پیشوند مورد استفاده برای گروه‌بندی نشانی‌های IPv6 در یک Tracker واحد، تا یک Client نتواند با چرخش میان نشانی‌های زیرشبکهٔ خود محدودیت را دور بزند. تنها روی Tracker داخلی اعمال می‌شود (نه روی یک <code>getTracker</code> سفارشی). پیش‌فرض <code>64</code> است</td>
   </tr>
 </table>
 
-#### Async Configuration
+#### پیکربندی ناهمزمان
 
-You may want to load your rate limiting configuration asynchronously. Use the `forRootAsync()` method, which supports dependency injection and `async` methods.
+ممکن است بخواهید پیکربندی Rate Limiting خود را به‌صورت ناهمزمان بارگذاری کنید. از متد `forRootAsync()` استفاده کنید که از Dependency Injection و متد‌های `async` پشتیبانی می‌کند.
 
-One approach is to use a factory function:
+یک روش، استفاده از تابع Factory است:
 
 ```typescript
 @Module({
@@ -383,7 +383,7 @@ One approach is to use a factory function:
 export class AppModule {}
 ```
 
-You can also use the `useClass` syntax:
+همچنین می‌توانید از ساختار `useClass` استفاده کنید:
 
 ```typescript
 @Module({
@@ -397,30 +397,30 @@ You can also use the `useClass` syntax:
 export class AppModule {}
 ```
 
-This works as long as `ThrottlerConfigService` implements the `ThrottlerOptionsFactory` interface.
+این روش به شرطی کار می‌کند که `ThrottlerConfigService`، Interface `ThrottlerOptionsFactory` را پیاده‌سازی کند.
 
-#### Storages
+#### Storageها
 
-The built-in storage is an in-memory cache that keeps track of requests until their TTL has passed. You can pass your own storage to the `storage` option of the `ThrottlerModule`, as long as the class implements the `ThrottlerStorage` interface.
+Storage داخلی یک Cache درون‌حافظه‌ای است که Requestها را تا پایان TTL آن‌ها ردیابی می‌کند. می‌توانید Storage سفارشی خود را به گزینهٔ `storage` در `ThrottlerModule` ارسال کنید، به شرط آنکه کلاس آن Interface `ThrottlerStorage` را پیاده‌سازی کند.
 
-For distributed servers, you can use the community storage provider for [Redis](https://github.com/jmcdo29/nest-lab/tree/main/packages/throttler-storage-redis) to have a single source of truth.
+برای Serverهای توزیع‌شده، می‌توانید از Storage Provider ارائه‌شده توسط جامعهٔ توسعه‌دهندگان برای [Redis](https://github.com/jmcdo29/nest-lab/tree/main/packages/throttler-storage-redis) استفاده کنید تا همهٔ Serverها به یک منبع دادهٔ مشترک متکی باشند.
 
-> info **Note** `ThrottlerStorage` can be imported from `@nestjs/throttler`.
+> info **توجه** `ThrottlerStorage` را می‌توان از `@nestjs/throttler` Import کرد.
 
-#### Time Helpers
+#### توابع کمکی زمان
 
-`@nestjs/throttler` exports five helper functions that make timings more readable than raw millisecond values: `seconds`, `minutes`, `hours`, `days`, and `weeks`. Each returns the equivalent number of milliseconds. For example, `seconds(5)` returns `5000`.
+`@nestjs/throttler` پنج تابع کمکی Export می‌کند که زمان‌بندی‌ها را خواناتر از مقادیر خام میلی‌ثانیه می‌کنند: `seconds`، `minutes`، `hours`، `days` و `weeks`. هر یک تعداد معادل میلی‌ثانیه را برمی‌گرداند. برای نمونه، `seconds(5)` مقدار `5000` را برمی‌گرداند.
 
-#### Migration Guide
+#### راهنمای مهاجرت
 
-When migrating to version 5 or later, wrapping your options in an array is enough for most applications.
+هنگام مهاجرت به نسخهٔ 5 یا بالاتر، قرار دادن گزینه‌های خود درون یک آرایه برای بیشتر برنامه‌ها کافی است.
 
-If you use a custom storage, wrap your `ttl` and `limit` in an array and assign it to the `throttlers` property of the options object.
+اگر از Storage سفارشی استفاده می‌کنید، `ttl` و `limit` خود را درون یک آرایه قرار دهید و آن را به ویژگی `throttlers` در شیء گزینه‌ها نسبت دهید.
 
-The `@SkipThrottle()` decorator now takes an optional object with string keys (the throttler names) and boolean values, which defaults to `{{ '{' }} default: true {{ '}' }}`.
+Decorator `@SkipThrottle()` اکنون یک شیء اختیاری با کلیدهای رشته‌ای (نام‌های Throttler) و مقادیر Boolean می‌پذیرد که پیش‌فرض آن `{{ '{' }} default: true {{ '}' }}` است.
 
-The `@Throttle()` decorator now takes an object with string keys, the names of the throttler sets (again, `'default'` if no name is set), and values that are objects with `limit` and `ttl` keys.
+Decorator `@Throttle()` اکنون شیئی با کلیدهای رشته‌ای (نام مجموعه‌های Throttler، که باز هم در صورت نبود نام برابر `'default'` است) و مقادیری از نوع اشیای دارای کلیدهای `limit` و `ttl` می‌پذیرد.
 
-> warning **Warning** The `ttl` is now in **milliseconds**. To keep your `ttl` in seconds for readability, use the `seconds` helper from this package, which multiplies the value by 1000.
+> warning **هشدار** مقدار `ttl` اکنون بر حسب **میلی‌ثانیه** است. اگر برای خوانایی بیشتر می‌خواهید `ttl` را بر حسب ثانیه بنویسید، از تابع کمکی `seconds` همین پکیج استفاده کنید که مقدار را در 1000 ضرب می‌کند.
 
-For more information, see the [5.0 changelog entry](https://github.com/nestjs/throttler/blob/master/CHANGELOG.md#501).
+برای اطلاعات بیشتر، [گزارش تغییرات نسخهٔ 5.0](https://github.com/nestjs/throttler/blob/master/CHANGELOG.md#501) را ببینید.

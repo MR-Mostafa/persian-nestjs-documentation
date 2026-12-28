@@ -1,10 +1,10 @@
 ### CORS
 
-Cross-origin resource sharing (CORS) is a mechanism that allows resources to be requested from another domain. Under the hood, Nest uses the Express [cors](https://github.com/expressjs/cors) package or the Fastify [@fastify/cors](https://github.com/fastify/fastify-cors) package, depending on the underlying platform. These packages provide various options that you can customize to your requirements.
+اشتراک‌گذاری منابع بین مبدأهای مختلف (CORS) سازوکاری است که اجازه می‌دهد منابع از دامنهٔ دیگری درخواست شوند. Nest بسته به پلتفرم مورد استفاده، از پکیج [cors](https://github.com/expressjs/cors) در Express یا پکیج [@fastify/cors](https://github.com/fastify/fastify-cors) در Fastify استفاده می‌کند. این پکیج‌ها گزینه‌های متنوعی فراهم می‌کنند که می‌توانید مطابق نیازهای خود سفارشی کنید.
 
-#### Getting started
+#### شروع کار
 
-To enable CORS, call the `enableCors()` method on the Nest application object.
+برای فعال کردن CORS، متد `enableCors()` را روی شیء برنامهٔ Nest فراخوانی کنید.
 
 ```typescript
 const app = await NestFactory.create(AppModule);
@@ -12,20 +12,20 @@ app.enableCors();
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-The `enableCors()` method takes an optional configuration object. Its available properties are described in the official [CORS configuration options](https://github.com/expressjs/cors#configuration-options) documentation. Alternatively, pass a [callback function](https://github.com/expressjs/cors#customizing-cors-settings-dynamically-per-request) that computes the configuration object for each request.
+متد `enableCors()` یک شیء پیکربندی اختیاری می‌پذیرد. ویژگی‌های در دسترس آن در مستندات رسمی [گزینه‌های پیکربندی CORS](https://github.com/expressjs/cors#configuration-options) توضیح داده شده‌اند. به‌عنوان جایگزین، یک [تابع Callback](https://github.com/expressjs/cors#customizing-cors-settings-dynamically-per-request) ارسال کنید که شیء پیکربندی را برای هر Request محاسبه کند.
 
-You can also enable CORS through the options object of the `create()` method. Set the `cors` property to `true` to enable CORS with default settings, or pass a [CORS configuration object](https://github.com/expressjs/cors#configuration-options) or [callback function](https://github.com/expressjs/cors#customizing-cors-settings-dynamically-per-request) as the `cors` property value to customize its behavior.
+همچنین می‌توانید CORS را از طریق شیء گزینه‌های متد `create()` فعال کنید. ویژگی `cors` را برای فعال کردن CORS با تنظیمات پیش‌فرض روی `true` تنظیم کنید، یا برای سفارشی‌سازی رفتار آن یک [شیء پیکربندی CORS](https://github.com/expressjs/cors#configuration-options) یا [تابع Callback](https://github.com/expressjs/cors#customizing-cors-settings-dynamically-per-request) به‌عنوان مقدار ویژگی `cors` ارسال کنید.
 
 ```typescript
 const app = await NestFactory.create(AppModule, { cors: true });
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-#### Default allowed origins
+#### Originهای مجاز پیش‌فرض
 
-Without an `origin` option, as with `enableCors()` or `cors: true`, every adapter answers requests from any origin with `Access-Control-Allow-Origin: *`. Any website can then call your API from a visitor's browser and read the responses. The browser won't share responses to requests that carry cookies or HTTP authentication, but the requests come from the visitor's network, so an API that trusts its network location, such as an intranet service or one behind an IP allowlist, can be read from any site.
+بدون گزینهٔ `origin`، مانند حالت `enableCors()` یا `cors: true`، تمام Adapterها به Requestهای هر Origin با `Access-Control-Allow-Origin: *` پاسخ می‌دهند. در این صورت هر وب‌سایتی می‌تواند از مرورگر بازدیدکننده API شما را فراخوانی کند و پاسخ‌ها را بخواند. مرورگر پاسخ‌های مربوط به Requestهایی را که Cookie یا HTTP Authentication دارند به اشتراک نمی‌گذارد، اما Requestها از شبکهٔ بازدیدکننده می‌آیند؛ بنابراین هر سایتی می‌تواند پاسخ‌های APIهایی را بخواند که بر اساس موقعیت Client در شبکه به آن اعتماد می‌کنند، مانند یک Service اینترانتی یا یک Service که دسترسی به آن با فهرست IPهای مجاز محدود شده است.
 
-To accept requests only from your own frontends, list their origins:
+برای پذیرش Requestها تنها از Frontendهای خودتان، Originهای آن‌ها را فهرست کنید:
 
 ```typescript
 app.enableCors({
@@ -33,15 +33,15 @@ app.enableCors({
 });
 ```
 
-> warning **Warning** Don't combine `origin: true` with `credentials: true`. `origin: true` echoes back the request's `Origin` header, so any website could send authenticated requests on behalf of a signed-in user and read the responses.
+> warning **هشدار** گزینهٔ `origin: true` را با `credentials: true` ترکیب نکنید. تنظیم `origin: true` باعث می‌شود Header `Origin` مربوط به Request عیناً بازتاب داده شود؛ بنابراین هر وب‌سایتی می‌تواند به نمایندگی از کاربر واردشده Requestهای احراز هویت‌شده ارسال کند و پاسخ‌ها را بخواند.
 
-#### Default allowed methods
+#### متد‌های مجاز پیش‌فرض
 
-The two packages do not share the same defaults, so `enableCors()` with no options does not advertise the same `Access-Control-Allow-Methods` on both platforms. The Express [cors](https://github.com/expressjs/cors) package answers `GET,HEAD,PUT,PATCH,POST,DELETE`, while [@fastify/cors](https://github.com/fastify/fastify-cors) answers only the [CORS-safelisted methods](https://fetch.spec.whatwg.org/#methods): `GET,HEAD,POST`.
+این دو پکیج پیش‌فرض‌های یکسانی ندارند؛ بنابراین `enableCors()` بدون گزینه، مقدار `Access-Control-Allow-Methods` یکسانی روی هر دو پلتفرم اعلام نمی‌کند. پکیج [cors](https://github.com/expressjs/cors) در Express مقدار `GET,HEAD,PUT,PATCH,POST,DELETE` را برمی‌گرداند، در حالی که [@fastify/cors](https://github.com/fastify/fastify-cors) تنها [متد‌های فهرست امن CORS](https://fetch.spec.whatwg.org/#methods) یعنی `GET,HEAD,POST` را برمی‌گرداند.
 
-> warning **Warning** On Fastify, a cross-origin `PUT`, `PATCH`, or `DELETE` is rejected at the preflight stage unless you list the method yourself. The same application code works on Express.
+> warning **هشدار** در Fastify، یک `PUT`، `PATCH` یا `DELETE` به‌صورت Cross-Origin در مرحلهٔ Preflight رد می‌شود، مگر آنکه خودتان متد را فهرست کنید. همان کد برنامه در Express بدون مشکل کار می‌کند.
 
-Both packages read the same `methods` option, so define it explicitly whenever your API is called from another origin with a method outside the safelist. It is accepted by `enableCors()` and by the `cors` property of the `create()` options object alike.
+هر دو پکیج از گزینهٔ یکسانی به نام `methods` استفاده می‌کنند؛ بنابراین هرگاه API شما از Origin دیگری با متدی خارج از فهرست امن فراخوانی می‌شود، این گزینه را به‌صراحت تنظیم کنید. این گزینه هم توسط `enableCors()` و هم توسط ویژگی `cors` در شیء گزینه‌های `create()` پذیرفته می‌شود.
 
 ```typescript
 app.enableCors({

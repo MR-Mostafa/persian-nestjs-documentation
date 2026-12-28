@@ -1,27 +1,27 @@
 ### Authorization
 
-`@nestjs/authorization` expresses permissions as **policies**: classes whose methods answer "may this user do this?". A policy is an ordinary provider, so it can inject services, and every check is type-checked against the policy method it calls. Policies work on any data shape, including the plain objects that Prisma, Drizzle and Kysely return.
+پکیج `@nestjs/authorization` مجوزها را به‌صورت **Policyها** بیان می‌کند: کلاس‌هایی که متد‌های آن‌ها به پرسش «آیا این کاربر مجاز به انجام این کار است؟» پاسخ می‌دهند. هر Policy یک Provider معمولی است؛ بنابراین می‌تواند Serviceها را تزریق کند و هر بررسی در برابر متد Policy فراخوانی‌شده به‌صورت ایستا Type-Check می‌شود. Policyها با هر ساختار داده‌ای، از جمله اشیای ساده‌ای که Prisma، Drizzle و Kysely برمی‌گردانند، کار می‌کنند.
 
-> info **Hint** To see policies in complete applications, follow [Build an e-commerce backend in Node.js](/tutorials/ecommerce-backend), where only staff edit the catalog, or [Build a project-management API in Node.js](/tutorials/project-management-api), where permissions are checked record by record.
+> info **نکته** برای دیدن Policyها در برنامه‌های کامل، راهنمای [ساخت Backend فروشگاه آنلاین در Node.js](/tutorials/ecommerce-backend) را دنبال کنید که در آن تنها کارکنان کاتالوگ را ویرایش می‌کنند، یا [ساخت API مدیریت پروژه در Node.js](/tutorials/project-management-api) که در آن مجوزها Record به Record بررسی می‌شوند.
 
-In this tutorial, you'll add permissions to the API of an online store for cat food and supplies:
+در این آموزش، مجوزها را به API یک فروشگاه آنلاین غذا و لوازم گربه اضافه می‌کنید:
 
-- Guests and customers browse published products. Staff also see drafts, and only staff edit the catalog.
-- Customers see only their own orders. Staff see all of them.
-- Only staff refund orders, only paid ones, and only up to a limit that finance sets per person. Nobody refunds an order that has shipped.
-- Admins manage the catalog without restrictions.
+- مهمان‌ها و مشتریان محصولات منتشرشده را مرور می‌کنند. کارکنان پیش‌نویس‌ها را نیز می‌بینند و تنها کارکنان کاتالوگ را ویرایش می‌کنند.
+- مشتریان تنها سفارش‌های خود را می‌بینند. کارکنان همهٔ سفارش‌ها را می‌بینند.
+- تنها کارکنان می‌توانند سفارش‌ها را بازپرداخت کنند، آن هم فقط سفارش‌های پرداخت‌شده و تا سقفی که بخش مالی برای هر فرد تعیین کرده است. هیچ‌کس نمی‌تواند سفارشی را که ارسال شده بازپرداخت کند.
+- مدیران سیستم کاتالوگ را بدون محدودیت مدیریت می‌کنند.
 
-Along the way, you'll see where each kind of check belongs (on the route or in the service), when a denial is a 401 and when it's a 403, and how to test policies.
+در این آموزش می‌بینید که هر نوع بررسی را کجا باید انجام دهید (روی Route یا در Service)، در صورت رد دسترسی چه زمانی کد 401 و چه زمانی کد 403 برگردانده می‌شود و چگونه می‌توانید Policyها را تست کنید.
 
-#### Prerequisites
+#### پیش‌نیازها
 
-This tutorial continues the [Authentication](/security/authentication) tutorial: the store signs its users in with `@nestjs/authentication`, and this page decides what they may do. Install the package:
+این آموزش ادامهٔ آموزش [Authentication](/security/authentication) است: فروشگاه کاربران خود را با `@nestjs/authentication` وارد می‌کند و در این صفحه مشخص می‌کنید که کاربران مجاز به انجام چه کارهایی هستند. پکیج را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/authorization
 ```
 
-If you're starting fresh, the files below are the sign-in code this page relies on: the Authentication tutorial's application once it [issues tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app), reduced to the mobile app's sign-in, a password for a bearer token. The user is the same plain object, as your ORM would return it:
+اگر از ابتدا شروع می‌کنید، فایل‌های زیر حاوی کد ورود مورد نیاز این آموزش هستند. این کد از برنامهٔ آموزش Authentication پس از مرحلهٔ [صدور Token برای اپلیکیشن موبایل](/security/authentication#صدور-token-برای-اپلیکیشن-موبایل) گرفته شده و فقط بخش ورود به اپلیکیشن موبایل (دریافت Bearer Token در ازای رمز عبور) در آن باقی مانده است. کاربر همچنان یک شیء ساده است، درست مانند آنچه ORM شما برمی‌گرداند:
 
 ```typescript
 @@filename(src/users/user)
@@ -36,7 +36,7 @@ export interface User {
 }
 ```
 
-Four demo accounts stand in for the users table: two customers (Alice and Bob), a staff member (Sam), and Ada, who is staff and an admin. Their ids are fixed, so the demo orders and the tests can refer to them:
+چهار حساب نمایشی جایگزین جدول کاربران می‌شوند: دو مشتری (Alice و Bob)، یک کارمند (Sam) و Ada که هم کارمند و هم مدیر سیستم است. شناسه‌های آن‌ها ثابت هستند تا سفارش‌های نمایشی و تست‌ها بتوانند به آن‌ها ارجاع دهند:
 
 ```typescript
 @@filename(src/users/demo-users)
@@ -77,7 +77,7 @@ export const ada: User = {
 export const demoUsers = [alice, bob, sam, ada];
 ```
 
-`UsersRepository` is the Authentication tutorial's, with the two methods this page needs. It seeds the demo accounts at startup, and only `User` objects leave it: the password hashes stay inside.
+`UsersRepository` همان نسخهٔ آموزش Authentication با دو متد مورد نیاز این صفحه است. این کلاس حساب‌های نمایشی را هنگام راه‌اندازی Seed می‌کند و تنها اشیای `User` از آن خارج می‌شوند: Hashهای رمز عبور درون آن باقی می‌مانند.
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -141,16 +141,16 @@ import { UsersRepository } from './users.repository.js';
 export class UsersModule {}
 ```
 
-The tokens are the ones the Authentication tutorial issues to its mobile app: short-lived JWT access tokens, described once by the `accessToken` options that the root module passes to `AuthenticationModule` below. The signing secret is the `JWT_SECRET` from the Authentication tutorial's `.env` file, at least 32 bytes:
+Tokenها همان‌هایی هستند که آموزش Authentication برای اپلیکیشن موبایل خود صادر می‌کند: JWT Access Tokenهای کوتاه‌مدتی که یک بار در گزینه‌های `accessToken` ارسالی از Module ریشه به `AuthenticationModule` در زیر تعریف شده‌اند. Secret امضا همان `JWT_SECRET` از فایل `.env` آموزش Authentication با دست‌کم 32 بایت است:
 
 ```bash
 # Generate with: openssl rand -base64 32
 JWT_SECRET=
 ```
 
-> info **Hint** The tutorial reads `process.env` directly, to stay short. In an application, load the environment through [`@nestjs/config`](/application/configuration) with a validation schema, so a missing secret stops the application at startup, and read it from `ConfigService`.
+> info **نکته** این آموزش برای کوتاه ماندن، مستقیماً `process.env` را می‌خواند. در یک برنامهٔ واقعی، متغیرهای محیطی را از طریق [`@nestjs/config`](/application/configuration) با یک Validation Schema بارگذاری کنید تا نبود یک Secret برنامه را در زمان راه‌اندازی متوقف کند، و آن را از `ConfigService` بخوانید.
 
-`JwtAuth` verifies the bearer token with the `accessToken` options, and loads the token's user. It registers itself with `AuthenticationRegistry` from its constructor, which is how the guard learns about it:
+`JwtAuth` مقدار Bearer Token را با گزینه‌های `accessToken` اعتبارسنجی می‌کند و کاربر Token را بارگذاری می‌کند. این کلاس از درون سازندهٔ خود در `AuthenticationRegistry` ثبت می‌شود که راه مطلع شدن Guard از آن است:
 
 ```typescript
 @@filename(src/auth/jwt-auth.provider)
@@ -179,7 +179,7 @@ export class JwtAuth extends JwtBearerProvider<User> {
 }
 ```
 
-`CredentialsService` checks a password against the stored hash, with the package's `PasswordHasher`, and answers `null` for an unknown email and a wrong password alike, in the same time:
+`CredentialsService` رمز عبور را با استفاده از `PasswordHasher` این پکیج با Hash ذخیره‌شده مقایسه می‌کند و چه ایمیل ثبت نشده باشد و چه رمز عبور نادرست باشد، در مدت‌زمان یکسان `null` برمی‌گرداند:
 
 ```typescript
 @@filename(src/auth/credentials.service)
@@ -209,7 +209,7 @@ export class CredentialsService {
 }
 ```
 
-`TokensController` exchanges an email and a password for tokens. Its request body is validated with whatever your application already uses. Every DTO on this page comes twice, as a class with decorators and as a Zod schema, so pick the style you have and skip the other listing:
+`TokensController` ایمیل و رمز عبور را با Tokenها مبادله می‌کند. Body مربوط به Request آن با هر ابزاری که برنامهٔ شما از قبل استفاده می‌کند اعتبارسنجی می‌شود. هر DTO در این صفحه به دو شکل، به‌صورت کلاس همراه با Decoratorها و به‌صورت Zod Schema، آمده است؛ بنابراین سبکی را که دارید انتخاب کنید و از نمونه کد دیگر بگذرید:
 
 ```typescript
 @@filename(src/auth/auth.dto)
@@ -235,7 +235,7 @@ export const signInSchema = z.object({
 export type SignInDto = z.infer<typeof signInSchema>;
 ```
 
-`TokenService.issue()` signs an access token with the same `accessToken` options, and returns it with a refresh token:
+`TokenService.issue()` یک Access Token با همان گزینه‌های `accessToken` امضا می‌کند و آن را همراه با یک Refresh Token برمی‌گرداند:
 
 ```typescript
 @@filename(src/auth/tokens.controller)
@@ -268,7 +268,7 @@ export class TokensController {
 }
 ```
 
-With the Zod schema, the body parameter declares its schema instead of a class:
+با Zod Schema، پارامتر Body به‌جای کلاس، Schema خود را اعلام می‌کند:
 
 ```typescript
 @@filename(src/auth/tokens.controller)
@@ -281,7 +281,7 @@ async issue(@Body({ schema: signInSchema }) body: SignInDto) {
 }
 ```
 
-> info **Hint** The DTOs are enforced only by a validation pipe: bind `ValidationPipe` globally, as an `APP_PIPE` provider of `AppModule` or with `useGlobalPipes()` in `main.ts`. With the Zod schemas, bind `StandardSchemaValidationPipe` the same way instead. An application uses one or the other. The [validation](/application/validation) page has the options of each.
+> info **نکته** DTOها تنها توسط یک Validation Pipe اعمال می‌شوند: `ValidationPipe` را به‌صورت سراسری، به‌عنوان یک Provider از نوع `APP_PIPE` در `AppModule` یا با `useGlobalPipes()` در `main.ts` متصل کنید. با Zod Schemaها، به‌جای آن `StandardSchemaValidationPipe` را به همین شکل متصل کنید. هر برنامه از یکی از این دو استفاده می‌کند. صفحهٔ [اعتبارسنجی](/application/validation) گزینه‌های هر یک را دارد.
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -299,11 +299,11 @@ import { TokensController } from './tokens.controller.js';
 export class AuthModule {}
 ```
 
-Authentication puts the signed-in `User` on `request.user`, and `@CurrentUser()` injects it into a handler. That's all authorization needs from it.
+Authentication شیء `User` واردشده را روی `request.user` قرار می‌دهد و `@CurrentUser()` آن را در یک Handler تزریق می‌کند. این تمام چیزی است که Authorization از آن نیاز دارد.
 
-#### Register the authorization module
+#### ثبت Authorization Module
 
-Import `AuthorizationModule` next to `AuthenticationModule` in the root module. `AuthenticationModule` is registered as in the Authentication tutorial, with the `accessToken` options; `JwtAuth` is a provider of `AuthModule`:
+`AuthorizationModule` را کنار `AuthenticationModule` در Module ریشه وارد کنید. `AuthenticationModule` همانند آموزش Authentication با گزینه‌های `accessToken` ثبت می‌شود؛ `JwtAuth` یک Provider در `AuthModule` است:
 
 ```typescript
 @@filename(src/app.module)
@@ -332,23 +332,23 @@ import { AuthModule } from './auth/auth.module.js';
 export class AppModule {}
 ```
 
-`forRoot()` registers the module globally. It does three things:
+`forRoot()` این Module را به‌صورت سراسری ثبت می‌کند و سه کار انجام می‌دهد:
 
-- It provides `AuthorizationService`, which you inject wherever code checks a permission.
-- It registers `AuthorizationGuard` as a global guard. The guard enforces the `@Can()` decorator you'll add in the next step, and **denies by default**: a handler runs only when it declares a check, with `@Can()`, with `@Can.Anyone()`, or with `@Public()` from `@nestjs/authentication`, which counts as `@Can.Anyone()`. `POST /auth/token` is `@Public()`, so it keeps working.
-- It turns a denial that a service reports into a 401 or a 403, as [Tell guests from forbidden users, and expose permissions](/security/authorization#tell-guests-from-forbidden-users-and-expose-permissions) explains.
+- `AuthorizationService` را ارائه می‌دهد که هرجا کد مجوزی را بررسی می‌کند آن را تزریق می‌کنید.
+- `AuthorizationGuard` را به‌عنوان Guard سراسری ثبت می‌کند. این Guard، Decorator `@Can()` را که در مرحلهٔ بعد اضافه می‌کنید اعمال می‌کند و **به‌صورت پیش‌فرض دسترسی را رد می‌کند**: یک Handler تنها زمانی اجرا می‌شود که بررسی‌ای اعلام کند؛ با `@Can()`، با `@Can.Anyone()` یا با `@Public()` از `@nestjs/authentication` که معادل `@Can.Anyone()` محسوب می‌شود. `POST /auth/token` دارای `@Public()` است؛ بنابراین همچنان کار می‌کند.
+- هر رد دسترسی گزارش‌شده توسط یک Service را به کد 401 یا 403 تبدیل می‌کند، همان‌طور که بخش [تفکیک مهمان‌ها از کاربران فاقد مجوز و نمایش مجوزها](/security/authorization#تفکیک-مهمانها-از-کاربران-فاقد-مجوز-و-نمایش-مجوزها) توضیح می‌دهد.
 
-A route whose `@Can()` was forgotten is therefore closed, not open. At startup, the module logs every handler it will deny this way, so the list is where a migration starts. The [reference](/security/authorization#what-a-route-declares) has the full rules.
+بنابراین اگر `@Can()` روی یک Route فراموش شود، آن Route بسته است نه باز. در زمان راه‌اندازی، Module تمام Handlerهایی را که به این شکل رد خواهد کرد در Log ثبت می‌کند تا آن فهرست نقطهٔ شروع مهاجرت باشد. بخش [مرجع](/security/authorization#مرجع) قواعد کامل را دارد.
 
-Both packages register a global guard, and **the import order matters**. Nest runs global guards in the order it scans modules, so `AuthenticationModule` has to come first. In the reverse order, the authorization guard would run before anything has set `request.user`, so every `@Can()` check would see a guest, and a signed-in staff member would get a 401 on a staff-only route. `AuthorizationModule` checks the order at startup: it recognizes `AuthenticationGuard` by a marker the guard carries, and when that guard comes second, the app refuses to start, with an error that names both guards and the fix.
+هر دو پکیج یک Guard سراسری ثبت می‌کنند و **ترتیب Import اهمیت دارد**. Nest Guardهای سراسری را به ترتیبی اجرا می‌کند که Moduleها را پیمایش می‌کند؛ بنابراین `AuthenticationModule` باید اول بیاید. در ترتیب برعکس، Authorization Guard پیش از آنکه چیزی `request.user` را تنظیم کند اجرا می‌شود؛ در نتیجه هر بررسی `@Can()` یک مهمان می‌بیند و یک کارمند واردشده روی Route مخصوص کارکنان کد 401 می‌گیرد. `AuthorizationModule` این ترتیب را در زمان راه‌اندازی بررسی می‌کند: `AuthenticationGuard` را از روی علامتی که در Guard وجود دارد تشخیص می‌دهد و اگر آن Guard دوم بیاید، برنامه از راه‌اندازی خودداری می‌کند و خطایی با نام هر دو Guard و راه‌حل آن نمایش می‌دهد.
 
-> warning **Warning** Other authentication guards, such as a subclass of Passport's `AuthGuard()`, carry no such marker, so the check can only go by their class names. In the wrong order, it logs an error, the app starts, and every `@Can()` check treats signed-in users as guests. Register such a guard with `APP_GUARD`, not with `app.useGlobalGuards()`: Nest runs the guards added that way after every `APP_GUARD`, so they always come after the authorization guard, and the check can't see them.
+> warning **هشدار** سایر Guardهای Authentication، مانند زیرکلاس `AuthGuard()` در Passport، چنین علامتی ندارند؛ بنابراین بررسی تنها از روی نام کلاس آن‌ها انجام می‌شود. اگر ترتیب ثبت Guardها اشتباه باشد، خطایی در Log ثبت می‌شود، برنامه راه‌اندازی می‌شود و هر بررسی `@Can()` با کاربران واردشده مانند مهمان برخورد می‌کند. این نوع Guard را با `APP_GUARD` ثبت کنید، نه با `app.useGlobalGuards()`: Nest ابتدا تمام `APP_GUARD`ها و سپس Guardهایی را اجرا می‌کند که با این متد ثبت شده‌اند. در نتیجه این Guardها همیشه پس از Authorization Guard اجرا می‌شوند و هنگام بررسی ترتیب Guardها قابل شناسایی نیستند.
 
-> info **Hint** The guard reads the user from `request.user`, and from the equivalent places for WebSockets, microservices and GraphQL. With `@nestjs/authentication`, on a WebSocket or a `graphql-ws` socket, it's the user of each message or operation, not the socket's, as the [reference](/security/authorization#reference) explains. If your authentication stores the user elsewhere, pass a `getUser` function to `forRoot()`, or return one from a `forRootAsync()` factory when it needs a provider. If you authenticate with `@UseGuards()` rather than a global guard, pass `globalGuard: false` and list `AuthorizationGuard` after your authentication guard.
+> info **نکته** Guard کاربر را از `request.user` و از محل‌های متناظر برای WebSocketها، Microserviceها و GraphQL می‌خواند. با `@nestjs/authentication`، روی یک WebSocket یا Socket مربوط به `graphql-ws`، Guard کاربر هر پیام یا عملیات را جداگانه می‌خواند، نه کاربر کل Socket را، همان‌طور که بخش [مرجع](/security/authorization#مرجع) توضیح می‌دهد. اگر Authentication شما کاربر را جای دیگری ذخیره می‌کند، یک تابع `getUser` به `forRoot()` ارسال کنید یا در صورتی که به یک Provider نیاز دارد آن را از Factory مربوط به `forRootAsync()` برگردانید. اگر به‌جای Guard سراسری با `@UseGuards()` احراز هویت می‌کنید، `globalGuard: false` ارسال کنید و `AuthorizationGuard` را پس از Authentication Guard خود فهرست کنید.
 
-#### Write a policy for products
+#### نوشتن یک Policy برای محصولات
 
-Products are plain objects too, identified by a slug and priced in cents, as in the Authentication tutorial:
+محصولات نیز همانند آموزش Authentication اشیای ساده‌ای هستند که با یک Slug شناسایی می‌شوند و قیمت آن‌ها به سنت است:
 
 ```typescript
 @@filename(src/products/product)
@@ -364,7 +364,7 @@ export interface Product {
 export type ProductInput = Omit<Product, 'id'>;
 ```
 
-A policy is a class decorated with `@Policy()`. Each method whose first parameter is the user and which returns `boolean` or `Promise<boolean>` is an **ability**. Only a literal `true` allows. Any other value denies, even a truthy one.
+یک Policy کلاسی است که Decorator `@Policy()` روی آن قرار گرفته است. هر متدی که پارامتر اول آن کاربر باشد و `boolean` یا `Promise<boolean>` برگرداند یک **Ability** است. تنها مقدار صریح `true` اجازهٔ عبور می‌دهد. هر مقدار دیگری، حتی یک مقدار Truthy، دسترسی را رد می‌کند.
 
 ```typescript
 @@filename(src/products/product.policy)
@@ -395,9 +395,9 @@ export class ProductPolicy {
 }
 ```
 
-The type of the user parameter is a decision. `User | null` means the ability also runs for guests, who arrive as `null`. Guests can browse the catalog, so every ability here accepts `null`, and `view` and `viewDrafts` give guests a real answer.
+نوع پارامتر کاربر یک تصمیم طراحی است. `User | null` یعنی این Ability برای مهمان‌ها نیز که با مقدار `null` وارد می‌شوند اجرا می‌شود. مهمان‌ها می‌توانند کاتالوگ را مرور کنند؛ بنابراین تمام Abilityها در اینجا `null` را می‌پذیرند و `view` و `viewDrafts` به مهمان‌ها پاسخ واقعی می‌دهند.
 
-`ProductsService` uses the policy in two ways. `can()` resolves to `true` or `false`; here it decides whether the listing includes drafts. `authorize()` throws when the ability denies, so `findOne()` never returns a draft to someone who may not see it.
+`ProductsService` به دو شکل از Policy استفاده می‌کند. `can()` به `true` یا `false` Resolve می‌شود؛ اینجا تعیین می‌کند آیا فهرست شامل پیش‌نویس‌ها نیز باشد یا نه. وقتی Ability دسترسی را رد می‌کند، `authorize()` خطا پرتاب می‌کند. به همین دلیل `findOne()` هرگز یک پیش‌نویس را به کسی که مجاز به دیدنش نیست برنگرداند.
 
 ```typescript
 @@filename(src/products/products.service)
@@ -456,7 +456,7 @@ export class ProductsService {
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 ```
 
-Creating and updating products doesn't depend on a particular record, so those checks go on the route. The bodies of those routes are DTOs, as classes or as Zod schemas; an update takes any subset of a new product's fields:
+ساخت و به‌روزرسانی محصولات به یک Record خاص وابسته نیست؛ بنابراین آن بررسی‌ها روی Route قرار می‌گیرند. Body آن Routeها DTOهایی به‌صورت کلاس یا Zod Schema هستند؛ یک به‌روزرسانی هر زیرمجموعه‌ای از فیلدهای یک محصول جدید را می‌پذیرد:
 
 ```typescript
 @@filename(src/products/products.dto)
@@ -495,7 +495,7 @@ export const updateProductSchema = createProductSchema.partial();
 export type UpdateProductDto = z.infer<typeof updateProductSchema>;
 ```
 
-`@Can(ProductPolicy, 'create')` makes the guard call `create(user)` before the handler runs:
+`@Can(ProductPolicy, 'create')` باعث می‌شود Guard پیش از اجرای Handler متد `create(user)` را فراخوانی کند:
 
 ```typescript
 @@filename(src/products/products.controller)
@@ -539,7 +539,7 @@ export class ProductsController {
 }
 ```
 
-With the Zod schemas, the body parameters declare their schema instead of a class:
+با Zod Schemaها، پارامترهای Body به‌جای کلاس، Schema خود را اعلام می‌کنند:
 
 ```typescript
 @@filename(src/products/products.controller)
@@ -558,11 +558,11 @@ update(@Param('id') id: string, @Body({ schema: updateProductSchema }) changes: 
 }
 ```
 
-Whether a route admits guests is authentication's decision, not the policy's. The read routes use `@Authenticate()` with `optional: true`: a request with a valid token gets its user, and a request without one continues with `null`, which is what `@CurrentUser()` then injects. Without the decorator, guests would get a 401 before any policy ran. With `@Public()` instead, authentication would ignore the token entirely, so Sam would browse as a guest and never see drafts.
+اینکه آیا یک Route مهمان‌ها را می‌پذیرد تصمیم Authentication است، نه Policy. Routeهای خواندن از `@Authenticate()` با `optional: true` استفاده می‌کنند: Request دارای Token معتبر کاربر خود را می‌گیرد و Request بدون Token با `null` ادامه می‌دهد که `@CurrentUser()` آن را تزریق می‌کند. بدون این Decorator، مهمان‌ها پیش از اجرای هر Policy کد 401 می‌گرفتند. در عوض با `@Public()`، Authentication به‌کلی Token را نادیده می‌گرفت و Sam به‌عنوان مهمان مرور می‌کرد و هرگز پیش‌نویس‌ها را نمی‌دید.
 
-The read routes check in the service, so they declare `@Can.Anyone()`: anyone authentication lets through may call them, and `ProductsService` decides what each caller sees. Without it, the guard would deny them.
+Routeهای خواندن بررسی را در Service انجام می‌دهند؛ بنابراین `@Can.Anyone()` اعلام می‌کنند: هر کسی که Authentication به او اجازهٔ عبور دهد می‌تواند آن‌ها را فراخوانی کند و `ProductsService` تصمیم می‌گیرد هر فراخوانی‌کننده چه چیزی ببیند. بدون آن، Guard آن‌ها را رد می‌کرد.
 
-`@Can()` is type-checked. A misspelled ability doesn't compile:
+`@Can()` به‌صورت ایستا Type-Check می‌شود. یک Ability با املای نادرست Compile نمی‌شود:
 
 ```typescript
 @Post()
@@ -571,9 +571,9 @@ The read routes check in the service, so they declare `@Can.Anyone()`: anyone au
 create(@Body() input: CreateProductDto) {}
 ```
 
-The error lists the abilities that work on a route: those whose user parameter accepts `null`, since the guard can't know whether a route has a user. `view` is one of them, but `@Can(ProductPolicy, 'view')` still doesn't compile (`Expected 3 arguments, but got 2`): `view` also takes the product, and the guard has none to pass. Checks that need a record belong in the service, as in `findOne()`. A check that needs only an id from the URL can stay on the route, as [Check a route parameter](/security/authorization#check-a-route-parameter) shows.
+خطا Abilityهایی را فهرست می‌کند که روی یک Route کار می‌کنند: آن‌هایی که پارامتر کاربرشان `null` را می‌پذیرد، زیرا Guard نمی‌تواند بداند آیا یک Route کاربر دارد یا نه. `view` یکی از آن‌ها است، اما `@Can(ProductPolicy, 'view')` همچنان Compile نمی‌شود (`Expected 3 arguments, but got 2`): متد `view` محصول را نیز می‌گیرد و Guard محصولی برای ارسال ندارد. بررسی‌هایی که به یک Record نیاز دارند به Service تعلق دارند، مانند `findOne()`. بررسی‌ای که تنها به یک شناسه از URL نیاز دارد می‌تواند روی Route بماند، همان‌طور که بخش [بررسی یک پارامتر Route](/security/authorization#بررسی-یک-پارامتر-route) نشان می‌دهد.
 
-Finally, register the policy as a provider of its feature module:
+در نهایت، Policy را به‌عنوان یک Provider در Feature Module خودش ثبت کنید:
 
 ```typescript
 @@filename(src/products/products.module)
@@ -589,13 +589,13 @@ import { ProductsService } from './products.service.js';
 export class ProductsModule {}
 ```
 
-Add `ProductsModule` to the `imports` of `AppModule`. `@Policy()` also makes the class injectable, and the authorization module discovers every policy provider in the app, wherever it's registered. Alternatively, list policies in the `policies` option of `AuthorizationModule.forRoot()`.
+`ProductsModule` را به `imports` در `AppModule` اضافه کنید. `@Policy()` کلاس را قابل تزریق نیز می‌کند و Authorization Module تمام Policy Providerهای برنامه را، هرجا که ثبت شده باشند، کشف می‌کند. به‌عنوان جایگزین، Policyها را در گزینهٔ `policies` در `AuthorizationModule.forRoot()` فهرست کنید.
 
-> info **Hint** If a `@Can()` points at a policy nobody registered, the app refuses to start, and the error names the handler.
+> info **نکته** اگر یک `@Can()` به Policy ثبت‌نشده‌ای اشاره کند، برنامه از راه‌اندازی خودداری می‌کند و خطا نام Handler را اعلام می‌کند.
 
-#### Check orders record by record
+#### بررسی سفارش‌ها Record به Record
 
-An order is the Authentication tutorial's: it belongs to a customer, by `userId`, and moves through a few states:
+سفارش همان نسخهٔ آموزش Authentication است: از طریق `userId` به یک مشتری تعلق دارد و چند وضعیت را طی می‌کند:
 
 ```typescript
 @@filename(src/orders/order)
@@ -614,7 +614,7 @@ export interface Order {
 }
 ```
 
-Whether Alice may view one of Bob's orders depends on that order, so these abilities take the order as a second argument:
+اینکه آیا Alice مجاز به دیدن یکی از سفارش‌های Bob است به همان سفارش وابسته است؛ بنابراین این Abilityها سفارش را به‌عنوان آرگومان دوم دریافت می‌کنند:
 
 ```typescript
 @@filename(src/orders/order.policy)
@@ -641,9 +641,9 @@ export class OrderPolicy {
 }
 ```
 
-These abilities take `User`, not `User | null`. Every orders route requires a signed-in user, and an ability that only services call may say so. The compiler then makes callers rule out a missing user before they check.
+این Abilityها `User` می‌گیرند، نه `User | null`. تمام Routeهای سفارش‌ها نیازمند یک کاربر واردشده هستند و Abilityهایی که تنها Serviceها آن‌ها را فراخوانی می‌کنند می‌توانند این را اعلام کنند. در این صورت Compiler فراخوانی‌کنندگان را ملزم می‌کند پیش از بررسی، احتمال نبود کاربر را منتفی کنند.
 
-Four demo orders stand in for the orders table, with fixed ids like the demo accounts: Alice has a paid and a shipped order, Bob a paid one of five bags of salmon kibble (124.95, which matters when [a policy injects a service](/security/authorization#inject-a-service-into-a-policy)) and a pending one:
+چهار سفارش نمایشی جایگزین جدول سفارش‌ها می‌شوند، با شناسه‌های ثابت مانند حساب‌های نمایشی: Alice یک سفارش پرداخت‌شده و یک سفارش ارسال‌شده دارد، و Bob یک سفارش پرداخت‌شده شامل پنج کیسه غذای خشک با طعم سالمون (124.95، که در بخش [تزریق یک Service در یک Policy](/security/authorization#تزریق-یک-service-در-یک-policy) اهمیت دارد) و یک سفارش در انتظار دارد:
 
 ```typescript
 @@filename(src/orders/demo-orders)
@@ -686,7 +686,7 @@ export const bobPending: Order = {
 export const demoOrders = [alicePaid, aliceShipped, bobPaid, bobPending];
 ```
 
-`OrdersService` loads the order, then authorizes against it:
+`OrdersService` سفارش را بارگذاری می‌کند و سپس دسترسی روی آن را بررسی می‌کند:
 
 ```typescript
 @@filename(src/orders/orders.service)
@@ -735,7 +735,7 @@ export class OrdersService {
 }
 ```
 
-Everything after the policy class is typed from the ability's signature: the ability name, the user and the order. A misspelled ability, a missing order, or an object that isn't an `Order` doesn't compile, and neither does a user that might be `null`:
+Type تمام آرگومان‌های بعد از کلاس Policy از روی Signature مربوط به Ability تعیین می‌شود: نام Ability، کاربر و سفارش. یک Ability با املای نادرست، نبود آرگومان سفارش یا شیئی که `Order` نباشد Compile نمی‌شود، و کاربری که ممکن است `null` باشد نیز همین‌طور:
 
 ```typescript
 async show(user: User | null, order: Order) {
@@ -744,11 +744,11 @@ async show(user: User | null, order: Order) {
 }
 ```
 
-The listing doesn't check orders one by one. It asks a question the query can use (may this user see every order?) and filters in the database. Checking each row after loading all of them would fetch too much and break pagination.
+برای تهیهٔ فهرست، Service سفارش‌ها را تک‌تک بررسی نمی‌کند. در عوض، پرسشی مطرح می‌کند که Query می‌تواند از پاسخ آن استفاده کند (آیا این کاربر مجاز به دیدن همهٔ سفارش‌هاست؟) و سفارش‌ها را در پایگاه‌داده فیلتر می‌کند. بارگذاری همهٔ سطرها و سپس بررسی تک‌تک آن‌ها باعث می‌شود داده‌های بیش از حد لازم واکشی شوند و صفحه‌بندی به‌درستی کار نکند.
 
-Checking in the service rather than in the controller means every caller gets the same rules: a controller, a GraphQL resolver, or a queue worker that processes refund requests.
+انجام بررسی در Service به‌جای Controller به این معنا است که تمام فراخوانی‌کنندگان قواعد یکسانی می‌گیرند: یک Controller، یک Resolver در GraphQL یا یک Queue Worker برای پردازش درخواست‌های بازپرداخت.
 
-The controller passes the signed-in user along. The Authentication tutorial's `OrdersService` read it from `AuthenticationContext` instead; here it's a parameter, so the service's signature says whose permissions a check is about, and a queue worker can call it for a given user. Every route checks in the service, so each declares `@Can.Anyone()`:
+Controller کاربر واردشده را منتقل می‌کند. `OrdersService` در آموزش Authentication به‌جای آن کاربر را از `AuthenticationContext` می‌خواند؛ اینجا کاربر یک پارامتر است تا Signature مربوط به Service مشخص کند بررسی دربارهٔ مجوزهای چه کسی است و یک Queue Worker بتواند آن را برای کاربر مشخصی فراخوانی کند. تمام Routeها بررسی را در Service انجام می‌دهند؛ بنابراین هر یک `@Can.Anyone()` اعلام می‌کند:
 
 ```typescript
 @@filename(src/orders/orders.controller)
@@ -797,13 +797,13 @@ import { OrdersService } from './orders.service.js';
 export class OrdersModule {}
 ```
 
-Add `OrdersModule` to the `imports` of `AppModule`. Alice now gets her two orders from `GET /orders`, and a 403 from `GET /orders/:id` for one of Bob's.
+`OrdersModule` را به `imports` در `AppModule` اضافه کنید. اکنون Alice دو سفارش خودش را از `GET /orders` و کد 403 را از `GET /orders/:id` برای یکی از سفارش‌های Bob می‌گیرد.
 
-> info **Hint** A 403 confirms that the order exists. If that matters, for example when ids are sequential and guessable, check with `can()` and throw a `NotFoundException` instead.
+> info **نکته** کد 403 وجود داشتن سفارش را تأیید می‌کند. اگر این موضوع اهمیت دارد، برای نمونه هنگامی که شناسه‌ها ترتیبی و قابل حدس هستند، با `can()` بررسی کنید و به‌جای آن یک `NotFoundException` پرتاب کنید.
 
-#### Check a route parameter
+#### بررسی یک پارامتر Route
 
-Some checks need an argument but not a record. Staff look up a customer's orders at `GET /customers/:customerId/orders`, and customers may list their own there too. Whether Alice may call it depends on the id in the URL alone, so there's nothing to load before checking. Add an ability for it to `OrderPolicy`:
+برخی بررسی‌ها به یک آرگومان نیاز دارند نه یک Record. کارکنان سفارش‌های یک مشتری را در `GET /customers/:customerId/orders` جست‌وجو می‌کنند و مشتریان نیز می‌توانند سفارش‌های خودشان را آنجا فهرست کنند. اینکه آیا Alice می‌تواند آن را فراخوانی کند تنها به شناسهٔ موجود در URL بستگی دارد؛ بنابراین پیش از بررسی چیزی برای بارگذاری وجود ندارد. یک Ability برای آن به `OrderPolicy` اضافه کنید:
 
 ```typescript
 @@filename(src/orders/order.policy)
@@ -813,7 +813,7 @@ viewOrdersOf(user: User | null, customerId: string) {
 }
 ```
 
-Unlike the other abilities of `OrderPolicy`, this one takes `User | null`, because a route ability must accept a guest. The route checks it with `@Can()`, whose third argument reads the arguments after the user from the call:
+برخلاف سایر Abilityهای `OrderPolicy`، این یکی `User | null` می‌گیرد، زیرا یک Ability روی Route باید مهمان را بپذیرد. Route آن را با `@Can()` بررسی می‌کند که آرگومان سوم آن آرگومان‌های پس از کاربر را از فراخوانی می‌خواند:
 
 ```typescript
 @@filename(src/orders/customer-orders.controller)
@@ -834,7 +834,7 @@ export class CustomerOrdersController {
 }
 ```
 
-`OrdersService` gets a method that filters by customer, without a check of its own, since the route has it:
+`OrdersService` متدی می‌گیرد که بر اساس مشتری فیلتر می‌کند، بدون بررسی اختصاصی خودش، زیرا Route آن را انجام داده است:
 
 ```typescript
 @@filename(src/orders/orders.service)
@@ -843,9 +843,9 @@ findByCustomer(customerId: string) {
 }
 ```
 
-Add the controller to the `controllers` of `OrdersModule`. Alice now gets her orders from `GET /customers/<Alice's id>/orders` and a 403 for Bob's, Sam gets either, and a guest gets a 401.
+Controller را به `controllers` در `OrdersModule` اضافه کنید. اکنون Alice سفارش‌های خود را از `GET /customers/<Alice's id>/orders` دریافت می‌کند و برای سفارش‌های Bob کد 403 می‌گیرد. Sam می‌تواند سفارش‌های هر یک از این دو مشتری را دریافت کند و مهمان کد 401 می‌گیرد.
 
-The function is typed by the ability's own parameters. Leaving it out doesn't compile when the ability takes more than the user, and neither does returning the wrong types:
+این تابع بر اساس پارامترهای خود Ability دارای Type است. حذف آن هنگامی که Ability علاوه‌بر کاربر پارامتر دیگری می‌گیرد Compile نمی‌شود، و برگرداندن Typeهای نادرست نیز همین‌طور:
 
 ```typescript
 @Get()
@@ -859,11 +859,11 @@ findAll() {}
 findAll() {}
 ```
 
-It runs in the guard, before any pipe, so it gets the values as the transport delivered them: route params are strings, and nothing is validated yet. A `ParseUUIDPipe` on `customerId` runs after the check, and an id the user may not see gets a 403, not a 400. An error the function throws, such as a `BadRequestException` for a missing param, reaches an HTTP client as it is. On WebSockets and microservices, Nest reports an `HttpException` from any guard, this function included, as an internal error, so throw a `WsException` or an `RpcException` there. A denial event carries what the function read in its `args`.
+این تابع در Guard و پیش از هر Pipe اجرا می‌شود؛ بنابراین مقادیر را همان‌طور که Transport تحویل داده دریافت می‌کند: پارامترهای Route رشته هستند و هنوز چیزی اعتبارسنجی نشده است. یک `ParseUUIDPipe` روی `customerId` پس از بررسی اجرا می‌شود و شناسه‌ای که کاربر مجاز به دیدنش نیست کد 403 می‌گیرد نه 400. خطایی که این تابع پرتاب کند، مانند `BadRequestException` برای پارامتر ناموجود، عیناً به یک HTTP Client می‌رسد. در WebSocketها و Microserviceها، Nest هر `HttpException` از هر Guard از جمله این تابع را به‌عنوان خطای داخلی گزارش می‌کند؛ بنابراین آنجا `WsException` یا `RpcException` پرتاب کنید. یک Event رد دسترسی آنچه را تابع خوانده در `args` خود حمل می‌کند.
 
-Pass identifiers and scopes, not records. Loading the order in the guard would load it twice, once for the check and once in the handler, and answer 403 before the handler could answer 404. That's why `GET /orders/:id` checks in the service instead.
+شناسه‌ها و Scopeها را ارسال کنید، نه Recordها را. بارگذاری سفارش در Guard باعث می‌شود دو بار، یک بار برای بررسی و یک بار در Handler، بارگذاری شود و پیش از آنکه Handler بتواند 404 بدهد، 403 پاسخ دهد. به همین دلیل `GET /orders/:id` به‌جای آن در Service بررسی می‌کند.
 
-A function declared on its own returns an array rather than the tuple the ability's parameters describe, so end it with `as const`. That makes a small helper reusable across routes:
+تابعی که به‌طور مستقل تعریف شود به‌جای Tuple توصیف‌شده توسط پارامترهای Ability یک آرایه برمی‌گرداند؛ بنابراین آن را با `as const` تمام کنید. این کار یک تابع کمکی کوچک را میان Routeها قابل استفادهٔ مجدد می‌کند:
 
 ```typescript
 @@filename(src/common/param)
@@ -878,11 +878,11 @@ export const param = (name: string) => (context: ExecutionContext) =>
 @Can(OrderPolicy, 'viewOrdersOf', param('customerId'))
 ```
 
-On the other transports, read the arguments from their own context: `GqlExecutionContext.create(context).getArgs()` for a GraphQL operation's arguments, `context.switchToWs().getData()` for a WebSocket message, and `context.switchToRpc().getData()` for a microservice message.
+در سایر Transportها، آرگومان‌ها را از Context خودشان بخوانید: `GqlExecutionContext.create(context).getArgs()` برای آرگومان‌های یک عملیات GraphQL، `context.switchToWs().getData()` برای پیام WebSocket و `context.switchToRpc().getData()` برای پیام Microservice.
 
-#### Let admins through with `before()`
+#### عبور دادن مدیران سیستم با `before()`
 
-Admins may do anything with the catalog, including deleting products, which nobody else may do. Rather than adding an admin check to every ability, give the policy a `before()` hook:
+مدیران سیستم می‌توانند هر کاری با کاتالوگ انجام دهند، از جمله حذف محصولات که هیچ‌کس دیگری مجاز به انجام آن نیست. به‌جای افزودن بررسی مدیر سیستم به تک‌تک Abilityها، به Policy یک Hook به نام `before()` بدهید:
 
 ```typescript
 @@filename(src/products/product.policy)
@@ -925,9 +925,9 @@ export class ProductPolicy implements PolicyBefore<User> {
 }
 ```
 
-`before()` runs ahead of every ability of its policy, for route checks and service checks alike. It receives the user, the ability name, and the ability's arguments. Return `true` to allow, `false` to deny, or nothing to let the ability decide. Guests reach `before()` too, so its user parameter must accept `null`. `before(user: User)` doesn't compile, whether or not the class implements `PolicyBefore<User>`.
+`before()` پیش از تمام Abilityهای Policy خود، هم برای بررسی‌های Route و هم برای بررسی‌های Service، اجرا می‌شود. این متد کاربر، نام Ability و آرگومان‌های Ability را دریافت می‌کند. برای اجازه دادن `true` و برای رد کردن `false` برگردانید، یا برای سپردن تصمیم به Ability هیچ مقداری برنگردانید. مهمان‌ها نیز به `before()` می‌رسند؛ بنابراین پارامتر کاربر آن باید `null` را بپذیرد. `before(user: User)` صرف‌نظر از اینکه کلاس `PolicyBefore<User>` را پیاده‌سازی کرده باشد یا نه، Compile نمی‌شود.
 
-Add the route that uses the new ability to `ProductsController`, and import `Delete` and `HttpCode` from `@nestjs/common`:
+Route استفاده‌کننده از Ability جدید را به `ProductsController` اضافه کنید و `Delete` و `HttpCode` را از `@nestjs/common` وارد کنید:
 
 ```typescript
 @@filename(src/products/products.controller)
@@ -939,13 +939,13 @@ remove(@Param('id') id: string) {
 }
 ```
 
-Sam now gets a 403 from `DELETE /products/clumping-litter-10l`, and Ada gets a 204.
+اکنون Sam از `DELETE /products/clumping-litter-10l` کد 403 و Ada کد 204 دریافت می‌کنند.
 
-> warning **Warning** `before()` skips every ability of its policy, including rules that should bind everyone. That's why `OrderPolicy` gets no admin bypass: "nobody refunds a shipped order" has to hold for Ada too. If a policy needs both, check the ability name that `before()` receives, and return nothing for the abilities it must not skip. Implement `PolicyBefore<User, Ability<OrderPolicy>>` and type the name as `Ability<OrderPolicy>`, so a misspelled exclusion doesn't compile.
+> warning **هشدار** `before()` تمام Abilityهای Policy خود را دور می‌زند، از جمله قواعدی که باید برای همه الزام‌آور باشند. به همین دلیل در `OrderPolicy` حتی مدیران سیستم هم از بررسی‌ها مستثنا نیستند. قاعدهٔ «هیچ‌کس سفارش ارسال‌شده را بازپرداخت نمی‌کند» باید برای Ada نیز برقرار باشد. اگر یک Policy به هر دو نیاز دارد، نام Ability دریافتی `before()` را بررسی کنید و برای Abilityهایی که نباید دور زده شوند چیزی برنگردانید. `PolicyBefore<User, Ability<OrderPolicy>>` را پیاده‌سازی و Type پارامتر نام را `Ability<OrderPolicy>` تعیین کنید تا یک استثنای با املای نادرست Compile نشود.
 
-#### Inject a service into a policy
+#### تزریق یک Service در یک Policy
 
-Finance caps how much each staff member may refund on their own: 100.00 by default, more for some people. The limits live outside the policy, in a service that would read a table or a config service:
+بخش مالی سقفی برای مبلغی که هر کارمند می‌تواند به‌تنهایی بازپرداخت کند تعیین می‌کند: به‌صورت پیش‌فرض 100.00 و برای برخی افراد بیشتر. این سقف‌ها بیرون از Policy، در یک Service نگهداری می‌شوند که می‌تواند آن‌ها را از یک جدول یا یک Service پیکربندی بخواند:
 
 ```typescript
 @@filename(src/orders/refund-limits.service)
@@ -964,7 +964,7 @@ export class RefundLimitsService {
 }
 ```
 
-Because a policy is a provider, it injects the service through its constructor. The `refund` ability becomes `async`:
+از آنجا که Policy یک Provider است، Service را از طریق سازندهٔ خود تزریق می‌کند. Ability مربوط به `refund` به `async` تبدیل می‌شود:
 
 ```typescript
 @@filename(src/orders/order.policy)
@@ -1002,7 +1002,7 @@ export class OrderPolicy {
 }
 ```
 
-`authorize()`, `can()` and the guard all await async abilities, so `OrdersService` doesn't change. Register the service next to the policy:
+`authorize()`، `can()` و Guard همگی Abilityهای async را await می‌کنند؛ بنابراین `OrdersService` تغییری نمی‌کند. Service را کنار Policy ثبت کنید:
 
 ```typescript
 @@filename(src/orders/orders.module)
@@ -1020,27 +1020,27 @@ import { RefundLimitsService } from './refund-limits.service.js';
 export class OrdersModule {}
 ```
 
-Since `OrderPolicy` is registered in `OrdersModule`, it can inject that module's providers. A policy listed in the `policies` option of `forRoot()` lives in the authorization module instead, and needs the `imports` option to reach its dependencies.
+از آنجا که `OrderPolicy` در `OrdersModule` ثبت شده است، می‌تواند Providerهای آن Module را تزریق کند. Policy فهرست‌شده در گزینهٔ `policies` در `forRoot()` در عوض درون Authorization Module قرار می‌گیرد و برای دسترسی به وابستگی‌هایش به گزینهٔ `imports` نیاز دارد.
 
-Bob's paid order comes to 124.95. Sam (limit 100.00) now gets a 403 when he tries to refund it, and Ada (limit 1,000.00) succeeds.
+مبلغ سفارش پرداخت‌شدهٔ Bob برابر 124.95 است. اکنون Sam (با سقف 100.00) هنگام تلاش برای بازپرداخت آن کد 403 می‌گیرد و Ada (با سقف 1,000.00) موفق می‌شود.
 
-> warning **Warning** Policies must be singletons. A request-scoped or transient policy, or one that depends on a request-scoped provider, throws at startup. Keep per-request state out of policies, and pass what an ability needs as arguments.
+> warning **هشدار** Policyها باید Singleton باشند. یک Policy از نوع Request-Scoped یا Transient، یا Policy وابسته به یک Provider از نوع Request-Scoped، در زمان راه‌اندازی خطا پرتاب می‌کند. وضعیت مخصوص هر Request را بیرون از Policyها نگه دارید و آنچه را یک Ability نیاز دارد به‌عنوان آرگومان ارسال کنید.
 
-#### Tell guests from forbidden users, and expose permissions
+#### تفکیک مهمان‌ها از کاربران فاقد مجوز و نمایش مجوزها
 
-A denied request gets a 401 or a 403, depending on who is asking and where:
+یک Request ردشده، بسته به اینکه چه کسی و کجا درخواست می‌دهد، کد 401 یا 403 می‌گیرد:
 
-| Caller         | Route                                                                          | Status                                             | Comes from                             |
+| فراخوانی‌کننده | Route | وضعیت | منشأ |
 | -------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- | -------------------------------------- |
-| Guest          | Requires sign-in (the default), such as `POST /products` or `GET /orders`      | 401, with `WWW-Authenticate: Bearer realm="store"` | Authentication, before any policy runs |
-| Guest          | Optional authentication, and the policy denies `null`, such as a draft product | 401                                                | Authorization                          |
-| Signed-in user | The policy denies, such as Alice on `POST /products` or on one of Bob's orders | 403                                                | Authorization                          |
+| مهمان | نیازمند ورود (پیش‌فرض)، مانند `POST /products` یا `GET /orders` | 401، همراه با `WWW-Authenticate: Bearer realm="store"` | Authentication، پیش از اجرای هر Policy |
+| مهمان | Authentication اختیاری، و Policy مقدار `null` را رد می‌کند، مانند یک محصول پیش‌نویس | 401 | Authorization |
+| کاربر واردشده | Policy رد می‌کند، مانند Alice روی `POST /products` یا روی یکی از سفارش‌های Bob | 403 | Authorization |
 
-Authorization never decides whether a route needs a user; that's authentication's job. When a policy denies a guest, the package answers 401 ("sign in and try again") rather than 403 ("never"), because signing in might change the answer.
+Authorization هرگز تصمیم نمی‌گیرد آیا یک Route به کاربر نیاز دارد یا نه؛ این وظیفهٔ Authentication است. هنگامی که یک Policy یک مهمان را رد می‌کند، پکیج به‌جای 403 («هرگز») با 401 («وارد شوید و دوباره تلاش کنید») پاسخ می‌دهد، زیرا ورود ممکن است پاسخ را تغییر دهد.
 
-`authorize()` itself throws an `AuthorizationError`, whose `reason` is `unauthenticated` or `forbidden`, and whose `status` is the matching 401 or 403. It isn't an HTTP exception, because the same service also runs in queue workers and WebSocket gateways. When the error leaves a handler, `AuthorizationModule` turns it into the `UnauthorizedException` or `ForbiddenException` that the guard throws, with the same bodies, so exception filters and clients handle both like any other HTTP error. In WebSocket gateways and microservice handlers, it becomes a `WsException` or an `RpcException`. The 403 body doesn't name the ability.
+خود `authorize()` یک `AuthorizationError` پرتاب می‌کند که `reason` آن برابر `unauthenticated` یا `forbidden` و `status` آن کد متناظر 401 یا 403 است. این خطا یک HTTP Exception نیست، زیرا همان Service در Queue Workerها و Gatewayهای WebSocket نیز اجرا می‌شود. هنگامی که خطا از یک Handler خارج می‌شود، `AuthorizationModule` آن را به همان خطای `UnauthorizedException` یا `ForbiddenException` تبدیل می‌کند که Guard با همان Bodyها پرتاب می‌کند تا Exception Filterها و Clientها هر دو را مانند هر خطای HTTP دیگری مدیریت کنند. در Gatewayهای WebSocket و Handlerهای Microservice، به `WsException` یا `RpcException` تبدیل می‌شود. Body کد 403 نام Ability را فاش نمی‌کند.
 
-`can()` never throws on a denial. It resolves to `false` for guests and forbidden users alike, which makes it the tool for shaping responses. Give each order a `canRefund` flag, so the frontend shows the refund button without duplicating the rules:
+`can()` هرگز هنگام رد دسترسی خطا پرتاب نمی‌کند. برای مهمان‌ها و کاربران فاقد مجوز به یک شکل به `false` Resolve می‌شود که آن را به ابزار مناسبی برای شکل دادن به Responseها تبدیل می‌کند. به هر سفارش یک Flag `canRefund` بدهید تا Frontend دکمهٔ بازپرداخت را بدون تکرار قواعد نمایش دهد:
 
 ```typescript
 @@filename(src/orders/orders.service)
@@ -1096,24 +1096,24 @@ export class OrdersService {
 }
 ```
 
-The flag comes from the same `refund` ability that `POST /orders/:id/refund` enforces, so the button and the endpoint can't disagree. Sam sees `canRefund: true` on Alice's paid order and `false` on Bob's, which is over his limit. Ada sees `true` on both.
+این Flag از همان Ability `refund` می‌آید که `POST /orders/:id/refund` اعمال می‌کند؛ بنابراین دکمه و Endpoint هرگز با هم ناسازگار نمی‌شوند. Sam روی سفارش پرداخت‌شدهٔ Alice مقدار `canRefund: true` و روی سفارش Bob (که بالاتر از سقف او است) `false` می‌بیند. Ada روی هر دو `true` می‌بیند.
 
-#### Try it
+#### آزمودن
 
-Start the application with the `.env` file that holds the signing secret:
+برنامه را با فایل `.env` حاوی Secret امضا اجرا کنید:
 
 ```bash
 $ npm run start:dev -- --env-file .env
 ```
 
-In another terminal, sign in as Alice, Sam and Ada. `--json` (curl 7.82 or later) sends a `POST` with a JSON body, and the `token` helper uses [jq](https://jqlang.org/) to extract the access token:
+در یک Terminal دیگر، به‌عنوان Alice، Sam و Ada وارد شوید. `--json` (curl 7.82 یا بالاتر) یک `POST` با JSON Body ارسال می‌کند و ابزار کمکی `token` از [jq](https://jqlang.org/) برای استخراج Access Token استفاده می‌کند:
 
 ```bash
 $ token() { curl -s localhost:3000/auth/token --json "{\"email\":\"$1@example.com\",\"password\":\"catnip4all\"}" | jq -r .accessToken; }
 $ ALICE=$(token alice) SAM=$(token sam) ADA=$(token ada)
 ```
 
-Guests see published products. Staff see the draft too:
+مهمان‌ها محصولات منتشرشده را می‌بینند. کارکنان پیش‌نویس را نیز می‌بینند:
 
 ```bash
 $ curl localhost:3000/products
@@ -1125,7 +1125,7 @@ $ curl -s localhost:3000/products -H "Authorization: Bearer $SAM" | jq -c '.[] |
 {"id":"heated-cat-bed","published":false}
 ```
 
-The draft itself is a 401 for a guest and a 403 for a customer. Response headers are trimmed here and below:
+خود پیش‌نویس برای مهمان 401 و برای مشتری 403 است. Headerهای Response در اینجا و ادامه خلاصه شده‌اند:
 
 ```bash
 $ curl -i localhost:3000/products/heated-cat-bed
@@ -1137,7 +1137,7 @@ HTTP/1.1 403 Forbidden
 {"message":"Forbidden","statusCode":403}
 ```
 
-Only staff add products. Authentication stops the guest, and `@Can()` stops Alice:
+تنها کارکنان محصول اضافه می‌کنند. Authentication جلوی مهمان را می‌گیرد و `@Can()` جلوی Alice را:
 
 ```bash
 $ curl -i localhost:3000/products --json '{"name":"Sisal scratching post","price":3999,"published":false}'
@@ -1153,7 +1153,7 @@ $ curl localhost:3000/products -H "Authorization: Bearer $SAM" --json '{"name":"
 {"name":"Sisal scratching post","price":3999,"published":false,"id":"sisal-scratching-post"}
 ```
 
-Alice sees her own orders and can refund neither. Sam sees every order, with his own `canRefund` flags. Bob's paid order is off limits to Alice:
+Alice سفارش‌های خودش را می‌بیند و نمی‌تواند هیچ‌یک را بازپرداخت کند. Sam تمام سفارش‌ها را همراه با Flagهای `canRefund` خودش می‌بیند. سفارش پرداخت‌شدهٔ Bob خارج از دسترس Alice است:
 
 ```bash
 $ curl -s localhost:3000/orders -H "Authorization: Bearer $ALICE" | jq -c '.[] | {id, status, canRefund}'
@@ -1171,7 +1171,7 @@ HTTP/1.1 403 Forbidden
 {"message":"Forbidden","statusCode":403}
 ```
 
-Sam refunds Alice's paid order, but not her shipped one, and not Bob's, which is over his limit. Ada can't refund the shipped order either, but Bob's is within her limit:
+Sam سفارش پرداخت‌شدهٔ Alice را بازپرداخت می‌کند، اما نه سفارش ارسال‌شدهٔ او و نه سفارش Bob را که بالاتر از سقفش است. Ada نیز نمی‌تواند سفارش ارسال‌شده را بازپرداخت کند، اما سفارش Bob درون سقف او است:
 
 ```bash
 $ curl -s -X POST localhost:3000/orders/b69f25e7-db50-4abe-86d3-2ef2bd148009/refund -H "Authorization: Bearer $SAM" | jq -c '{id, status, canRefund}'
@@ -1193,7 +1193,7 @@ $ curl -s -X POST localhost:3000/orders/0ea8343b-879d-4b83-884b-6d5bb02f802f/ref
 {"id":"0ea8343b-879d-4b83-884b-6d5bb02f802f","status":"refunded","canRefund":false}
 ```
 
-Only an admin deletes a product:
+تنها مدیر سیستم یک محصول را حذف می‌کند:
 
 ```bash
 $ curl -i -X DELETE localhost:3000/products/clumping-litter-10l -H "Authorization: Bearer $SAM"
@@ -1204,9 +1204,9 @@ $ curl -i -X DELETE localhost:3000/products/clumping-litter-10l -H "Authorizatio
 HTTP/1.1 204 No Content
 ```
 
-#### Testing
+#### تست
 
-An end-to-end test boots the whole app, signs in through the real endpoint, and checks the rules over HTTP. As in the Authentication tutorial, scrypt is slow on purpose, so the test overrides `PasswordHasher` with a cheaper one, and the application reads `JWT_SECRET` at bootstrap, so the test configuration provides one:
+یک End-to-End Test کل برنامه را راه‌اندازی می‌کند، از طریق Endpoint واقعی وارد می‌شود و قواعد را روی HTTP بررسی می‌کند. همانند آموزش Authentication، scrypt عمداً کند است؛ بنابراین تست `PasswordHasher` را با نمونه‌ای با هزینهٔ محاسباتی کمتر جایگزین می‌کند و برنامه هنگام راه‌اندازی `JWT_SECRET` را می‌خواند؛ بنابراین پیکربندی تست مقداری برای آن فراهم می‌کند:
 
 ```typescript
 @@filename(vitest.config)
@@ -1281,7 +1281,7 @@ describe('Orders (e2e)', () => {
 });
 ```
 
-A policy is a plain class, so its rules are easy to unit-test without Nest. Construct the policy yourself and control its dependencies; the demo accounts and orders double as fixtures:
+یک Policy کلاس ساده‌ای است؛ بنابراین قواعد آن بدون Nest به‌سادگی قابل Unit Test هستند. خودتان Policy را بسازید و وابستگی‌هایش را کنترل کنید؛ حساب‌ها و سفارش‌های نمایشی نقش Fixture را نیز ایفا می‌کنند:
 
 ```typescript
 @@filename(src/orders/order.policy.spec)
@@ -1318,9 +1318,9 @@ describe('OrderPolicy', () => {
 });
 ```
 
-Calling an ability directly skips `before()`. The hook is just another method, so test it the same way, for example `expect(new ProductPolicy().before(ada)).toBe(true)`. To test the hook and the ability together, go through `AuthorizationService`, and to test the 401/403 mapping too, go through HTTP, as the end-to-end test does.
+فراخوانی مستقیم یک Ability، Hook `before()` را دور می‌زند. این Hook تنها یک متد دیگر است؛ بنابراین آن را به همین شکل تست کنید، برای نمونه `expect(new ProductPolicy().before(ada)).toBe(true)`. برای تست هم‌زمان Hook و Ability، از طریق `AuthorizationService` اقدام کنید و برای تست نگاشت 401/403 نیز، مانند End-to-End Test، از طریق HTTP پیش بروید.
 
-A service test sits in between: the real policy and `AuthorizationModule`, without HTTP or signing in. Outside a handler, a denial stays an `AuthorizationError`:
+تست Service در میانهٔ این دو قرار می‌گیرد: Policy واقعی و `AuthorizationModule`، بدون HTTP یا ورود. خارج از یک Handler، هر رد دسترسی همچنان یک `AuthorizationError` باقی می‌ماند:
 
 ```typescript
 @@filename(src/orders/orders.service.spec)
@@ -1355,90 +1355,90 @@ describe('OrdersService', () => {
 });
 ```
 
-To replace a policy in a bigger test, override it like any provider, for example `.overrideProvider(OrderPolicy).useValue(...)`: every check, on routes and in services, runs against the override.
+برای جایگزینی یک Policy در تستی بزرگ‌تر، آن را مانند هر Provider دیگری بازنویسی کنید، برای نمونه `.overrideProvider(OrderPolicy).useValue(...)`: تمام بررسی‌ها، هم روی Routeها و هم در Serviceها، در برابر نسخهٔ جایگزین اجرا می‌شوند.
 
-#### Production checklist
+#### چک‌لیست Production
 
-- **Keep authentication ahead of authorization.** With `AuthenticationModule`, the wrong import order stops the app at startup. With another authentication guard, it only logs an error, so have an end-to-end test sign in and call a `@Can()` route. Two registrations always run after the authorization guard, whatever the import order: a request-scoped `APP_GUARD` (the startup check says so) and `app.useGlobalGuards()` (it can't). Register authentication as a singleton `APP_GUARD`.
-- **Review every `@Can.Anyone()`.** The guard denies a handler that declares no check, and logs each one at startup, so a forgotten `@Can()` closes a route. `@Can.Anyone()` opens it to everyone authentication lets through: check that its service authorizes, or that the route needs no permission. A check on an id in the URL can go on the route, with `@Can()`'s third argument, where a later edit to the handler can't drop it.
-- **Connect microservices with `inheritAppConfig: true`.** In a hybrid app, Nest runs the app's global guards and interceptors on message handlers only when `connectMicroservice()` gets that option. Without it, `@Can()` on a message handler isn't enforced, and a denial from `authorize()` reaches the client as an internal error instead of a 401 or 403.
-- **Put record checks in services**, after loading the record, so that controllers, resolvers and queue workers share them.
-- **Don't cache responses by URL on routes that check records.** A cache such as Nest's `CacheInterceptor` answers before the handler runs, so it would serve Bob's order to Alice without asking `OrderPolicy`. Cache below the check, or per user.
-- **Filter lists in the query** with a question the query can use, like `viewAll`, rather than loading every row and checking each one.
-- **Re-check state when you write.** Authorization reads the order before the refund, and two concurrent requests can both see `paid`. Make the write conditional (update the status only where it's still `paid`), and send the payment provider an idempotency key, so a retry never refunds twice.
-- **Choose between 403 and 404** for records whose existence is sensitive, such as other customers' orders when IDs are sequential.
-- **Keep policies stateless.** They're singletons shared by all requests.
-- **Watch the cost of `can()` flags.** Each flag runs the ability once per row, including any async work. Cache slow lookups like refund limits, or load them once per request.
-- **Load secrets from configuration.** Read the JWT secret (at least 32 bytes) from a secret manager or `ConfigService`, not from code.
-- **Check with `can()` in your own guards and middleware.** They run before any handler, so an `AuthorizationError` thrown there isn't turned into a 401 or a 403. It becomes a 500.
-- **Audit denials.** Responses don't say which check refused a caller. Subscribe to `AuthorizationEvents` to log the policy, the ability and the user's ID for every denial. Each event carries the user and the record as the policy saw them, so log the fields you need rather than the whole event.
+- **Authentication را پیش از Authorization نگه دارید.** با `AuthenticationModule`، ترتیب اشتباه Import برنامه را هنگام راه‌اندازی متوقف می‌کند. با هر Authentication Guard دیگری، تنها یک خطا در Log ثبت می‌شود؛ بنابراین یک End-to-End Test داشته باشید که وارد شود و یک Route دارای `@Can()` را فراخوانی کند. دو ثبت همیشه پس از Authorization Guard اجرا می‌شوند، صرف‌نظر از ترتیب Import: یک `APP_GUARD` از نوع Request-Scoped (بررسی راه‌اندازی این را اعلام می‌کند) و `app.useGlobalGuards()` (که بررسی راه‌اندازی نمی‌تواند آن را تشخیص دهد). Authentication را به‌صورت یک `APP_GUARD` از نوع Singleton ثبت کنید.
+- **تمام `@Can.Anyone()`ها را بازبینی کنید.** Guard هر Handler بدون بررسی اعلام‌شده را رد و هنگام راه‌اندازی هر یک را در Log ثبت می‌کند؛ بنابراین یک `@Can()` فراموش‌شده Route را می‌بندد. `@Can.Anyone()` آن را برای هر کسی که Authentication اجازهٔ عبور داده باز می‌کند: بررسی کنید که Service آن دسترسی را بررسی می‌کند یا Route به مجوزی نیاز ندارد. بررسی روی یک شناسه در URL می‌تواند با آرگومان سوم `@Can()` روی Route قرار گیرد تا ویرایش بعدی Handler نتواند آن را حذف کند.
+- **Microserviceها را با `inheritAppConfig: true` متصل کنید.** در یک برنامهٔ ترکیبی، Nest تنها زمانی Guardها و Interceptorهای سراسری برنامه را روی Message Handlerها اجرا می‌کند که `connectMicroservice()` آن گزینه را بگیرد. بدون آن، `@Can()` روی Message Handler اعمال نمی‌شود و رد دسترسی از `authorize()` به‌جای 401 یا 403 به‌عنوان خطای داخلی به Client می‌رسد.
+- پس از بارگذاری Record، **بررسی‌های مربوط به آن را در Serviceها انجام دهید** تا Controllerها، Resolverها و Queue Workerها آن‌ها را به اشتراک بگذارند.
+- **Responseها را بر اساس URL روی Routeهایی که Recordها را بررسی می‌کنند Cache نکنید.** یک Cache مانند `CacheInterceptor` در Nest پیش از اجرای Handler پاسخ می‌دهد؛ بنابراین ممکن است سفارش Bob را بدون بررسی `OrderPolicy` به Alice نشان دهد. Responseها را پس از بررسی مجوز یا برای هر کاربر به‌طور جداگانه Cache کنید.
+- به‌جای بارگذاری همهٔ سطرها و بررسی تک‌تک آن‌ها، بر اساس پاسخ پرسشی مانند `viewAll` که Query می‌تواند از آن استفاده کند، **فهرست‌ها را در Query فیلتر کنید**.
+- **هنگام نوشتن، وضعیت را دوباره بررسی کنید.** Authorization سفارش را پیش از بازپرداخت می‌خواند و دو Request هم‌زمان ممکن است هر دو `paid` ببینند. نوشتن را شرطی کنید (وضعیت را تنها در جایی به‌روزرسانی کنید که همچنان `paid` باشد) و یک کلید Idempotency به درگاه پرداخت ارسال کنید تا تلاش مجدد هرگز دو بار بازپرداخت نکند.
+- برای Recordهایی که حتی اطلاع از وجودشان حساس است، **میان 403 و 404 انتخاب کنید**. نمونهٔ این Recordها سفارش‌های سایر مشتریان در حالتی است که شناسه‌ها ترتیبی هستند.
+- **Policyها را Stateless نگه دارید.** آن‌ها Singletonهایی هستند که میان تمام Requestها به اشتراک گذاشته می‌شوند.
+- **مراقب هزینهٔ Flagهای `can()` باشید.** برای هر Flag، یک بار به‌ازای هر سطر، Ability همراه با تمام عملیات async آن اجرا می‌شود. جست‌وجوهای کند مانند سقف‌های بازپرداخت را Cache کنید یا یک بار به‌ازای هر Request بارگذاری کنید.
+- **Secretها را از پیکربندی بارگذاری کنید.** JWT Secret (دست‌کم 32 بایت) را از یک Secret Manager یا `ConfigService` بخوانید، نه از درون کد.
+- **در Guardها و Middleware خودتان با `can()` بررسی کنید.** آن‌ها پیش از هر Handler اجرا می‌شوند؛ بنابراین یک `AuthorizationError` پرتاب‌شده در آنجا به 401 یا 403 تبدیل نمی‌شود و به 500 تبدیل می‌شود.
+- **رد دسترسی‌ها را Audit کنید.** Responseها نمی‌گویند کدام بررسی فراخوانی‌کننده را رد کرده است. در `AuthorizationEvents` مشترک شوید تا Policy، Ability و شناسهٔ کاربر را برای هر رد دسترسی در Log ثبت کنید. هر Event کاربر و Record را همان‌طور که Policy دیده حمل می‌کند؛ بنابراین به‌جای کل Event، تنها فیلدهایی را که نیاز دارید در Log ثبت کنید.
 
-#### Reference
+#### مرجع
 
-##### Module options
+##### گزینه‌های Module
 
-`AuthorizationModule.forRoot()` takes these options. `forRootAsync()` takes `policies`, `imports`, `globalGuard` and `isGlobal` at the top level, next to `useFactory`, and its factory returns `getUser`.
+`AuthorizationModule.forRoot()` این گزینه‌ها را می‌پذیرد. `forRootAsync()` گزینه‌های `policies`، `imports`، `globalGuard` و `isGlobal` را در سطح بالا، کنار `useFactory` می‌پذیرد و Factory آن `getUser` را برمی‌گرداند.
 
-| Option | Default | Description |
+| گزینه | پیش‌فرض | توضیح |
 | --- | --- | --- |
-| `getUser` | `defaultGetUser` | A function that receives the `ExecutionContext` and returns the current user, or a promise of it. See [Register the authorization module](/security/authorization#register-the-authorization-module). |
-| `policies` | none | Policies to register in the authorization module itself. A `@Policy()` provider of any module is found without being listed. |
-| `imports` | none | Modules whose exported providers the `policies` inject. |
-| `globalGuard` | `true` | Register `AuthorizationGuard` as a global guard. With `false`, apply it with `@UseGuards()` after your authentication guard. |
-| `isGlobal` | `true` | Register the module globally. |
+| `getUser` | `defaultGetUser` | تابعی که `ExecutionContext` را دریافت می‌کند و کاربر فعلی یا یک Promise از آن را برمی‌گرداند. بخش [ثبت Authorization Module](/security/authorization#ثبت-authorization-module) را ببینید. |
+| `policies` | ندارد | Policyهایی که درون خود Authorization Module ثبت می‌شوند. هر `@Policy()` Provider در هر Module بدون فهرست شدن پیدا می‌شود. |
+| `imports` | ندارد | Moduleهایی که `policies`، Providerهای Exportشدهٔ آن‌ها را تزریق می‌کنند. |
+| `globalGuard` | `true` | `AuthorizationGuard` را به‌عنوان Guard سراسری ثبت می‌کند. با `false`، آن را با `@UseGuards()` پس از Authentication Guard خود اعمال کنید. |
+| `isGlobal` | `true` | Module را به‌صورت سراسری ثبت می‌کند. |
 
-`defaultGetUser` reads the user from these places. `null`, `undefined` and `false` all mean a guest.
+`defaultGetUser` کاربر را از محل‌های زیر می‌خواند. مقادیر `null`، `undefined` و `false` همگی به معنای مهمان هستند.
 
-| Context | Source |
+| Context | منبع |
 | --- | --- |
 | HTTP | `request.user` |
-| GraphQL | the user authentication recorded for this operation, else `req.user` on the GraphQL context |
-| WebSockets | the user authentication recorded for this message, else `client.user`, then `client.data.user` |
-| Microservices | `user` on the transport context, never the message payload |
+| GraphQL | کاربری که Authentication برای این عملیات ثبت کرده است، در غیر این صورت `req.user` روی Context مربوط به GraphQL |
+| WebSockets | کاربری که Authentication برای این پیام ثبت کرده است، در غیر این صورت `client.user` و سپس `client.data.user` |
+| Microservices | ویژگی `user` در Transport Context. کاربر هرگز از Payload پیام خوانده نمی‌شود. |
 
-A WebSocket client is the connection, not the message, and over `graphql-ws` the `req` on the GraphQL context is the socket's upgrade request, which every operation on the socket shares. So `client.user` and `req.user` hold whichever message or operation authenticated last. `@nestjs/authentication` also leaves a function on the client and on `req`, under `Symbol.for('nestjs.authentication.userOf')`, which takes the `ExecutionContext` and answers with the user of that message or operation: `null` for an anonymous one, as every `@Public()` one is, or `undefined` when it has no answer. `defaultGetUser` asks it first. A `@Public()` message or operation is therefore a guest for `@Can()`, even on a socket whose handshake signed in, and a session that a sign-out everywhere revoked no longer counts. A `getUser` of your own that reads `client.user` or `req.user` on these transports sees the socket's last user instead; other authentication packages can leave the same function to be asked.
+یک WebSocket Client همان اتصال است نه پیام، و روی `graphql-ws` مقدار `req` روی Context مربوط به GraphQL همان Upgrade Request مربوط به Socket است که تمام عملیات روی Socket آن را به اشتراک می‌گذارند. بنابراین `client.user` و `req.user` کاربر آخرین پیام یا عملیاتی را نگه می‌دارند که احراز هویت شده است. `@nestjs/authentication` همچنین تابعی روی Client و روی `req` با کلید `Symbol.for('nestjs.authentication.userOf')` قرار می‌دهد که `ExecutionContext` را می‌گیرد و کاربر همان پیام یا عملیات را برمی‌گرداند: `null` برای یک مورد ناشناس (مانند تمام موارد `@Public()`) یا `undefined` وقتی پاسخی ندارد. `defaultGetUser` ابتدا از آن می‌پرسد. بنابراین یک پیام یا عملیات `@Public()` برای `@Can()` مهمان محسوب می‌شود، حتی اگر کاربر هنگام Handshake همان Socket وارد شده باشد. Sessionهایی هم که با خروج از همهٔ دستگاه‌ها باطل شده‌اند دیگر معتبر نیستند. اگر تابع `getUser` اختصاصی شما روی این Transportها از `client.user` یا `req.user` بخواند، در عوض آخرین کاربر Socket را می‌بیند؛ سایر پکیج‌های Authentication نیز می‌توانند چنین تابعی را برای همین منظور در اختیار Guard قرار دهند.
 
-##### What a route declares
+##### آنچه یک Route اعلام می‌کند
 
-The guard decides by what the handler and its class declare:
+Guard بر اساس آنچه Handler و کلاس آن اعلام می‌کنند تصمیم می‌گیرد:
 
-| Declaration | The guard |
+| اعلان | عملکرد Guard |
 | --- | --- |
-| `@Can()` | Runs every requirement of the class, then of the method. All must pass. |
-| `@Can.Anyone()` | Lets through anyone authentication lets through. |
-| `@Public()` from `@nestjs/authentication` (0.1.0 or later) | The same as `@Can.Anyone()`. |
-| Nothing | Denies: 403 for a user, 401 for a guest. The startup log names the handler. |
+| `@Can()` | تمام الزامات کلاس و سپس متد را اجرا می‌کند. همه باید موفق شوند. |
+| `@Can.Anyone()` | به هر کسی که Authentication اجازهٔ عبور دهد اجازهٔ عبور می‌دهد. |
+| `@Public()` از `@nestjs/authentication` (نسخهٔ 0.1.0 یا بالاتر) | همانند `@Can.Anyone()`. |
+| هیچ‌کدام | دسترسی را رد می‌کند: 403 برای کاربر، 401 برای مهمان. Log راه‌اندازی نام Handler را ذکر می‌کند. |
 
-On a method, `@Can.Anyone()` or `@Public()` lifts the class's `@Can()`, as `@Public()` lifts the class's authentication. A `@Can()` on the method itself still applies, so a `@Public()` method with a `@Can()` runs the check for a guest. On a class, neither lifts a method's `@Can()`. A method that `@Authenticate()` puts back under authentication inside a `@Public()` class isn't public, and needs a declaration of its own.
+روی یک متد، `@Can.Anyone()` یا `@Public()`، Decorator `@Can()` سطح کلاس را برمی‌دارد، همان‌طور که `@Public()`، Authentication سطح کلاس را برمی‌دارد. یک `@Can()` روی خود متد همچنان اعمال می‌شود؛ بنابراین متد `@Public()` دارای `@Can()` بررسی را برای یک مهمان اجرا می‌کند. روی یک کلاس، هیچ‌یک `@Can()` یک متد را برنمی‌دارد. متدی که `@Authenticate()` آن را درون یک کلاس `@Public()` دوباره زیر Authentication می‌برد عمومی نیست و به اعلان اختصاصی خود نیاز دارد.
 
-Where Nest runs no global guard, nothing is denied: on GraphQL field resolvers unless `fieldResolverEnhancers` includes `'guards'`, and on the message handlers of a hybrid app connected without `inheritAppConfig: true`. With the enhancer, every `@ResolveField()` needs a declaration too. A class-level one covers them.
+هرجا Nest هیچ Guard سراسری اجرا نکند، چیزی رد نمی‌شود: روی Field Resolverهای GraphQL مگر آنکه `fieldResolverEnhancers` شامل `'guards'` باشد، و روی Message Handlerهای یک برنامهٔ ترکیبی که بدون `inheritAppConfig: true` متصل شده باشد. با این Enhancer، هر `@ResolveField()` نیز به یک اعلان نیاز دارد که یک اعلان در سطح کلاس آن‌ها را پوشش می‌دهد.
 
-##### Events
+##### Eventها
 
-`AuthorizationEvents` exposes every denial on its `events$` observable, and publishes it on a diagnostics channel. `can()` resolving to `false` isn't a denial and emits nothing.
+`AuthorizationEvents` هر رد دسترسی را روی Observable `events$` خود ارائه می‌دهد و آن را روی یک کانال Diagnostics منتشر می‌کند. Resolve شدن `can()` به `false` رد دسترسی محسوب نمی‌شود و چیزی منتشر نمی‌کند.
 
-| Event type | Channel | When |
+| نوع Event | کانال | زمان رخداد |
 | --- | --- | --- |
-| `denied` | `nestjs:authorization:denied` | `@Can()` or `authorize()` refused a caller |
+| `denied` | `nestjs:authorization:denied` | `@Can()` یا `authorize()` یک فراخوانی‌کننده را رد کرد |
 
-The `AuthorizationDeniedEvent` payload has these fields:
+Payload مربوط به `AuthorizationDeniedEvent` فیلدهای زیر را دارد:
 
 - `type`: `'denied'`.
-- `policy` and `ability`: the policy class name and the ability that denied, such as `OrderPolicy` and `refund`. Both are `null` when the guard denied a handler that declares no check.
-- `reason`: `'unauthenticated'` for a guest, `'forbidden'` for a signed-in user.
-- `user`: the user the policy saw, `null` for a guest.
-- `args`: the ability's arguments after the user, such as the record. For `@Can()`, what its third argument read, or empty without one.
-- `handler`: the handler `@Can()` guarded, such as `ProductsController.create`. Absent for `authorize()`.
+- `policy` و `ability`: نام کلاس Policy و Ability ردکننده، مانند `OrderPolicy` و `refund`. هنگامی که Guard یک Handler بدون بررسی اعلام‌شده را رد کند، هر دو `null` هستند.
+- `reason`: `'unauthenticated'` برای مهمان، `'forbidden'` برای کاربر واردشده.
+- `user`: کاربری که Policy دیده است، `null` برای مهمان.
+- `args`: آرگومان‌های Ability پس از کاربر، مانند Record. برای `@Can()`، این فیلد شامل مقادیری است که آرگومان سوم آن می‌خواند. اگر آرگومان سومی وجود نداشته باشد، فیلد خالی است.
+- `handler`: Handler محافظت‌شده توسط `@Can()`، مانند `ProductsController.create`. برای `authorize()` وجود ندارد.
 
-##### Errors
+##### خطاها
 
-`authorize()` throws an `AuthorizationError` with `reason`, `status`, `policy` and `ability`. The guard's denial of a handler that declares no check carries the same error, with `policy` and `ability` set to `null`. When it leaves a handler, or when `@Can()` denies, the caller gets the transport's own error, whose body never names the policy or the ability. See [Tell guests from forbidden users, and expose permissions](/security/authorization#tell-guests-from-forbidden-users-and-expose-permissions).
+`authorize()` یک `AuthorizationError` همراه با `reason`، `status`، `policy` و `ability` پرتاب می‌کند. رد دسترسی Guard برای یک Handler بدون بررسی اعلام‌شده همان خطا را با `policy` و `ability` برابر `null` حمل می‌کند. هنگامی که از یک Handler خارج شود یا زمانی که `@Can()` دسترسی را رد کند، فراخوانی‌کننده خطای خود Transport را دریافت می‌کند که Body آن هرگز نام Policy یا Ability را نمی‌برد. بخش [تفکیک مهمان‌ها از کاربران فاقد مجوز و نمایش مجوزها](/security/authorization#تفکیک-مهمانها-از-کاربران-فاقد-مجوز-و-نمایش-مجوزها) را ببینید.
 
-| `reason` | `status` | HTTP | GraphQL `extensions.code` | WebSockets and microservices |
+| `reason` | `status` | HTTP | GraphQL `extensions.code` | WebSocketها و Microserviceها |
 | --- | --- | --- | --- | --- |
-| `unauthenticated` | 401 | `UnauthorizedException` | `UNAUTHENTICATED` | `WsException` or `RpcException` with `statusCode: 401` |
-| `forbidden` | 403 | `ForbiddenException` | `FORBIDDEN` | `WsException` or `RpcException` with `statusCode: 403` |
+| `unauthenticated` | 401 | `UnauthorizedException` | `UNAUTHENTICATED` | `WsException` یا `RpcException` با `statusCode: 401` |
+| `forbidden` | 403 | `ForbiddenException` | `FORBIDDEN` | `WsException` یا `RpcException` با `statusCode: 403` |
 
-Over `graphql-ws`, the client gets the error's message, `Unauthorized` or `Forbidden`, without `extensions.code`: the Apollo driver adds the codes in its error formatting, which doesn't run on that transport.
+روی `graphql-ws`، Client پیام خطا یعنی `Unauthorized` یا `Forbidden` را بدون `extensions.code` دریافت می‌کند: Apollo Driver کدها را در قالب‌بندی خطای خود اضافه می‌کند که روی آن Transport اجرا نمی‌شود.
 
-An `AuthorizationError` thrown outside a handler, such as in your own guard or middleware, isn't mapped and becomes a 500.
+یک `AuthorizationError` پرتاب‌شده بیرون از یک Handler، مانند Guard یا Middleware خودتان، نگاشت نمی‌شود و به 500 تبدیل می‌شود.

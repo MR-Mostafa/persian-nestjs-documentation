@@ -1,12 +1,12 @@
-### Security headers
+### Headerهای امنیتی
 
-Security headers, such as the ones [Helmet](https://github.com/helmetjs/helmet) sets, tell browsers to turn on protections against well-known web attacks like cross-site scripting and clickjacking. Examples are `Content-Security-Policy`, `Strict-Transport-Security` and `X-Frame-Options`.
+Headerهای امنیتی، مانند مواردی که [Helmet](https://github.com/helmetjs/helmet) تنظیم می‌کند، به مرورگرها می‌گویند محافظت‌هایی در برابر حملات شناخته‌شدهٔ وب مانند Cross-Site Scripting و Clickjacking فعال کنند. نمونه‌هایی از آن‌ها `Content-Security-Policy`، `Strict-Transport-Security` و `X-Frame-Options` هستند.
 
-Starting with NestJS v12.1, Nest can set these headers for you with `app.useSecurityHeaders()`. It uses the same defaults as Helmet 8, works the same way on Express, Fastify and the [Node adapter](/http/performance#node-adapter), and needs no extra package.
+از NestJS نسخهٔ 12.1 به بعد، Nest می‌تواند این Headerها را با `app.useSecurityHeaders()` برای شما تنظیم کند. این قابلیت از همان پیش‌فرض‌های Helmet 8 استفاده می‌کند، روی Express، Fastify و [Node Adapter](/http/performance#node-adapter) به‌طور یکسان کار می‌کند و به هیچ پکیج اضافه‌ای نیاز ندارد.
 
-#### Getting started
+#### شروع کار
 
-To enable the headers, call the `useSecurityHeaders()` method on the Nest application object:
+برای فعال کردن Headerها، متد `useSecurityHeaders()` را روی شیء برنامهٔ Nest فراخوانی کنید:
 
 ```typescript
 // main.ts
@@ -15,39 +15,39 @@ app.useSecurityHeaders();
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-The headers are set on every response: route responses, `404` responses, error responses, responses rejected by the [CSRF protection](/security/csrf), and Server-Sent Events streams. The `X-Powered-By` header is removed. The following rules apply:
+این Headerها روی تمام Responseها تنظیم می‌شوند: Responseهای Route، Responseهای `404`، Responseهای خطا، Responseهای ردشده توسط [محافظت در برابر CSRF](/security/csrf) و Streamهای Server-Sent Events. Header `X-Powered-By` حذف می‌شود. قواعد زیر برقرارند:
 
-- Call `useSecurityHeaders()` before `app.init()` or `app.listen()`. Calling it afterwards, or calling it twice, throws an error.
-- Options are validated when you call the method, so a bad configuration fails at startup (see [Configuring headers](/security/helmet#configuring-headers)).
-- The headers are written by a framework-level middleware (Express and the Node adapter) or `onRequest` hook (Fastify), registered at the point where you call the method. Middleware registered with `app.use()` before that call runs first, and responses that such middleware sends itself don't carry the headers, so call `useSecurityHeaders()` right after `NestFactory.create()`.
-- `app.enableCsrfProtection()` shares the same request hook. You can call the two methods in any order: the headers are always written before the CSRF check runs.
+- متد `useSecurityHeaders()` را پیش از `app.init()` یا `app.listen()` فراخوانی کنید. فراخوانی آن پس از این متد‌ها یا فراخوانی دوبارهٔ آن، خطا پرتاب می‌کند.
+- گزینه‌ها هنگام فراخوانی متد اعتبارسنجی می‌شوند؛ بنابراین اگر پیکربندی نادرست باشد، برنامه هنگام راه‌اندازی با خطا مواجه می‌شود (بخش [پیکربندی Headerها](/security/helmet#پیکربندی-headerها) را ببینید).
+- Headerها توسط یک Middleware در سطح Framework (در Express و Node Adapter) یا Hook `onRequest` (در Fastify) نوشته می‌شوند که دقیقاً در نقطهٔ فراخوانی متد ثبت می‌شود. Middlewareهایی که پیش از آن فراخوانی با `app.use()` ثبت شده باشند زودتر اجرا می‌شوند و Responseهایی که آن Middlewareها خودشان ارسال می‌کنند شامل این Headerها نخواهند بود؛ بنابراین `useSecurityHeaders()` را بلافاصله پس از `NestFactory.create()` فراخوانی کنید.
+- متد `app.enableCsrfProtection()` از همان Request Hook استفاده می‌کند. می‌توانید این دو متد را به هر ترتیبی فراخوانی کنید: Headerها همیشه پیش از اجرای بررسی CSRF نوشته می‌شوند.
 
-#### Default headers
+#### Headerهای پیش‌فرض
 
-Without options, `useSecurityHeaders()` sends the following headers, with the same values as Helmet 8:
+بدون گزینه، `useSecurityHeaders()` Headerهای زیر را با همان مقادیر Helmet 8 ارسال می‌کند:
 
-| Header                              | Default value                                                   | Option                          |
+| Header | مقدار پیش‌فرض | گزینه |
 | ----------------------------------- | --------------------------------------------------------------- | ------------------------------- |
-| `Content-Security-Policy`           | See [Content Security Policy](/security/helmet#content-security-policy) | `contentSecurityPolicy`         |
-| `Cross-Origin-Embedder-Policy`      | Not sent                                                        | `crossOriginEmbedderPolicy`     |
-| `Cross-Origin-Opener-Policy`        | `same-origin`                                                   | `crossOriginOpenerPolicy`       |
-| `Cross-Origin-Resource-Policy`      | `same-origin`                                                   | `crossOriginResourcePolicy`     |
-| `Origin-Agent-Cluster`              | `?1`                                                            | `originAgentCluster`            |
-| `Referrer-Policy`                   | `no-referrer`                                                   | `referrerPolicy`                |
-| `Strict-Transport-Security`         | `max-age=31536000; includeSubDomains`                           | `strictTransportSecurity`       |
-| `X-Content-Type-Options`            | `nosniff`                                                       | `xContentTypeOptions`           |
-| `X-DNS-Prefetch-Control`            | `off`                                                           | `xDnsPrefetchControl`           |
-| `X-Download-Options`                | `noopen`                                                        | `xDownloadOptions`              |
-| `X-Frame-Options`                   | `SAMEORIGIN`                                                    | `xFrameOptions`                 |
-| `X-Permitted-Cross-Domain-Policies` | `none`                                                          | `xPermittedCrossDomainPolicies` |
-| `X-XSS-Protection`                  | `0`                                                             | `xXssProtection`                |
-| `X-Powered-By`                      | Removed                                                         | `xPoweredBy`                    |
+| `Content-Security-Policy` | بخش [Content Security Policy](/security/helmet#content-security-policy) را ببینید | `contentSecurityPolicy` |
+| `Cross-Origin-Embedder-Policy` | ارسال نمی‌شود | `crossOriginEmbedderPolicy` |
+| `Cross-Origin-Opener-Policy` | `same-origin` | `crossOriginOpenerPolicy` |
+| `Cross-Origin-Resource-Policy` | `same-origin` | `crossOriginResourcePolicy` |
+| `Origin-Agent-Cluster` | `?1` | `originAgentCluster` |
+| `Referrer-Policy` | `no-referrer` | `referrerPolicy` |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | `strictTransportSecurity` |
+| `X-Content-Type-Options` | `nosniff` | `xContentTypeOptions` |
+| `X-DNS-Prefetch-Control` | `off` | `xDnsPrefetchControl` |
+| `X-Download-Options` | `noopen` | `xDownloadOptions` |
+| `X-Frame-Options` | `SAMEORIGIN` | `xFrameOptions` |
+| `X-Permitted-Cross-Domain-Policies` | `none` | `xPermittedCrossDomainPolicies` |
+| `X-XSS-Protection` | `0` | `xXssProtection` |
+| `X-Powered-By` | حذف می‌شود | `xPoweredBy` |
 
-> info **Hint** Browsers ignore `Strict-Transport-Security` over plain HTTP, and `X-XSS-Protection: 0` turns off the XSS auditor of old browsers, which was a source of vulnerabilities itself.
+> info **نکته** مرورگرها `Strict-Transport-Security` را روی HTTP ساده نادیده می‌گیرند. تنظیم `X-XSS-Protection: 0` قابلیت XSS Auditor را در مرورگرهای قدیمی غیرفعال می‌کند. این قابلیت خود منشأ آسیب‌پذیری‌هایی بود.
 
-#### Configuring headers
+#### پیکربندی Headerها
 
-Each option controls one header. Pass `false` to leave the header out, `true` to send its default value, or an object to configure it:
+هر گزینه یک Header را کنترل می‌کند. برای حذف Header مقدار `false`، برای ارسال مقدار پیش‌فرض آن `true` یا برای پیکربندی آن یک شیء ارسال کنید:
 
 ```typescript
 app.useSecurityHeaders({
@@ -57,25 +57,25 @@ app.useSecurityHeaders({
 });
 ```
 
-The options that accept an object take the following properties:
+گزینه‌هایی که شیء می‌پذیرند، ویژگی‌های زیر را قبول می‌کنند:
 
-| Option                          | Properties                                                                                                                                            |
+| گزینه | ویژگی‌ها |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contentSecurityPolicy`         | `directives`, `useDefaults` (default `true`) and `reportOnly` (default `false`). See [Content Security Policy](/security/helmet#content-security-policy). |
-| `crossOriginEmbedderPolicy`     | `policy`: `'require-corp'` (sent for `true`), `'credentialless'` or `'unsafe-none'`.                                                                  |
-| `crossOriginOpenerPolicy`       | `policy`: `'same-origin'` (default), `'same-origin-allow-popups'`, `'noopener-allow-popups'` or `'unsafe-none'`.                                      |
-| `crossOriginResourcePolicy`     | `policy`: `'same-origin'` (default), `'same-site'` or `'cross-origin'`.                                                                               |
-| `referrerPolicy`                | `policy`: a referrer policy such as `'strict-origin-when-cross-origin'` (default `'no-referrer'`), or a list of policies, which browsers read as a fallback chain. |
-| `strictTransportSecurity`       | `maxAge` in seconds (default `31536000`, which is 365 days), `includeSubDomains` (default `true`) and `preload` (default `false`).                     |
-| `xDnsPrefetchControl`           | `allow` (default `false`). `true` sends `on`.                                                                                                         |
-| `xFrameOptions`                 | `action`: `'sameorigin'` (default) or `'deny'`.                                                                                                       |
-| `xPermittedCrossDomainPolicies` | `permittedPolicies`: `'none'` (default), `'master-only'`, `'by-content-type'` or `'all'`.                                                             |
+| `contentSecurityPolicy` | `directives`، `useDefaults` (پیش‌فرض `true`) و `reportOnly` (پیش‌فرض `false`). بخش [Content Security Policy](/security/helmet#content-security-policy) را ببینید. |
+| `crossOriginEmbedderPolicy` | `policy`: `'require-corp'` (ارسالی برای `true`)، `'credentialless'` یا `'unsafe-none'`. |
+| `crossOriginOpenerPolicy` | `policy`: `'same-origin'` (پیش‌فرض)، `'same-origin-allow-popups'`، `'noopener-allow-popups'` یا `'unsafe-none'`. |
+| `crossOriginResourcePolicy` | `policy`: `'same-origin'` (پیش‌فرض)، `'same-site'` یا `'cross-origin'`. |
+| `referrerPolicy` | `policy`: یک Referrer Policy مانند `'strict-origin-when-cross-origin'` (پیش‌فرض `'no-referrer'`)، یا فهرستی از Policyها که مرورگرها آن‌ها را به‌عنوان زنجیرهٔ جایگزین می‌خوانند. |
+| `strictTransportSecurity` | `maxAge` به ثانیه (پیش‌فرض `31536000` برابر 365 روز)، `includeSubDomains` (پیش‌فرض `true`) و `preload` (پیش‌فرض `false`). |
+| `xDnsPrefetchControl` | `allow` (پیش‌فرض `false`). مقدار `true` باعث ارسال `on` می‌شود. |
+| `xFrameOptions` | `action`: `'sameorigin'` (پیش‌فرض) یا `'deny'`. |
+| `xPermittedCrossDomainPolicies` | `permittedPolicies`: `'none'` (پیش‌فرض)، `'master-only'`، `'by-content-type'` یا `'all'`. |
 
-The remaining options, `originAgentCluster`, `xContentTypeOptions`, `xDownloadOptions`, `xPoweredBy` and `xXssProtection`, accept only a boolean. For example, `xPoweredBy: false` keeps the `X-Powered-By` header.
+سایر گزینه‌ها، یعنی `originAgentCluster`، `xContentTypeOptions`، `xDownloadOptions`، `xPoweredBy` و `xXssProtection` تنها یک مقدار Boolean می‌پذیرند. برای نمونه، `xPoweredBy: false` باعث حفظ Header `X-Powered-By` می‌شود.
 
-Unknown options, unknown properties and invalid values throw when `useSecurityHeaders()` is called. Helmet's legacy option names are rejected with a hint to the current name, for example `Invalid security headers configuration: unknown option "hsts" (helmet's legacy name, use "strictTransportSecurity").`
+گزینه‌های ناشناس، ویژگی‌های ناشناس و مقادیر نامعتبر هنگام فراخوانی `useSecurityHeaders()` خطا پرتاب می‌کنند. اگر از نام‌های قدیمی گزینه‌های Helmet استفاده کنید، پیکربندی رد می‌شود و پیام خطا نام فعلی گزینه را پیشنهاد می‌کند، برای نمونه `Invalid security headers configuration: unknown option "hsts" (helmet's legacy name, use "strictTransportSecurity").`
 
-A route can still override a header with the [`@Header()`](/controllers#response-headers) decorator, for example to let other sites load an image:
+یک Route همچنان می‌تواند یک Header را با Decorator [`@Header()`](/controllers#response-headers) بازنویسی کند. برای نمونه، به این شکل می‌توان به سایت‌های دیگر اجازه داد تصویری را بارگذاری کنند:
 
 ```typescript
 @Get('avatars/:id')
@@ -83,11 +83,11 @@ A route can still override a header with the [`@Header()`](/controllers#response
 findAvatar(@Param('id') id: string) {}
 ```
 
-> info **Hint** On Fastify, `reply.header()` overrides a header as well, but `reply.removeHeader()` cannot remove a header set by `useSecurityHeaders()`.
+> info **نکته** در Fastify، `reply.header()` نیز یک Header را بازنویسی می‌کند، اما `reply.removeHeader()` نمی‌تواند Header تنظیم‌شده توسط `useSecurityHeaders()` را حذف کند.
 
 #### Content Security Policy
 
-The default `Content-Security-Policy` is the same as Helmet 8's. It is sent on one line, without spaces after the semicolons:
+مقدار پیش‌فرض `Content-Security-Policy` همانند Helmet 8 است. این Header در یک خط و بدون فاصله پس از نقطه‌ویرگول‌ها ارسال می‌شود:
 
 ```text
 default-src 'self';
@@ -103,7 +103,7 @@ style-src 'self' https: 'unsafe-inline';
 upgrade-insecure-requests
 ```
 
-Use the `directives` property to change it:
+برای تغییر آن از ویژگی `directives` استفاده کنید:
 
 ```typescript
 app.useSecurityHeaders({
@@ -117,17 +117,17 @@ app.useSecurityHeaders({
 });
 ```
 
-Directives work as follows:
+Directiveها به شکل زیر عمل می‌کنند:
 
-- Names are written in camelCase (`scriptSrc`) or in kebab-case (`'script-src'`).
-- A directive you set **replaces** the default directive of the same name, so include `'self'` when you want to keep it. Other directives are added to the policy.
-- A value is a string or a list of strings. `true` or an empty list sends a directive without a value, and `null` or `false` removes a directive, including a default one.
-- Keywords, nonces and hashes must be single-quoted, as in `"'self'"`. An unquoted `self` is rejected, because browsers would read it as a host name.
-- Values may only contain printable ASCII characters, and neither `;` nor `,`, so a value cannot add directives or policies.
+- نام‌ها به‌صورت camelCase (`scriptSrc`) یا kebab-case (`'script-src'`) نوشته می‌شوند.
+- هرگاه یک Directive تنظیم کنید، **جایگزین** Directive پیش‌فرض هم‌نام می‌شود؛ بنابراین اگر می‌خواهید `'self'` را نگه دارید آن را ذکر کنید. سایر Directiveها به Policy اضافه می‌شوند.
+- هر مقدار یک رشته یا فهرستی از رشته‌ها است. `true` یا یک فهرست خالی یک Directive بدون مقدار ارسال می‌کند، و `null` یا `false` یک Directive (از جمله موارد پیش‌فرض) را حذف می‌کند.
+- کلیدواژه‌ها، Nonceها و Hashها باید درون علامت نقل‌قول تکی قرار گیرند، مانند `"'self'"`. مقدار `self` بدون علامت نقل‌قول رد می‌شود، زیرا مرورگرها آن را به‌عنوان نام Host می‌خوانند.
+- مقادیر تنها می‌توانند شامل نویسه‌های ASCII قابل‌چاپ باشند و نباید شامل `;` یا `,` باشند تا یک مقدار نتواند Directive یا Policy دیگری اضافه کند.
 
-To send only your own directives, set `useDefaults` to `false`. The policy then needs a `defaultSrc` directive, unless you set `defaultSrc: null` to leave it out on purpose.
+برای ارسال تنها Directiveهای خودتان، `useDefaults` را روی `false` تنظیم کنید. در این حالت Policy به یک Directive `defaultSrc` نیاز دارد، مگر آنکه برای حذف عمدی آن `defaultSrc: null` تنظیم کنید.
 
-To try a policy without breaking pages, set `reportOnly` to `true`. Nest then sends `Content-Security-Policy-Report-Only`, and browsers report violations instead of blocking them. Add a `report-to` or `report-uri` directive to receive the reports.
+برای آزمودن یک Policy بدون خراب کردن صفحات، `reportOnly` را روی `true` تنظیم کنید. در این حالت، Nest، Header `Content-Security-Policy-Report-Only` را ارسال می‌کند و مرورگرها به‌جای مسدود کردن، موارد نقض را گزارش می‌دهند. برای دریافت گزارش‌ها یک Directive `report-to` یا `report-uri` اضافه کنید.
 
 ```typescript
 app.useSecurityHeaders({
@@ -135,15 +135,15 @@ app.useSecurityHeaders({
 });
 ```
 
-To leave the header out entirely, set `contentSecurityPolicy` to `false`.
+برای حذف کامل این Header، `contentSecurityPolicy` را روی `false` تنظیم کنید.
 
-#### Swagger UI and GraphQL IDEs
+#### Swagger UI و IDEهای GraphQL
 
-The policy applies to every response, including the HTML pages of API tools.
+این Policy روی تمام Responseها، از جمله صفحات HTML ابزارهای API اعمال می‌شود.
 
-The [Swagger UI](/openapi/introduction) served by `@nestjs/swagger` loads its scripts and stylesheets from your application, so it works with the default policy. If you add scripts with the `customJs` option, add their hosts to `scriptSrc`. Inline code from the `customJsStr` option requires `'unsafe-inline'`. The default `upgrade-insecure-requests` directive makes browsers load scripts and stylesheets over HTTPS, so if you serve Swagger UI over plain HTTP outside local development, for example on a staging server reached by IP address, they fail to load. Serve Swagger UI over HTTPS, or remove the directive with `upgradeInsecureRequests: null`.
+[Swagger UI](/openapi/introduction) ارائه‌شده توسط `@nestjs/swagger`، Scriptها و Stylesheetهای خود را از برنامهٔ شما بارگذاری می‌کند؛ بنابراین با Policy پیش‌فرض کار می‌کند. اگر با گزینهٔ `customJs`، Script اضافه می‌کنید، Hostهای آن‌ها را به `scriptSrc` اضافه کنید. کد Inline از گزینهٔ `customJsStr` نیازمند `'unsafe-inline'` است. Directive پیش‌فرض `upgrade-insecure-requests` مرورگرها را وادار می‌کند Scriptها و Stylesheetها را روی HTTPS بارگذاری کنند؛ بنابراین اگر Swagger UI را خارج از محیط توسعهٔ محلی روی HTTP ساده (برای نمونه روی یک Staging Server که از طریق نشانی IP به آن دسترسی دارید) ارائه دهید، Scriptها و Stylesheetها بارگذاری نمی‌شوند. Swagger UI را روی HTTPS ارائه دهید یا این Directive را با `upgradeInsecureRequests: null` حذف کنید.
 
-[GraphiQL](/graphql/quick-start#graphql-ide), as served by the Apollo driver, loads React and GraphiQL from `unpkg.com` and starts with an inline script. By default, GraphiQL is only enabled when `NODE_ENV` is not `production`, so relax the policy only there:
+[GraphiQL](/graphql/quick-start#graphql-ide)، که توسط Apollo Driver ارائه می‌شود، React و GraphiQL را از `unpkg.com` بارگذاری می‌کند و با یک Inline Script آغاز می‌شود. به‌صورت پیش‌فرض GraphiQL تنها زمانی فعال است که `NODE_ENV` برابر `production` نباشد؛ بنابراین Policy را تنها در همان حالت آزادتر کنید:
 
 ```typescript
 const isProduction = process.env.NODE_ENV === 'production';
@@ -159,7 +159,7 @@ app.useSecurityHeaders({
 });
 ```
 
-[Apollo Sandbox](/graphql/quick-start#apollo-sandbox), enabled with `ApolloServerPluginLandingPageLocalDefault()`, loads its scripts, images and manifest from Apollo's CDN, and embeds the Sandbox in a frame:
+[Apollo Sandbox](/graphql/quick-start#apollo-sandbox)، که با `ApolloServerPluginLandingPageLocalDefault()` فعال می‌شود، Scriptها، تصاویر و Manifest خود را از CDN مربوط به Apollo بارگذاری می‌کند و Sandbox را درون یک Frame قرار می‌دهد:
 
 ```typescript
 app.useSecurityHeaders({
@@ -185,27 +185,27 @@ app.useSecurityHeaders({
 });
 ```
 
-> warning **Warning** `'unsafe-inline'` in `script-src` gives up most of the protection that CSP offers against cross-site scripting, for every page your application serves. Avoid it in production.
+> warning **هشدار** قرار دادن `'unsafe-inline'` در `script-src` بیشتر محافظتی را که CSP در برابر Cross-Site Scripting ارائه می‌دهد برای تمام صفحاتی که برنامهٔ شما ارائه می‌کند از بین می‌برد. در محیط Production از آن پرهیز کنید.
 
-#### Using Helmet directly
+#### استفادهٔ مستقیم از Helmet
 
-Applications that already use Helmet can keep using it. Since the option names of `useSecurityHeaders()` are the same as Helmet's, a Helmet configuration usually carries over when you switch, with two exceptions:
+برنامه‌هایی که از قبل از Helmet استفاده می‌کنند می‌توانند به استفاده از آن ادامه دهند. از آنجا که نام گزینه‌های `useSecurityHeaders()` با Helmet یکسان است، پیکربندی Helmet معمولاً هنگام مهاجرت بدون تغییر منتقل می‌شود، با دو استثنا:
 
-- CSP directive values must be strings, lists of strings, booleans or `null`. Functions, which Helmet accepts to generate per-request nonces, are not supported.
-- Helmet's legacy option names are rejected:
+- مقادیر Directiveهای CSP باید رشته، فهرستی از رشته‌ها، Boolean یا `null` باشند. توابعی که Helmet برای تولید Nonce به‌ازای هر Request می‌پذیرد پشتیبانی نمی‌شوند.
+- نام گزینه‌های قدیمی Helmet رد می‌شوند:
 
-| Legacy Helmet name             | Option                          |
+| نام قدیمی Helmet | گزینه |
 | ------------------------------ | ------------------------------- |
-| `dnsPrefetchControl`           | `xDnsPrefetchControl`           |
-| `frameguard`                   | `xFrameOptions`                 |
-| `hidePoweredBy`                | `xPoweredBy`                    |
-| `hsts`                         | `strictTransportSecurity`       |
-| `ieNoOpen`                     | `xDownloadOptions`              |
-| `noSniff`                      | `xContentTypeOptions`           |
+| `dnsPrefetchControl` | `xDnsPrefetchControl` |
+| `frameguard` | `xFrameOptions` |
+| `hidePoweredBy` | `xPoweredBy` |
+| `hsts` | `strictTransportSecurity` |
+| `ieNoOpen` | `xDownloadOptions` |
+| `noSniff` | `xContentTypeOptions` |
 | `permittedCrossDomainPolicies` | `xPermittedCrossDomainPolicies` |
-| `xssFilter`                    | `xXssProtection`                |
+| `xssFilter` | `xXssProtection` |
 
-To use Helmet itself, install the package for your platform and register it before other calls to `app.use()` or setup functions that may call `app.use()`. The underlying platform applies middleware in the order it was registered, so Helmet registered after a route doesn't apply to that route. The CSP directives shown above work with Helmet's `contentSecurityPolicy` option as well.
+برای استفاده از خود Helmet، پکیج مناسب پلتفرم خود را نصب کنید و آن را پیش از سایر فراخوانی‌های `app.use()` یا توابع راه‌اندازی که ممکن است `app.use()` را فراخوانی کنند ثبت کنید. پلتفرم زیربنایی Middlewareها را به ترتیب ثبت اعمال می‌کند؛ بنابراین Helmet ثبت‌شده پس از یک Route روی آن Route اعمال نمی‌شود. Directiveهای CSP نشان‌داده‌شده در بالا با گزینهٔ `contentSecurityPolicy` در Helmet نیز کار می‌کنند.
 
 ##### Express
 
@@ -222,7 +222,7 @@ app.use(helmet());
 
 ##### Fastify
 
-With the `FastifyAdapter`, use the [@fastify/helmet](https://github.com/fastify/fastify-helmet) package. It is a [Fastify plugin](https://fastify.dev/docs/latest/Reference/Plugins/), not a middleware, so register it with `app.register()`:
+با `FastifyAdapter`، از پکیج [@fastify/helmet](https://github.com/fastify/fastify-helmet) استفاده کنید. این ابزار یک [Fastify Plugin](https://fastify.dev/docs/latest/Reference/Plugins/) است، نه Middleware؛ بنابراین آن را با `app.register()` ثبت کنید:
 
 ```bash
 $ npm i @fastify/helmet

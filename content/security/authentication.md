@@ -1,60 +1,60 @@
 ### Authentication
 
-`@nestjs/authentication` signs users in and tells the rest of your application who they are. It registers a global guard, gives you decorators and an injectable context to read the current user, and ships the parts every sign-in flow needs: server-side sessions, password hashing, email verification and password reset links, TOTP two-factor authentication, magic links, OpenID Connect, access and refresh tokens, and API keys. All of them are built on Node.js built-ins, and they keep their state in your database through a store you write against documented interfaces, with the package's tests to check it. You write what only your application knows: how to load a user, which routes are public, and the endpoints of your sign-in flows.
+پکیج `@nestjs/authentication` کاربران را وارد سیستم می‌کند و به سایر بخش‌های برنامه اعلام می‌کند که آن‌ها چه کسانی هستند. این پکیج یک Guard سراسری ثبت می‌کند، Decoratorها و یک Context قابل تزریق برای خواندن کاربر فعلی در اختیار شما قرار می‌دهد و اجزای مورد نیاز هر جریان ورود را ارائه می‌کند: Sessionهای سمت Server، Hashing رمز عبور، لینک‌های تأیید ایمیل و بازنشانی رمز عبور، Two-Factor Authentication مبتنی بر TOTP، Magic Linkها، OpenID Connect، Access Tokenها و Refresh Tokenها و API Keyها. تمام این اجزا بر پایهٔ قابلیت‌های داخلی Node.js ساخته شده‌اند و وضعیت خود را از طریق یک Store که شما بر اساس Interfaceهای مستندشده پیاده‌سازی می‌کنید در پایگاه‌دادهٔ شما نگه می‌دارند. برای بررسی پیاده‌سازی Store می‌توانید از تست‌های خود پکیج استفاده کنید. شما بخش‌هایی را می‌نویسید که مختص برنامهٔ شماست: نحوهٔ بارگذاری کاربر، اینکه کدام Routeها عمومی هستند و Endpointهای جریان‌های ورود.
 
-> info **Hint** For a complete API built on token sign-in, from an empty project to production, follow [Build a REST API with JWT authentication in Node.js](/tutorials/rest-api-jwt-authentication).
+> info **نکته** برای ساخت یک API کامل مبتنی بر ورود با Token، از یک پروژهٔ خالی تا Production، راهنمای [ساخت یک REST API با JWT Authentication در Node.js](/tutorials/rest-api-jwt-authentication) را دنبال کنید.
 
-In this tutorial, you'll add sign-in to the API of an online store for cat food and supplies. By the end, it will:
+در این آموزش، قابلیت ورود را به API یک فروشگاه آنلاین غذا و لوازم گربه اضافه می‌کنید. در پایان، برنامه کارهای زیر را انجام خواهد داد:
 
-- Sign customers in with a password, with Google, or with a link sent by email, and keep the web app signed in with a session cookie.
-- Confirm customers' email addresses, and let them reset a forgotten password.
-- Give the mobile app short-lived bearer tokens and rotating refresh tokens.
-- Offer two-factor authentication with an authenticator app, and require it to change an account's email address.
-- Let customers see where they are signed in, and sign out everywhere.
-- Limit how fast anyone can guess passwords.
-- Keep its sessions, tokens and pending links in PostgreSQL, through Drizzle (or TypeORM).
-- Let partners' systems and customers' scripts call the API with keys that customers create and revoke.
+- ورود مشتریان با رمز عبور، با Google یا با لینکی که به ایمیل ارسال می‌شود، و حفظ وضعیت ورود در برنامهٔ وب با یک Session Cookie.
+- تأیید نشانی ایمیل مشتریان و فراهم کردن امکان بازنشانی رمز عبور فراموش‌شده.
+- صدور Bearer Tokenهای کوتاه‌مدت و Refresh Tokenهای چرخشی برای اپلیکیشن موبایل.
+- ارائهٔ Two-Factor Authentication با یک اپلیکیشن Authenticator و الزامی کردن آن برای تغییر نشانی ایمیل حساب.
+- نمایش محل‌های ورود مشتریان و امکان خروج از همهٔ دستگاه‌ها.
+- محدود کردن سرعت حدس زدن رمزهای عبور.
+- نگهداری Sessionها، Tokenها و لینک‌های در انتظار در PostgreSQL از طریق Drizzle (یا TypeORM).
+- فراهم کردن امکان فراخوانی API برای سیستم‌های شرکای تجاری و Scriptهای مشتریان با کلیدهایی که خود مشتریان ایجاد و ابطال می‌کنند.
 
-These are the endpoints you'll build, and the section that adds each one:
+Endpointهایی که می‌سازید و بخشی که هر یک را اضافه می‌کند در جدول زیر آمده است:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /auth/sign-up`, `POST /auth/sign-in` | [Add sign-up and sign-in](/security/authentication#add-sign-up-and-sign-in) |
-| `POST /auth/email/verify`, `POST /auth/email/verification` | [Verify email addresses](/security/authentication#verify-email-addresses) |
-| `POST /auth/password/forgot`, `POST /auth/password/reset` | [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords) |
-| `GET /me`, `GET /orders`, `POST /orders` | [Read the current user](/security/authentication#read-the-current-user) |
-| `POST /auth/token`, `POST /auth/token/refresh` | [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app) |
-| `POST /auth/mfa/enroll`, `POST /auth/mfa/replace`, `POST /auth/mfa/confirm`, `POST /auth/mfa/verify`, `PATCH /me/email` | [Add two-factor authentication](/security/authentication#add-two-factor-authentication) |
-| `GET /auth/oidc/google/login`, `GET /auth/oidc/google/callback` | [Add "Sign in with Google"](/security/authentication#add-sign-in-with-google) |
-| `POST /auth/passkeys/registration/options`, `POST /auth/passkeys/registration`, `POST /auth/passkeys/authentication/options`, `POST /auth/passkeys/authentication`, `GET /auth/passkeys`, `DELETE /auth/passkeys/:id` | [Add passkey sign-in](/security/authentication#add-passkey-sign-in) |
-| `POST /auth/magic-link`, `POST /auth/magic-link/consume` | [Add magic-link sign-in](/security/authentication#add-magic-link-sign-in) |
-| `POST /auth/magic-link/code`, `POST /auth/token/code` | [Add a sign-in code to the magic-link email](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) |
-| `POST /auth/magic-link/hand-off`, `POST /auth/token/handoff` | [Hand a magic link to the mobile app](/security/authentication#hand-a-magic-link-to-the-mobile-app) |
-| `POST /auth/password/reset/code` | [Add a code to the password reset email](/security/authentication#add-a-code-to-the-password-reset-email) |
-| `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/sign-out`, `POST /auth/sign-out-everywhere`, `POST /auth/token/revoke` | [Let customers manage their sessions](/security/authentication#let-customers-manage-their-sessions) |
-| `POST /auth/api-keys`, `GET /auth/api-keys`, `DELETE /auth/api-keys/:id` | [Issue API keys to partners](/security/authentication#issue-api-keys-to-partners) |
+| `POST /auth/sign-up`, `POST /auth/sign-in` | [افزودن ثبت‌نام و ورود](/security/authentication#افزودن-ثبتنام-و-ورود) |
+| `POST /auth/email/verify`, `POST /auth/email/verification` | [تأیید نشانی‌های ایمیل](/security/authentication#تأیید-نشانیهای-ایمیل) |
+| `POST /auth/password/forgot`, `POST /auth/password/reset` | [بازنشانی رمزهای عبور فراموش‌شده](/security/authentication#بازنشانی-رمزهای-عبور-فراموششده) |
+| `GET /me`, `GET /orders`, `POST /orders` | [خواندن کاربر فعلی](/security/authentication#خواندن-کاربر-فعلی) |
+| `POST /auth/token`, `POST /auth/token/refresh` | [صدور Token برای اپلیکیشن موبایل](/security/authentication#صدور-token-برای-اپلیکیشن-موبایل) |
+| `POST /auth/mfa/enroll`, `POST /auth/mfa/replace`, `POST /auth/mfa/confirm`, `POST /auth/mfa/verify`, `PATCH /me/email` | [افزودن Two-Factor Authentication](/security/authentication#افزودن-two-factor-authentication) |
+| `GET /auth/oidc/google/login`, `GET /auth/oidc/google/callback` | [افزودن «ورود با Google»](/security/authentication#افزودن-«ورود-با-google») |
+| `POST /auth/passkeys/registration/options`, `POST /auth/passkeys/registration`, `POST /auth/passkeys/authentication/options`, `POST /auth/passkeys/authentication`, `GET /auth/passkeys`, `DELETE /auth/passkeys/:id` | [افزودن ورود با Passkey](/security/authentication#افزودن-ورود-با-passkey) |
+| `POST /auth/magic-link`, `POST /auth/magic-link/consume` | [افزودن ورود با Magic Link](/security/authentication#افزودن-ورود-با-magic-link) |
+| `POST /auth/magic-link/code`, `POST /auth/token/code` | [افزودن کد ورود به ایمیل Magic Link](/security/authentication#افزودن-کد-ورود-به-ایمیل-magic-link) |
+| `POST /auth/magic-link/hand-off`, `POST /auth/token/handoff` | [تحویل Magic Link به اپلیکیشن موبایل](/security/authentication#تحویل-magic-link-به-اپلیکیشن-موبایل) |
+| `POST /auth/password/reset/code` | [افزودن کد به ایمیل بازنشانی رمز عبور](/security/authentication#افزودن-کد-به-ایمیل-بازنشانی-رمز-عبور) |
+| `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/sign-out`, `POST /auth/sign-out-everywhere`, `POST /auth/token/revoke` | [امکان مدیریت Sessionها توسط مشتریان](/security/authentication#امکان-مدیریت-sessionها-توسط-مشتریان) |
+| `POST /auth/api-keys`, `GET /auth/api-keys`, `DELETE /auth/api-keys/:id` | [صدور API Key برای شرکای تجاری](/security/authentication#صدور-api-key-برای-شرکای-تجاری) |
 
-#### Installation
+#### نصب
 
-Install the package:
+پکیج را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/authentication
 ```
 
-Request bodies are validated with whatever your application already uses. Every DTO on this page comes twice, as a class with decorators and as a Zod schema, so pick the style you have and skip the other listing.
+Body مربوط به Requestها با همان ابزاری که برنامهٔ شما از قبل به کار می‌برد اعتبارسنجی می‌شود. هر DTO در این صفحه به دو شکل، یک بار به‌صورت کلاس همراه با Decoratorها و یک بار به‌صورت Zod Schema، آمده است؛ بنابراین سبک مورد استفاده در برنامهٔ خود را انتخاب کنید و از نمونه‌کد دیگر بگذرید.
 
-The tutorial keeps users in memory, behind a `UsersRepository` class. Replace its method bodies with Prisma, Drizzle, TypeORM, or whatever your application uses; the rest of the code only sees plain `User` objects. The authentication state (sessions, tokens, authenticators, pending links) moves to PostgreSQL in [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database).
+در این آموزش، کلاس `UsersRepository` اطلاعات کاربران را در حافظه نگه می‌دارد. بدنهٔ متد‌های آن را با Prisma، Drizzle، TypeORM یا هر ابزار دیگری که برنامهٔ شما از آن استفاده می‌کند جایگزین کنید؛ بقیهٔ کد تنها اشیای سادهٔ `User` را می‌بیند. وضعیت Authentication (شامل Sessionها، Tokenها، Authenticatorها و لینک‌های در انتظار) در بخش [نگهداری Sessionها و Tokenها در پایگاه‌داده](/security/authentication#نگهداری-sessionها-و-tokenها-در-پایگاهداده) به PostgreSQL منتقل می‌شود.
 
-Starting with email verification, the application reads settings and secrets from environment variables. Keep them in a `.env` file during development, and start the application with it:
+از بخش تأیید ایمیل به بعد، برنامه تنظیمات و Secretها را از متغیرهای محیطی می‌خواند. در محیط توسعه آن‌ها را در یک فایل `.env` نگه دارید و برنامه را با آن اجرا کنید:
 
 ```bash
 $ npm run start:dev -- --env-file .env
 ```
 
-#### Register the authentication module
+#### ثبت Authentication Module
 
-The package never reads your users table. It asks your code for a user by id, and your code decides what a user is. Here's the store's user. `emailVerified` records whether the customer proved they own the address; email verification sets it, and placing orders, Google sign-in and magic links depend on it:
+این پکیج هرگز جدول کاربران شما را نمی‌خواند. بلکه از کد شما کاربر را بر اساس شناسه درخواست می‌کند و کد شما تصمیم می‌گیرد کاربر چه ساختاری دارد. ساختار کاربر فروشگاه در ادامه آمده است. فیلد `emailVerified` ثبت می‌کند که آیا مشتری مالکیت نشانی را اثبات کرده است یا نه؛ تأیید ایمیل آن را تنظیم می‌کند و ثبت سفارش، ورود با Google و Magic Linkها به آن وابسته‌اند:
 
 ```typescript
 @@filename(src/users/user)
@@ -69,7 +69,7 @@ export interface User {
 }
 ```
 
-The repository keeps password hashes to itself. Everything it returns is a `User` without one, so a user can be returned from a route or written to a log without leaking the hash:
+Repository مقدار Hash رمزهای عبور را نزد خود نگه می‌دارد. هر چیزی که برمی‌گرداند یک `User` بدون Hash است؛ بنابراین می‌توان یک کاربر را از یک Route برگرداند یا در Log نوشت بدون آنکه Hash نشت کند:
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -154,7 +154,7 @@ import { UsersRepository } from './users.repository.js';
 export class UsersModule {}
 ```
 
-Next comes a **credential provider**. A provider looks at an incoming request and returns the user the request proves, or `null` when the request carries no credentials it understands. `SessionCookieProvider` reads the session cookie, loads the session, and passes it to your `validate()` method, which loads the user:
+در مرحلهٔ بعد نوبت به یک **Credential Provider** می‌رسد. هر Provider، Request ورودی را بررسی می‌کند و کاربری را برمی‌گرداند که هویتش با اطلاعات آن Request تأیید می‌شود. اگر Request حاوی هیچ Credential قابل تشخیصی برای آن Provider نباشد، مقدار `null` برمی‌گرداند. `SessionCookieProvider` مقدار Session Cookie را می‌خواند، Session را بارگذاری می‌کند و آن را به متد `validate()` شما ارسال می‌کند تا کاربر را بارگذاری کند:
 
 ```typescript
 @@filename(src/auth/session-auth.provider)
@@ -182,9 +182,9 @@ export class SessionAuth extends SessionCookieProvider<User> {
 }
 ```
 
-Providers are ordinary `@Injectable()` classes, so they inject whatever they need, and they register themselves: the constructor hands `this` to `AuthenticationRegistry`, the package's list of providers, which the guard consults. The base class receives `SessionService` through property injection, which is why the constructor lists only `UsersRepository` and the registry. Because `validate()` runs on every authenticated request, a deleted user loses access right away, not when the session expires. When the users live in the same database as the sessions, the store can read the user in the same query and hand it to `validate()` as `session.extra`, so a request costs one read instead of two; [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database) shows how.
+Providerها کلاس‌های معمولی `@Injectable()` هستند؛ بنابراین هر وابستگی را که نیاز دارند تزریق می‌کنند و خودشان را ثبت می‌کنند: سازنده مقدار `this` را به `AuthenticationRegistry`، یعنی فهرست Providerهای پکیج که Guard به آن مراجعه می‌کند، تحویل می‌دهد. کلاس پایه، `SessionService` را از طریق Property Injection دریافت می‌کند و به همین دلیل سازنده تنها `UsersRepository` و Registry را فهرست می‌کند. از آنجا که `validate()` روی هر Request احراز هویت‌شده اجرا می‌شود، یک کاربر حذف‌شده بلافاصله دسترسی خود را از دست می‌دهد، نه هنگام انقضای Session. هنگامی که کاربران در همان پایگاه‌دادهٔ Sessionها قرار دارند، Store می‌تواند کاربر را در همان Query بخواند و به‌عنوان `session.extra` به `validate()` بدهد تا برای هر Request، به‌جای دو بار، فقط یک بار داده‌ها از پایگاه‌داده خوانده شوند؛ بخش [نگهداری Sessionها و Tokenها در پایگاه‌داده](/security/authentication#نگهداری-sessionها-و-tokenها-در-پایگاهداده) نحوهٔ این کار را نشان می‌دهد.
 
-Provide it in a module of your own. `AuthModule` will hold everything this tutorial adds under `src/auth`:
+آن را در یک Module اختصاصی خودتان ارائه دهید. `AuthModule` تمام بخش‌هایی را که این آموزش اضافه می‌کند زیر `src/auth` نگه می‌دارد:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -199,7 +199,7 @@ import { SessionAuth } from './session-auth.provider.js';
 export class AuthModule {}
 ```
 
-Now register `AuthenticationModule` in the root module, next to `AuthModule`:
+اکنون `AuthenticationModule` را در Module ریشه، کنار `AuthModule` ثبت کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -223,21 +223,21 @@ import { UsersModule } from './users/users.module.js';
 export class AppModule {}
 ```
 
-`forRoot()` takes values only: lifetimes, secrets, client ids, the pages your emails link to. No class goes in the options. The credential providers, the handlers that later sections add and the [database store](/security/authentication#keep-sessions-and-tokens-in-your-database) are providers of your own modules, and each registers itself from its constructor, so it lives next to whatever it injects, and the module's options stay plain data. Lifetimes are milliseconds, or strings such as `'15m'` and `'14d'`, up to 100 years. `@nestjs/jwt` counts seconds instead, so a numeric lifetime under a minute logs a warning at startup: `3600` is 3.6 seconds here, not an hour.
+`forRoot()` تنها مقادیر را می‌پذیرد: طول عمرها، Secretها، Client IDها و صفحاتی که ایمیل‌های شما به آن‌ها لینک می‌دهند. هیچ کلاسی در گزینه‌ها قرار نمی‌گیرد. Credential Providerها، Handlerهایی که بخش‌های بعدی اضافه می‌کنند و [Store پایگاه‌داده](/security/authentication#keep-sessions-and-tokens-in-your-database) همگی Providerهای Moduleهای خودتان هستند و هر یک از درون سازندهٔ خود ثبت می‌شود؛ در نتیجه در کنار وابستگی‌هایی که تزریق می‌کند قرار می‌گیرد و گزینه‌های Module داده‌های ساده باقی می‌مانند. طول عمرها به میلی‌ثانیه یا رشته‌هایی مانند `'15m'` و `'14d'` و حداکثر تا 100 سال هستند. `@nestjs/jwt` به‌جای میلی‌ثانیه، ثانیه را شمارش می‌کند؛ بنابراین یک طول عمر عددی کمتر از یک دقیقه هنگام راه‌اندازی هشدار ثبت می‌کند: مقدار `3600` در اینجا 3.6 ثانیه است، نه یک ساعت.
 
-At startup, once every provider's constructor has run, the registry locks and logs the chain it will try:
+در زمان راه‌اندازی، پس از اجرای سازندهٔ تمام Providerها، Registry قفل می‌شود و زنجیره‌ای را که امتحان خواهد کرد در Log ثبت می‌کند:
 
 ```bash
 LOG [AuthenticationModule] AuthenticationRegistry: providers SessionAuth
 ```
 
-The module also registers a global guard. From now on, **every route requires a signed-in user** and answers `401 Unauthorized` to anyone else. If your application already has routes that must stay open, such as a health check or the product catalog, mark them with `@Public()`, which the next section introduces.
+این Module یک Guard سراسری نیز ثبت می‌کند. از این پس، **هر Route نیازمند یک کاربر واردشده است** و به هر کس دیگری پاسخ `401 Unauthorized` می‌دهد. اگر برنامهٔ شما از قبل Routeهایی دارد که باید باز بمانند، مانند Health Check یا کاتالوگ محصولات، آن‌ها را با `@Public()` علامت‌گذاری کنید که بخش بعدی آن را معرفی می‌کند.
 
-> info **Hint** Sessions are stored in memory until a provider registers a store, and with `NODE_ENV` set to `production` the module refuses to start that way. A [later section](/security/authentication#keep-sessions-and-tokens-in-your-database) moves them to your database.
+> info **نکته** Sessionها تا زمانی که یک Provider، Store را ثبت نکند در حافظه ذخیره می‌شوند و با تنظیم `NODE_ENV` روی `production`، Module از راه‌اندازی به این شکل خودداری می‌کند. یک [بخش بعدی](/security/authentication#keep-sessions-and-tokens-in-your-database) آن‌ها را به پایگاه‌دادهٔ شما منتقل می‌کند.
 
-#### Add sign-up and sign-in
+#### افزودن ثبت‌نام و ورود
 
-Validate the request bodies first. Sign-up enforces a minimum password length; sign-in doesn't, so that a password set under an older rule still works:
+ابتدا Body مربوط به Requestها را اعتبارسنجی کنید. ثبت‌نام حداقل طول رمز عبور را الزامی می‌کند؛ ورود این کار را نمی‌کند تا رمز عبوری که تحت یک قاعدهٔ قدیمی‌تر تنظیم شده همچنان کار کند:
 
 ```typescript
 @@filename(src/auth/auth.dto)
@@ -262,7 +262,7 @@ export class SignInDto {
 }
 ```
 
-The same rules as Zod schemas, whose inferred types replace the classes. Nest 12.1 validates any [Standard Schema](https://standardschema.dev/) object, from Zod, Valibot or ArkType, through `StandardSchemaValidationPipe`:
+همان قواعد به‌صورت Zod Schema که Typeهای استنتاج‌شدهٔ آن‌ها جایگزین کلاس‌ها می‌شوند. Nest 12.1 هر شیء [Standard Schema](https://standardschema.dev/) از Zod، Valibot یا ArkType را از طریق `StandardSchemaValidationPipe` اعتبارسنجی می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.schemas)
@@ -281,7 +281,7 @@ export const signInSchema = z.object({
 export type SignInDto = z.infer<typeof signInSchema>;
 ```
 
-`PasswordHasher` hashes passwords with scrypt (`crypto.scrypt`, on the libuv threadpool, so it doesn't block the event loop), using OWASP's recommended parameters by default. A service wraps the two things the controller needs:
+`PasswordHasher` رمزهای عبور را با scrypt (`crypto.scrypt`، روی Thread Pool مربوط به libuv تا Event Loop مسدود نشود) و به‌صورت پیش‌فرض با پارامترهای توصیه‌شدهٔ OWASP Hash می‌کند. یک Service دو کاری را که Controller نیاز دارد در بر می‌گیرد:
 
 ```typescript
 @@filename(src/auth/credentials.service)
@@ -324,11 +324,11 @@ export class CredentialsService {
 }
 ```
 
-- `verify()` with no stored hash checks the password against a dummy hash. An unknown email and a wrong password take the same time and produce the same answer, so neither reveals which emails have accounts.
-- Passwords are hashed with scrypt from `node:crypto`, at the parameters OWASP recommends (N=2^17, r=8, p=1: about 128 MiB of memory per hash), on the libuv thread pool. That's a memory-hard function, which bcrypt isn't, and it needs no native dependency. Every hash records the parameters it was made with (`$scrypt$ln=17,r=8,p=1$...`). When you raise the cost with the `password` option, `needsRehash()` tells you which stored hashes to upgrade, and the only moment you can do that is while the user signs in. Until then, `verify()` tops up the check of an older, cheaper hash to the work of the new parameters, so it still takes as long as an unknown email. Lowering the cost can't be hidden that way: a hash made with the costlier parameters takes longer to check until it's upgraded. The cost has a ceiling of 1 GiB of memory and 16 times the default work per hash, so with `r` at 8, `logN` stops at 20. Parameters beyond it fail at startup, and a stored hash made with them never verifies.
-- `register()` leaves the address unverified. Typing an email into a sign-up form doesn't prove you own it.
+- `verify()` بدون Hash ذخیره‌شده، رمز عبور را در برابر یک Hash ساختگی بررسی می‌کند. یک ایمیل ناشناس و یک رمز عبور نادرست زمان یکسانی می‌برند و پاسخ یکسانی تولید می‌کنند؛ بنابراین هیچ‌کدام فاش نمی‌کند کدام ایمیل‌ها حساب کاربری دارند.
+- رمزهای عبور با scrypt از `node:crypto` و با پارامترهای توصیه‌شدهٔ OWASP (N=2^17، r=8، p=1: حدود 128 MiB حافظه به‌ازای هر Hash) روی Thread Pool مربوط به libuv Hash می‌شوند. برخلاف bcrypt، تابع scrypt از نوع Memory-Hard است و به هیچ وابستگی Native نیاز ندارد. هر Hash پارامترهایی را که با آن‌ها ساخته شده ثبت می‌کند (`$scrypt$ln=17,r=8,p=1$...`). هنگامی که هزینه را با گزینهٔ `password` افزایش می‌دهید، `needsRehash()` مشخص می‌کند کدام Hashهای ذخیره‌شده باید ارتقا یابند و تنها لحظه‌ای که می‌توانید این کار را انجام دهید هنگام ورود کاربر است. تا آن زمان، `verify()` هنگام بررسی Hashهای قدیمی‌تر و کم‌هزینه‌تر، محاسبات تکمیلی انجام می‌دهد تا حجم کل محاسبات به اندازهٔ لازم برای پارامترهای جدید برسد. به این ترتیب، مدت‌زمان بررسی همچنان با حالت ثبت‌نشده بودن نشانی ایمیل یکسان است. کاهش هزینه را نمی‌توان به این شکل پنهان کرد: بررسی Hash ساخته‌شده با پارامترهای پرهزینه‌تر تا وقتی که به‌روز نشود، بیشتر طول می‌کشد. سقف مصرف حافظه برای هر Hash برابر با 1 GiB و سقف حجم محاسبات 16 برابر مقدار پیش‌فرض است. بنابراین اگر `r` برابر با 8 باشد، حداکثر مقدار `logN` برابر با 20 است. اگر پارامترها از این حدود فراتر بروند، هنگام راه‌اندازی خطا رخ می‌دهد و Hash ذخیره‌شده‌ای که با این پارامترها ساخته شده باشد هرگز تأیید نمی‌شود.
+- `register()` نشانی را تأییدنشده باقی می‌گذارد. تایپ کردن یک ایمیل در فرم ثبت‌نام مالکیت آن را اثبات نمی‌کند.
 
-The controller turns a verified password into a session:
+Controller یک رمز عبور تأییدشده را به یک Session تبدیل می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.controller)
@@ -365,15 +365,15 @@ export class AuthController {
 }
 ```
 
-`@Public()` on the class skips authentication for both routes. `SignInService.signIn()` is the one place where a first factor becomes a session: this step calls it after a password, and the Google and magic-link steps go through it too. It creates the session and sets the session cookie on the response itself, on Express and Fastify alike, so the controller needs neither `@Req()` nor `@Res()`:
+با قرار دادن `@Public()` روی کلاس، بررسی Authentication برای هیچ‌یک از دو Route انجام نمی‌شود. `SignInService.signIn()` تنها محلی است که در آن یک عامل نخست به Session تبدیل می‌شود: در این مرحله، این متد را پس از بررسی رمز عبور فراخوانی می‌کنیم. برای ورود با Google و Magic Link نیز از همین متد استفاده می‌شود. این متد Session را می‌سازد و Session Cookie را مستقیماً روی Response، هم در Express و هم در Fastify، تنظیم می‌کند؛ بنابراین Controller نه به `@Req()` نیاز دارد و نه به `@Res()`:
 
-- The cookie, `__Host-sid`, holds a random 256-bit token and is `HttpOnly`, `Secure` and `SameSite=Lax`. The `__Host-` prefix tells browsers to accept it only from this host, so a page on another subdomain can't plant a session cookie of its own. Only the token's SHA-256 hash is stored, so a leaked session store can't be replayed as cookies.
-- It deletes the session this browser had before, which defends against session fixation.
-- It refuses, with a 403, a sign-in posted from another website's page. Otherwise that page could sign the customer's browser in to an account of the attacker's choosing (login CSRF).
-- `method` is recorded in the audit trail, which the section on [managing sessions](/security/authentication#let-customers-manage-their-sessions) mentions.
-- `mfaRequired` stays `false` until you [add a second factor](/security/authentication#add-two-factor-authentication).
+- Cookie با نام `__Host-sid` حاوی یک Token تصادفی 256 بیتی است و ویژگی‌های `HttpOnly`، `Secure` و `SameSite=Lax` دارد. پیشوند `__Host-` به مرورگرها می‌گوید آن را تنها از همین Host بپذیرند؛ بنابراین صفحه‌ای روی یک زیردامنهٔ دیگر نمی‌تواند Session Cookie دلخواه خود را برای این Host تنظیم کند. تنها Hash از نوع SHA-256 مربوط به Token ذخیره می‌شود؛ بنابراین نشت Store مربوط به Sessionها امکان بازپخش آن‌ها را به‌عنوان Cookie نمی‌دهد.
+- Session قبلی این مرورگر را حذف می‌کند که در برابر Session Fixation محافظت ایجاد می‌کند.
+- درخواست ورود را که از صفحهٔ یک وب‌سایت دیگر ارسال شده باشد با کد 403 رد می‌کند. در غیر این صورت آن صفحه می‌توانست مرورگر مشتری را وارد حساب مورد نظر مهاجم کند (Login CSRF).
+- مقدار `method` در Audit Trail ثبت می‌شود که بخش [امکان مدیریت Sessionها توسط مشتریان](/security/authentication#امکان-مدیریت-sessionها-توسط-مشتریان) به آن اشاره می‌کند.
+- مقدار `mfaRequired` تا زمانی که [عامل دوم را اضافه کنید](/security/authentication#add-two-factor-authentication) برابر `false` باقی می‌ماند.
 
-With the Zod schemas, the body parameters declare their schema instead of a class:
+با Zod Schemaها، پارامترهای Body به‌جای کلاس، Schema خود را اعلام می‌کنند:
 
 ```typescript
 @@filename(src/auth/auth.controller)
@@ -391,7 +391,7 @@ async signIn(@Body({ schema: signInSchema }) body: SignInDto) {
 }
 ```
 
-Register the controller in `AuthModule`:
+Controller را در `AuthModule` ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -409,31 +409,31 @@ import { SessionAuth } from './session-auth.provider.js';
 export class AuthModule {}
 ```
 
-> info **Hint** The DTOs are enforced only by a validation pipe: bind `ValidationPipe` globally, as an `APP_PIPE` provider of `AppModule` or with `useGlobalPipes()` in `main.ts`. With the Zod schemas, bind `StandardSchemaValidationPipe` the same way instead: an application uses one or the other. The [validation](/application/validation) page has the options of each.
+> info **نکته** DTOها تنها توسط یک Validation Pipe اعمال می‌شوند: `ValidationPipe` را به‌صورت سراسری، به‌عنوان یک Provider از نوع `APP_PIPE` در `AppModule` یا با `useGlobalPipes()` در `main.ts` متصل کنید. با Zod Schemaها، به‌جای آن `StandardSchemaValidationPipe` را به همین شکل متصل کنید: هر برنامه از یکی از این دو استفاده می‌کند. صفحهٔ [اعتبارسنجی](/application/validation) گزینه‌های هر یک را دارد.
 
-> info **Hint** Chrome, Firefox and curl treat `http://localhost` as a secure origin and accept `Secure` and `__Host-` cookies from it, so you don't need HTTPS during development. On another host over plain HTTP, such as a LAN address, set `cookie.secure` to `false` in the `session` options there; the cookie is then named `sid`.
+> info **نکته** Chrome، Firefox و curl نشانی `http://localhost` را به‌عنوان یک Origin امن در نظر می‌گیرند و Cookieهای `Secure` و `__Host-` را از آن می‌پذیرند؛ بنابراین در محیط توسعه نیازی به HTTPS ندارید. روی یک Host دیگر با HTTP ساده مانند یک نشانی LAN، در آنجا `cookie.secure` را در گزینه‌های `session` روی `false` تنظیم کنید؛ در این حالت نام Cookie برابر `sid` خواهد بود.
 
-The session cookie is also protected against cross-site request forgery. Besides `SameSite=Lax`, the module ignores the cookie on `POST`, `PUT`, `PATCH` and `DELETE` requests, and on WebSocket handshakes, that come from another origin, judged by the `Sec-Fetch-Site`, `Origin` and `Host` headers, so those requests are anonymous. Clients that send neither `Sec-Fetch-Site` nor `Origin`, such as curl and your mobile app, are unaffected. If your web app runs on another origin than the API, list it in `session.trustedOrigins`.
+Session Cookie همچنین در برابر Cross-Site Request Forgery محافظت می‌شود. علاوه‌بر `SameSite=Lax`، Module این Cookie را روی Requestهای `POST`، `PUT`، `PATCH` و `DELETE` و همچنین Handshakeهای WebSocket که از Origin دیگری می‌آیند (بر اساس Headerهای `Sec-Fetch-Site`، `Origin` و `Host`) نادیده می‌گیرد؛ بنابراین آن Requestها ناشناس محسوب می‌شوند. Clientهایی که نه `Sec-Fetch-Site` و نه `Origin` ارسال می‌کنند، مانند curl و اپلیکیشن موبایل شما، تحت تأثیر قرار نمی‌گیرند. اگر برنامهٔ وب شما روی Origin متفاوتی نسبت به API اجرا می‌شود، آن را در `session.trustedOrigins` فهرست کنید.
 
-On Nest 12.1 or later, also call `app.enableCsrfProtection()` in `main.ts`. It makes the same decision for every route, with a 403, including the public ones that have no session to protect yet. Pass it the same `trustedOrigins` as the `session` options.
+در Nest 12.1 یا بالاتر، همچنین `app.enableCsrfProtection()` را در `main.ts` فراخوانی کنید. این متد همین تصمیم را با کد 403 برای تمام Routeها، از جمله Routeهای عمومی که هنوز Session برای محافظت ندارند، اعمال می‌کند. همان `trustedOrigins` موجود در گزینه‌های `session` را به آن ارسال کنید.
 
-#### Verify email addresses
+#### تأیید نشانی‌های ایمیل
 
-Anyone can type any address into the sign-up form. Until the customer proves the address is theirs, by opening a link sent to it, the store treats it as unverified: it won't take orders whose receipts would go there, and it won't let a Google account or a magic link into that account, as later sections show. The package creates and checks the links. Your application sends them, with the mail library of your choice; the store uses `@nestjs/mail`:
+هر کسی می‌تواند هر نشانی‌ای را در فرم ثبت‌نام وارد کند. تا زمانی که مشتری با باز کردن لینک ارسال‌شده به آن نشانی اثبات نکند که ایمیل متعلق به او است، فروشگاه آن را تأییدنشده در نظر می‌گیرد: سفارشی را که رسیدش به آن نشانی می‌رود نمی‌پذیرد و اجازه نمی‌دهد یک حساب Google یا یک Magic Link وارد آن حساب شود، همان‌طور که بخش‌های بعدی نشان می‌دهند. این پکیج لینک‌ها را می‌سازد و بررسی می‌کند. ارسال آن‌ها بر عهدهٔ برنامهٔ شما با کتابخانهٔ ایمیل دلخواهتان است؛ فروشگاه از `@nestjs/mail` استفاده می‌کند:
 
 ```bash
 $ npm i --save @nestjs/mail
 ```
 
-From this step on, the application reads settings from environment variables. Add the application's public URL to `.env`. The links in the emails point to pages of the web app there:
+از این مرحله به بعد، برنامه تنظیمات را از متغیرهای محیطی می‌خواند. Public URL برنامه را به `.env` اضافه کنید. لینک‌های موجود در ایمیل‌ها به صفحات برنامهٔ وب در آن نشانی اشاره می‌کنند:
 
 ```bash
 APP_URL=http://localhost:3000
 ```
 
-> info **Hint** The tutorial reads `process.env` directly, to stay short. In an application, load the environment through [`@nestjs/config`](/application/configuration) with a validation schema, so a missing or malformed variable stops the application at startup rather than at the first request, and read the values from `ConfigService`.
+> info **نکته** این آموزش برای کوتاه ماندن، مستقیماً `process.env` را می‌خواند. در یک برنامهٔ واقعی، متغیرهای محیطی را از طریق [`@nestjs/config`](/application/configuration) با یک Validation Schema بارگذاری کنید تا یک متغیر ناموجود یا نامعتبر برنامه را در زمان راه‌اندازی متوقف کند نه در نخستین Request، و مقادیر را از `ConfigService` بخوانید.
 
-Register `MailModule` in `AppModule`. Both modules now read environment variables, so `AuthenticationModule` switches to `forRootAsync()`: its factory runs at bootstrap, whereas the argument of `forRoot()` is evaluated when the file is imported, which was fine while every value was a literal. With `@nestjs/config`, add `inject: [ConfigService]` and read the values from the injected service instead. In development, `LogMailTransport` prints each email to the application's log, so you can follow the links; set `SMTP_URL` to send real email. `FileTemplateEngine` renders the bodies of the emails from HTML files in `src/mail/templates`, one per email:
+`MailModule` را در `AppModule` ثبت کنید. اکنون هر دو Module متغیرهای محیطی را می‌خوانند؛ بنابراین `AuthenticationModule` به `forRootAsync()` تغییر می‌کند: Factory آن در زمان راه‌اندازی اجرا می‌شود، در حالی که آرگومان `forRoot()` هنگام وارد شدن فایل ارزیابی می‌شود که تا زمانی که تمام مقادیر ثابت بودند مشکلی نداشت. با `@nestjs/config`، گزینهٔ `inject: [ConfigService]` را اضافه کنید و مقادیر را از Service تزریق‌شده بخوانید. در محیط توسعه، `LogMailTransport` هر ایمیل را در Log برنامه چاپ می‌کند تا بتوانید لینک‌ها را دنبال کنید؛ برای ارسال ایمیل واقعی، `SMTP_URL` را تنظیم کنید. `FileTemplateEngine` بدنهٔ ایمیل‌ها را از فایل‌های HTML در `src/mail/templates` (یک فایل به‌ازای هر ایمیل) رندر می‌کند:
 
 ```typescript
 @@filename(src/app.module)
@@ -458,9 +458,9 @@ import { join } from 'node:path';
       // ...
 ```
 
-The TypeScript compiler doesn't copy HTML files to `dist`: add the templates to the assets in `nest-cli.json`, as the [Mail](/application/mail#register-the-mail-module) tutorial shows; it covers the template syntax too.
+TypeScript Compiler فایل‌های HTML را به `dist` منتقل نمی‌کند: قالب‌ها را به Assetها در `nest-cli.json` اضافه کنید، همان‌طور که در آموزش [Mail](/application/mail#register-the-mail-module) نشان داده شده است؛ آن آموزش Syntax قالب‌ها را نیز پوشش می‌دهد.
 
-The verification email is a template. The link goes between double braces, which escape it:
+ایمیل تأیید یک قالب است. لینک میان دو جفت آکولاد قرار می‌گیرد که آن را Escape می‌کنند:
 
 ```html
 @@filename(src/mail/templates/verify-email.html)
@@ -469,7 +469,7 @@ The verification email is a template. The link goes between double braces, which
 <p>If you didn't create an account, ignore this email.</p>
 ```
 
-A mail class renders the email from the template, with the link as its context, and an `EmailVerificationHandler` connects the package to it: `send()` delivers a link, and `markVerified()` records a verified address in your users table. Like a credential provider, a handler registers itself, under the name of the feature it serves:
+یک کلاس Mail ایمیل را از روی قالب با لینک به‌عنوان Context رندر می‌کند، و یک `EmailVerificationHandler`، پکیج را به آن متصل می‌کند: `send()` لینک را ارسال می‌کند و `markVerified()` نشانی تأییدشده را در جدول کاربران شما ثبت می‌کند. مانند یک Credential Provider، هر Handler خود را با نام قابلیتی که به آن سرویس می‌دهد ثبت می‌کند:
 
 ```typescript
 @@filename(src/auth/email-verification.mailer)
@@ -511,7 +511,7 @@ export class EmailVerificationMailer extends EmailVerificationHandler {
 }
 ```
 
-`markVerified()` marks only the address the link was sent to. If the customer has changed their address since, the link verifies nothing. The repository updates the row only while the address matches, which in SQL is one conditional update (`UPDATE users SET email_verified = true WHERE id = $1 AND email = $2`):
+`markVerified()` تنها نشانی‌ای را علامت‌گذاری می‌کند که لینک به آن ارسال شده است. اگر مشتری از آن زمان نشانی خود را تغییر داده باشد، لینک هیچ چیزی را تأیید نمی‌کند. Repository سطر را تنها تا زمانی به‌روزرسانی می‌کند که نشانی مطابقت داشته باشد، که در SQL یک به‌روزرسانی شرطی است (`UPDATE users SET email_verified = true WHERE id = $1 AND email = $2`):
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -526,7 +526,7 @@ async markEmailVerified(id: string, email: string): Promise<boolean> {
 }
 ```
 
-A feature has two halves: its handler, and its option. Provide the handler in `AuthModule`, and configure the page the links open. One half without the other fails at startup, with a message naming the missing one:
+هر قابلیت از دو بخش تشکیل می‌شود، یک Handler و یک گزینهٔ پیکربندی. Handler را در `AuthModule` ارائه دهید و صفحه‌ای را که لینک‌ها باز می‌کنند پیکربندی کنید. اگر فقط یکی از این دو را مشخص کنید، برنامه هنگام راه‌اندازی خطا می‌دهد و در پیام خطا مشخص می‌کند کدام بخش تعریف نشده است:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -549,7 +549,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-Send the link when a customer signs up:
+هنگام ثبت‌نام مشتری، لینک را ارسال کنید:
 
 ```typescript
 @@filename(src/auth/auth.controller)
@@ -571,7 +571,7 @@ async signUp(@Body() body: SignUpDto) {
 }
 ```
 
-Then add the endpoints. The link opens a page of the web app, which POSTs the token from its URL back to the API: email scanners and link previews follow links in emails with GET requests, and would use it up before the customer clicks.
+سپس Endpointها را اضافه کنید. لینک صفحه‌ای از برنامهٔ وب را باز می‌کند که Token موجود در URL خود را با POST به API برمی‌گرداند: اسکنرهای ایمیل و پیش‌نمایش‌های لینک، لینک‌های داخل ایمیل را با Requestهای GET دنبال می‌کنند و پیش از کلیک مشتری آن را مصرف می‌کردند.
 
 ```typescript
 @@filename(src/auth/email-verification.controller)
@@ -607,11 +607,11 @@ export class EmailVerificationController {
 }
 ```
 
-- `EmailVerificationService.send()` stores the SHA-256 hash of a random 256-bit token, with the customer's id and the address, and passes the link to your handler. The token itself only exists in the email.
-- A link works once, for 24 hours (`emailVerification.ttl`), and only for the address it was sent to. `verify()` returns `null` for an unknown, used or expired token, and for an address that has changed since, and the route answers 400.
-- `resend` isn't `@Public()`: only a signed-in customer can ask for a new link, and only to their own address, so the route reveals nothing about other accounts.
+- `EmailVerificationService.send()` مقدار SHA-256 Hash یک Token تصادفی 256 بیتی را همراه با شناسهٔ مشتری و نشانی ذخیره می‌کند و لینک را به Handler شما ارسال می‌کند. خود Token تنها در ایمیل وجود دارد.
+- یک لینک یک بار، به مدت 24 ساعت (`emailVerification.ttl`) و تنها برای نشانی‌ای که به آن ارسال شده کار می‌کند. `verify()` برای Token ناشناس، مصرف‌شده یا منقضی‌شده و همچنین برای نشانی‌ای که پس از آن تغییر کرده `null` برمی‌گرداند و Route پاسخ 400 می‌دهد.
+- `resend` دارای `@Public()` نیست: تنها یک مشتری واردشده می‌تواند لینک جدید درخواست کند و آن هم فقط به نشانی خودش؛ بنابراین Route هیچ اطلاعاتی دربارهٔ سایر حساب‌ها فاش نمی‌کند.
 
-Register the controller:
+Controller را ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -621,13 +621,13 @@ controllers: [
 ],
 ```
 
-The package can also require a verified address on a route: `@Authenticate()` with `verifiedEmail: true` answers a signed-in customer whose address isn't verified with a 403. [Read the current user](/security/authentication#read-the-current-user) uses it for placing orders.
+این پکیج همچنین می‌تواند نشانی تأییدشده را روی یک Route الزامی کند: `@Authenticate()` با `verifiedEmail: true` به مشتری واردشده‌ای که نشانی‌اش تأیید نشده با کد 403 پاسخ می‌دهد. بخش [خواندن کاربر فعلی](/security/authentication#خواندن-کاربر-فعلی) از آن برای ثبت سفارش استفاده می‌کند.
 
-> info **Hint** `LogMailTransport` logs the text of each email at the `debug` level, links included, so never use it where logs are shipped. In production, set `SMTP_URL`, or pass another transport, such as `ResendTransport`. The [Mail](/application/mail) tutorial covers the options.
+> info **نکته** `LogMailTransport` متن هر ایمیل را در سطح `debug`، از جمله لینک‌ها، در Log ثبت می‌کند؛ بنابراین هرگز در محیط‌هایی که Logها به سامانهٔ دیگری ارسال می‌شوند از آن استفاده نکنید. در محیط Production، `SMTP_URL` را تنظیم کنید یا Transport دیگری مانند `ResendTransport` ارسال کنید. آموزش [Mail](/application/mail) گزینه‌ها را پوشش می‌دهد.
 
-#### Reset forgotten passwords
+#### بازنشانی رمزهای عبور فراموش‌شده
 
-A customer who forgot their password asks for a link, and chooses a new password on the page it opens. The email that sends the link is another template:
+مشتری‌ای که رمز عبور خود را فراموش کرده است درخواست لینک می‌دهد و در صفحه‌ای که لینک باز می‌کند رمز عبور جدیدی انتخاب می‌کند. ایمیل ارسال‌کنندهٔ لینک قالب دیگری است:
 
 ```html
 @@filename(src/mail/templates/password-reset.html)
@@ -636,7 +636,7 @@ A customer who forgot their password asks for a link, and chooses a new password
 <p>The link works once, for an hour. If it wasn't you, ignore this email: your password stays as it is.</p>
 ```
 
-The package owns the tokens; a `PasswordResetHandler` finds accounts, sends the email, and stores the new password's hash:
+این پکیج مالکیت Tokenها را بر عهده دارد؛ یک `PasswordResetHandler` حساب‌ها را پیدا می‌کند، ایمیل را ارسال می‌کند و Hash رمز عبور جدید را ذخیره می‌کند:
 
 ```typescript
 @@filename(src/auth/password-reset.mailer)
@@ -684,9 +684,9 @@ export class PasswordResetMailer extends PasswordResetHandler {
 }
 ```
 
-`findUser()` returns the account's id, its stored address and its stored password hash, `null` for an account without a password. The link goes to that stored address, never to the one typed into the form: a lookup that ignores accents or dots, as MySQL's default collation does, would otherwise mail one customer's link to whoever typed a lookalike address. A link works only while the address and the hash are unchanged, so a password change, by any route, invalidates the links sent before it. Leaving the address or the hash out is an error, which the package logs instead of sending the link.
+`findUser()` شناسهٔ حساب، نشانی ذخیره‌شده و Hash ذخیره‌شدهٔ رمز عبور را برمی‌گرداند. برای حسابی که رمز عبور ندارد، مقدار Hash برابر `null` است. لینک به همان نشانی ذخیره‌شده می‌رود و هرگز به نشانی تایپ‌شده در فرم ارسال نمی‌شود: جست‌وجویی که نشانه‌های اکسنت یا نقطه‌ها را نادیده بگیرد، مانند Collation پیش‌فرض MySQL، در غیر این صورت لینک یک مشتری را برای کسی که نشانی مشابهی تایپ کرده ارسال می‌کرد. یک لینک تنها تا زمانی کار می‌کند که نشانی و Hash بدون تغییر مانده باشند؛ بنابراین تغییر رمز عبور از هر مسیری، لینک‌های ارسال‌شدهٔ پیش از آن را باطل می‌کند. خالی گذاشتن نشانی یا Hash خطا محسوب می‌شود و پکیج به‌جای ارسال لینک آن را در Log ثبت می‌کند.
 
-If your application hashes passwords with something other than `PasswordHasher`, such as argon2 or bcrypt, give the handler a `hashPassword()` method. `reset()` then stores the hash it returns instead of a scrypt one, so the new password is in the format your sign-in checks:
+اگر برنامهٔ شما رمزهای عبور را با ابزاری غیر از `PasswordHasher` مانند Argon2 یا bcrypt Hash می‌کند، متد `hashPassword()` را به Handler بدهید. در این صورت `reset()` به‌جای Hash از نوع scrypt، Hash برگشتی آن را ذخیره می‌کند تا رمز عبور جدید در قالبی باشد که ورود شما بررسی می‌کند:
 
 ```typescript
 @@filename(src/auth/password-reset.mailer)
@@ -697,9 +697,9 @@ hashPassword(password: string) {
 }
 ```
 
-It receives the password as the customer typed it, once `reset()` has accepted it: not empty and at most 4 KiB. A stricter limit of your hasher, such as bcrypt's 72 bytes, is yours to check before you call `reset()`. When `hashPassword()` throws, the password and the sign-ins stay as they were, and the link works again.
+این متد رمز عبور را دقیقاً همان‌طور که مشتری تایپ کرده، پس از پذیرش توسط `reset()`، دریافت می‌کند: غیرخالی و حداکثر 4 KiB. هر محدودیت سخت‌گیرانه‌تر Hasher شما، مانند محدودیت 72 بایتی bcrypt، بر عهدهٔ خودتان است که پیش از فراخوانی `reset()` بررسی کنید. اگر `hashPassword()` خطا پرتاب کند، رمز عبور و وضعیت ورودها همان‌طور که بودند باقی می‌مانند و لینک دوباره کار می‌کند.
 
-Enable password reset next to email verification, the handler in `AuthModule` and the page in the options:
+بازنشانی رمز عبور را کنار تأیید ایمیل فعال کنید؛ Handler در `AuthModule` و صفحه در گزینه‌ها:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -722,7 +722,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-One endpoint takes the address, the other the token and the new password, which follows the sign-up rules:
+یک Endpoint نشانی را می‌گیرد و دیگری Token و رمز عبور جدید را که از قواعد ثبت‌نام پیروی می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.dto)
@@ -792,13 +792,13 @@ export class PasswordResetController {
 }
 ```
 
-- `request()` returns before it looks the address up. Finding the account, storing the token and sending the email happen after the response, so a request for an address nobody registered gets the same 202, in the same time, as a customer's: the route can't tell anyone who has an account. That's why `forgot` doesn't `await` anything. A failure after the response, such as a mail server that is down, is logged.
-- A link works once, for an hour (`passwordReset.ttl`), and only while the account still has the address and the password it had when the link was sent.
-- `reset()` stores the new password's hash, invalidates the customer's other reset links, and ends every session of the account, and every refresh token once the application [issues them](/security/authentication#issue-tokens-to-the-mobile-app), so whoever knew the old password is signed out everywhere. [API keys](/security/authentication#issue-api-keys-to-partners) live in your own table and stay valid: to cut them off too, revoke them on the `password-reset` event. A password that is empty or over 4 KiB gets `null` without spending the link, so the customer can try again. With `signIn: true`, it then signs the customer in on this browser through `SignInService`, so a customer with [two-factor authentication](/security/authentication#add-two-factor-authentication) still has to enter a code.
-- The link proves the address too, so `reset()` marks it verified, through your `markVerified()`. That also rescues an account that someone else signed up for with the customer's address: the reset replaces the stranger's password and signs them out.
-- For a customer who reads the email on another device, or a client with no page for the link, the email can carry a short code too: see [Add a code to the password reset email](/security/authentication#add-a-code-to-the-password-reset-email).
+- `request()` پیش از جست‌وجوی نشانی برمی‌گردد. یافتن حساب، ذخیرهٔ Token و ارسال ایمیل پس از ارسال Response انجام می‌شوند؛ بنابراین چه نشانی ثبت شده باشد و چه نشده باشد، Route در مدت‌زمان یکسان همان پاسخ 202 را برمی‌گرداند. به این ترتیب، از روی پاسخ Route نمی‌توان فهمید چه کسی حساب دارد. به همین دلیل `forgot` چیزی را `await` نمی‌کند. هر خطایی پس از Response، مانند از کار افتادن Mail Server، در Log ثبت می‌شود.
+- یک لینک یک بار، به مدت یک ساعت (`passwordReset.ttl`) و تنها تا زمانی کار می‌کند که حساب همچنان همان نشانی و رمز عبوری را داشته باشد که هنگام ارسال لینک داشت.
+- `reset()` مقدار Hash رمز عبور جدید را ذخیره می‌کند، سایر لینک‌های بازنشانی مشتری را باطل می‌کند و تمام Sessionهای حساب و همچنین تمام Refresh Tokenها را (پس از آنکه برنامه [آن‌ها را صادر کند](/security/authentication#issue-tokens-to-the-mobile-app)) پایان می‌دهد تا هر کسی که رمز عبور قدیمی را می‌دانست از همه‌جا خارج شود. [API Keyها](/security/authentication#api-keyها) در جدول خود شما نگهداری می‌شوند و معتبر باقی می‌مانند: برای لغو اعتبار آن‌ها نیز هنگام وقوع Event `password-reset` آن‌ها را باطل کنید. اگر رمز عبور خالی باشد یا بیش از 4 KiB حجم داشته باشد، این متد بدون مصرف لینک `null` برمی‌گرداند تا مشتری بتواند دوباره تلاش کند. با تنظیم `signIn: true`، این متد پس از بازنشانی رمز عبور، مشتری را از طریق `SignInService` در همین مرورگر وارد می‌کند؛ بنابراین مشتری دارای [Two-Factor Authentication](/security/authentication#add-two-factor-authentication) همچنان باید کد وارد کند.
+- لینک نشانی را نیز اثبات می‌کند؛ بنابراین `reset()` آن را از طریق `markVerified()` شما به‌عنوان تأییدشده علامت‌گذاری می‌کند. این کار حسابی را نیز که شخص دیگری با نشانی مشتری ثبت‌نام کرده نجات می‌دهد: بازنشانی، رمز عبور فرد غریبه را جایگزین و او را خارج می‌کند.
+- برای مشتری‌ای که ایمیل را روی دستگاه دیگری می‌خواند یا Client بدون صفحه برای لینک، ایمیل می‌تواند یک کد کوتاه نیز داشته باشد: بخش [افزودن کد به ایمیل بازنشانی رمز عبور](/security/authentication#افزودن-کد-به-ایمیل-بازنشانی-رمز-عبور) را ببینید.
 
-With the Zod schemas:
+با Zod Schemaها:
 
 ```typescript
 @@filename(src/auth/password-reset.controller)
@@ -817,7 +817,7 @@ async reset(@Body({ schema: resetPasswordSchema }) body: ResetPasswordDto) {
 }
 ```
 
-Register the controller:
+Controller را ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -828,9 +828,9 @@ controllers: [
 ],
 ```
 
-#### Read the current user
+#### خواندن کاربر فعلی
 
-`@CurrentUser()` injects the user that `validate()` loaded:
+`@CurrentUser()` کاربری را که `validate()` بارگذاری کرده تزریق می‌کند:
 
 ```typescript
 @@filename(src/users/me.controller)
@@ -847,9 +847,9 @@ export class MeController {
 }
 ```
 
-`@CurrentUser('id')` injects a single property. `@CurrentSession()` injects what the provider considers the session: here, the stored session record.
+`@CurrentUser('id')` تنها یک ویژگی را تزریق می‌کند. `@CurrentSession()` آنچه را که Provider به‌عنوان Session در نظر می‌گیرد تزریق می‌کند: در اینجا، Record ذخیره‌شدهٔ Session.
 
-> info **Hint** Optional: tell the package your user type once, and its types follow. Augment the `AuthenticationTypes` interface of `@nestjs/authentication` in a `declare module` block, with `user: User` (the tutorial keeps it in `src/auth/auth-types.ts`). From then on `@CurrentUser('key')` accepts only keys of `User` and is typed to return that property, and `AuthenticationContext.user` and `.session` are typed too. A `sessionExtra` key types `SessionRecord.extra`, what a session store reads along with each session (exported as `SessionExtra`, `unknown` without the key). It doesn't type the parameter itself: a parameter decorator has no say over the annotation, so `user: User` stays on the parameter. And it is one user type for the whole application, so an application with two kinds of principal keeps the annotations instead. The same interface takes `refreshTokens: false` for an application that [turns refresh tokens off](/security/authentication#issue-tokens-to-the-mobile-app).
+> info **نکته** اختیاری: Type کاربر خود را یک بار به پکیج معرفی کنید تا Typeهای آن نیز هماهنگ شوند. Interface `AuthenticationTypes` از `@nestjs/authentication` را در یک بلوک `declare module` با `user: User` گسترش دهید (در این آموزش در `src/auth/auth-types.ts` نگهداری می‌شود). از آن پس `@CurrentUser('key')` تنها کلیدهای `User` را می‌پذیرد و Type مقدار بازگشتی آن همان Type ویژگی انتخاب‌شده است. همچنین `AuthenticationContext.user` و `.session` نیز دارای Type می‌شوند. یک کلید `sessionExtra` نوع `SessionRecord.extra` را تعیین می‌کند، یعنی آنچه یک Session Store همراه هر Session می‌خواند (به‌صورت `SessionExtra` Export شده و بدون این کلید `unknown` است). این کار نوع خود پارامتر را مشخص نمی‌کند: یک Parameter Decorator کنترلی بر Annotation ندارد، بنابراین `user: User` روی پارامتر باقی می‌ماند. همچنین این یک Type کاربر برای کل برنامه است؛ بنابراین برنامه‌ای با دو نوع Principal همچنان Annotationها را نگه می‌دارد. همین Interface گزینهٔ `refreshTokens: false` را برای برنامه‌ای که [Refresh Tokenها را غیرفعال می‌کند](/security/authentication#issue-tokens-to-the-mobile-app) می‌پذیرد.
 
 ```typescript
 @@filename(src/users/users.module)
@@ -861,7 +861,7 @@ export class MeController {
 export class UsersModule {}
 ```
 
-Controllers aren't the only code that needs the user. Orders belong to the customer who placed them, and `OrdersService` reads that customer from `AuthenticationContext`, so the controller doesn't pass the user down:
+علاوه بر Controllerها، بخش‌های دیگری از برنامه هم به اطلاعات کاربر نیاز دارند. سفارش‌ها متعلق به مشتری ثبت‌کنندهٔ آن‌ها هستند و `OrdersService` آن مشتری را از `AuthenticationContext` می‌خواند تا Controller نیازی به ارسال کاربر به لایه‌های پایین‌تر نداشته باشد:
 
 ```typescript
 @@filename(src/orders/order)
@@ -948,7 +948,7 @@ export class OrdersController {
 }
 ```
 
-`@Authenticate()` with `verifiedEmail: true` lets only customers with a verified address place orders. Anyone else signed in gets a 403 whose `error` is `email_unverified`, which tells the web app to ask the customer to open the [verification link](/security/authentication#verify-email-addresses), or to send it again. It's a 403 rather than a 401: signing in again wouldn't help. `GET /orders` has no such requirement. By default the guard reads `emailVerified` from the user that `validate()` loaded; your `EmailVerificationHandler` can override `isVerified(user)` if your user type stores it differently.
+`@Authenticate()` با `verifiedEmail: true` تنها به مشتریانی با نشانی تأییدشده اجازهٔ ثبت سفارش می‌دهد. هر کاربر واردشدهٔ دیگری کد 403 با `error` برابر `email_unverified` دریافت می‌کند که به برنامهٔ وب می‌گوید از مشتری بخواهد [لینک تأیید](/security/authentication#verify-email-addresses) را باز کند یا خود برنامه لینک را دوباره بفرستد. این کد 403 است نه 401: ورود مجدد کمکی نمی‌کند. `GET /orders` چنین الزامی ندارد. به‌صورت پیش‌فرض Guard ویژگی `emailVerified` را از کاربری که `validate()` بارگذاری کرده می‌خواند؛ `EmailVerificationHandler` شما می‌تواند در صورتی که Type کاربر شما آن را به شکل دیگری ذخیره می‌کند، `isVerified(user)` را بازنویسی کند.
 
 ```typescript
 @@filename(src/orders/orders.module)
@@ -963,7 +963,7 @@ import { OrdersService } from './orders.service.js';
 export class OrdersModule {}
 ```
 
-Add `OrdersModule` to the `imports` of `AppModule`:
+`OrdersModule` را به `imports` در `AppModule` اضافه کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -972,20 +972,20 @@ AuthModule,
 OrdersModule,
 ```
 
-`AuthenticationContext` is a singleton. It reads the current request's user from an `AsyncLocalStorage` that the module opens around each handler, so it's correct in anything the handler calls or awaits, however many requests run at the same time. `requireUser()` returns the user, or throws an `AuthenticationError`, which the module answers with a 401 on any transport. Outside a request, in a queue consumer or a cron job, `AuthenticationContext` is empty, and its `run()` method runs a function as a given user. It's also empty in middleware, guards and exception filters, which run outside the handler.
+`AuthenticationContext` یک Singleton است. این Service کاربر Request فعلی را از یک `AsyncLocalStorage` می‌خواند که Module پیرامون هر Handler باز می‌کند؛ بنابراین در هر چیزی که Handler فراخوانی یا await می‌کند، صرف‌نظر از تعداد Requestهای هم‌زمان، دقیق است. `requireUser()` کاربر را برمی‌گرداند یا یک `AuthenticationError` پرتاب می‌کند که Module روی هر Transport با کد 401 به آن پاسخ می‌دهد. خارج از یک Request، در یک Queue Consumer یا Cron Job، `AuthenticationContext` خالی است و متد `run()` آن یک تابع را در نقش کاربر مشخصی اجرا می‌کند. همچنین در Middleware، Guardها و Exception Filterها که خارج از Handler اجرا می‌شوند خالی است.
 
-#### Issue tokens to the mobile app
+#### صدور Token برای اپلیکیشن موبایل
 
-The store's mobile app authenticates with bearer tokens rather than cookies. It sends a short-lived JWT access token in the `Authorization` header, and renews it with a long-lived refresh token.
+اپلیکیشن موبایل فروشگاه به‌جای Cookie، با Bearer Token احراز هویت می‌کند. این اپلیکیشن یک JWT Access Token کوتاه‌مدت در Header `Authorization` ارسال می‌کند و آن را با یک Refresh Token بلندمدت تمدید می‌کند.
 
-Add a signing secret to `.env`. It must be at least 32 bytes. Without it, the application refuses to start, naming the option: `accessToken.key` is required.
+یک Secret امضا به `.env` اضافه کنید. این مقدار باید دست‌کم 32 بایت باشد. بدون آن، برنامه از راه‌اندازی خودداری می‌کند و نام گزینه را اعلام می‌کند: `accessToken.key` الزامی است.
 
 ```bash
 # Generate with: openssl rand -base64 32
 JWT_SECRET=
 ```
 
-The application both issues and verifies the access tokens, so describe them once, with the `accessToken` options. The key signs them, and the issuer, audience and lifetime go into every token and are checked on every request:
+برنامه هم Access Tokenها را صادر و هم اعتبارسنجی می‌کند؛ بنابراین آن‌ها را یک بار با گزینه‌های `accessToken` توصیف کنید. کلید آن‌ها را امضا می‌کند و Issuer، Audience و طول عمر در هر Token قرار می‌گیرند و در هر Request بررسی می‌شوند:
 
 ```typescript
 @@filename(src/app.module)
@@ -1004,7 +1004,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-With a secret as the key, tokens are signed with HS256. The second credential provider verifies them. `JwtBearerProvider` reads the `Authorization` header, checks the signature against the `accessToken` key, and `exp`, `iss` and `aud`, and passes the verified claims to your `validate()`:
+با یک Secret به‌عنوان کلید، Tokenها با HS256 امضا می‌شوند. دومین Credential Provider آن‌ها را اعتبارسنجی می‌کند. `JwtBearerProvider` Header `Authorization` را می‌خواند، امضا را در برابر کلید `accessToken` و همچنین `exp`، `iss` و `aud` را بررسی می‌کند و Claimهای تأییدشده را به `validate()` شما ارسال می‌کند:
 
 ```typescript
 @@filename(src/auth/jwt-auth.provider)
@@ -1033,9 +1033,9 @@ export class JwtAuth extends JwtBearerProvider<User> {
 }
 ```
 
-> info **Hint** HS256 with a shared secret suits an API that both issues and verifies its tokens. If other services verify them too, make the `accessToken` key an ES256 private key: `JwtAuth` then verifies with its public half, and so can they. To accept tokens from another issuer instead, pass `super()` its `jwks` URL, which must be https (plain http only on localhost), or its public `key`, with `issuer` and `audience`: both are required, because an identity provider signs every client's tokens with the same keys. For tokens without an audience, pass `audience: false` and check the claim that names your client in `validate()`. Add `clockTolerance: '30s'` for another issuer's clock, and `maxAge: '1h'` to reject tokens issued longer ago. A `jwks` accepts `RS256` and `ES256` by default: if your issuer signs with another algorithm, list it in `algorithms`, such as `['PS256']`. `HS` algorithms are refused with a `jwks`. To share one key set between several providers, pass a `JwksClient` as `jwks` instead of a URL; it takes `cacheTtl` (default `'10m'`), `cooldown` (default `'30s'`) and `timeout` (default `'5s'`). Keys are PEM text or a `KeyObject`; import a JWK with `createPublicKey()` from `node:crypto`, passing the JWK as `key` and `'jwk'` as `format`. An empty `key` or `jwks`, such as an unset environment variable, fails at startup instead of falling back to the `accessToken` options. A service that only verifies tokens can leave `accessToken` out entirely and give `super()` what it verifies with: the shared `key`, or the `jwks` with `issuer` and `audience`.
+> info **نکته** HS256 با یک Secret مشترک برای APIهایی که هم Tokenهای خود را صادر و هم اعتبارسنجی می‌کنند مناسب است. اگر Serviceهای دیگری نیز آن‌ها را اعتبارسنجی می‌کنند، کلید `accessToken` را یک Private Key از نوع ES256 قرار دهید: در این صورت `JwtAuth` با کلید عمومی متناظر، Tokenها را اعتبارسنجی می‌کند و سایر Serviceها نیز می‌توانند همین کار را انجام دهند. برای پذیرش Token از یک Issuer دیگر، URL مربوط به `jwks` آن را که باید https باشد (http ساده تنها روی localhost مجاز است) یا `key` عمومی آن را به‌همراه `issuer` و `audience` به `super()` ارسال کنید: هر دو الزامی هستند، زیرا یک Identity Provider تمام Tokenهای Clientها را با همان کلیدها امضا می‌کند. برای Tokenهای بدون Audience، `audience: false` ارسال کنید و Claim مشخص‌کنندهٔ Client خود را در `validate()` بررسی کنید. برای اختلاف ساعت Issuer دیگر `clockTolerance: '30s'` و برای رد Tokenهای قدیمی‌تر `maxAge: '1h'` اضافه کنید. `jwks` به‌صورت پیش‌فرض `RS256` و `ES256` را می‌پذیرد: اگر Issuer شما با الگوریتم دیگری امضا می‌کند، آن را در `algorithms` مانند `['PS256']` فهرست کنید. الگوریتم‌های `HS` با `jwks` رد می‌شوند. برای اشتراک‌گذاری یک مجموعه کلید میان چند Provider، به‌جای URL یک `JwksClient` به‌عنوان `jwks` ارسال کنید که `cacheTtl` (پیش‌فرض `'10m'`)، `cooldown` (پیش‌فرض `'30s'`) و `timeout` (پیش‌فرض `'5s'`) می‌پذیرد. کلیدها متن PEM یا یک `KeyObject` هستند؛ یک JWK را با `createPublicKey()` از `node:crypto` با ارسال JWK به‌عنوان `key` و `'jwk'` به‌عنوان `format` وارد کنید. یک `key` یا `jwks` خالی، مانند متغیر محیطی تنظیم‌نشده، به‌جای بازگشت به گزینه‌های `accessToken` در زمان راه‌اندازی شکست می‌خورد. هر Service مستقلی که تنها Tokenها را اعتبارسنجی می‌کند می‌تواند `accessToken` را به‌کلی حذف کند و آنچه با آن اعتبارسنجی می‌کند، یعنی `key` مشترک یا `jwks` همراه `issuer` و `audience`، را به `super()` بدهد.
 
-Provide it in `AuthModule`:
+آن را در `AuthModule` ارائه دهید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -1046,9 +1046,9 @@ providers: [
 ],
 ```
 
-For each request, the guard asks the providers in ascending `order`, and the first one that returns a user wins. `SessionAuth` registered with the default order, `0`, and `JwtAuth` asked for `1`, so a request with a session cookie is signed in by `SessionAuth`, and a request with a bearer token, which has no cookie, gets `null` from `SessionAuth` and is handled by `JwtAuth`. The order is given at registration rather than left to the order in which Nest constructs the providers: that one follows the module graph, and changes when a provider moves to another module or an import is added. Two providers asking for the same order fail at startup, naming both. A request with neither gets a 401 with `missing_credentials` as its `errorCode`; its `WWW-Authenticate` header lists what the providers accept: `Bearer realm="store"`. A token that fails verification gets a 401 that says why, as RFC 6750 describes, for example `error="invalid_token", error_description="token expired"`. That tells the mobile app to refresh.
+برای هر Request، Guard به ترتیب صعودی `order` از Providerها می‌پرسد و نخستین Provider برگردانندهٔ کاربر برنده می‌شود. `SessionAuth` با ترتیب پیش‌فرض `0` ثبت شده و `JwtAuth` ترتیب `1` را خواسته است؛ بنابراین Request دارای Session Cookie توسط `SessionAuth` وارد می‌شود و Request دارای Bearer Token که Cookie ندارد از `SessionAuth` مقدار `null` می‌گیرد و توسط `JwtAuth` پردازش می‌شود. ترتیب هنگام ثبت مشخص می‌شود و به ترتیب ساخت Providerها توسط Nest سپرده نمی‌شود: آن ترتیب از گراف Module پیروی می‌کند و با جابه‌جا شدن یک Provider به Module دیگر یا افزودن یک Import تغییر می‌کند. دو Provider با order یکسان هنگام راه‌اندازی با ذکر نام هر دو شکست می‌خورند. Request بدون هیچ‌کدام کد 401 با `errorCode` برابر `missing_credentials` می‌گیرد؛ Header `WWW-Authenticate` آن فهرست موارد پذیرفته‌شده توسط Providerها را نمایش می‌دهد: `Bearer realm="store"`. هر Token که در اعتبارسنجی شکست بخورد کد 401 می‌گیرد که دلیل آن را طبق RFC 6750 بیان می‌کند، برای نمونه `error="invalid_token", error_description="token expired"`. این پیام به اپلیکیشن موبایل می‌گوید تمدید انجام دهد.
 
-Now the endpoints that issue tokens:
+اکنون Endpointهایی که Token صادر می‌کنند:
 
 ```typescript
 @@filename(src/auth/tokens.controller)
@@ -1088,11 +1088,11 @@ export class TokensController {
 }
 ```
 
-`TokenService.issue()` signs an access token with the `accessToken` options, starts a refresh token, and returns both, with `expiresIn`, the access token's lifetime in seconds. Refresh tokens are opaque, and stored as hashes. Each one works once: `refresh()` spends it and returns its successor, with a new access token. The successors of one sign-in form a family. If a spent token comes back, two parties hold it, a thief and the app, so the service revokes the whole family and both have to sign in again. A refresh token that is unknown, expired or reused throws `RefreshTokenError`, an `AuthenticationError`, which the module answers with a 401, so `refresh` needs no error handling of its own.
+`TokenService.issue()` یک Access Token با گزینه‌های `accessToken` امضا می‌کند، یک Refresh Token صادر می‌کند و هر دو را همراه با `expiresIn` (طول عمر Access Token به ثانیه) برمی‌گرداند. Refresh Tokenها Opaque هستند و به‌صورت Hash ذخیره می‌شوند. هر یک تنها یک بار کار می‌کند: `refresh()` آن را مصرف می‌کند و جانشین آن را همراه با یک Access Token جدید برمی‌گرداند. جانشین‌های یک ورود یک Family تشکیل می‌دهند. اگر یک Token مصرف‌شده بازگردد، دو طرف آن را در اختیار دارند، یک سارق و اپلیکیشن؛ بنابراین Service کل Family را ابطال می‌کند و هر دو باید دوباره وارد شوند. یک Refresh Token ناشناس، منقضی‌شده یا استفاده‌شدهٔ مجدد خطای `RefreshTokenError` (از نوع `AuthenticationError`) پرتاب می‌کند که Module به آن با 401 پاسخ می‌دهد؛ بنابراین `refresh` به مدیریت خطای جداگانه نیاز ندارد.
 
-The `amr` claim records how the user signed in, and [two-factor authentication](/security/authentication#add-two-factor-authentication) relies on it. `issue()` stores the `claims` with the refresh-token family, and `refresh()` puts them into every access token it mints, so refreshed tokens describe the same sign-in. Keep facts that can change, such as roles, out of `claims`: they would stay in the tokens for as long as the family lives. `validate()` loads the current user on every request instead.
+Claim `amr` نحوهٔ ورود کاربر را ثبت می‌کند و [Two-Factor Authentication](/security/authentication#add-two-factor-authentication) به آن متکی است. `issue()` مقادیر `claims` را همراه Refresh Token Family ذخیره می‌کند و `refresh()` آن‌ها را در هر Access Token جدید قرار می‌دهد تا Tokenهای تمدیدشده همان ورود را توصیف کنند. اطلاعاتی را که ممکن است تغییر کنند، مانند Roleها، در `claims` قرار ندهید، زیرا آن‌ها تا پایان عمر Family در Tokenها باقی می‌مانند. در عوض `validate()` کاربر فعلی را در هر Request بارگذاری می‌کند.
 
-Some claims describe the session rather than the user, such as the workspace a multi-tenant app is working in. To change one, pass `refresh()` a `claims` function. It receives a copy of the family's claims and the user's ID, and returns the claims for the new access token and for every later refresh of the family. It can be async, and it can throw to refuse the change, which leaves the refresh token unspent:
+برخی Claimها به‌جای کاربر، Session را توصیف می‌کنند، مانند Workspace فعلی یک برنامهٔ Multi-Tenant. برای تغییر یکی از آن‌ها، یک تابع `claims` به `refresh()` ارسال کنید. این تابع نسخه‌ای از Claimهای Family و شناسهٔ کاربر را دریافت می‌کند و Claimهای Access Token جدید و تمام تمدیدهای بعدی Family را برمی‌گرداند. می‌تواند async باشد و برای رد تغییر خطا پرتاب کند که در این صورت Refresh Token مصرف‌نشده باقی می‌ماند:
 
 ```typescript
 @Post('workspace')
@@ -1109,9 +1109,9 @@ switchWorkspace(@Body() { refreshToken, workspaceId }: SwitchWorkspaceDto) {
 }
 ```
 
-The service ignores `amr`, `auth_time` and the registered JWT claims (`sub`, `iss`, `exp` and the rest) in what the function returns: `amr` and `auth_time` keep their values from the sign-in, and the service sets the others as on any refresh, so a switch can't change the user or add a second factor. Like two refreshes of the same token, a switch and a refresh sent at the same time count as a reuse, so the client should wait for one to finish before it starts the other.
+Service مقادیر `amr`، `auth_time` و Claimهای ثبت‌شدهٔ JWT (`sub`، `iss`، `exp` و بقیه) را در خروجی تابع نادیده می‌گیرد: `amr` و `auth_time` مقادیر خود از زمان ورود را حفظ می‌کنند و Service بقیه را مانند هر تمدید دیگری تنظیم می‌کند؛ بنابراین یک تغییر نمی‌تواند کاربر را عوض کند یا عامل دوم اضافه کند. مانند دو تمدید هم‌زمان روی یک Token، ارسال هم‌زمان یک تغییر و یک تمدید به‌عنوان استفادهٔ مجدد محسوب می‌شود؛ بنابراین Client باید پیش از شروع بعدی منتظر پایان اولی بماند.
 
-A service that signs short-lived access tokens and has its clients sign in again can turn refresh tokens off. With `refreshToken` set to `false`, `issue()` returns `accessToken` and `expiresIn` alone, and stores nothing, so the application needs no `RefreshTokenStore`. The token endpoint's response has no refresh token: clients sign in again when the access token expires. `refresh()` and `revoke()` throw, saying refresh tokens are disabled, and `revokeAll()` does nothing. The second factor and the `amr` claim work as before. Declare `refreshTokens: false` on `AuthenticationTypes` too, so `issue()` is typed to return an `AccessTokenResult` rather than a `TokenPair`:
+یک Service که Access Tokenهای کوتاه‌مدت امضا می‌کند و از Clientهایش می‌خواهد دوباره وارد شوند می‌تواند Refresh Tokenها را خاموش کند. با تنظیم `refreshToken` روی `false`، متد `issue()` تنها `accessToken` و `expiresIn` برمی‌گرداند و چیزی ذخیره نمی‌کند؛ بنابراین برنامه به `RefreshTokenStore` نیاز ندارد. Response مربوط به Endpoint صدور Token هیچ Refresh Token ندارد: Clientها هنگام انقضای Access Token دوباره وارد می‌شوند. `refresh()` و `revoke()` خطا پرتاب می‌کنند و اعلام می‌کنند Refresh Tokenها غیرفعال هستند، و `revokeAll()` کاری انجام نمی‌دهد. عامل دوم و Claim `amr` مانند قبل کار می‌کنند. مقدار `refreshTokens: false` را روی `AuthenticationTypes` نیز اعلام کنید تا `issue()` به‌جای `TokenPair` دارای نوع `AccessTokenResult` باشد:
 
 ```typescript
 @@filename(src/app.module)
@@ -1136,9 +1136,9 @@ declare module '@nestjs/authentication' {
 }
 ```
 
-The option is what runs; the declaration only tells the compiler. An application that sets the option without the declaration gets no refresh token at run time, typed as a string, and `refresh()` throws on it. `refreshToken` set to `false` without `accessToken` changes nothing, and logs a warning at startup.
+گزینه، رفتار برنامه را در Runtime تعیین می‌کند و اعلان فقط به Compiler اطلاع می‌دهد. اگر گزینه را بدون اعلان تنظیم کنید، برنامه هیچ Refresh Token دریافت نمی‌کند، هرچند از دید Compiler نوع آن رشته است. در این حالت فراخوانی `refresh()` خطا پرتاب می‌کند. تنظیم `refreshToken` روی `false` بدون `accessToken` چیزی را تغییر نمی‌دهد و هنگام راه‌اندازی هشدار ثبت می‌کند.
 
-Register the controller:
+Controller را ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -1150,9 +1150,9 @@ controllers: [
 ],
 ```
 
-#### Add two-factor authentication
+#### افزودن Two-Factor Authentication
 
-Customers can protect their accounts with an authenticator app (time-based one-time passwords, or TOTP). Configure `mfa` in `AppModule`:
+مشتریان می‌توانند از حساب‌های خود با یک اپلیکیشن Authenticator (رمزهای یک‌بارمصرف مبتنی بر زمان یا TOTP) محافظت کنند. `mfa` را در `AppModule` پیکربندی کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -1167,20 +1167,20 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-The server has to read a TOTP secret back to check codes, so, unlike a password, it can't be hashed. `MfaService` encrypts each secret with AES-256-GCM before it reaches storage, bound to its user, and decrypts it only to verify a code. Anyone holding a copy of your database, but not the key, can't generate codes. The key is required: configuring `mfa` without `encryption` throws at startup. (`encryption: false` stores plaintext on purpose, for tests.) A secret shorter than 128 bits never verifies: `enroll()` makes 160, but secrets imported from another system may be shorter, and their users enroll again.
+Server برای بررسی کدها باید TOTP Secret را دوباره بخواند؛ بنابراین برخلاف رمز عبور، نمی‌توان آن را Hash کرد. `MfaService` هر Secret را پیش از رسیدن به فضای ذخیره‌سازی با AES-256-GCM و مقید به کاربرش رمزنگاری می‌کند و تنها برای بررسی کد رمزگشایی می‌کند. هر کسی نسخه‌ای از پایگاه‌دادهٔ شما را داشته باشد اما کلید را نه، نمی‌تواند کد تولید کند. کلید الزامی است: پیکربندی `mfa` بدون `encryption` هنگام راه‌اندازی خطا پرتاب می‌کند. (`encryption: false` به‌طور عمدی برای تست‌ها Secret را به‌صورت Plaintext ذخیره می‌کند.) Secret کوتاه‌تر از 128 بیت هرگز تأیید نمی‌شود: `enroll()` یک Secret با طول 160 بیت می‌سازد، اما Secretهای واردشده از سیستم دیگری ممکن است کوتاه‌تر باشند و کاربران آن‌ها باید دوباره Authenticator ثبت کنند.
 
-Add the key to `.env`. A string key must be at least 32 characters of random data:
+کلید را به `.env` اضافه کنید. یک کلید رشته‌ای باید دست‌کم 32 نویسه دادهٔ تصادفی داشته باشد:
 
 ```bash
 # Generate with: openssl rand -base64 32
 TOTP_ENCRYPTION_KEY=
 ```
 
-> info **Hint** To rotate the key, put a new one first in `keys` and keep the old one after it. The first key encrypts, every listed key decrypts, and secrets are re-encrypted with the new key as they're used. Remove the old key once nothing uses it. Keys need no names: each encrypted secret records an id derived from its key.
+> info **نکته** برای چرخاندن کلید، کلید جدید را در جایگاه اول `keys` قرار دهید و کلید قدیمی را پس از آن نگه دارید. کلید اول رمزنگاری می‌کند، تمام کلیدهای فهرست رمزگشایی می‌کنند و Secretها هنگام استفاده با کلید جدید دوباره رمزنگاری می‌شوند. پس از آنکه هیچ Secret از کلید قدیمی استفاده نکرد آن را حذف کنید. کلیدها نیازی به نام ندارند: هر Secret رمزنگاری‌شده شناسه‌ای مشتق از کلید خود ثبت می‌کند.
 
-Two-factor authentication is off unless `mfa` is configured. Without it, `MfaService.isEnrolled()` answers `false` without reading the store, so sign-ins never ask for a code, and every other `MfaService` method throws `MFA is not configured` before touching storage. Removing `mfa` from the options turns two-factor authentication off for every customer, including those who already enrolled an authenticator.
+تا زمانی که `mfa` پیکربندی نشود، Two-Factor Authentication خاموش است. بدون آن، `MfaService.isEnrolled()` بدون خواندن Store مقدار `false` برمی‌گرداند. در نتیجه هنگام ورود هرگز از کاربر کد خواسته نمی‌شود و سایر متد‌های `MfaService` پیش از دسترسی به ذخیره‌سازی خطای `MFA is not configured` پرتاب می‌کنند. حذف `mfa` از گزینه‌ها، Two-Factor Authentication را برای تمام مشتریان، از جمله آن‌هایی که پیش‌تر Authenticator ثبت کرده‌اند، خاموش می‌کند.
 
-The MFA endpoints enroll an authenticator, confirm it, and complete a sign-in:
+Endpointهای MFA یک Authenticator را ثبت، تأیید و ورود را تکمیل می‌کنند:
 
 ```typescript
 @@filename(src/auth/mfa.controller)
@@ -1237,14 +1237,14 @@ export class MfaController {
 }
 ```
 
-- `enroll()` stores a new, unconfirmed secret, and returns it with an `otpauth://` URI that the web app shows as a QR code. Once an authenticator is confirmed, `enroll()` refuses to overwrite it and throws `MfaAlreadyEnrolledError`, which the module answers with a 409, `Authenticator already enrolled`. Overwriting it would switch two-factor authentication off until the new one was confirmed.
-- `replace` handles a new phone. `enroll()` with `replace: true` stages a second secret, and the current authenticator keeps working until `confirm()` receives a code from the new one. `@Authenticate()` with `mfa: true` makes the route require a verified second factor, so a stolen password alone can't swap in someone else's authenticator.
-- `SignInService.confirmMfa()` activates the authenticator once it produces a valid code, so a mistyped secret can't lock anyone out. That code also proves this browser has the authenticator, so the session becomes verified, under a new cookie: the customer can use the routes that require a second factor right away, without signing in again. A confirmation sent with a bearer token, which has no session, only activates the authenticator. The ten recovery codes the route returns are shown only this once, and stored under a slow hash salted with the customer's id, so a copy of the database doesn't reveal them.
-- Once an authenticator is confirmed, `SignInService.signIn()` creates **pending** sessions for that user. A pending session isn't signed in anywhere: routes that need a user answer with a 401 and `"errorCode": "mfa_required"`, which tells the web app to ask for a code. That's why `verify` is `@Public()`. `completeMfa()` reads the session from this browser's cookie, checks a code or a recovery code, and rotates the session to a new id with `mfa: 'verified'`, setting the new cookie. A pending session expires after 10 minutes (`mfa.pendingTtl`), not after the 14 days of `session.absoluteTtl`: a pending cookie is half a credential. Verifying the code gives the session its full lifetime.
-- `completeMfa()` only acts on the session cookie. A request with a bearer token and no cookie gets a 401.
-- Codes are accepted 30 seconds either side of now, and each code works once. After 5 wrong codes in 15 minutes, the account refuses every code, right ones included, until the window passes. Each attempt is counted before it's checked, so sending guesses in parallel doesn't get around the limit.
+- `enroll()` یک Secret جدید و تأییدنشده ذخیره می‌کند و آن را همراه با یک URI از نوع `otpauth://` برمی‌گرداند که برنامهٔ وب به‌صورت QR Code نمایش می‌دهد. پس از تأیید یک Authenticator، `enroll()` از بازنویسی آن خودداری می‌کند و `MfaAlreadyEnrolledError` پرتاب می‌کند که Module با کد 409 و `Authenticator already enrolled` به آن پاسخ می‌دهد. بازنویسی آن تا زمان تأیید مورد جدید، Two-Factor Authentication را خاموش می‌کرد.
+- `replace` وضعیت تعویض گوشی را مدیریت می‌کند. `enroll()` با `replace: true` یک Secret دوم را آماده می‌کند و Authenticator فعلی تا زمانی که `confirm()` کدی از مورد جدید دریافت کند به کار خود ادامه می‌دهد. `@Authenticate()` با `mfa: true` این Route را نیازمند عامل دوم تأییدشده می‌کند تا یک رمز عبور سرقت‌شده به‌تنهایی نتواند Authenticator فرد دیگری را جایگزین کند.
+- `SignInService.confirmMfa()` پس از تولید یک کد معتبر، Authenticator را فعال می‌کند تا اشتباه در وارد کردن Secret باعث از دست رفتن دسترسی کاربر نشود. آن کد همچنین اثبات می‌کند این مرورگر Authenticator را در اختیار دارد؛ بنابراین Session تأیید و Cookie جدیدی برای آن تنظیم می‌شود و مشتری می‌تواند بلافاصله بدون ورود مجدد از Routeهای نیازمند عامل دوم استفاده کند. تأییدیه‌ای که با Bearer Token ارسال شود، چون Session ندارد، تنها Authenticator را فعال می‌کند. ده Recovery Code برگشتی Route تنها همین یک بار نمایش داده می‌شوند و با یک Hash کند که با شناسهٔ مشتری Salt شده ذخیره می‌شوند تا نسخه‌ای از پایگاه‌داده آن‌ها را فاش نکند.
+- پس از تأیید یک Authenticator، `SignInService.signIn()` برای آن کاربر Sessionهای **در انتظار** ایجاد می‌کند. یک Session در انتظار هیچ‌جا واردشده محسوب نمی‌شود: Routeهای نیازمند کاربر با کد 401 و `"errorCode": "mfa_required"` پاسخ می‌دهند که به برنامهٔ وب می‌گوید کد بخواهد. به همین دلیل `verify` دارای `@Public()` است. `completeMfa()` Session را از Cookie این مرورگر می‌خواند، کد یا Recovery Code را بررسی می‌کند، شناسهٔ Session را تغییر می‌دهد، وضعیت آن را روی `mfa: 'verified'` می‌گذارد و Cookie جدید را تنظیم می‌کند. یک Session در انتظار پس از 10 دقیقه (`mfa.pendingTtl`) منقضی می‌شود، نه پس از 14 روز `session.absoluteTtl`: یک Cookie در انتظار تنها نیمی از Credential است. تأیید کد طول عمر کامل Session را به آن می‌دهد.
+- `completeMfa()` تنها روی Session Cookie عمل می‌کند. Request با Bearer Token و بدون Cookie کد 401 می‌گیرد.
+- کدها تا 30 ثانیه پیش و پس از زمان حال پذیرفته می‌شوند و هر کد یک بار کار می‌کند. پس از 5 کد اشتباه در 15 دقیقه، حساب تمام کدها، حتی کدهای درست، را تا پایان بازه رد می‌کند. هر تلاش پیش از بررسی شمارش می‌شود؛ بنابراین ارسال حدس‌های موازی محدودیت را دور نمی‌زند.
 
-A verified second factor can also be required for individual routes, which is called step-up authentication. The store requires it to change the email address, since that's how an account is recovered. The new address arrives in the `EmailDto` of [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords). Add the route, with `@Authenticate()`:
+یک عامل دوم تأییدشده می‌تواند برای Routeهای خاص نیز الزامی شود که به آن Step-Up Authentication می‌گویند. فروشگاه آن را برای تغییر نشانی ایمیل الزامی می‌کند، زیرا بازیابی حساب از این طریق انجام می‌شود. نشانی جدید در `EmailDto` بخش [بازنشانی رمزهای عبور فراموش‌شده](/security/authentication#بازنشانی-رمزهای-عبور-فراموششده) ارسال می‌شود. Route را با `@Authenticate()` اضافه کنید:
 
 ```typescript
 @@filename(src/users/me.controller)
@@ -1284,7 +1284,7 @@ export class MeController {
 }
 ```
 
-With the Zod schema:
+با Zod Schema:
 
 ```typescript
 @@filename(src/users/me.controller)
@@ -1297,11 +1297,11 @@ async changeEmail(@CurrentUser('id') userId: string, @Body({ schema: emailSchema
 }
 ```
 
-Every route already requires a signed-in user; `@Authenticate()` adjusts how. With `mfa: true`, a cookie session passes once it's verified. A customer who hasn't enrolled an authenticator can't pass it, so the web app asks them to enroll first.
+هر Route از قبل نیازمند یک کاربر واردشده است؛ `@Authenticate()` نحوهٔ آن را تنظیم می‌کند. با `mfa: true`، Session مبتنی بر Cookie فقط پس از تأیید پذیرفته می‌شود. مشتری‌ای که Authenticator ثبت نکرده نمی‌تواند از آن عبور کند؛ بنابراین برنامهٔ وب از او می‌خواهد ابتدا Authenticator ثبت کند.
 
-The new address is unverified, so the route sends a verification link to it, and the customer can't place orders until they use it. The links sent to the old address stop working: they verify only the address they were sent to.
+نشانی جدید تأییدنشده است؛ بنابراین Route یک لینک تأیید به آن ارسال می‌کند و مشتری تا زمانی که از آن استفاده نکند نمی‌تواند سفارش ثبت کند. لینک‌های ارسال‌شده به نشانی قدیمی از کار می‌افتند: آن‌ها تنها نشانی‌ای را تأیید می‌کنند که به آن ارسال شده‌اند.
 
-The mobile app must not become a way around the second factor, and it can't be: like `signIn()`, `TokenService.issue()` gives a customer with a confirmed authenticator no tokens without a code. It answers 401 with `"errorCode": "mfa_required"`, which tells the app to ask for one. The app then sends the password again, with the code. Add the code to the body:
+اپلیکیشن موبایل نباید راهی برای دور زدن عامل دوم باشد و نمی‌تواند هم باشد: مانند `signIn()`، متد `TokenService.issue()` به مشتری دارای Authenticator تأییدشده بدون کد هیچ Token نمی‌دهد. با کد 401 و `"errorCode": "mfa_required"` پاسخ می‌دهد که به اپلیکیشن می‌گوید کد بخواهد. اپلیکیشن سپس رمز عبور را دوباره همراه با کد ارسال می‌کند. کد را به Body اضافه کنید:
 
 ```typescript
 @@filename(src/auth/auth.dto)
@@ -1331,7 +1331,7 @@ export const tokenRequestSchema = signInSchema.extend({
 export type TokenRequestDto = z.infer<typeof tokenRequestSchema>;
 ```
 
-And pass it on as the `secondFactor`:
+و آن را به‌عنوان `secondFactor` ارسال کنید:
 
 ```typescript
 @@filename(src/auth/tokens.controller)
@@ -1363,9 +1363,9 @@ async issue(@Body({ schema: tokenRequestSchema }) body: TokenRequestDto) {
 }
 ```
 
-A request without a code isn't counted as a failed attempt, so the app can find out whether it needs one. A verified code adds `mfa` to the `amr` claim. `JwtBearerProvider` treats a token whose `amr` contains `mfa`, `otp` or `hwk` as verified, so it passes `mfa: true` routes. Refreshed tokens carry the same `amr` as the sign-in that started their family, so a mobile app that signed in with a code stays verified until its refresh tokens expire or are revoked. `issue()` never takes those three values from your own `claims`: it drops them, with a warning in the log, and adds `mfa` only once it has verified a code, so an application can't mint a verified token by accident.
+Request بدون کد به‌عنوان تلاش ناموفق شمارش نمی‌شود تا اپلیکیشن بتواند بفهمد آیا به آن نیاز دارد یا نه. یک کد تأییدشده مقدار `mfa` را به Claim `amr` اضافه می‌کند. `JwtBearerProvider` هر Token را که `amr` آن شامل `mfa`، `otp` یا `hwk` باشد تأییدشده در نظر می‌گیرد؛ بنابراین از Routeهای `mfa: true` عبور می‌کند. Tokenهای تمدیدشده همان `amr` ورود آغازگر Family خود را دارند؛ بنابراین اپلیکیشن موبایلی که با کد وارد شده تا زمان انقضا یا ابطال Refresh Tokenهایش تأییدشده باقی می‌ماند. `issue()` هرگز این سه مقدار را از `claims` خود شما نمی‌پذیرد: آن‌ها را با یک هشدار در Log حذف می‌کند و `mfa` را تنها پس از تأیید یک کد اضافه می‌کند تا برنامه نتواند به‌طور تصادفی یک Token تأییدشده صادر کند.
 
-Register the controller:
+Controller را ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -1376,9 +1376,9 @@ controllers: [
 ],
 ```
 
-##### Turn off two-factor authentication
+##### غیرفعال کردن Two-Factor Authentication
 
-`MfaService.disable()` removes the customer's authenticator and their recovery codes, and emits `mfa-disabled`. Add a route to `MfaController`, with `SessionService` and `TokenService` injected into its constructor:
+`MfaService.disable()` Authenticator مشتری و Recovery Codeهای او را حذف می‌کند و Event `mfa-disabled` را منتشر می‌کند. یک Route به `MfaController` اضافه کنید و `SessionService` و `TokenService` را در سازندهٔ آن تزریق کنید:
 
 ```typescript
 @@filename(src/auth/mfa.controller)
@@ -1402,30 +1402,30 @@ async disable(
 }
 ```
 
-- `@Authenticate()` with `mfa: true` is the minimum: without it, a stolen password alone could turn the second factor off. An API key never passes it. It doesn't prove the customer is at the keyboard now, though: a session stays verified for its whole lifetime. So the route asks for a code as well. `verifyTotp()` resolves `false` for a wrong code, counts toward the same lockout as signing in, and each code works once.
-- `disable()` deletes every recovery code along with the authenticator, and drops a replacement staged by `replace` that was never confirmed. Enrolling again starts from scratch, with a new batch of recovery codes.
-- `disable()` leaves sessions and tokens alone. The customer's other verified sessions would keep passing `mfa: true` routes, and so would their refresh-token families, whose `amr` keeps `mfa` on every refresh. The route ends them, keeping this browser's session. Access tokens already issued stay valid until they expire. Sent with a bearer token, the request has no session id to keep: every session ends, and `TokenService.revokeAll()` signs that client out too.
-- A session still waiting for its second factor can't complete it, since there's no authenticator left to check a code against. `revokeAll()` ends it with the others.
-- A customer whose enrollment was never confirmed has no verified session, so this route refuses them. To cancel such an enrollment, call `disable()` from a route without it while `isEnrolled()` is `false`, or call `enroll()` again.
+- `@Authenticate()` با `mfa: true` حداقل الزام است: بدون آن، یک رمز عبور سرقت‌شده به‌تنهایی می‌توانست عامل دوم را خاموش کند. یک API Key هرگز از آن عبور نمی‌کند. با این حال این اثبات نمی‌کند مشتری همین لحظه پشت صفحه‌کلید است: یک Session در تمام طول عمرش تأییدشده باقی می‌ماند. بنابراین Route یک کد نیز می‌خواهد. `verifyTotp()` برای کد نادرست به `false` Resolve می‌شود و این تلاش ناموفق در همان محدودیتی محاسبه می‌شود که هنگام ورود برای قفل شدن حساب اعمال می‌شود. هر کد فقط یک بار قابل استفاده است.
+- `disable()` تمام Recovery Codeها را همراه با Authenticator حذف می‌کند و جایگزینی را که توسط `replace` آماده شده ولی هرگز تأیید نشده دور می‌ریزد. ثبت مجدد Authenticator از صفر و با یک دستهٔ جدید از Recovery Codeها آغاز می‌شود.
+- `disable()` به Sessionها و Tokenها دست نمی‌زند. سایر Sessionهای تأییدشدهٔ مشتری همچنان از Routeهای `mfa: true` عبور می‌کردند و Refresh Token Familyهای او نیز، که `amr` آن‌ها در هر تمدید `mfa` را نگه می‌دارد، همین‌طور. Route با نگه داشتن Session همین مرورگر، آن‌ها را پایان می‌دهد. Access Tokenهایی که از قبل صادر شده‌اند تا زمان انقضا معتبر می‌مانند. در صورت ارسال با Bearer Token، Request شناسهٔ Session برای نگه داشتن ندارد: تمام Sessionها پایان می‌یابند و `TokenService.revokeAll()` آن Client را نیز خارج می‌کند.
+- یک Session که همچنان در انتظار عامل دوم است نمی‌تواند آن را تکمیل کند، زیرا دیگر Authenticator برای بررسی کد باقی نمانده است. `revokeAll()` آن را همراه بقیه پایان می‌دهد.
+- مشتری‌ای که ثبت Authenticator او هرگز تأیید نشده Session تأییدشده‌ای ندارد؛ بنابراین این Route او را رد می‌کند. برای لغو چنین ثبتی، هنگامی که `isEnrolled()` برابر `false` است، `disable()` را از مسیری که به تأیید عامل دوم نیاز ندارد فراخوانی کنید یا `enroll()` را دوباره صدا بزنید.
 
-#### Add "Sign in with Google"
+#### افزودن «ورود با Google»
 
-> info **Hint** This section signs a browser in with a session cookie. For an API with bearer tokens, where the web or mobile app gets an ID token from Google's own sign-in library and the API exchanges it for its own JWTs, follow [Add Google login to a Node.js API](/tutorials/google-login).
+> info **نکته** این بخش یک مرورگر را با Session Cookie وارد می‌کند. برای یک API با Bearer Token، که در آن برنامهٔ وب یا موبایل یک ID Token از کتابخانهٔ ورود خود Google می‌گیرد و API آن را با JWTهای خودش مبادله می‌کند، راهنمای [افزودن ورود با Google به یک API در Node.js](/tutorials/google-login) را دنبال کنید.
 
-In the Google Cloud console, create an OAuth client ID of type **Web application**, and add this authorized redirect URI (and the production one, when you deploy):
+در کنسول Google Cloud، یک OAuth Client ID از نوع **Web application** بسازید و این Authorized Redirect URI را (و هنگام Deployment، نشانی Production را) اضافه کنید:
 
 ```bash
 http://localhost:3000/auth/oidc/google/callback
 ```
 
-Add the client's credentials to `.env`, next to `APP_URL`:
+Credentials مربوط به Client را در `.env`، کنار `APP_URL` اضافه کنید:
 
 ```bash
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 ```
 
-The first time someone signs in with Google, your application has to decide which local account that Google account belongs to. Store the link as a (provider, subject) pair, where the subject is Google's stable id for the account. Emails change; subjects don't. Add an identities table to the repository:
+نخستین باری که فردی با Google وارد می‌شود، برنامهٔ شما باید تصمیم بگیرد آن حساب Google متعلق به کدام حساب محلی است. پیوند را به‌صورت یک جفت (provider، subject) ذخیره کنید که در آن subject شناسهٔ پایدار Google برای آن حساب است. ایمیل‌ها تغییر می‌کنند، اما subjectها نه. یک جدول identities به Repository اضافه کنید:
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -1448,7 +1448,7 @@ export class UsersRepository {
   }
 ```
 
-The package asks an `OidcAccountResolver` for that decision:
+این پکیج برای آن تصمیم از یک `OidcAccountResolver` می‌پرسد:
 
 ```typescript
 @@filename(src/auth/account-linker)
@@ -1509,14 +1509,14 @@ export class AccountLinker extends OidcAccountResolver {
 }
 ```
 
-Linking by email needs both sides to have verified the address:
+اتصال بر اساس ایمیل مستلزم آن است که هر دو طرف نشانی را تأیید کرده باشند:
 
-- **Google must have verified it** (`profile.emailVerified`). Otherwise, anyone could create a Google account with a customer's address and take over their account at the store. Returning `null` refuses the sign-in with a 403.
-- **The store account must have verified it too** (`existing.emailVerified`). Otherwise, someone could sign up first with a customer's address and a password of their choosing, and keep access once the customer signs in with Google. This is called account pre-hijacking. An account created with a password is unverified until its owner opens the [verification link](/security/authentication#verify-email-addresses), or [resets the password](/security/authentication#reset-forgotten-passwords). Until then, it gets a 403 that asks the customer to sign in with their password and connect Google from their account.
+- **Google باید آن را تأیید کرده باشد** (`profile.emailVerified`). در غیر این صورت هر کسی می‌توانست یک حساب Google با نشانی مشتری بسازد و حساب او در فروشگاه را تصاحب کند. بازگرداندن `null` ورود را با کد 403 رد می‌کند.
+- **حساب فروشگاه نیز باید آن را تأیید کرده باشد** (`existing.emailVerified`). در غیر این صورت فردی می‌توانست ابتدا با نشانی مشتری و رمز عبور دلخواه خود ثبت‌نام کند و پس از ورود مشتری با Google همچنان دسترسی داشته باشد. به این حمله Account Pre-Hijacking می‌گویند. حسابی که با رمز عبور ساخته شده تا زمانی که مالکش [لینک تأیید](/security/authentication#verify-email-addresses) را باز نکند یا [رمز عبور را بازنشانی نکند](/security/authentication#reset-forgotten-passwords) تأییدنشده است. تا آن زمان، کد 403 دریافت می‌کند که از مشتری می‌خواهد با رمز عبور خود وارد شود و Google را از درون حساب خود متصل کند.
 
-Connecting Google to an account the customer is signed in to needs no email match at all. The package calls it a link flow: the web app's "Connect Google" button points to `GET /auth/oidc/google/login?link=true`. The package only starts it for a fully signed-in session, and not from another site's page, which gets a 403: a link attaches whatever Google account is signed in on this browser. On the callback it checks that the same session is still live, then calls `resolveUser()` with `linkTo`, the signed-in user. The resolver links the Google account to them, unless it already belongs to another customer. The session stays as it is, and the browser is redirected to `redirectTo`.
+اتصال Google به حسابی که مشتری از قبل وارد آن شده نیازی به تطابق ایمیل ندارد. این پکیج به آن Link Flow می‌گوید: دکمهٔ «Connect Google» در برنامهٔ وب به `GET /auth/oidc/google/login?link=true` اشاره می‌کند. پکیج آن را تنها برای یک Session کاملاً واردشده آغاز می‌کند و نه از صفحهٔ سایت دیگری (که کد 403 می‌گیرد): این پیوند هر حساب Google را که در این مرورگر وارد شده متصل می‌کند. در Callback بررسی می‌کند که همان Session همچنان زنده باشد، سپس `resolveUser()` را با `linkTo` (کاربر واردشده) فراخوانی می‌کند. Resolver حساب Google را به او متصل می‌کند، مگر آنکه از قبل متعلق به مشتری دیگری باشد. Session همان‌طور که هست باقی می‌ماند و مرورگر به `redirectTo` هدایت می‌شود.
 
-Enable OpenID Connect with the `google()` preset and the URL Google sends the browser back to. `:provider` stands for the provider's name, so one callback route serves every provider you add:
+OpenID Connect را با Preset `google()` و نشانی‌ای که Google مرورگر را به آن برمی‌گرداند فعال کنید. `:provider` نمایندهٔ نام Provider است؛ بنابراین یک Route برای Callback تمام Providerهایی را که اضافه می‌کنید پوشش می‌دهد:
 
 ```typescript
 @@filename(src/app.module)
@@ -1537,7 +1537,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-The routes are yours, so they sit with your other routes, under your prefixes, versions and throttling. `OidcService.start()` builds the redirect to Google and `finish()` handles the callback; a controller exposes the two:
+Routeها متعلق به خودتان هستند؛ بنابراین در کنار سایر Routeهای شما و زیر Prefixها، نسخه‌ها و Throttling شما قرار می‌گیرند. `OidcService.start()` هدایت به Google را می‌سازد و `finish()` Callback را مدیریت می‌کند؛ یک Controller این دو را در دسترس قرار می‌دهد:
 
 ```typescript
 @@filename(src/auth/oidc.controller)
@@ -1566,11 +1566,11 @@ export class OidcController {
 }
 ```
 
-- `GET /auth/oidc/google/login?redirectTo=/orders` redirects the browser to Google. The web app's "Sign in with Google" button is a plain link to it. `start()` uses the authorization code flow with PKCE, a `state` and a `nonce`. The login transaction is stored server-side under `state`, and the browser gets a secret whose SHA-256 hash is the `state`, in an `HttpOnly` cookie named `__Host-oidc_tx`, for 10 minutes.
-- `GET /auth/oidc/google/callback` is where Google sends the browser back. `finish()` checks that the `state` in the query is the hash of the secret in the browser's cookie (so nobody can finish a login they didn't start in this browser, even with a callback URL read from a log or a browser's history), exchanges the code, verifies the ID token's signature against Google's published keys, and checks its issuer, audience, expiry and nonce. If Google can't be reached, or answers with an endpoint that isn't https, the answer is a 502, not a 401. It then calls `resolveUser()`, signs the user in through `SignInService` (so a customer with an authenticator gets a pending session), and returns the redirect to `redirectTo`, or to `/`. Only relative paths are accepted as `redirectTo`, so the login can't be turned into an open redirect.
-- Both read the request and set their cookies through Nest's HTTP adapter, and return what `@Redirect()` expects, so the controller works on Express and Fastify alike, without `@Req()` or `@Res()`.
+- `GET /auth/oidc/google/login?redirectTo=/orders` مرورگر را به Google هدایت می‌کند. دکمهٔ «Sign in with Google» در برنامهٔ وب یک لینک ساده به آن است. `start()` از Authorization Code Flow با PKCE، یک `state` و یک `nonce` استفاده می‌کند. تراکنش ورود در سمت Server زیر `state` ذخیره می‌شود و مرورگر یک Secret می‌گیرد که SHA-256 Hash آن همان `state` است، درون یک Cookie از نوع `HttpOnly` به نام `__Host-oidc_tx` به مدت 10 دقیقه.
+- `GET /auth/oidc/google/callback` جایی است که Google مرورگر را به آن برمی‌گرداند. `finish()` بررسی می‌کند که `state` موجود در Query برابر Hash مقدار Secret در Cookie مرورگر باشد (تا هیچ‌کس نتواند فرایند ورود را بدون اینکه در همین مرورگر آغاز کرده باشد، تکمیل کند، حتی با یک Callback URL خوانده‌شده از Log یا تاریخچهٔ مرورگر)، کد را مبادله می‌کند، امضای ID Token را در برابر کلیدهای منتشرشدهٔ Google اعتبارسنجی می‌کند و Issuer، Audience، انقضا و Nonce آن را بررسی می‌کند. اگر Google در دسترس نباشد یا با یک Endpoint غیر از https پاسخ دهد، پاسخ 502 است نه 401. سپس `resolveUser()` را فراخوانی می‌کند، کاربر را از طریق `SignInService` وارد می‌کند (بنابراین مشتری دارای Authenticator یک Session در انتظار می‌گیرد) و هدایت به `redirectTo` یا `/` را برمی‌گرداند. تنها مسیرهای نسبی به‌عنوان `redirectTo` پذیرفته می‌شوند تا ورود به یک Open Redirect تبدیل نشود.
+- هر دو، Request را از طریق HTTP Adapter در Nest می‌خوانند و Cookieهای خود را تنظیم می‌کنند و آنچه را که `@Redirect()` انتظار دارد برمی‌گردانند؛ بنابراین Controller در Express و Fastify به‌طور یکسان و بدون `@Req()` یا `@Res()` کار می‌کند.
 
-Register the controller and the resolver in `AuthModule`:
+Controller و Resolver را در `AuthModule` ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -1586,9 +1586,9 @@ providers: [
 ],
 ```
 
-The `github()` preset works the same way. `microsoft()` also takes your directory's tenant id as its `tenant` option, next to `clientId` and `clientSecret`: a GUID from the Overview page of the Microsoft Entra admin center, such as `process.env.ENTRA_TENANT_ID`. A domain, or the multi-tenant `common`, `organizations` and `consumers`, fails at startup: for those, Microsoft publishes another issuer than the one asked for, and every sign-in would fail. Add them next to `google` in `providers`, and register the callback URL with each of them, with its name in place of `google`.
+Preset `github()` به همین شکل کار می‌کند. `microsoft()` علاوه‌بر `clientId` و `clientSecret`، شناسهٔ Tenant در Directory شما را به‌عنوان گزینهٔ `tenant` می‌پذیرد: یک GUID از صفحهٔ Overview مرکز مدیریت Microsoft Entra، مانند `process.env.ENTRA_TENANT_ID`. نام دامنه یا مقادیر Multi-Tenant یعنی `common`، `organizations` و `consumers` در زمان راه‌اندازی شکست می‌خورند: برای آن‌ها، Microsoft یک Issuer متفاوت از مقدار درخواستی منتشر می‌کند و تمام ورودها شکست می‌خوردند. آن‌ها را کنار `google` در `providers` اضافه کنید و Callback URL را با نام هر یک به‌جای `google` در سرویس متناظر ثبت کنید.
 
-An application served under several domains, such as one domain per customer, can't name a single callback URL: a login started on one domain must come back to that domain. Pass a function of the request as `callbackUrl` instead. `start()` calls it on the login, and `finish()` calls it again on the callback, so it must return the same URL for both. Compare the host with your own list of domains rather than trusting the header, and register every URL it can return with each provider:
+برنامه‌ای که روی چند دامنه ارائه می‌شود، مانند یک دامنه به‌ازای هر مشتری، نمی‌تواند یک Callback URL ثابت داشته باشد. اگر فرایند ورود روی دامنه‌ای آغاز شود، مرورگر باید به همان دامنه برگردد. در عوض، تابعی را که Request می‌گیرد به‌عنوان `callbackUrl` ارسال کنید. `start()` آن را هنگام ورود و `finish()` آن را دوباره هنگام Callback فراخوانی می‌کند؛ بنابراین باید برای هر دو همان URL را برگرداند. به‌جای اعتماد به Header، Host را با فهرست دامنه‌های خود مقایسه کنید و هر نشانی URL را که ممکن است برگرداند در هر Provider ثبت کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -1606,9 +1606,9 @@ oidc: {
 },
 ```
 
-The function can also be `async`, to look the domains up in your database. Whatever it throws is the login's answer, like the 404 above for a domain the application doesn't serve, and a URL that isn't absolute fails the login with an error that names the function. The `__Host-oidc_tx` cookie belongs to the domain that set it, so a login finishes on the domain where it started. If the function ever returned another URL on the callback, the provider would refuse the code, and the callback would get a 401. Behind a proxy that rewrites the host, read the header it forwards instead, such as `X-Forwarded-Host`, and only from a proxy you trust.
+این تابع می‌تواند `async` نیز باشد تا دامنه‌ها را از پایگاه‌دادهٔ شما جست‌وجو کند. هر خطایی که پرتاب کند پاسخ ورود خواهد بود، مانند 404 بالا برای دامنه‌ای که برنامه به آن سرویس نمی‌دهد، و یک URL غیرمطلق باعث شکست ورود با خطایی که نام تابع را ذکر می‌کند می‌شود. Cookie `__Host-oidc_tx` متعلق به دامنه‌ای است که آن را تنظیم کرده؛ بنابراین ورود روی همان دامنه‌ای که آغاز شده پایان می‌یابد. اگر تابع در Callback URL دیگری برگرداند، Provider کد را رد می‌کند و Callback کد 401 می‌گیرد. پشت یک Proxy که Host را بازنویسی می‌کند، به‌جای آن Header ارسالی Proxy مانند `X-Forwarded-Host` را بخوانید و آن را تنها از Proxy مورد اعتماد خود بپذیرید.
 
-Some applications only learn their providers at runtime. An application that sells to businesses may give each customer its own OIDC client, or let them bring their own identity provider, set up from an admin page and stored in your database. Pass a function of the provider's name as `providers` instead. `start()` calls it on the login, and `finish()` calls it again on the callback. Return the provider's configuration, or `undefined` for a name you don't serve, which gets a 404:
+برخی برنامه‌ها Providerهای خود را تنها در Runtime می‌شناسند. برنامه‌ای که به کسب‌وکارها سرویس می‌دهد ممکن است به هر مشتری OIDC Client اختصاصی خودش را بدهد یا به آن‌ها اجازه دهد Identity Provider خودشان را بیاورند که از صفحهٔ مدیریت تنظیم و در پایگاه‌داده ذخیره می‌شود. در عوض تابعی از نام Provider به‌عنوان `providers` ارسال کنید. `start()` آن را هنگام ورود و `finish()` آن را دوباره هنگام Callback فراخوانی می‌کند. پیکربندی Provider را برگردانید، یا برای نامی که به آن سرویس نمی‌دهید `undefined` برگردانید که کد 404 می‌گیرد:
 
 ```typescript
 @@filename(src/app.module)
@@ -1629,18 +1629,18 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-The configuration is looked up again on the callback rather than stored with the login, so a secret you rotate in your database is used from the next call on, by a login already under way too. Each configuration the function returns gets the checks the object form gets at startup: one without a `clientId`, or without a `clientSecret` unless its `tokenEndpointAuthMethod` is `'none'`, fails the login with an error that names the function. The function runs on every login and callback, so cache the lookup if it's slow. The package caches each provider's discovery document and keys by issuer, so customers who sign in through the same provider share them.
+پیکربندی همراه با اطلاعات ورود ذخیره نمی‌شود و هنگام Callback دوباره خوانده می‌شود. بنابراین اگر Secret را در پایگاه‌داده تغییر دهید، از فراخوانی بعدی به بعد، حتی در فرایندهای ورود در حال اجرا، از Secret جدید استفاده می‌شود. هر پیکربندی که تابع برمی‌گرداند، مانند پیکربندی ارائه‌شده به‌صورت شیء در زمان راه‌اندازی بررسی می‌شود: پیکربندی بدون `clientId` یا بدون `clientSecret` (مگر آنکه `tokenEndpointAuthMethod` آن `'none'` باشد) باعث شکست ورود با خطایی که نام تابع را ذکر می‌کند می‌شود. این تابع در هر ورود و Callback اجرا می‌شود؛ بنابراین اگر جست‌وجو کند است آن را Cache کنید. پکیج سند Discovery و کلیدهای هر Provider را بر اساس Issuer Cache می‌کند؛ بنابراین مشتریانی که از طریق یک Provider واحد وارد می‌شوند آن‌ها را به اشتراک می‌گذارند.
 
-Identities are linked by (provider, subject), and the provider is the name, so each name must stand for one client of one provider. Put the customer in the name, like `acme` above, rather than using one name, such as `okta`, for every customer's provider: two customers' providers can give out the same subject. When customers bring their own identity provider, two more things change:
+هویت‌ها با جفت (provider، subject) پیوند داده می‌شوند و provider همان نام است؛ بنابراین هر نام باید نمایندهٔ یک Client از یک Provider باشد. نام مشتری را در آن قرار دهید، مانند `acme` بالا، به‌جای آنکه از یک نام مانند `okta` برای Provider تمام مشتریان استفاده کنید: Providerهای دو مشتری می‌توانند subject یکسانی صادر کنند. هنگامی که مشتریان Identity Provider خودشان را می‌آورند، دو نکتهٔ دیگر نیز تغییر می‌کند:
 
-- **Their provider vouches for whatever address it likes.** It can mark any address as verified, including the address of another customer's user. The resolver above links accounts by verified email. With providers your customers control, link by email only to that customer's own accounts, or not at all.
-- **The issuer is user input.** The package fetches the discovery document, the keys and the tokens from the URLs the configuration names, and nothing keeps those requests off your own network. Check an issuer a customer enters against the providers you support before you store it.
+- **Provider آن‌ها هر نشانی‌ای را که بخواهد تضمین می‌کند.** می‌تواند هر نشانی، از جمله نشانی کاربر مشتری دیگری را تأییدشده علامت‌گذاری کند. Resolver بالا حساب‌ها را بر اساس ایمیل تأییدشده پیوند می‌دهد. با Providerهایی که مشتریان شما کنترل می‌کنند، پیوند بر اساس ایمیل را تنها به حساب‌های خود همان مشتری محدود کنید یا اصلاً انجام ندهید.
+- **Issuer ورودی کاربر است.** پکیج سند Discovery، کلیدها و Tokenها را از URLهایی که پیکربندی نام می‌برد واکشی می‌کند و چیزی مانع ارسال این Requestها به شبکهٔ داخلی شما نمی‌شود. پیش از ذخیره کردن Issuer واردشده توسط مشتری، آن را با Providerهای تحت پشتیبانی خود تطبیق دهید.
 
-#### Add passkey sign-in
+#### افزودن ورود با Passkey
 
-A passkey signs a customer in with their device's fingerprint, face or PIN, with no password to remember or to phish: the browser only uses a passkey on the site it was made for. The package implements WebAuthn on Node.js built-ins. `PasskeyService` makes the options the browser needs and checks what the browser returns; your routes pass the two along.
+با Passkey، مشتری از طریق اثر انگشت، تشخیص چهره یا PIN دستگاه خود وارد می‌شود. نیازی به حفظ رمز عبور ندارد و رمز عبوری هم در کار نیست که با Phishing به سرقت برود. مرورگر از هر Passkey فقط در سایتی استفاده می‌کند که Passkey برای آن ساخته شده است. این پکیج استاندارد WebAuthn را بر پایهٔ قابلیت‌های داخلی Node.js پیاده‌سازی می‌کند. `PasskeyService` گزینه‌های مورد نیاز مرورگر را می‌سازد و آنچه مرورگر برمی‌گرداند بررسی می‌کند؛ Routeهای شما این دو را جابه‌جا می‌کنند.
 
-Enable passkeys with the site they belong to:
+Passkeyها را با سایتی که به آن تعلق دارند فعال کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -1659,7 +1659,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-A customer adds a passkey while signed in, and signs in with it later. Each of the two takes a pair of routes: one returns options with a fresh challenge, and one receives what the device signed.
+مشتری هنگامی که وارد شده یک Passkey اضافه می‌کند و بعداً با آن وارد می‌شود. هر یک از این دو یک جفت Route دارد: یکی گزینه‌ها را همراه با یک Challenge تازه برمی‌گرداند و دیگری آنچه را دستگاه امضا کرده دریافت می‌کند.
 
 ```typescript
 @@filename(src/auth/passkey.controller)
@@ -1724,7 +1724,7 @@ export class PasskeyController {
 }
 ```
 
-Register the controller:
+Controller را ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -1735,7 +1735,7 @@ controllers: [
 ],
 ```
 
-The options and the answers travel as JSON, in the shape browsers read and write themselves. The web app needs no library:
+گزینه‌ها و پاسخ‌ها به‌صورت JSON و دقیقاً در قالبی که مرورگرها خودشان می‌خوانند و می‌نویسند مبادله می‌شوند. برنامهٔ وب به هیچ کتابخانه‌ای نیاز ندارد:
 
 ```typescript
 @@filename(passkeys)
@@ -1765,15 +1765,15 @@ export async function signInWithPasskey() {
 }
 ```
 
-- **Registration** asks the device for a discoverable credential, so signing in later needs no email address first. `registrationOptions()` lists the customer's existing passkeys as excluded, so a device that already holds one says so instead of adding a second. `verifyRegistration()` checks the challenge, the origin and the site, accepts ES256, RS256 and EdDSA keys, and saves the passkey for the user you pass, which must be the user the options were made for. It asks for no attestation: the store learns nothing about the make of the device.
-- **Signing in** goes through `SignInService`, as every other first factor does, with `passkey` as the `method` of the `sign-in` event. A customer with an authenticator app still gets a pending session: a passkey doesn't skip [two-factor authentication](/security/authentication#add-two-factor-authentication).
-- **Each challenge works once**, for 5 minutes (the `timeout` option). The service takes it from the store in one step before it checks anything else, so the same answer sent twice is refused the second time.
-- **The device must verify the customer**, with a fingerprint, a face or a PIN: `userVerification` defaults to `'required'`, and an answer without it is refused. With `'preferred'`, a device that only checked that someone was present is accepted too, and the passkey alone no longer proves who used it.
-- **A sign-in works only in the browser that asked for its options.** `authenticationOptions()` sets a transaction cookie, `__Host-passkey_tx`, and refuses a request posted from another site's page with a 403, as a sign-in does. Without the cookie, `authenticate()` refuses the answer before the challenge is used. With `bindToBrowser: false` there is no cookie, for a caller outside HTTP.
-- **One answer for every refusal.** `authenticate()` returns `null` for an unknown passkey, a wrong signature, a used or expired challenge and the rest, and only the `passkey-refused` event says which it was, in its `reason`.
-- **Passkeys synced between devices report a signature counter of 0**, and a counter that stays 0 is accepted. A counter that an authenticator does keep must go up with every sign-in, or the answer is refused as a possible copy.
+- هنگام **ثبت**، از دستگاه یک Discoverable Credential درخواست می‌شود تا در ورودهای بعدی لازم نباشد مشتری ابتدا نشانی ایمیلش را وارد کند. `registrationOptions()` Passkeyهای موجود مشتری را به‌عنوان مستثنا فهرست می‌کند تا دستگاهی که از قبل یکی دارد به‌جای افزودن دومی این را اعلام کند. `verifyRegistration()` Challenge، Origin و سایت را بررسی می‌کند، کلیدهای ES256، RS256 و EdDSA را می‌پذیرد و Passkey را برای کاربری که ارسال می‌کنید ذخیره می‌کند که باید همان کاربری باشد که گزینه‌ها برای او ساخته شده است. هیچ Attestation نمی‌خواهد: فروشگاه هیچ اطلاعی دربارهٔ سازندهٔ دستگاه به دست نمی‌آورد.
+- **ورود** مانند هر عامل نخست دیگری از طریق `SignInService` انجام می‌شود، با `passkey` به‌عنوان `method` در Event `sign-in`. مشتری دارای اپلیکیشن Authenticator همچنان یک Session در انتظار می‌گیرد: Passkey بخش [Two-Factor Authentication](/security/authentication#add-two-factor-authentication) را دور نمی‌زند.
+- **هر Challenge یک بار کار می‌کند**، به مدت 5 دقیقه (گزینهٔ `timeout`). Service پیش از هر بررسی دیگری آن را در یک گام از Store برمی‌دارد؛ بنابراین ارسال مجدد همان پاسخ بار دوم رد می‌شود.
+- **دستگاه باید مشتری را تأیید کند**، با اثر انگشت، چهره یا PIN: مقدار `userVerification` به‌صورت پیش‌فرض `'required'` است و پاسخ بدون آن رد می‌شود. با `'preferred'`، دستگاهی که تنها حضور فردی را بررسی کرده نیز پذیرفته می‌شود و Passkey به‌تنهایی دیگر اثبات نمی‌کند چه کسی از آن استفاده کرده است.
+- **ورود تنها در مرورگری کار می‌کند که گزینه‌هایش را درخواست کرده است.** `authenticationOptions()` یک Transaction Cookie با نام `__Host-passkey_tx` تنظیم می‌کند و Request ارسال‌شده از صفحهٔ سایت دیگر را مانند ورود با کد 403 رد می‌کند. بدون Cookie، `authenticate()` پاسخ را پیش از مصرف Challenge رد می‌کند. با `bindToBrowser: false` هیچ Cookie تنظیم نمی‌شود، که برای فراخوانی‌کنندهٔ خارج از HTTP مناسب است.
+- **یک پاسخ واحد برای تمام ردها.** `authenticate()` برای Passkey ناشناس، امضای نادرست، Challenge مصرف‌شده یا منقضی‌شده و بقیه `null` برمی‌گرداند و تنها Event `passkey-refused` در `reason` خود دلیل آن را اعلام می‌کند.
+- **Passkeyهای همگام‌سازی‌شده میان دستگاه‌ها Signature Counter برابر 0 گزارش می‌دهند** و شمارنده‌ای که 0 باقی بماند پذیرفته می‌شود. شمارنده‌ای که یک Authenticator واقعاً نگه می‌دارد باید با هر ورود افزایش یابد، وگرنه پاسخ به‌عنوان احتمال تکثیر رد می‌شود.
 
-Signing in with a passkey skips your own sign-in code, so nothing has checked whether the account may still sign in. To refuse a closed or suspended account, register a `PasskeyHandler`. It is optional, and `authenticate()` asks it before it signs the user in:
+هنگام ورود با Passkey، منطق ورود اختصاصی برنامهٔ شما اجرا نمی‌شود. در نتیجه، هنوز بررسی نشده است که آیا حساب کاربر همچنان مجاز به ورود است یا خیر. برای رد یک حساب بسته یا معلق، یک `PasskeyHandler` ثبت کنید. این Handler اختیاری است و `authenticate()` پیش از ورود کاربر از آن می‌پرسد:
 
 ```typescript
 @@filename(src/auth/passkey-accounts)
@@ -1798,9 +1798,9 @@ export class PasskeyAccounts extends PasskeyHandler {
 }
 ```
 
-Add it to the providers of `AuthModule`. A refusal is a `passkey-refused` event with `refused` as its reason.
+آن را به Providerهای `AuthModule` اضافه کنید. هر رد به‌صورت یک Event `passkey-refused` با دلیل `refused` ثبت می‌شود.
 
-A passkey can also confirm that the signed-in customer is the one at the keyboard, before something sensitive, without starting a session. Pass the customer's id to both calls: `authenticationOptions({{ '{' }} userId {{ '}' }})` offers only their passkeys, and `verifyAuthentication()` refuses a passkey of anyone else:
+Passkey می‌تواند پیش از یک عملیات حساس، بدون شروع Session جدید، تأیید کند که مشتری واردشده همان فرد پشت صفحه‌کلید است. شناسهٔ مشتری را به هر دو فراخوانی ارسال کنید: `authenticationOptions({{ '{' }} userId {{ '}' }})` تنها Passkeyهای او را پیشنهاد می‌دهد و `verifyAuthentication()` Passkey هر کس دیگری را رد می‌کند:
 
 ```typescript
 @Post('confirm')
@@ -1814,7 +1814,7 @@ async confirm(@CurrentUser() user: User, @Body() body: PasskeyAuthenticationResp
 }
 ```
 
-Passkeys and their challenges live in memory until you give them a store, like everything else on this page. They are kept by the `passkeys` contract, which only applications that configure `passkey` need. Once you [keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database), add two tables to its schema:
+Passkeyها و Challengeهایشان مانند هر چیز دیگری در این صفحه تا زمانی که Store نداشته باشند در حافظه نگهداری می‌شوند. آن‌ها توسط قرارداد `passkeys` نگهداری می‌شوند که تنها برنامه‌های پیکربندی‌کنندهٔ `passkey` به آن نیاز دارند. پس از آنکه [Sessionها و Tokenها را در پایگاه‌داده نگه داشتید](/security/authentication#keep-sessions-and-tokens-in-your-database)، دو جدول به Schema آن اضافه کنید:
 
 ```typescript
 @@filename(src/database/schema)
@@ -1853,7 +1853,7 @@ export const passkeyChallenges = pgTable(
 );
 ```
 
-Then implement `PasskeyStore` in the store, and register it as `passkeys` next to the other contracts:
+سپس `PasskeyStore` را در Store پیاده‌سازی کنید و آن را به‌عنوان `passkeys` کنار سایر قراردادها ثبت کنید:
 
 ```typescript
 @@filename(src/auth/drizzle-authentication.store)
@@ -1917,9 +1917,9 @@ export class DrizzleAuthenticationStore
 }
 ```
 
-Add `typeof passkeyChallenges` to the tables `trim()` accepts, so challenges nobody answered are dropped like expired links. Two of the methods are what keep a passkey from being replayed, and each is a single statement: `consumePasskeyChallenge()` hands a challenge out once, and `touchPasskey()` writes a counter only when it goes up, so of two answers with counters 6 and 5, the lower one loses whichever arrives first. With TypeORM, the first is a `DELETE ... RETURNING` like `consumeMagicLink()`, and the second an `update()` with the same condition in its `where`, counting the affected rows.
+`typeof passkeyChallenges` را به جدول‌های پذیرفته‌شده توسط `trim()` اضافه کنید تا Challengeهایی که کسی به آن‌ها پاسخ نداده مانند لینک‌های منقضی‌شده حذف شوند. دو مورد از متد‌ها مانع بازپخش Passkey می‌شوند و هر یک یک دستور واحد است: `consumePasskeyChallenge()` هر Challenge را تنها یک بار تحویل می‌دهد و `touchPasskey()` شمارنده را تنها زمانی می‌نویسد که افزایش یافته باشد؛ بنابراین از میان دو پاسخ با شمارنده‌های 6 و 5، صرف‌نظر از ترتیب رسیدن، عدد کمتر شکست می‌خورد. در TypeORM، اولی یک `DELETE ... RETURNING` مانند `consumeMagicLink()` و دومی یک `update()` با همان شرط در `where` همراه با شمارش سطرهای متأثر است.
 
-The contract suite checks the `passkeys` contract only when you list it, so a store written before passkeys still passes. Return the store as `passkeys` from `emptyStore()`, add the two tables to what it truncates, and name the contract:
+مجموعهٔ تست قرارداد، قرارداد `passkeys` را تنها زمانی بررسی می‌کند که آن را فهرست کنید؛ بنابراین Store نوشته‌شده پیش از Passkeyها همچنان با موفقیت می‌گذرد. Store را به‌عنوان `passkeys` از `emptyStore()` برگردانید، دو جدول را به فهرست Truncate آن اضافه کنید و نام قرارداد را ذکر کنید:
 
 ```typescript
 @@filename(test/drizzle-authentication.store.e2e-spec)
@@ -1928,9 +1928,9 @@ for (const c of authenticationStoreContract(() => emptyStore(db), { contracts: [
 }
 ```
 
-#### Add magic-link sign-in
+#### افزودن ورود با Magic Link
 
-A magic link signs a customer in from their inbox, without a password. The package creates and checks the links; delivering them is up to you, through a `MagicLinkHandler`. The store emails them like the verification links, with a template and a mail class of their own:
+Magic Link مشتری را از صندوق ایمیلش و بدون رمز عبور وارد می‌کند. این پکیج لینک‌ها را می‌سازد و بررسی می‌کند؛ تحویل آن‌ها از طریق یک `MagicLinkHandler` بر عهدهٔ شما است. فروشگاه آن‌ها را مانند لینک‌های تأیید، با قالب و کلاس Mail اختصاصی خودشان ایمیل می‌کند:
 
 ```html
 @@filename(src/mail/templates/magic-link.html)
@@ -1989,7 +1989,7 @@ export class MagicLinkMailer extends MagicLinkHandler {
 }
 ```
 
-Enable magic links: the handler in `AuthModule`, and the URL the links point to in the options:
+Magic Linkها را فعال کنید: Handler در `AuthModule` و URL مقصد لینک‌ها در گزینه‌ها:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -2010,9 +2010,9 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-`MagicLinkService.create()` makes a random 256-bit token, valid for 15 minutes and usable once, and passes the link to your handler. It stores the SHA-256 hash of the token combined with a secret that only this browser's transaction cookie holds (see below), so a link read from a log, or forwarded, finds nothing, even with a forged cookie. With `bindToBrowser: false`, it stores the hash of the token alone. The token is added to the URL as a `token` query parameter, and your code never sees it otherwise.
+`MagicLinkService.create()` یک Token تصادفی 256 بیتی، معتبر به مدت 15 دقیقه و یک‌بارمصرف می‌سازد و لینک را به Handler شما ارسال می‌کند. این متد Token را با Secret موجود در Transaction Cookie همین مرورگر ترکیب می‌کند و Hash حاصل از اعمال SHA-256 بر این ترکیب را ذخیره می‌کند. این Secret فقط در همان Cookie وجود دارد (ادامه را ببینید). در نتیجه با لینک خوانده‌شده از Log یا لینکی که برای شخص دیگری فرستاده شده باشد، حتی با یک Cookie جعلی هم چیزی پیدا نمی‌شود. با `bindToBrowser: false`، تنها Hash خود Token ذخیره می‌شود. Token به‌صورت پارامتر Query به نام `token` به URL اضافه می‌شود و کد شما هرگز آن را به شکل دیگری نمی‌بیند.
 
-Point the link at a page of your web app, not at the API. The page reads the token from its URL and POSTs it back. Email scanners and link previews follow links in emails with GET requests, and would use up the token before the customer clicks. The page must be on the same site as the API: requesting a link sets a cookie that the browser sends back with the token.
+لینک را به صفحه‌ای از برنامهٔ وب خود اشاره دهید، نه به API. صفحه Token را از URL خود می‌خواند و با POST برمی‌گرداند. اسکنرهای ایمیل و پیش‌نمایش‌های لینک، لینک‌های داخل ایمیل را با Requestهای GET دنبال می‌کنند و پیش از کلیک مشتری Token را مصرف می‌کردند. صفحه باید روی همان سایت API باشد: درخواست لینک یک Cookie تنظیم می‌کند که مرورگر همراه Token برمی‌گرداند.
 
 ```typescript
 @@filename(src/auth/magic-link.controller)
@@ -2046,13 +2046,13 @@ export class MagicLinkController {
 }
 ```
 
-- The request route answers 202 whether or not the address has an account, and the account is only created once the link is used. A request posted from another site's page gets a 403, as a sign-in does: that page could otherwise set this browser's transaction cookie for a link to its author's address, then get the customer to open it (login CSRF).
-- `consume()` burns the token, calls `resolveUser()`, and signs the user in through `SignInService`, which sets the cookie, so two-factor authentication still applies. `resolveUser()` returns the account with its stored `email`, and the link signs the account in only if that is the address the link was sent to, compared trimmed, lowercased and in Unicode NFC. A lookup that ignores accents or dots, as MySQL's default collation does, can't hand one mailbox another customer's account: `consume()` returns `null` instead.
-- A link works only in the browser that asked for it. `create()` sets a transaction cookie, `__Host-magic_link_tx`, and `consume()` refuses the token without it, before looking anything up: it throws a `MagicLinkError`, and the module answers it with a 401 whose `error` is `not_this_browser` and whose message tells the customer to open the latest link in the browser they requested it from, or to request a new one here. Otherwise anyone could request a link for their own address and get a customer to open it, which would sign the customer's browser in to the attacker's account (login CSRF). The refused link stays valid in the browser that requested it, and the answer reveals nothing about the token, since a made-up one gets it too. The cookie keeps the last five links the browser requested, so a customer who clicks "Resend" and then opens the first email is still signed in; a link older than those five gets the same 401. So a customer who asks for a link on the laptop and opens the email on the phone is told to open it on the laptop, or to ask for a new link on the phone, which then works there; an application that would rather let the link itself work on the phone sets `bindToBrowser: false` in the `magicLink` options. Unknown, used and expired links, and addresses the handler refuses, get the controller's one generic answer: `consume()` returns `null` for all of them, and only the `magic-link-refused` event says which it was.
-- Using the link proves the address, so accounts created by a link are verified. An account created with a password is different while its address is unverified: the link proves who owns the address now, not who chose the password, so the handler refuses it with a 403 rather than handing a pre-hijacked account to its owner. Once the owner has used the [verification link](/security/authentication#verify-email-addresses), or [reset the password](/security/authentication#reset-forgotten-passwords), magic links work for that account too.
-- `redirectTo` survives the round trip only if it's a relative path, such as `/orders`.
+- Route درخواست، صرف‌نظر از اینکه نشانی حساب دارد یا نه، با 202 پاسخ می‌دهد و حساب تنها هنگام استفاده از لینک ساخته می‌شود. Request ارسال‌شده از صفحهٔ سایت دیگر مانند ورود کد 403 می‌گیرد: آن صفحه در غیر این صورت می‌توانست Transaction Cookie این مرورگر را برای لینکی به نشانی نویسندهٔ خودش تنظیم کند و سپس مشتری را به باز کردن آن وادار کند (Login CSRF).
+- `consume()` Token را مصرف می‌کند، `resolveUser()` را فراخوانی می‌کند و کاربر را از طریق `SignInService` وارد می‌کند که Cookie را تنظیم می‌کند؛ بنابراین Two-Factor Authentication همچنان اعمال می‌شود. `resolveUser()` حساب را همراه با `email` ذخیره‌شدهٔ آن برمی‌گرداند و لینک تنها در صورتی حساب را وارد می‌کند که همان نشانی‌ای باشد که لینک به آن ارسال شده (مقایسه‌شده پس از حذف فاصله‌های ابتدا و انتها، تبدیل به حروف کوچک و نرمال‌سازی Unicode NFC). جست‌وجویی که نشانه‌های اکسنت یا نقطه‌ها را نادیده بگیرد، مانند Collation پیش‌فرض MySQL، نمی‌تواند حساب مشتری دیگری را به یک صندوق ایمیل تحویل دهد: در عوض `consume()` مقدار `null` برمی‌گرداند.
+- هر لینک تنها در مرورگری کار می‌کند که آن را درخواست کرده است. `create()` یک Transaction Cookie با نام `__Host-magic_link_tx` تنظیم می‌کند و `consume()` بدون آن، پیش از هر جست‌وجویی، Token را رد می‌کند: خطای `MagicLinkError` پرتاب می‌کند و Module با کد 401 و `error` برابر `not_this_browser` پاسخ می‌دهد که پیام آن به مشتری می‌گوید آخرین لینک را در همان مرورگری که درخواست کرده باز کند یا لینک جدیدی اینجا بخواهد. در غیر این صورت هر کسی می‌توانست برای نشانی خودش لینک بخواهد و مشتری را به باز کردن آن وادار کند که مرورگر مشتری را وارد حساب مهاجم می‌کرد (Login CSRF). لینک ردشده در مرورگر درخواست‌کننده معتبر باقی می‌ماند و پاسخ چیزی دربارهٔ Token فاش نمی‌کند، زیرا یک Token ساختگی نیز همین پاسخ را می‌گیرد. Cookie پنج لینک آخر درخواستی این مرورگر را نگه می‌دارد؛ بنابراین مشتری‌ای که روی «Resend» کلیک کند و سپس ایمیل اول را باز کند همچنان وارد می‌شود؛ لینک قدیمی‌تر از آن پنج مورد همان 401 را می‌گیرد. در نتیجه به مشتری‌ای که روی لپ‌تاپ لینک خواسته و ایمیل را روی گوشی باز می‌کند گفته می‌شود آن را روی لپ‌تاپ باز کند یا روی گوشی لینک جدید بخواهد تا آنجا کار کند؛ برنامه‌ای که ترجیح می‌دهد خود لینک روی گوشی نیز کار کند، `bindToBrowser: false` را در گزینه‌های `magicLink` تنظیم می‌کند. لینک‌های ناشناس، مصرف‌شده و منقضی‌شده و نشانی‌هایی که Handler رد می‌کند همگی همان پاسخ عمومی Controller را می‌گیرند: `consume()` برای همهٔ آن‌ها `null` برمی‌گرداند و تنها Event `magic-link-refused` دلیل آن را اعلام می‌کند.
+- استفاده از لینک نشانی را اثبات می‌کند؛ بنابراین حساب‌های ساخته‌شده با لینک تأییدشده هستند. حساب ساخته‌شده با رمز عبور تا زمانی که نشانی‌اش تأییدنشده باشد متفاوت است: لینک اثبات می‌کند اکنون چه کسی مالک نشانی است، نه اینکه چه کسی رمز عبور را انتخاب کرده؛ بنابراین Handler به‌جای تحویل یک حساب پیش‌تصاحب‌شده به مالکش، آن را با کد 403 رد می‌کند. پس از آنکه مالک از [لینک تأیید](/security/authentication#verify-email-addresses) استفاده کند یا [رمز عبور را بازنشانی کند](/security/authentication#reset-forgotten-passwords)، Magic Linkها برای آن حساب نیز کار می‌کنند.
+- مقدار `redirectTo` تنها در صورتی در طول رفت‌وبرگشت حفظ می‌شود که یک مسیر نسبی مانند `/orders` باشد.
 
-With the Zod schema:
+با Zod Schema:
 
 ```typescript
 @@filename(src/auth/magic-link.controller)
@@ -2065,7 +2065,7 @@ async request(@Body({ schema: emailSchema }) body: EmailDto, @Body('redirectTo')
 }
 ```
 
-Register the controller:
+Controller را ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -2076,9 +2076,9 @@ controllers: [
 ],
 ```
 
-#### Add a sign-in code to the magic-link email
+#### افزودن کد ورود به ایمیل Magic Link
 
-A link only helps a customer who can open it where they asked for it. A short code that they type on the screen where they started covers the rest: mail read on the phone for a sign-in begun on the laptop, the mobile app, and an API that has no page for a link to open. With `code` set, each magic-link email carries both:
+لینک تنها به مشتری‌ای کمک می‌کند که بتواند آن را در همان جایی که درخواست کرده باز کند. یک کد کوتاه که مشتری در صفحهٔ شروع تایپ می‌کند بقیهٔ حالت‌ها را پوشش می‌دهد: خواندن ایمیل روی گوشی پس از شروع فرایند ورود روی لپ‌تاپ، اپلیکیشن موبایل، و API بدون صفحه برای باز کردن لینک. با تنظیم `code`، هر ایمیل Magic Link هر دو را همراه دارد:
 
 ```typescript
 @@filename(src/app.module)
@@ -2090,7 +2090,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-The handler's `send()` now gets the code with the link. Give it a template of its own, and choose the template by whether there is a code: an address that already has three codes waiting gets the link alone (see below).
+اکنون متد `send()` در Handler، کد را همراه با لینک دریافت می‌کند. برای آن قالب اختصاصی در نظر بگیرید و بر اساس وجود یا نبود کد قالب را انتخاب کنید: نشانی‌ای که از قبل سه کد در انتظار دارد تنها لینک را دریافت می‌کند (ادامه را ببینید).
 
 ```html
 @@filename(src/mail/templates/magic-link-code.html)
@@ -2113,7 +2113,7 @@ export class MagicLinkMail implements Mailable<MagicLink> {
 }
 ```
 
-The web app shows a field for the code after it asked for the email, and posts what the customer types, with the address they asked with:
+برنامهٔ وب پس از درخواست ایمیل، فیلدی برای کد نمایش می‌دهد و آنچه مشتری تایپ می‌کند همراه با نشانی درخواستی POST می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.dto)
@@ -2146,15 +2146,15 @@ async code(@Body() body: SignInCodeDto) {
 }
 ```
 
-`consumeCode()` answers as `consume()` does: a session through `SignInService`, so two-factor authentication still applies, or `null`, with a `magic-link-refused` event that says why. The differences come from a code being short:
+`consumeCode()` مانند `consume()` پاسخ می‌دهد: یک Session از طریق `SignInService` تا Two-Factor Authentication همچنان اعمال شود، یا `null` همراه با Event `magic-link-refused` که دلیل آن را بیان می‌کند. تفاوت‌ها ناشی از کوتاه بودن کد هستند:
 
-- **One email signs in once.** The code and the link spend each other: whichever is used first, the other stops working, and a code and a link that arrive at the same moment sign in once.
-- **A code takes five guesses**, right or wrong, counted before each one is checked, so a burst of parallel guesses gets five checks and no more. After that the code is refused as `locked`, while the link in the same email still works. Spaces and hyphens in what the customer types are ignored, and something that couldn't be a code isn't counted.
-- **An address has at most three codes waiting.** Each new code is five more guesses, so past three, `create()` sends the link alone until a code expires or signs in. A code that used up its guesses keeps its place until it expires. With the defaults, that is 15 guesses at a six-digit code per 15 minutes for one address. `code` also takes an object, `{{ '{' }} length, maxAttempts, maxPerEmail {{ '}' }}`, to change the three numbers.
-- **A code works only in the browser that asked for it**, like its link: `consumeCode()` reads the same transaction cookie, and without it throws the `MagicLinkError` that the module answers with `not_this_browser`. That stops a code someone read over the customer's shoulder or talked them into reading out. It doesn't stop guessing: anyone can ask for a code for someone else's address and guess from their own browser, which is what the two limits above are for.
-- **The throttler adds limits of its own.** With [Rate-limit sign-in](/security/authentication#rate-limit-sign-in) in place, the request route takes 3 requests per 15 minutes for one address from one IP address, and the routes that check a code fall under the `account` limit, like every route whose body names an `email`: 5 requests per 15 minutes. Those slow one client down. The package's two limits hold whatever the IP address. From many IP addresses, someone can still keep a customer's address at three waiting codes, and the customer's email then carries the link alone.
+- **با هر ایمیل فقط یک بار می‌توان وارد شد.** از کد و لینک، هرکدام زودتر استفاده شود، دیگری از اعتبار می‌افتد. حتی اگر کد و لینک هم‌زمان برسند، ورود فقط یک بار انجام می‌شود.
+- **برای وارد کردن هر کد حداکثر پنج بار می‌توان تلاش کرد**. هر تلاش، چه درست و چه غلط، پیش از بررسی کد شمرده می‌شود. بنابراین حتی اگر تعداد زیادی تلاش به‌صورت موازی انجام شود، فقط پنج مورد بررسی می‌شوند. پس از آن کد با وضعیت `locked` رد می‌شود، در حالی که لینک موجود در همان ایمیل همچنان کار می‌کند. فاصله‌ها و خط تیره‌ها در ورودی مشتری نادیده گرفته می‌شوند و مقداری که اصلاً نتواند کد باشد شمارش نمی‌شود.
+- **یک نشانی حداکثر سه کد در انتظار دارد.** با هر کد جدید پنج فرصت دیگر برای حدس زدن کد فراهم می‌شود. به همین دلیل، پس از سه کد، `create()` فقط لینک را می‌فرستد تا یکی از کدها منقضی شود یا مشتری با آن وارد شود. اگر تعداد تلاش‌های مجاز برای کدی به پایان برسد، آن کد تا زمان انقضا همچنان جزو سه کد محسوب می‌شود. با تنظیمات پیش‌فرض، برای هر نشانی در هر 15 دقیقه 15 فرصت برای حدس زدن کد شش‌رقمی وجود دارد. `code` یک شیء به شکل `{{ '{' }} length, maxAttempts, maxPerEmail {{ '}' }}` نیز برای تغییر این سه عدد می‌پذیرد.
+- **کد تنها در مرورگری کار می‌کند که آن را درخواست کرده است**، مانند لینکش: `consumeCode()` همان Transaction Cookie را می‌خواند و بدون آن خطای `MagicLinkError` پرتاب می‌کند که Module به آن با `not_this_browser` پاسخ می‌دهد. به این ترتیب، اگر کسی با نگاه کردن به صفحهٔ مشتری کد را ببیند یا او را ترغیب کند که کد را با صدای بلند بخواند، نمی‌تواند از آن استفاده کند. با این حال، این سازوکار مانع حدس زدن کد نمی‌شود: هر کسی می‌تواند برای نشانی فرد دیگری کد بخواهد و از مرورگر خودش حدس بزند، که دو محدودیت بالا برای همین است.
+- **Throttler محدودیت‌های خودش را اضافه می‌کند.** با فعال بودن [محدودسازی نرخ ورود](/security/authentication#محدودسازی-نرخ-ورود)، Route درخواست 3 Request در هر 15 دقیقه برای یک نشانی از یک نشانی IP می‌پذیرد و Routeهای بررسی کد زیر محدودیت `account` قرار می‌گیرند، مانند تمام Routeهایی که Body آن‌ها `email` دارد: 5 Request در هر 15 دقیقه. این‌ها یک Client را کند می‌کنند. دو محدودیت پکیج صرف‌نظر از نشانی IP برقرارند. از چند نشانی IP، فردی همچنان می‌تواند نشانی مشتری را روی سه کد در انتظار نگه دارد که در آن صورت ایمیل مشتری تنها لینک را همراه دارد.
 
-The mobile app has no cookie session to put the customer in. It exchanges the code for tokens instead, and sends the second factor in the same request:
+اپلیکیشن موبایل برای ورود مشتری از Session مبتنی بر Cookie استفاده نمی‌کند. در عوض کد را با Tokenها مبادله می‌کند و عامل دوم را در همان Request ارسال می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.dto)
@@ -2201,11 +2201,11 @@ async code(@Body() body: CodeTokenRequestDto) {
 }
 ```
 
-- `exchangeCode()` is `TokenService.issue()` with the emailed code as the first factor, and `email-code` as the `method` of the `sign-in` event. For a customer with an authenticator, a request without `totp` gets the same 401 with `mfa_required` as the [password route](/security/authentication#add-two-factor-authentication), and the app asks for the code from the authenticator and sends the request again.
-- **The emailed code is spent only when tokens are issued**, so it is still good for that second request. Each request counts as one of its five guesses, though, including the one that only lacked the second factor.
-- **The app sends the transaction cookie back**, which the request route set when the app asked for the email. An HTTP client that keeps cookies does this on its own; one that doesn't can send the `Set-Cookie` value it received as its `Cookie` header. An application whose clients can't do either sets `bindToBrowser: false`, which also lets links open on another device.
+- `exchangeCode()` همان `TokenService.issue()` با کد ایمیل‌شده به‌عنوان عامل نخست و `email-code` به‌عنوان `method` در Event `sign-in` است. برای مشتری دارای Authenticator، Request بدون `totp` همان 401 با `mfa_required` را مانند [Route رمز عبور](/security/authentication#add-two-factor-authentication) می‌گیرد و اپلیکیشن کد را از Authenticator می‌خواهد و Request را دوباره می‌فرستد.
+- **کد ایمیل‌شده تنها هنگام صدور Tokenها مصرف می‌شود**؛ بنابراین برای آن Request دوم همچنان معتبر است. با این حال هر Request به‌عنوان یکی از پنج حدس آن شمارش می‌شود، از جمله درخواستی که تنها فاقد عامل دوم بود.
+- **اپلیکیشن Transaction Cookie را برمی‌گرداند** که Route درخواست هنگام تقاضای ایمیل تنظیم کرده بود. یک HTTP Client که Cookieها را نگه می‌دارد این کار را خودکار انجام می‌دهد؛ اما Client فاقد این قابلیت می‌تواند مقدار `Set-Cookie` دریافتی را به‌عنوان Header `Cookie` ارسال کند. برنامه‌ای که Clientهایش هیچ‌کدام را نمی‌توانند انجام دهند `bindToBrowser: false` را تنظیم می‌کند که باعث می‌شود لینک‌ها روی دستگاه دیگر نیز باز شوند.
 
-Codes live in memory until they have a store, kept by the `magicLinkCodes` contract, which only applications that set `code` need. Once you [keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database), add a table:
+کدها تا زمانی که Store نداشته باشند در حافظه می‌مانند و توسط قرارداد `magicLinkCodes` نگهداری می‌شوند که تنها برنامه‌های تنظیم‌کنندهٔ `code` به آن نیاز دارند. پس از آنکه [Sessionها و Tokenها را در پایگاه‌داده نگه داشتید](/security/authentication#keep-sessions-and-tokens-in-your-database)، یک جدول اضافه کنید:
 
 ```typescript
 @@filename(src/database/schema)
@@ -2230,7 +2230,7 @@ export const magicLinkCodes = pgTable(
 );
 ```
 
-Then implement `MagicLinkCodeStore` in the store, and register it as `magicLinkCodes` next to the other contracts:
+سپس `MagicLinkCodeStore` را در Store پیاده‌سازی کنید و آن را به‌عنوان `magicLinkCodes` کنار سایر قراردادها ثبت کنید:
 
 ```typescript
 @@filename(src/auth/drizzle-authentication.store)
@@ -2265,11 +2265,11 @@ async deleteMagicLinkCode(id: string): Promise<void> {
 }
 ```
 
-Add `typeof magicLinkCodes` to the tables `trim()` accepts. The first two methods are what keep a short code from being guessed. `saveMagicLinkCode()` inserts before it counts, as `recordMfaFailure()` does, and `attemptMagicLinkCodes()` adds the guess in the statement that returns the code, never a read followed by a write. With TypeORM, the first is an `insert()`, a `countBy()` and a `delete()`, each on its own, and the second an `update()` in the query builder with `set({{ '{' }} attempts: () => 'attempts + 1' {{ '}' }})` and `returning('*')`.
+`typeof magicLinkCodes` را به جدول‌های پذیرفته‌شده توسط `trim()` اضافه کنید. دو متد اول همان‌هایی هستند که مانع حدس زدن کد کوتاه می‌شوند. `saveMagicLinkCode()` مانند `recordMfaFailure()` ابتدا درج و سپس شمارش می‌کند، و `attemptMagicLinkCodes()` حدس را در همان دستوری اضافه می‌کند که کد را برمی‌گرداند، نه به‌صورت خواندن و سپس نوشتن. در TypeORM، اولی یک `insert()`، یک `countBy()` و یک `delete()` هر یک به‌طور مستقل است، و دومی یک `update()` در Query Builder با `set({{ '{' }} attempts: () => 'attempts + 1' {{ '}' }})` و `returning('*')`.
 
-The store keeps a hash of each code, made with the secret from the browser's transaction cookie, so the table alone gives nobody six digits to check. With `bindToBrowser: false` there is no such secret, and whoever reads the table could work a code out before it expires.
+Store یک Hash از هر کد نگهداری می‌کند که با Secret موجود در Transaction Cookie مرورگر ساخته شده است؛ بنابراین صرفاً با دسترسی به جدول نمی‌توان درستی حدس‌ها دربارهٔ کد شش‌رقمی را بررسی کرد. با `bindToBrowser: false` چنین Secretی وجود ندارد و هر کس جدول را بخواند می‌تواند پیش از انقضا کد را کشف کند.
 
-The contract suite checks the `magicLinkCodes` contract only when you list it. Return the store as `magicLinkCodes` from `emptyStore()`, add the table to what it truncates, and name the contract:
+مجموعهٔ تست قرارداد، قرارداد `magicLinkCodes` را تنها زمانی بررسی می‌کند که آن را فهرست کنید. Store را به‌عنوان `magicLinkCodes` از `emptyStore()` برگردانید، جدول را به فهرست Truncate آن اضافه کنید و نام قرارداد را ذکر کنید:
 
 ```typescript
 @@filename(test/drizzle-authentication.store.e2e-spec)
@@ -2278,15 +2278,15 @@ for (const c of authenticationStoreContract(() => emptyStore(db), { contracts: [
 }
 ```
 
-#### Hand a magic link to the mobile app
+#### تحویل Magic Link به اپلیکیشن موبایل
 
-A customer of the mobile app who taps the link in the email lands in a browser, not in the app, and the browser's session cookie is no use to the app. A handoff takes the sign-in back to the app, the way native apps sign in with OAuth (RFC 8252), with PKCE:
+مشتری اپلیکیشن موبایل که روی لینک داخل ایمیل ضربه می‌زند وارد مرورگر می‌شود نه اپلیکیشن، و Session Cookie مرورگر به کار اپلیکیشن نمی‌آید. یک Handoff ورود را به شیوهٔ ورود اپلیکیشن‌های بومی با OAuth (RFC 8252) و با PKCE به اپلیکیشن برمی‌گرداند:
 
-1. The app makes a random `code_verifier`, keeps it, and asks for the link with its callback URL and the verifier's SHA-256 hash, the challenge.
-2. The link opens the web page as before. The page posts what the link carries, and the API answers with where to send the browser: the app's callback URL, with a one-time code.
-3. The app exchanges the code, its verifier and the customer's second factor for tokens.
+1. اپلیکیشن یک `code_verifier` تصادفی می‌سازد، آن را نگه می‌دارد و لینک را همراه با Callback URL خود و SHA-256 Hash مربوط به Verifier (یعنی Challenge) درخواست می‌کند.
+2. لینک مانند قبل صفحهٔ وب را باز می‌کند. صفحه آنچه را لینک همراه دارد POST می‌کند و API پاسخ می‌دهد مرورگر را به کجا بفرستد: Callback URL اپلیکیشن همراه با یک کد یک‌بارمصرف.
+3. اپلیکیشن کد، Verifier خود و عامل دوم مشتری را با Tokenها مبادله می‌کند.
 
-Enable it with the callback URLs of your clients. It needs `accessToken`, which [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app) configured:
+آن را با Callback URLهای Clientهای خود فعال کنید. به `accessToken` نیاز دارد که در [صدور Token برای اپلیکیشن موبایل](/security/authentication#صدور-token-برای-اپلیکیشن-موبایل) پیکربندی شد:
 
 ```typescript
 @@filename(src/app.module)
@@ -2301,7 +2301,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-The request route passes on what the app sent, and a second route serves the page:
+Route درخواست آنچه را اپلیکیشن ارسال کرده منتقل می‌کند و Route دوم به صفحه سرویس می‌دهد:
 
 ```typescript
 @@filename(src/auth/magic-link.controller)
@@ -2330,7 +2330,7 @@ async handOff(@Body('token') token: string, @Body('handoff') handoff: HandoffReq
 }
 ```
 
-A link made for the app has three more query parameters than `token`: `redirect_uri`, `code_challenge` and, if the app sent one, `state`. The page tells the two kinds of link apart by them, and posts them back as it found them:
+لینکی که برای اپلیکیشن ساخته شده سه پارامتر Query بیشتر از `token` دارد: `redirect_uri`، `code_challenge` و در صورت ارسال توسط اپلیکیشن، `state`. صفحه دو نوع لینک را از روی آن‌ها از هم تشخیص می‌دهد و همان‌طور که یافته POST می‌کند:
 
 ```typescript
 @@filename(magic)
@@ -2353,7 +2353,7 @@ if (redirectUri) {
 }
 ```
 
-The app is opened with `?code=...&state=...`, and exchanges the code:
+اپلیکیشن با `?code=...&state=...` باز می‌شود و کد را مبادله می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.dto)
@@ -2408,7 +2408,7 @@ async handoff(@Body() body: HandoffTokenRequestDto) {
 }
 ```
 
-On the app's side, the verifier is 32 random bytes in base64url, and the challenge is the base64url SHA-256 hash of that text. The API takes no other kind of challenge:
+در سمت اپلیکیشن، Verifier برابر 32 بایت تصادفی در قالب base64url است و Challenge برابر SHA-256 Hash آن متن در قالب base64url است. API هیچ نوع Challenge دیگری نمی‌پذیرد:
 
 ```typescript
 const base64url = (bytes: ArrayBuffer | Uint8Array) =>
@@ -2423,20 +2423,20 @@ await post('/auth/magic-link', {
 });
 ```
 
-- **The callback URL must be listed, exactly.** A `redirectUri` that isn't one of `handoff.redirectUris`, character for character, gets a 400 when the app asks and again when the page posts, before the link is looked at. There are no prefixes or wildcards, and the port counts, so a command-line tool listens on a fixed one.
-- **A link made for the app can't become a cookie session, and the other way round.** It is stored under its token together with the callback URL, the challenge and the state, so `handOff()` finds it only with the values the app asked with, and `consume()` never finds it. A page can't send the code anywhere else, and calling the wrong one of the two uses nothing up.
-- **Such a link opens in any browser.** It sets no transaction cookie: the mail is opened wherever the customer reads it, and the app's verifier is what ties the sign-in to the app that asked.
-- **The code is worth nothing without the verifier.** `exchange()` hashes the verifier and compares it with the challenge the sign-in started with. A code presented with another verifier is gone, since whoever sent it isn't the app it was made for, and a code presented several times at once issues tokens once.
-- **The second factor goes in the same request.** For a customer with an authenticator, an exchange without `totp` gets the 401 with `mfa_required`, and the same code works again with one. A code lasts 5 minutes (`handoff.ttl`), long enough to type it.
-- **Nobody is signed in until the exchange.** `handOff()` creates no session and sets no cookie. The `sign-in` event comes from `exchange()`, with `magic-link` as its `method`, and a refused exchange is a `handoff-refused` event with `unknown`, `expired` or `verifier` as its reason.
+- **Callback URL باید دقیقاً در فهرست باشد.** یک `redirectUri` که نویسه به نویسه یکی از مقادیر `handoff.redirectUris` نباشد، هنگام درخواست اپلیکیشن و دوباره هنگام POST صفحه، پیش از بررسی لینک، کد 400 می‌گیرد. هیچ پیشوند یا Wildcard وجود ندارد و Port نیز مهم است؛ بنابراین یک ابزار خط فرمان روی یک Port ثابت گوش می‌دهد.
+- **با لینک مخصوص اپلیکیشن نمی‌توان Session مبتنی بر Cookie ایجاد کرد و با لینک مخصوص چنین Sessionی هم نمی‌توان وارد اپلیکیشن شد.** این لینک زیر Token خود همراه با Callback URL، Challenge و State ذخیره می‌شود؛ بنابراین `handOff()` آن را تنها با همان مقادیری که اپلیکیشن درخواست کرده می‌یابد و `consume()` هرگز آن را پیدا نمی‌کند. یک صفحه نمی‌تواند کد را به جای دیگری بفرستد و فراخوانی متد اشتباه از میان این دو چیزی را مصرف نمی‌کند.
+- **چنین لینکی در هر مرورگری باز می‌شود.** هیچ Transaction Cookie تنظیم نمی‌کند: ایمیل هرجا که مشتری آن را بخواند باز می‌شود و Verifier اپلیکیشن همان چیزی است که ورود را به اپلیکیشن درخواست‌کننده پیوند می‌دهد.
+- **کد بدون Verifier ارزشی ندارد.** `exchange()` Verifier را Hash می‌کند و با Challenge شروع ورود مقایسه می‌کند. کدی که با Verifier دیگری ارائه شود از بین می‌رود، زیرا ارسال‌کننده همان اپلیکیشنی نیست که کد برایش ساخته شده است. اگر کد چند بار هم‌زمان ارسال شود، Tokenها فقط یک بار صادر می‌شوند.
+- **عامل دوم در همان Request ارسال می‌شود.** برای مشتری دارای Authenticator، مبادله بدون `totp` کد 401 با `mfa_required` می‌گیرد و همان کد دوباره همراه با آن کار می‌کند. هر کد 5 دقیقه (`handoff.ttl`) دوام می‌آورد که برای تایپ آن کافی است.
+- **تا پیش از مبادله هیچ‌کس وارد نشده است.** `handOff()` هیچ Session نمی‌سازد و هیچ Cookie تنظیم نمی‌کند. Event `sign-in` از `exchange()` با `magic-link` به‌عنوان `method` می‌آید و مبادلهٔ ردشده یک Event `handoff-refused` با دلیل `unknown`، `expired` یا `verifier` است.
 
-PKCE protects a sign-in that the app started itself. It doesn't help when someone else asked for the link: whoever requests a link to a customer's address holds the verifier, and if the customer opens that link, the callback URL alone decides who receives the code. So what you list in `redirectUris` matters. An `https:` link that your app has claimed reaches only your app. A scheme of your own, such as `com.example.app:/signed-in`, can be registered by any app on the device, and a loopback address, such as `http://127.0.0.1:8123/callback` for a command-line tool, is answered by whichever process listens there. Both are accepted; plain `http:` anywhere else, a fragment, and schemes such as `javascript:` fail at startup.
+اگر خود اپلیکیشن فرایند ورود را آغاز کرده باشد، PKCE از این فرایند محافظت می‌کند. هنگامی که فرد دیگری درخواست لینک کرده باشد کمکی نمی‌کند: هر کس برای نشانی مشتری لینک بخواهد Verifier را دارد و اگر مشتری آن لینک را باز کند، تنها Callback URL تعیین می‌کند چه کسی کد را بگیرد. بنابراین آنچه در `redirectUris` فهرست می‌کنید اهمیت دارد. یک لینک `https:` که اپلیکیشن شما مالکیتش را ثبت کرده تنها به اپلیکیشن شما می‌رسد. یک Scheme اختصاصی مانند `com.example.app:/signed-in` می‌تواند توسط هر اپلیکیشنی روی دستگاه ثبت شود، و یک نشانی Loopback مانند `http://127.0.0.1:8123/callback` برای یک ابزار خط فرمان توسط هر فرایندی که آنجا گوش دهد پاسخ داده می‌شود. هر دو پذیرفته می‌شوند؛ `http:` ساده در هر جای دیگر، Fragment و Schemeهایی مانند `javascript:` در زمان راه‌اندازی شکست می‌خورند.
 
-With [`magicLink.code`](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) set as well, the same email carries a code, and a customer who would rather type it into the app does that instead: the link and the code still spend each other.
+با تنظیم هم‌زمان [`magicLink.code`](/security/authentication#add-a-sign-in-code-to-the-magic-link-email)، همان ایمیل حاوی یک کد هم خواهد بود. مشتری در صورت تمایل می‌تواند به‌جای باز کردن لینک، کد را در اپلیکیشن وارد کند. همچنان با استفاده از هرکدام، دیگری از اعتبار می‌افتد.
 
-`HandoffService` isn't tied to magic links. `start(userId, handoff)` makes the code for a user whose first factor you checked yourself, such as a password entered on a page in the system browser, and returns the callback URL to send the browser to. `check(handoff)` validates what a client sent before you begin.
+`HandoffService` به Magic Linkها محدود نیست. `start(userId, handoff)` کد را برای کاربری می‌سازد که عامل نخست او را خودتان بررسی کرده‌اید، مانند رمز عبور واردشده در صفحه‌ای در مرورگر سیستم، و Callback URL برای هدایت مرورگر را برمی‌گرداند. `check(handoff)` پیش از شروع، آنچه را Client ارسال کرده اعتبارسنجی می‌کند.
 
-Handoff codes live in memory until they have a store, kept by the `handoffs` contract, which only applications that configure `handoff` need. Once you [keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database), add a table:
+کدهای Handoff تا زمانی که Store نداشته باشند در حافظه می‌مانند و توسط قرارداد `handoffs` نگهداری می‌شوند که تنها برنامه‌های پیکربندی‌کنندهٔ `handoff` به آن نیاز دارند. پس از آنکه [Sessionها و Tokenها را در پایگاه‌داده نگه داشتید](/security/authentication#keep-sessions-and-tokens-in-your-database)، یک جدول اضافه کنید:
 
 ```typescript
 @@filename(src/database/schema)
@@ -2455,7 +2455,7 @@ export const handoffs = pgTable(
 );
 ```
 
-Then implement `HandoffStore` in the store, and register it as `handoffs` next to the other contracts:
+سپس `HandoffStore` را در Store پیاده‌سازی کنید و آن را به‌عنوان `handoffs` کنار سایر قراردادها ثبت کنید:
 
 ```typescript
 @@filename(src/auth/drizzle-authentication.store)
@@ -2480,11 +2480,11 @@ async consumeHandoff(id: string): Promise<HandoffRecord | undefined> {
 }
 ```
 
-Add `typeof handoffs` to the tables `trim()` accepts. With TypeORM, the three are an `insert()`, a `findOneBy()` and the same `DELETE ... RETURNING` as `consumeMagicLink()`. The contract suite checks the `handoffs` contract only when you list it, like `magicLinkCodes`: return the store as `handoffs` from `emptyStore()`, add the table to what it truncates, and name the contract.
+`typeof handoffs` را به جدول‌های پذیرفته‌شده توسط `trim()` اضافه کنید. در TypeORM، این سه متد یک `insert()`، یک `findOneBy()` و همان `DELETE ... RETURNING` مشابه `consumeMagicLink()` هستند. مجموعهٔ تست قرارداد، قرارداد `handoffs` را مانند `magicLinkCodes` تنها زمانی بررسی می‌کند که آن را فهرست کنید: Store را به‌عنوان `handoffs` از `emptyStore()` برگردانید، جدول را به فهرست Truncate آن اضافه کنید و نام قرارداد را ذکر کنید.
 
-#### Add a code to the password reset email
+#### افزودن کد به ایمیل بازنشانی رمز عبور
 
-A reset link has the same gap as a magic link: the mail is read on the phone while the customer waits at the laptop, or the mobile app has no page for the link to open. With `code` set, each reset email also carries a short code, which the customer types where they asked for the reset, together with the new password:
+لینک بازنشانی هم همان محدودیت Magic Link را دارد: ایمیل روی گوشی خوانده می‌شود در حالی که مشتری پای لپ‌تاپ منتظر است، یا اپلیکیشن موبایل صفحه‌ای برای باز کردن لینک ندارد. با تنظیم `code`، هر ایمیل بازنشانی یک کد کوتاه نیز همراه دارد که مشتری آن را در همان جایی که درخواست بازنشانی داده، همراه با رمز عبور جدید تایپ می‌کند:
 
 ```typescript
 @@filename(src/app.module)
@@ -2496,7 +2496,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-The handler's `send()` now gets the code with the link. As with sign-in codes, choose the template by whether there is one: an address that already has three reset codes waiting gets the link alone.
+اکنون متد `send()` در Handler کد را همراه با لینک دریافت می‌کند. مانند کدهای ورود، بر اساس وجود یا نبود کد قالب را انتخاب کنید: نشانی‌ای که از قبل سه کد بازنشانی در انتظار دارد تنها لینک را دریافت می‌کند.
 
 ```html
 @@filename(src/mail/templates/password-reset-code.html)
@@ -2519,7 +2519,7 @@ export class PasswordResetMail implements Mailable<PasswordResetLink> {
 }
 ```
 
-The route takes the address the customer asked with, the code, and the new password, under the sign-up rules:
+Route طبق قواعد ثبت‌نام، نشانی ایمیلی که مشتری با آن درخواست بازنشانی داده است، کد و رمز عبور جدید را دریافت می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.dto)
@@ -2557,19 +2557,19 @@ async resetWithCode(@Body() body: ResetPasswordWithCodeDto) {
 }
 ```
 
-`resetWithCode()` does everything [`reset()`](/security/authentication#reset-forgotten-passwords) does once it has the right code: it ends the account's sessions and refresh tokens, invalidates its other reset links, and marks the address verified. For a code it refuses, it resolves `null`, with a `password-reset-refused` event that says why. The code of the `forgot` route stays as it is.
+`resetWithCode()` پس از دریافت کد درست، تمام کارهای [`reset()`](/security/authentication#reset-forgotten-passwords) را انجام می‌دهد: Sessionها و Refresh Tokenهای حساب را پایان می‌دهد، سایر لینک‌های بازنشانی آن را باطل می‌کند و نشانی را تأییدشده علامت‌گذاری می‌کند. برای کدی که رد شود، به `null` Resolve می‌شود همراه با Event `password-reset-refused` که دلیل آن را بیان می‌کند. کد Route `forgot` بدون تغییر باقی می‌ماند.
 
-- **One email resets once.** The code and the link spend each other. When a step fails before the new password is stored, such as a `validateNewPassword()` of your handler that refuses the password, both work again, and the guess isn't counted.
-- **The limits are those of [sign-in codes](/security/authentication#add-a-sign-in-code-to-the-magic-link-email)**: five guesses per code, and three codes waiting per address, counted apart from its sign-in codes. A reset code lives as long as its link, so with the defaults that is 15 guesses at a six-digit code per hour for one address. `code` takes the same object, `{{ '{' }} length, maxAttempts, maxPerEmail {{ '}' }}`.
-- **A code works only in the browser that asked for it.** `request()` sets a transaction cookie, `__Host-password_reset_tx`, for every address, so the cookie doesn't reveal who has an account. Without that cookie, `resetWithCode()` throws a `PasswordResetError`, which the module answers with a 401 and `not_this_browser`. The link isn't bound, and still opens anywhere. `bindToBrowser: false` lets a code work on any device too.
-- **`forgot` now refuses other origins.** While codes are bound to the browser, `request()` answers 403 to a request from an origin that is neither the API's own nor in `session.trustedOrigins`, whatever the address, so another site's page can't fill the customer's cookie with its own resets.
-- **Someone else can use up an address's codes.** Asking for resets of a customer's address from another browser keeps it at three waiting codes, and the customer's email then carries the link alone, which still works.
+- **با هر ایمیل فقط یک بار می‌توان رمز عبور را بازنشانی کرد.** استفاده از کد، لینک را باطل می‌کند و برعکس. هنگامی که مرحله‌ای پیش از ذخیرهٔ رمز عبور جدید شکست بخورد، مانند `validateNewPassword()` در Handler شما که رمز عبور را رد کند، هر دو دوباره کار می‌کنند و این تلاش شمرده نمی‌شود.
+- **محدودیت‌ها همان محدودیت‌های [کدهای ورود](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) هستند**: پنج حدس به‌ازای هر کد و سه کد در انتظار به‌ازای هر نشانی که جدا از کدهای ورود آن شمارش می‌شوند. مدت اعتبار کد بازنشانی با مدت اعتبار لینک آن یکسان است. با تنظیمات پیش‌فرض، برای هر نشانی در هر ساعت 15 فرصت برای حدس زدن کد شش‌رقمی وجود دارد. `code` همان شیء `{{ '{' }} length, maxAttempts, maxPerEmail {{ '}' }}` را می‌پذیرد.
+- **کد تنها در مرورگری کار می‌کند که آن را درخواست کرده است.** `request()` یک Transaction Cookie با نام `__Host-password_reset_tx` برای هر نشانی تنظیم می‌کند تا Cookie فاش نکند چه کسی حساب دارد. بدون آن Cookie، `resetWithCode()` خطای `PasswordResetError` پرتاب می‌کند که Module به آن با 401 و `not_this_browser` پاسخ می‌دهد. لینک مقید نیست و همچنان همه‌جا باز می‌شود. `bindToBrowser: false` اجازه می‌دهد کد نیز روی هر دستگاهی کار کند.
+- **`forgot` اکنون سایر Originها را رد می‌کند.** تا زمانی که کدها به مرورگر مقید هستند، `request()` صرف‌نظر از نشانی ایمیل، به Requestهایی که Origin آن‌ها با Origin خود API متفاوت است و در `session.trustedOrigins` هم نیامده است، پاسخ 403 می‌دهد تا صفحهٔ سایت دیگر نتواند Cookie مشتری را با بازنشانی‌های خودش پر کند.
+- **فرد دیگری می‌تواند سهمیهٔ کدهای یک نشانی را تمام کند.** با درخواست‌های بازنشانی برای نشانی مشتری از مرورگری دیگر می‌توان تعداد کدهای در انتظار آن نشانی را در سقف سه کد نگه داشت. در این صورت ایمیلی که مشتری دریافت می‌کند فقط حاوی لینک است و آن لینک همچنان کار می‌کند.
 
-The mobile app asks for the email with the same `forgot` route, and sends the transaction cookie back with the code, as it does for [sign-in codes](/security/authentication#add-a-sign-in-code-to-the-magic-link-email). It has no use for a session cookie, so give it a route of its own that leaves `signIn` out, and have it [ask for tokens](/security/authentication#issue-tokens-to-the-mobile-app) with the new password.
+اپلیکیشن موبایل ایمیل را با همان Route `forgot` درخواست می‌کند و Transaction Cookie را مانند [کدهای ورود](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) همراه کد برمی‌گرداند. نیازی به Session Cookie ندارد؛ بنابراین Route اختصاصی برایش بگذارید که `signIn` را حذف کند و از آن بخواهید با رمز عبور جدید [درخواست Token کند](/security/authentication#issue-tokens-to-the-mobile-app).
 
-Outside an HTTP handler, such as in a WebSocket gateway or a queued job, `request()` has no response to set the cookie on: it logs a warning, and the email carries the link alone. Set `bindToBrowser: false` if that is where your resets start.
+خارج از یک HTTP Handler، مانند یک WebSocket Gateway یا یک Job در Queue، متد `request()` هیچ Response برای تنظیم Cookie ندارد: یک هشدار در Log ثبت می‌کند و ایمیل تنها لینک را همراه دارد. اگر بازنشانی‌های شما از آنجا شروع می‌شوند، `bindToBrowser: false` را تنظیم کنید.
 
-Reset codes are kept by the same `magicLinkCodes` contract as sign-in codes, with `purpose` set to `password-reset`. If your store doesn't implement it yet, add the [table and the three methods](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) first. Then give the table a nullable `purpose` column, and generate its migration:
+کدهای بازنشانی هم مانند کدهای ورود با قرارداد `magicLinkCodes` ذخیره می‌شوند، با این تفاوت که مقدار `purpose` برای آن‌ها `password-reset` است. اگر Store شما هنوز آن را پیاده‌سازی نکرده، ابتدا [جدول و سه متد](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) را اضافه کنید. سپس یک ستون `purpose` با قابلیت null به جدول بدهید و Migration آن را بسازید:
 
 ```typescript
 @@filename(src/database/schema)
@@ -2589,7 +2589,7 @@ export const magicLinkCodes = pgTable(
 );
 ```
 
-In the store, count the codes of one purpose, and leave the NULL out of the records:
+در Store، فقط کدهایی را بشمارید که purpose یکسانی دارند و فیلدهایی را که مقدارشان NULL است در Recordها نیاورید:
 
 ```typescript
 @@filename(src/auth/drizzle-authentication.store)
@@ -2617,9 +2617,9 @@ async attemptMagicLinkCodes(key: string): Promise<MagicLinkCodeRecord[]> {
 }
 ```
 
-With TypeORM, count with `purpose: record.purpose ?? IsNull()`: an `undefined` condition throws by default, and counts every code of the address where TypeORM is set to ignore it. Leave a null `purpose` out of the records there too. A store that doesn't keep `purpose` still works, and neither kind of code is accepted in place of the other, but the sign-in and reset codes of an address then share one cap.
+در TypeORM، با `purpose: record.purpose ?? IsNull()` بشمارید: شرط `undefined` به‌صورت پیش‌فرض خطا پرتاب می‌کند و در جایی که TypeORM برای نادیده گرفتنش تنظیم شده تمام کدهای نشانی را می‌شمارد. در اینجا هم اگر مقدار `purpose` برابر null بود، این فیلد را در Recordها نیاورید. یک Store بدون نگهداری `purpose` همچنان کار می‌کند و هیچ‌یک از دو نوع کد به‌جای دیگری پذیرفته نمی‌شود، اما کدهای ورود و بازنشانی یک نشانی سقف مشترکی خواهند داشت.
 
-`codePurposes: true` adds the cases for it to the contract suite:
+گزینهٔ `codePurposes: true` موارد مربوط به آن را به مجموعهٔ تست قرارداد اضافه می‌کند:
 
 ```typescript
 @@filename(test/drizzle-authentication.store.e2e-spec)
@@ -2628,9 +2628,9 @@ for (const c of authenticationStoreContract(() => emptyStore(db), { contracts: [
 }
 ```
 
-#### Let customers manage their sessions
+#### امکان مدیریت Sessionها توسط مشتریان
 
-Sessions live on the server, so customers can see where they're signed in and end any of those sessions. To tell those sessions apart, record the browser each one belongs to. `session.metadata` runs whenever a customer signs in, with a password, with Google or with a magic link, and what it returns is stored with the new session:
+Sessionها روی Server ذخیره می‌شوند؛ بنابراین مشتریان می‌توانند ببینند کجا وارد شده‌اند و هر یک از آن Sessionها را پایان دهند. برای تفکیک آن Sessionها، مرورگری را که هر یک به آن تعلق دارد ثبت کنید. `session.metadata` هر زمان مشتری با رمز عبور، Google یا Magic Link وارد شود اجرا می‌شود و خروجی آن همراه Session جدید ذخیره می‌شود:
 
 ```typescript
 @@filename(src/app.module)
@@ -2647,7 +2647,7 @@ AuthenticationModule.forRootAsync({
 }),
 ```
 
-Then list the sessions, and end them:
+سپس Sessionها را فهرست کنید و آن‌ها را پایان دهید:
 
 ```typescript
 @@filename(src/auth/sessions.controller)
@@ -2708,11 +2708,11 @@ export class SessionsController {
 }
 ```
 
-- Session ids are SHA-256 hashes of the cookie tokens. Showing them to their owner is safe, since a cookie can't be derived from one. `revoke()` takes the user as well as the id, and only ends a session that belongs to them, so an id from the URL can't end another customer's session.
-- `sign-out` is `@Public()`, like `verify` in [two-factor authentication](/security/authentication#add-two-factor-authentication), so a customer who never finishes the second factor can still sign out. `signOut()` ends the session in this browser's cookie and clears the cookie. It returns `false` when there was no session, and the route answers 401: a bearer token here signs nothing out.
-- `signOutEverywhere()` ends every session and, when the application issues them, every refresh token of the user, and clears this browser's cookie. Access tokens that were already issued stay valid until they expire, which is why they only last 15 minutes.
+- شناسه‌های Session همان SHA-256 Hash مربوط به Tokenهای Cookie هستند. نمایش آن‌ها به مالکشان امن است، زیرا نمی‌توان Cookie را از روی آن‌ها استخراج کرد. `revoke()` علاوه‌بر شناسه، کاربر را نیز می‌گیرد و تنها Session متعلق به او را پایان می‌دهد تا یک شناسه از URL نتواند Session مشتری دیگری را پایان دهد.
+- `sign-out` مانند `verify` در [Two-Factor Authentication](/security/authentication#add-two-factor-authentication) دارای `@Public()` است تا مشتری‌ای که هرگز عامل دوم را تکمیل نمی‌کند همچنان بتواند خارج شود. `signOut()` Session موجود در Cookie این مرورگر را پایان می‌دهد و Cookie را پاک می‌کند. هنگامی که هیچ Session وجود نداشته باشد `false` برمی‌گرداند و Route پاسخ 401 می‌دهد: ارسال Bearer Token به این Route باعث پایان هیچ Sessionی نمی‌شود.
+- `signOutEverywhere()` تمام Sessionها و در صورت صدور توسط برنامه، تمام Refresh Tokenهای کاربر را پایان می‌دهد و Cookie این مرورگر را پاک می‌کند. Access Tokenهایی که از قبل صادر شده‌اند تا زمان انقضا معتبر می‌مانند و به همین دلیل تنها 15 دقیقه دوام دارند.
 
-The mobile app signs out of one device by revoking its refresh token. Add a route to `TokensController`. `TokenService.revoke()` ends the token's family: the token, its predecessors and its successors:
+اپلیکیشن موبایل با ابطال Refresh Token خود از یک دستگاه خارج می‌شود. یک Route به `TokensController` اضافه کنید. `TokenService.revoke()` Family آن Token شامل خود Token، پیشینیان و جانشینانش را پایان می‌دهد:
 
 ```typescript
 @@filename(src/auth/tokens.controller)
@@ -2725,7 +2725,7 @@ async revoke(@Body('refreshToken') refreshToken: string) {
 }
 ```
 
-Register the controller. This is the finished module, with every credential provider and handler of the tutorial:
+Controller را ثبت کنید. این Module نهایی همراه با تمام Credential Providerها و Handlerهای این آموزش است:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -2772,17 +2772,17 @@ import { TokensController } from './tokens.controller.js';
 export class AuthModule {}
 ```
 
-Rotate the session whenever privileges change, for example after a password change or when a customer becomes staff: `SignInService.rotateSession()` gives this browser's session a new id, and sets the new cookie; `completeMfa()` already does this. It resolves `null`, and sets no cookie, when the browser has no session or lost it meanwhile: a sign-out everywhere, a password reset, or another request that rotated it first. The new session keeps the old one's metadata. `rotateSession({{ '{' }} metadata {{ '}' }})` stores `metadata` in its place, for example a credential version that `validate()` checks. Spread the current session's `metadata`, from `@CurrentSession()`, into it to keep the rest, such as the user agent.
+هر زمان سطح دسترسی‌ها تغییر کرد، برای نمونه پس از تغییر رمز عبور یا زمانی که یک مشتری به کارمند تبدیل می‌شود، شناسهٔ Session را تغییر دهید: `SignInService.rotateSession()` به Session این مرورگر شناسهٔ جدیدی می‌دهد و Cookie جدید را تنظیم می‌کند؛ `completeMfa()` از قبل این کار را انجام می‌دهد. هنگامی که مرورگر هیچ Session نداشته باشد یا در این میان آن را از دست داده باشد (خروج از همه‌جا، بازنشانی رمز عبور یا Request دیگری که زودتر شناسهٔ آن را تغییر داده است)، به `null` Resolve می‌شود و هیچ Cookie تنظیم نمی‌کند. Session جدید Metadata قبلی را حفظ می‌کند. `rotateSession({{ '{' }} metadata {{ '}' }})` مقدار `metadata` را به‌جای آن ذخیره می‌کند، برای نمونه یک نسخهٔ Credential که `validate()` بررسی می‌کند. برای حفظ بقیه مانند User Agent، `metadata` فعلی Session را از `@CurrentSession()` در آن Spread کنید.
 
-#### Rate-limit sign-in
+#### محدودسازی نرخ ورود
 
-`@nestjs/authentication` doesn't limit request rates. That's the job of `@nestjs/throttler`, a separate package:
+`@nestjs/authentication` نرخ Requestها را محدود نمی‌کند. این وظیفهٔ `@nestjs/throttler` است که یک پکیج جداگانه است:
 
 ```bash
 $ npm i --save @nestjs/throttler
 ```
 
-A limit per IP address alone is too coarse for sign-in. Customers behind the same network address share it, so it can't be low enough to stop one client from guessing at one account. Use two [throttler definitions](/security/rate-limiting#multiple-throttler-definitions); each request counts against both. `default` counts per IP address, on every route. `account` counts per email and IP address, wherever the request body names an account:
+محدودیت به‌ازای نشانی IP به‌تنهایی برای ورود بیش از حد کلی است. مشتریان پشت یک نشانی شبکه آن را به اشتراک می‌گذارند؛ بنابراین نمی‌توان آن را آن‌قدر پایین آورد که جلوی تلاش یک Client برای حدس زدن رمز عبور یک حساب را بگیرد. از دو [تعریف Throttler](/security/rate-limiting#multiple-throttler-definitions) استفاده کنید؛ هر Request در هر دو شمارنده محاسبه می‌شود. `default` در تمام Routeها تعداد Requestها را به‌ازای هر نشانی IP می‌شمارد. اگر در Body یک Request حسابی مشخص شده باشد، `account` برای هر ترکیب نشانی ایمیل و IP شمارندهٔ جداگانه‌ای دارد:
 
 ```typescript
 @@filename(src/auth/account-email)
@@ -2793,7 +2793,7 @@ export function accountEmail(req: { body?: { email?: unknown } }): string {
 }
 ```
 
-Register `ThrottlerModule` with both definitions, and `ThrottlerGuard` as a global guard:
+`ThrottlerModule` را با هر دو تعریف و `ThrottlerGuard` را به‌عنوان Guard سراسری ثبت کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -2826,11 +2826,11 @@ import { accountEmail } from './auth/account-email.js';
 export class AppModule {}
 ```
 
-The guard runs before validation, so `accountEmail()` checks that `email` is a string. `normalizeIp()` groups IPv6 addresses by their `/64` prefix, as the throttler's own tracker does, so a client can't get a new counter for every address in its subnet.
+Guard پیش از اعتبارسنجی اجرا می‌شود؛ بنابراین `accountEmail()` بررسی می‌کند که `email` رشته باشد. `normalizeIp()` نشانی‌های IPv6 را مانند Tracker خود Throttler بر اساس پیشوند `/64` گروه‌بندی می‌کند تا یک Client نتواند برای هر نشانی در زیرشبکهٔ خود شمارندهٔ جدیدی بگیرد.
 
-The guard is registered in the root module, so it runs before the authentication guard. Global guards run in module order, and the root module comes first. That means guessed bearer tokens count against the limit too, rather than only being rejected with a 401.
+Guard در Module ریشه ثبت شده است؛ بنابراین پیش از Guard مربوط به Authentication اجرا می‌شود. Guardهای سراسری به ترتیب Moduleها اجرا می‌شوند و Module ریشه در اولویت است. این یعنی Bearer Tokenهای حدسی نیز به‌جای آنکه صرفاً با 401 رد شوند، در محدودیت شمارش می‌شوند.
 
-Finally, tighten the limits on the routes that check a password or send an email. Each `@Throttle()` counts per route, and sets both limits: per IP address, and per account:
+در نهایت، محدودیت‌ها را روی Routeهایی که رمز عبور بررسی می‌کنند یا ایمیل می‌فرستند سخت‌گیرانه‌تر کنید. هر `@Throttle()` به‌ازای هر Route می‌شمارد و هر دو محدودیت (به‌ازای نشانی IP و به‌ازای حساب) را تنظیم می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.controller)
@@ -2877,23 +2877,23 @@ import { accountEmail } from './account-email.js';
 @Post('forgot')
 ```
 
-`Throttle`, `SkipThrottle`, `minutes` and `hours` are imported from `@nestjs/throttler`. The limits per IP address are a judgement call, since offices and mobile carriers put many customers behind one address. The `account` limit applies to every route whose request body has an `email`, at 5 requests per 15 minutes unless the route sets its own; `@SkipThrottle({{ '{' }} account: true {{ '}' }})` leaves a route out.
+`Throttle`، `SkipThrottle`، `minutes` و `hours` از `@nestjs/throttler` وارد می‌شوند. تعیین سقف Requestها برای هر نشانی IP به شرایط بستگی دارد، زیرا دفاتر و اپراتورهای موبایل بسیاری از مشتریان را پشت یک نشانی قرار می‌دهند. محدودیت `account` روی تمام Routeهایی که Body آن‌ها `email` دارد با 5 Request در 15 دقیقه اعمال می‌شود مگر آنکه Route مقدار خود را تنظیم کند؛ `@SkipThrottle({{ '{' }} account: true {{ '}' }})` یک Route را مستثنا می‌کند.
 
-- `forgot` counts per address, whatever the IP address, so nobody can fill a customer's inbox with reset links, from one IP address or many. Someone who uses up that limit only delays the customer's own request: the links they caused went to the customer, and any of them works.
-- The magic-link request keeps the email and IP address together. A link works only in the browser that asked for it, so a limit per address alone would let anyone use up a customer's links from their own browser, and keep the customer from signing in.
-- Sign-up names a new address each time, so it skips the `account` limit and the limit per IP address does the work. Otherwise a customer whose password fails the sign-up rules a few times would be refused.
+- `forgot` صرف‌نظر از نشانی IP به‌ازای نشانی ایمیل می‌شمارد تا هیچ‌کس نتواند صندوق ایمیل مشتری را از یک یا چند نشانی IP با لینک‌های بازنشانی پر کند. کسی که این محدودیت را تمام کند تنها Request خود مشتری را به تأخیر می‌اندازد: لینک‌هایی که ایجاد کرده به خود مشتری رفته‌اند و هر یک از آن‌ها کار می‌کند.
+- برای درخواست Magic Link، محدودیت بر اساس ترکیب نشانی ایمیل و IP اعمال می‌شود. هر لینک تنها در مرورگر درخواست‌کننده کار می‌کند؛ بنابراین محدودیت به‌ازای نشانی به‌تنهایی به هر کسی اجازه می‌داد از مرورگر خودش سهمیهٔ لینک‌های مشتری را تمام کند و مانع ورود مشتری شود.
+- در هر ثبت‌نام، یک نشانی جدید ارائه می‌شود. بنابراین محدودیت `account` برای ثبت‌نام اعمال نمی‌شود و تنها محدودیت مبتنی بر نشانی IP ملاک است. در غیر این صورت مشتری‌ای که رمز عبورش چند بار قواعد ثبت‌نام را نقض کند رد می‌شد.
 
-The two-factor codes don't need a throttle of their own: the package locks an account's codes after 5 failures, from any IP address, route or transport. Neither does `POST /auth/password/reset`: a guessed token costs one lookup, and there are 2^256 of them.
+کدهای دومرحله‌ای به Throttle جداگانه نیاز ندارند: پکیج کدهای یک حساب را پس از 5 شکست از هر نشانی IP، Route یا Transport قفل می‌کند. `POST /auth/password/reset` نیز نیازی ندارد: یک Token حدسی تنها یک جست‌وجو هزینه دارد و 2^256 حالت از آن‌ها وجود دارد.
 
-> info **Hint** Behind a load balancer or reverse proxy, every request seems to come from the proxy. Enable `trust proxy`, as described in the throttler's [Proxies](/security/rate-limiting#proxies) section, so the tracker sees client addresses.
+> info **نکته** پشت یک Load Balancer یا Reverse Proxy، به نظر می‌رسد تمام Requestها از Proxy می‌آیند. `trust proxy` را همان‌طور که در بخش [Proxyها](/security/rate-limiting#proxyها) در Throttler توضیح داده شده است فعال کنید تا Tracker نشانی Clientها را ببیند.
 
-#### Keep sessions and tokens in your database
+#### نگهداری Sessionها و Tokenها در پایگاه‌داده
 
-Everything the package stores has lived in memory so far: sessions, refresh tokens, authenticators and recovery codes, and pending links and logins. It's lost on restart, and a second instance of the API wouldn't see it. The package doesn't talk to your database itself. It describes what it stores as six interfaces, `SessionStore`, `RefreshTokenStore`, `MfaStore`, `MagicLinkStore`, `OidcStateStore` and `EmailTokenStore`, and your application implements them with the database access it already has, then registers the implementation.
+هر آنچه این پکیج ذخیره می‌کند تا این لحظه در حافظه بوده است: Sessionها، Refresh Tokenها، Authenticatorها و Recovery Codeها، و لینک‌ها و ورودهای در انتظار. با راه‌اندازی مجدد از بین می‌رود و یک Instance دوم از API آن را نمی‌بیند. خود پکیج مستقیماً با پایگاه‌دادهٔ شما ارتباط برقرار نمی‌کند. داده‌هایی را که ذخیره می‌کند در قالب شش Interface توصیف می‌کند، یعنی `SessionStore`، `RefreshTokenStore`، `MfaStore`، `MagicLinkStore`، `OidcStateStore` و `EmailTokenStore`، و برنامهٔ شما آن‌ها را با دسترسی به پایگاه‌داده‌ای که از قبل دارد پیاده‌سازی و سپس پیاده‌سازی را ثبت می‌کند.
 
-This step shows that implementation twice, for the two ORMs the family's tutorials use: first with Drizzle, which is the tutorial's path, and then, under "With TypeORM" at the end of the step, the same store for an application whose ORM is TypeORM. Take one of the two.
+این مرحله آن پیاده‌سازی را دو بار، برای دو ORM مورد استفاده در آموزش‌های این مجموعه نشان می‌دهد: نخست با Drizzle که مسیر این آموزش است، و سپس در بخش «با TypeORM» در انتهای این مرحله، همان Store برای برنامه‌ای که ORM آن TypeORM است. یکی از این دو را انتخاب کنید.
 
-The store uses PostgreSQL with Drizzle, through [`@nestjs/drizzle`](/data/drizzle), which this step assumes your application already has. `DrizzleModule` opens a `pg` pool from the database's URL and provides the Drizzle database, and it closes the pool when the application shuts down, after the package has finished the work it still had in flight (a reset link on its way out, for instance). Add the URL to `.env`, and register the module in `AppModule`:
+این Store از PostgreSQL با Drizzle و از طریق [`@nestjs/drizzle`](/data/drizzle) استفاده می‌کند و این مرحله فرض می‌کند برنامهٔ شما از قبل آن را دارد. `DrizzleModule` یک Pool از `pg` از روی URL پایگاه‌داده باز می‌کند و پایگاه‌دادهٔ Drizzle را ارائه می‌دهد و هنگام خاموش شدن برنامه، پس از آنکه پکیج کارهای در حال اجرای خود (برای نمونه یک لینک بازنشانی در حال ارسال) را به پایان رساند، Pool را می‌بندد. URL را به `.env` اضافه کنید و Module را در `AppModule` ثبت کنید:
 
 ```bash
 DATABASE_URL=postgres://localhost:5432/store
@@ -2916,7 +2916,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 export class AppModule {}
 ```
 
-Start with the tables. They're ordinary Drizzle tables in the application's schema, next to your own:
+با جدول‌ها شروع کنید. این‌ها جدول‌های معمولی Drizzle در Schema برنامه، کنار جدول‌های خودتان هستند:
 
 ```typescript
 @@filename(src/database/schema)
@@ -3043,10 +3043,10 @@ export const emailTokens = pgTable(
 );
 ```
 
-- Sessions, tokens and links are stored as SHA-256 hashes of the values in the cookies and emails, TOTP secrets arrive encrypted with your key (see [two-factor authentication](/security/authentication#add-two-factor-authentication)), and recovery codes arrive hashed with scrypt. Nothing in these tables can be replayed.
-- `revoked` is on each refresh token rather than in a table of families: a family counts as revoked when any of its tokens is. That covers a token saved after the revocation, by a refresh that lost a race.
+- Sessionها، Tokenها و لینک‌ها به‌صورت SHA-256 Hash مقادیر موجود در Cookieها و ایمیل‌ها ذخیره می‌شوند، TOTP Secretها رمزنگاری‌شده با کلید شما می‌رسند (بخش [Two-Factor Authentication](/security/authentication#add-two-factor-authentication) را ببینید) و Recovery Codeها با scrypt Hash شده می‌رسند. هیچ چیزی در این جدول‌ها قابل بازپخش نیست.
+- فیلد `revoked` به‌جای جدول Familyها روی هر Refresh Token قرار دارد: اگر حتی یکی از Tokenهای یک Family باطل شود، کل Family باطل محسوب می‌شود. این قاعده شامل Tokenهایی هم می‌شود که در اثر اجرای هم‌زمان عملیات تمدید و ابطال، پس از ابطال ذخیره شده‌اند.
 
-Generate the migration from the schema, and apply it:
+Migration را از روی Schema تولید و اعمال کنید:
 
 ```bash
 $ npx drizzle-kit generate --name=authentication
@@ -3070,7 +3070,7 @@ Using 'pg' driver for database querying
 [✓] migrations applied successfully!
 ```
 
-Now the store. It's a provider like any other: it injects the Drizzle database, implements the six interfaces with Drizzle's query builder, and registers itself with the package's `AuthenticationStorage` from its constructor:
+اکنون نوبت Store است. Store هم مانند سایر Providerهاست: پایگاه‌دادهٔ Drizzle را تزریق می‌کند، شش Interface را با Query Builder در Drizzle پیاده‌سازی می‌کند و از درون سازندهٔ خود در `AuthenticationStorage` مربوط به پکیج ثبت می‌شود:
 
 ```typescript
 @@filename(src/auth/drizzle-authentication.store)
@@ -3385,7 +3385,7 @@ function withoutNulls<T extends object>(row: T): WithoutNulls<T> {
 }
 ```
 
-Add it to the providers of `AuthModule`, like the credential providers and the handlers. Registering in the constructor is all it takes: Nest creates the provider at startup, before the first request.
+آن را مانند Credential Providerها و Handlerها به Providerهای `AuthModule` اضافه کنید. ثبت در سازنده تمام چیزی است که نیاز است: Nest پیش از نخستین Request، هنگام راه‌اندازی، Provider را می‌سازد.
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -3398,21 +3398,21 @@ providers: [
 ],
 ```
 
-At startup, after the chain of providers and the handlers, the module logs where each kind of state lives:
+در زمان راه‌اندازی، پس از زنجیرهٔ Providerها و Handlerها، Module محل نگهداری هر نوع وضعیت را در Log ثبت می‌کند:
 
 ```bash
 LOG [AuthenticationModule] AuthenticationRegistry: providers SessionAuth, JwtAuth; handlers EmailVerificationMailer (emailVerification), PasswordResetMailer (passwordReset), MagicLinkMailer (magicLink), AccountLinker (oidc)
 LOG [AuthenticationModule] AuthenticationStorage: DrizzleAuthenticationStore
 ```
 
-- **One provider or several.** `registerSource()` takes the interfaces by name, so one class can implement all six, as here, or several classes can split them: a `RedisSessionStore` that registers `sessions`, and this class registering the other five. A second store for the same name fails at startup, naming both classes.
-- **Some methods must be one statement.** Whatever decides that something works only once is a single conditional statement, never a read followed by a write. `touchSession()` updates only a session that still exists, so a request racing a sign-out can't bring the session back. `deleteSession()` resolves whether it deleted the row, so of two rotations of one session, or a rotation and a sign-out, exactly one wins. `markRefreshTokenUsed()`, `claimTotpStep()` and `consumeRecoveryCode()` count the rows they changed, and the three `consume` methods are a `DELETE … RETURNING`. `saveTotp()` keeps the larger time step with `greatest()`, the one place the store writes SQL by hand. `recordMfaFailure()` inserts first and counts second, outside a transaction, so a burst of parallel guesses can't all see a low count. Each method of the store interfaces gives its rule, and the race it prevents, in its doc comment.
-- **Recording activity is best-effort.** If `touchSession()` fails (a lock timeout, a read-only replica), the request and sign-outs still succeed. The session is kept, `lastActiveAt` doesn't move, and the session goes idle at its previous deadline unless a later request records activity. Every failure emits a `session-touch-failed` event; the log gets one warning when failures start, nothing while they continue, and one line with their count on the next successful touch.
-- **The tables stay bounded.** Anyone can ask for a magic link or a reset link, so each save deletes what has expired and, past 100,000 pending rows in a table, what expires first. Expired sessions and refresh-token families go as new ones are written.
-- **Password reset and email verification keep working unchanged.** Their links are rows in `email_tokens` now, and their mailers still send them through `@nestjs/mail`.
-- **Production refuses memory.** With `NODE_ENV` set to `production`, the module won't start while a store that a configured feature uses isn't registered, and names the interfaces to implement. Each feature needs only the stores it uses: `MfaStore` only with `mfa`, and `RefreshTokenStore` only with `accessToken` while refresh tokens are on. [The store contract](/security/authentication#the-store-contract) lists them. A store that none of your configured features uses fails at its first read instead. `allowInMemoryStorage: true` in the module options runs in memory anyway, but then every restart or deploy signs everyone out and forgets enrolled authenticators, and instances don't share any of it.
+- **یک Provider یا چند Provider.** `registerSource()` نام Interfaceها را می‌گیرد؛ بنابراین یک کلاس می‌تواند مانند اینجا هر شش مورد را پیاده‌سازی کند، یا چند کلاس آن‌ها را تقسیم کنند: یک `RedisSessionStore` که `sessions` را ثبت کند و این کلاس پنج مورد دیگر را ثبت کند. Store دوم برای همان نام هنگام راه‌اندازی با ذکر نام هر دو کلاس شکست می‌خورد.
+- **برخی متد‌ها باید با یک دستور واحد پیاده‌سازی شوند.** هر عملیاتی که یک‌بارمصرف بودن چیزی را تضمین می‌کند باید در یک دستور شرطی واحد انجام شود. اجرای دو دستور جداگانه برای خواندن و سپس نوشتن مجاز نیست. `touchSession()` تنها یک Session موجود را به‌روزرسانی می‌کند تا یک Request در رقابت با خروج نتواند Session را بازگرداند. `deleteSession()` مشخص می‌کند آیا سطر را حذف کرده است یا نه؛ بنابراین اگر دو عملیات تغییر شناسهٔ یک Session یا یک عملیات تغییر شناسه و یک عملیات خروج هم‌زمان انجام شوند، دقیقاً یکی از آن‌ها موفق می‌شود. `markRefreshTokenUsed()`، `claimTotpStep()` و `consumeRecoveryCode()` تعداد سطرهای تغییریافته را می‌شمارند و هر یک از سه متد `consume` یک دستور `DELETE … RETURNING` اجرا می‌کند. `saveTotp()` گام زمانی بزرگ‌تر را با `greatest()` نگه می‌دارد که تنها جایی است که Store به‌صورت دستی SQL می‌نویسد. `recordMfaFailure()` ابتدا درج و سپس شمارش می‌کند، خارج از یک Transaction، تا در صورت انجام چندین تلاش موازی، همهٔ آن‌ها مقدار پایینی برای شمارنده نبینند. در Interfaceهای Store، مستندات هر متد در Doc Comment مشخص می‌کند که آن متد از چه قاعده‌ای پیروی می‌کند و جلوی چه نوع Race Condition را می‌گیرد.
+- **ثبت فعالیت به شکل Best-Effort است.** اگر `touchSession()` شکست بخورد (یک Lock Timeout یا یک Replica فقط‌خواندنی)، Request و خروج‌ها همچنان موفق می‌شوند. Session حفظ می‌شود، `lastActiveAt` جابه‌جا نمی‌شود و Session در مهلت قبلی خود غیرفعال می‌شود مگر آنکه Request بعدی فعالیت را ثبت کند. هر شکست یک Event `session-touch-failed` منتشر می‌کند؛ Log هنگام شروع شکست‌ها یک هشدار ثبت می‌کند، در طول ادامهٔ آن‌ها چیزی نمی‌نویسد و در نخستین Touch موفق بعدی یک سطر با تعداد آن‌ها ثبت می‌کند.
+- **جدول‌ها محدود باقی می‌مانند.** هر کسی می‌تواند Magic Link یا لینک بازنشانی درخواست کند؛ بنابراین هر ذخیره موارد منقضی‌شده و پس از عبور از 100,000 سطر در انتظار در یک جدول، مواردی را که زودتر منقضی می‌شوند حذف می‌کند. Sessionها و Refresh Token Familyهای منقضی‌شده با نوشته شدن موارد جدید حذف می‌شوند.
+- **بازنشانی رمز عبور و تأیید ایمیل بدون تغییر به کار ادامه می‌دهند.** لینک‌های آن‌ها اکنون سطرهایی در `email_tokens` هستند و Mailerهایشان همچنان آن‌ها را از طریق `@nestjs/mail` ارسال می‌کنند.
+- **در محیط Production ذخیره‌سازی در حافظه به‌صورت پیش‌فرض مجاز نیست.** با تنظیم `NODE_ENV` روی `production`، تا زمانی که Store مورد استفادهٔ یک قابلیت پیکربندی‌شده ثبت نشده باشد Module راه‌اندازی نمی‌شود و نام Interfaceهایی را که باید پیاده‌سازی شوند اعلام می‌کند. هر قابلیت تنها به Storeهای مورد استفادهٔ خود نیاز دارد: `MfaStore` تنها با `mfa` و `RefreshTokenStore` تنها با `accessToken` در حالی که Refresh Tokenها روشن باشند. بخش [قرارداد Store](/security/authentication#قرارداد-store) آن‌ها را فهرست می‌کند. هر Store که هیچ‌یک از قابلیت‌های پیکربندی‌شدهٔ شما از آن استفاده نمی‌کنند در نخستین تلاش برای خواندن داده‌ها خطا می‌دهد. با تنظیم `allowInMemoryStorage: true` در گزینه‌های Module همچنان می‌توانید از حافظه استفاده کنید. در این حالت با هر راه‌اندازی مجدد یا Deployment، همهٔ کاربران از حساب خود خارج می‌شوند و اطلاعات Authenticatorهای ثبت‌شده از بین می‌رود. این داده‌ها بین Instanceها به اشتراک گذاشته نمی‌شوند.
 
-If your users live in the same database, `getSession()` can read each session's user in the same query and pass it on as `extra`, which `SessionAuth`'s `validate()` receives: one read per request instead of two. Type it with a `sessionExtra` key next to `user` (`users` and `toUser()` stand for your own table and the mapping that leaves out the password hash):
+اگر اطلاعات کاربران در همان پایگاه‌داده ذخیره می‌شود، `getSession()` می‌تواند کاربر هر Session را در همان Query بخواند و به‌عنوان `extra` منتقل کند تا `validate()` در `SessionAuth` آن را دریافت کند: به این ترتیب، برای هر Request به‌جای دو بار، فقط یک بار داده‌ها خوانده می‌شوند. نوع آن را با کلید `sessionExtra` کنار `user` مشخص کنید (`users` و `toUser()` نمایندهٔ جدول خودتان و نگاشتی هستند که Hash رمز عبور را حذف می‌کند):
 
 ```typescript
 @@filename(src/auth/auth-types)
@@ -3446,9 +3446,9 @@ validate(session: SessionRecord) {
 }
 ```
 
-`extra` is never stored: `createSession()` never receives it, a rotation leaves it out, and `listUserSessions()` shouldn't set it. Nor is it exposed: `@CurrentSession()`, `request.session` and `AuthenticationContext.session` carry the session without it, so whatever the handlers need goes in the user `validate()` returns. Don't copy the user onto the session row instead of joining it: the copy goes stale when the user changes.
+`extra` هرگز ذخیره نمی‌شود: `createSession()` هرگز آن را دریافت نمی‌کند، چرخش آن را حذف می‌کند و `listUserSessions()` نباید آن را تنظیم کند. همچنین در معرض نمایش قرار نمی‌گیرد: `@CurrentSession()`، `request.session` و `AuthenticationContext.session` Session را بدون آن حمل می‌کنند؛ بنابراین هر چیزی که Handlerها نیاز دارند در کاربری قرار می‌گیرد که `validate()` برمی‌گرداند. کاربر را به‌جای Join کردن، روی سطر Session تکرار نکنید: هنگام تغییر کاربر، آن نسخه کهنه می‌شود.
 
-The package ships its rules as tests. `authenticationStoreContract()` from `@nestjs/authentication/testing` returns test cases that work with any test runner, and `concurrent: true` adds the races: parallel refreshes of one token, parallel uses of one code or link, bursts of failed codes, a sign-out racing a request, parallel deletes of one session, and a rotation racing a sign-out or another rotation. Run them on PGlite and, where the calls really race, on PostgreSQL:
+این پکیج قواعد خود را به‌صورت تست ارائه می‌دهد. `authenticationStoreContract()` از `@nestjs/authentication/testing` مجموعه‌ای از تست‌ها را برمی‌گرداند که با هر Test Runner کار می‌کنند. با تنظیم `concurrent: true`، تست‌های Race Condition هم اضافه می‌شوند. این تست‌ها تمدید موازی یک Token، استفادهٔ موازی از یک کد یا لینک، ارسال تعداد زیادی کد نادرست در مدت کوتاه، خروج هم‌زمان با یک Request، حذف موازی یک Session و تغییر شناسهٔ Session هم‌زمان با خروج یا تغییر دیگری در همان شناسه را بررسی می‌کنند. تست‌ها را هم روی PGlite و هم روی PostgreSQL اجرا کنید. در PostgreSQL فراخوانی‌ها واقعاً با هم رقابت می‌کنند:
 
 ```typescript
 @@filename(test/drizzle-authentication.store.e2e-spec)
@@ -3516,9 +3516,9 @@ describe.skipIf(!postgres)(`DrizzleAuthenticationStore on PostgreSQL${reason ? `
 });
 ```
 
-`CappedStore` lowers the cap on pending rows so that `maxPending: 3` can check it. `startPostgres()` is a test helper that creates a throwaway database on a PostgreSQL server, or skips the PostgreSQL cases without one. A store that reads a row and then writes it back passes the other tests and fails these.
+`CappedStore` سقف سطرهای در انتظار را پایین می‌آورد تا `maxPending: 3` بتواند آن را بررسی کند. `startPostgres()` یک ابزار کمکی تست است که یک پایگاه‌دادهٔ یک‌بارمصرف روی یک PostgreSQL Server می‌سازد یا بدون آن از موارد PostgreSQL می‌گذرد. هر Store پیاده‌سازی‌شده‌ای که یک سطر را بخواند و سپس آن را بازنویسی کند، سایر تست‌ها را با موفقیت می‌گذراند اما در این موارد شکست می‌خورد.
 
-**With TypeORM.** The same store for an application whose ORM is TypeORM, on the same eight tables. Drizzle stays the tutorial's path: take this store instead of the one above, not next to it. The tables are entities, and every column states its type, so that the TypeORM CLI, which loads them without decorator metadata, sees the same schema as the application:
+**با TypeORM.** همان Store برای برنامه‌ای که ORM آن TypeORM است، روی همان هشت جدول. Drizzle همچنان مسیر این آموزش باقی می‌ماند: این Store را به‌جای مورد بالا انتخاب کنید، نه کنار آن. جدول‌ها Entity هستند و هر ستون نوع خود را بیان می‌کند تا TypeORM CLI که آن‌ها را بدون Decorator Metadata بارگذاری می‌کند همان Schema برنامه را ببیند:
 
 ```typescript
 @@filename(src/typeorm/authentication.entities)
@@ -3713,7 +3713,7 @@ export class EmailTokenEntity {
 }
 ```
 
-The TypeORM CLI and `TypeOrmModule` share one set of options, in a data source file:
+TypeORM CLI و `TypeOrmModule` یک مجموعه گزینهٔ مشترک در یک فایل Data Source دارند:
 
 ```typescript
 @@filename(src/typeorm/data-source)
@@ -3751,7 +3751,7 @@ export const dataSourceOptions = {
 export default new DataSource(dataSourceOptions);
 ```
 
-Generate the migration from the entities, against a database with your previous migrations applied, apply it, and check that the entities and the database agree. The CLI needs a TypeScript loader for the data source file; this uses `tsx`:
+Migration را از روی Entityها در برابر پایگاه‌داده‌ای که Migrationهای قبلی شما رویش اعمال شده تولید کنید، آن را اعمال کنید و بررسی کنید Entityها و پایگاه‌داده همخوانی دارند. CLI برای فایل Data Source به یک TypeScript Loader نیاز دارد؛ اینجا از `tsx` استفاده می‌شود:
 
 ```bash
 $ npx tsx ./node_modules/typeorm/cli.js migration:generate src/typeorm/migrations/Authentication -d src/typeorm/data-source.ts --pretty
@@ -3761,7 +3761,7 @@ $ npx tsx ./node_modules/typeorm/cli.js migration:generate src/typeorm/migration
 No changes in database schema were found
 ```
 
-The migration it wrote, `1790235914534-Authentication.ts`, is the `CREATE TABLE` and `CREATE INDEX` statements of the eight tables above, and `migrations` in the data source lists it. Now the store, under the same rules as the Drizzle one:
+Migration نوشته‌شده یعنی `1790235914534-Authentication.ts` شامل دستورهای `CREATE TABLE` و `CREATE INDEX` هشت جدول بالا است و `migrations` در Data Source آن را فهرست می‌کند. اکنون Store، تحت همان قواعد نسخهٔ Drizzle:
 
 ```typescript
 @@filename(src/typeorm/typeorm-authentication.store)
@@ -4100,13 +4100,13 @@ function withoutNulls<T extends object>(row: T): WithoutNulls<T> {
 }
 ```
 
-- **Conditional updates and deletes** put the condition in the criteria of `update()` and `delete()`, with `LessThan()`, `IsNull()` and `Or()`, and read `affected`. Never `save()`: it would write back a session that a sign-out just deleted.
-- **`saveTotp()`** keeps the larger time step with `GREATEST()` over the conflicting row, which the upsert API can't express, so it is the one statement written as SQL, through `manager.query()`.
-- **The `consume` methods** are the delete query builder with `returning('*')`. It returns raw rows under the database's column names, so `deleteReturning()` maps them back to entity properties through the entity metadata.
-- **`recordMfaFailure()`** is two statements on `dataSource.manager`, each committed on its own, and `saveRecoveryCodes()` is the one method inside `dataSource.transaction()`.
-- **Use it** in place of the Drizzle store: `TypeOrmModule.forRoot(dataSourceOptions)` in `AppModule` instead of `DrizzleModule`, and `TypeOrmAuthenticationStore` in the providers of `AuthModule` instead of `DrizzleAuthenticationStore`. It injects the `DataSource` that `TypeOrmModule` provides.
+- **به‌روزرسانی‌ها و حذف‌های شرطی** شرط را در معیار `update()` و `delete()` با `LessThan()`، `IsNull()` و `Or()` قرار می‌دهند و `affected` را می‌خوانند. هرگز از `save()` استفاده نکنید: این متد Sessionی را که هنگام خروج کاربر به‌تازگی حذف شده است دوباره ذخیره می‌کند.
+- **`saveTotp()`** گام زمانی بزرگ‌تر را با `GREATEST()` روی سطر متعارض نگه می‌دارد که Upsert API نمی‌تواند آن را بیان کند؛ بنابراین تنها دستوری است که به‌صورت SQL و از طریق `manager.query()` نوشته می‌شود.
+- **متد‌های `consume`** همان Delete Query Builder با `returning('*')` هستند. این دستور سطرهای خام را با نام ستون‌های پایگاه‌داده برمی‌گرداند؛ بنابراین `deleteReturning()` آن‌ها را از طریق Entity Metadata دوباره به ویژگی‌های Entity نگاشت می‌کند.
+- **`recordMfaFailure()`** دو دستور روی `dataSource.manager` است که هر یک به‌طور مستقل Commit می‌شوند، و `saveRecoveryCodes()` تنها متد درون `dataSource.transaction()` است.
+- **از آن استفاده کنید** به‌جای Store مربوط به Drizzle: در `AppModule` به‌جای `DrizzleModule` از `TypeOrmModule.forRoot(dataSourceOptions)` و در Providerهای `AuthModule` به‌جای `DrizzleAuthenticationStore` از `TypeOrmAuthenticationStore` استفاده کنید. این کلاس `DataSource` ارائه‌شده توسط `TypeOrmModule` را تزریق می‌کند.
 
-The contract suite runs on it unchanged. TypeORM connects through `pg`, so the suite needs a PostgreSQL server and is skipped without one. Two more cases check that the entities and the migration agree (what `migration:generate --check` checks), and that the store registers for all six contracts when provided in a module:
+مجموعهٔ تست قرارداد بدون تغییر روی آن اجرا می‌شود. TypeORM از طریق `pg` متصل می‌شود؛ بنابراین مجموعه به یک PostgreSQL Server نیاز دارد و بدون آن از اجرای آن صرف‌نظر می‌شود. دو مورد دیگر بررسی می‌کنند که Entityها و Migration همخوانی دارند (همان چیزی که `migration:generate --check` بررسی می‌کند) و اینکه Store هنگام ارائه در یک Module برای هر شش قرارداد ثبت می‌شود:
 
 ```typescript
 @@filename(test/typeorm-authentication.store.e2e-spec)
@@ -4185,13 +4185,13 @@ describe.skipIf(!postgres)(`TypeOrmAuthenticationStore on PostgreSQL${reason ? `
 });
 ```
 
-> info **Hint** Using Prisma? [The store contract](/security/authentication#the-store-contract), after the tutorial, lists what each contract must guarantee and how Prisma expresses the atomic methods. Test your store against the same cases.
+> info **نکته** از Prisma استفاده می‌کنید؟ بخش [قرارداد Store](/security/authentication#قرارداد-store) در ادامهٔ آموزش فهرست می‌کند که هر قرارداد چه چیزی را باید تضمین کند و Prisma چگونه متد‌های Atomic را بیان می‌کند. Store خود را در برابر همان موارد تست کنید.
 
-#### Issue API keys to partners
+#### صدور API Key برای شرکای تجاری
 
-Cat shelters and pet shops restock in bulk from their own inventory systems, and some customers reorder with a script. A script can't fill in a sign-in form, and a refresh token that changes with every use is a poor fit for a nightly job. Give them API keys instead: long-lived secrets that a customer creates in the web app and revokes when they're no longer needed. The script sends its key as a bearer token, and acts as the customer who created it.
+پناهگاه‌های گربه و فروشگاه‌های حیوانات خانگی از طریق سیستم‌های انبارداری خود به‌صورت عمده خرید می‌کنند و برخی مشتریان با یک Script دوباره سفارش می‌دهند. یک Script نمی‌تواند فرم ورود پر کند و یک Refresh Token چرخشی که با هر بار استفاده تغییر می‌کند گزینهٔ مناسبی برای یک Job شبانه نیست. در عوض به آن‌ها API Key بدهید: Secretهای بلندمدتی که مشتری در برنامهٔ وب می‌سازد و هرگاه دیگر نیازی نبود ابطال می‌کند. Script کلید خود را به‌عنوان Bearer Token ارسال می‌کند و در نقش مشتری سازندهٔ آن عمل می‌کند.
 
-The package checks the keys, and your database keeps them. Add a table to the schema:
+این پکیج کلیدها را بررسی می‌کند و پایگاه‌دادهٔ شما آن‌ها را نگه می‌دارد. یک جدول به Schema اضافه کنید:
 
 ```typescript
 @@filename(src/database/schema)
@@ -4209,7 +4209,7 @@ export const apiKeys = pgTable(
 );
 ```
 
-Generate its migration, and apply it (the output is trimmed):
+Migration آن را تولید و اعمال کنید (خروجی خلاصه شده است):
 
 ```bash
 $ npx drizzle-kit generate --name=api_keys
@@ -4223,7 +4223,7 @@ $ npx drizzle-kit migrate
 [✓] migrations applied successfully!
 ```
 
-The third credential provider extends `ApiKeyProvider`, and does one thing: it finds a key by its id.
+سومین Credential Provider از `ApiKeyProvider` ارث‌بری می‌کند و یک کار انجام می‌دهد: کلید را بر اساس شناسه‌اش پیدا می‌کند.
 
 ```typescript
 @@filename(src/auth/api-key-auth.provider)
@@ -4259,11 +4259,11 @@ export class ApiKeyAuth extends ApiKeyProvider<User> {
 }
 ```
 
-A key reads `cat_<id>_<secret>`: the prefix, a public id of 16 hex characters, and a secret of 256 random bits. `findKey()` looks up the id, and the provider does the rest. It compares the SHA-256 of the whole key with the stored `hash`, in constant time and with the same work for an id that doesn't exist, and refuses the key from `expiresAt` on. A slow hash such as the passwords' scrypt would add nothing here, since nobody guesses 256 random bits, and it would slow down every request. A wrong, expired or revoked key gets a 401 with `error="invalid_token"`, like a bad access token.
+قالب هر کلید `cat_<id>_<secret>` است: پیشوند، یک شناسهٔ عمومی شامل 16 نویسهٔ هگزادسیمال و یک Secret تصادفی 256 بیتی. `findKey()` شناسه را جست‌وجو می‌کند و بقیهٔ کار را Provider انجام می‌دهد. این Provider مقدار SHA-256 کل کلید را با `hash` ذخیره‌شده در زمان ثابت مقایسه می‌کند و حتی اگر شناسه وجود نداشته باشد، همان مقدار محاسبه را انجام می‌دهد. از `expiresAt` به بعد، Provider کلید را رد می‌کند. استفاده از یک تابع Hash کند مانند scrypt که برای رمزهای عبور به کار می‌رود، در اینجا مزیتی ندارد و هر Request را کند می‌کند، زیرا هیچ‌کس نمی‌تواند 256 بیت تصادفی را حدس بزند. کلید نادرست، منقضی‌شده یا ابطال‌شده مانند یک Access Token نامعتبر، کد 401 با `error="invalid_token"` می‌گیرد.
 
-`JwtAuth` reads the same `Authorization` header. A JWT always contains two dots and a key contains none, so `JwtAuth` leaves keys to `ApiKeyAuth`, whichever of the two runs first. A request without credentials still gets a single challenge, `Bearer realm="store"`, since both providers use the same realm.
+`JwtAuth` همان Header `Authorization` را می‌خواند. یک JWT همیشه دو نقطه دارد و یک کلید هیچ نقطه‌ای ندارد؛ بنابراین `JwtAuth` کلیدها را به `ApiKeyAuth` واگذار می‌کند، صرف‌نظر از اینکه کدام‌یک زودتر اجرا شود. Request بدون Credentials همچنان یک Challenge واحد (`Bearer realm="store"`) می‌گیرد، زیرا هر دو Provider از یک Realm استفاده می‌کنند.
 
-Now the endpoints that create, list and revoke keys:
+اکنون Endpointهایی که کلیدها را می‌سازند، فهرست و ابطال می‌کنند:
 
 ```typescript
 @@filename(src/auth/api-keys.controller)
@@ -4320,11 +4320,11 @@ export class ApiKeysController {
 }
 ```
 
-- `generate()` returns the key, its id and its hash. The table stores the id and the hash, so `create` is the only time anyone sees the key. A customer who loses a key revokes it and creates another.
-- The controller accepts `SessionAuth` alone, so keys are managed from the web app. Under `providers`, the credentials of any other provider count as none: a leaked key can't create more keys, or revoke its owner's.
-- Keys expire after a year, so a forgotten key doesn't work forever. Deleting a key's row revokes it from the next request on.
+- `generate()` کلید، شناسه و Hash آن را برمی‌گرداند. جدول تنها شناسه و Hash را ذخیره می‌کند؛ بنابراین `create` تنها زمانی است که کسی کلید را می‌بیند. مشتری‌ای که کلیدی را گم کند آن را ابطال و کلید دیگری ایجاد می‌کند.
+- Controller تنها `SessionAuth` را می‌پذیرد تا کلیدها از طریق برنامهٔ وب مدیریت شوند. با تنظیم `providers`، Credentials هر Provider دیگری به‌عنوان نداشتن Credential محسوب می‌شود: یک کلید نشت‌کرده نمی‌تواند کلیدهای بیشتری بسازد یا کلیدهای مالکش را ابطال کند.
+- کلیدها پس از یک سال منقضی می‌شوند تا یک کلید فراموش‌شده برای همیشه کار نکند. حذف سطر کلید آن را از Request بعدی به بعد ابطال می‌کند.
 
-Register both in `AuthModule`:
+هر دو را در `AuthModule` ثبت کنید:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -4343,9 +4343,9 @@ providers: [
 ],
 ```
 
-A key signs its owner in on every route that doesn't name its providers, `POST /orders` included. It never counts as a second factor: `PATCH /me/email` answers it with `mfa_required`, as it answers a session that hasn't passed the code. To keep a route to keys, or away from them, list the providers the route accepts in `@Authenticate()`. In a handler, `@CurrentSession()` holds the key's `keyId`, with `method` set to `api-key`, so an audit log can say which key placed an order. Keys that may only read, or only order, are a question of permissions, which is what [`@nestjs/authorization`](/security/authorization) is for.
+یک کلید مالک خود را در تمام Routeهایی که Providerهای خود را نام نبرده‌اند، از جمله `POST /orders`، وارد می‌کند. این کلید هرگز به‌عنوان عامل دوم محسوب نمی‌شود: `PATCH /me/email` مانند Sessionی که هنوز با کد تأیید نشده است، به آن با `mfa_required` پاسخ می‌دهد. برای اینکه یک Route فقط کلیدها را بپذیرد یا اصلاً کلیدی نپذیرد، Providerهای مجاز Route را در `@Authenticate()` فهرست کنید. در یک Handler، `@CurrentSession()` مقدار `keyId` کلید را با `method` برابر `api-key` نگه می‌دارد تا یک Audit Log بتواند ثبت کند کدام کلید سفارشی را ثبت کرده است. کلیدهایی که تنها اجازهٔ خواندن یا تنها اجازهٔ ثبت سفارش دارند بحث مجوزها هستند که [`@nestjs/authorization`](/security/authorization) برای آن ساخته شده است.
 
-**With TypeORM.** The table is an entity, next to the store's entities:
+**با TypeORM.** جدول یک Entity کنار Entityهای Store است:
 
 ```typescript
 @@filename(src/typeorm/api-key.entity)
@@ -4372,17 +4372,17 @@ export class ApiKeyEntity {
 }
 ```
 
-List it in the data source's `entities`, and its migration, generated as for the store's tables, in `migrations`. `findKey()` reads the row through the entity's repository, with `findOneBy()`, and the controller writes it with `insert()` and `delete()`.
+آن را در `entities` مربوط به Data Source و Migration آن را که مشابه جدول‌های Store تولید شده در `migrations` فهرست کنید. `findKey()` سطر را از طریق Repository مربوط به Entity با `findOneBy()` می‌خواند و Controller آن را با `insert()` و `delete()` می‌نویسد.
 
-#### Try it
+#### آزمودن
 
-Apply the [migrations](/security/authentication#keep-sessions-and-tokens-in-your-database), and start the application with the `.env` file from the previous sections:
+[Migrationها](/security/authentication#keep-sessions-and-tokens-in-your-database) را اعمال کنید و برنامه را با فایل `.env` بخش‌های قبلی اجرا کنید:
 
 ```bash
 $ npm run start:dev -- --env-file .env
 ```
 
-In another terminal, sign up. The `-c` flag saves the session cookie to a file, and `-b` sends it with later requests. `--json` (curl 7.82 or later) sends a `POST` with a JSON body. Response headers are trimmed here and below:
+در یک Terminal دیگر ثبت‌نام کنید. Flag `-c` مقدار Session Cookie را در یک فایل ذخیره می‌کند و `-b` آن را با Requestهای بعدی ارسال می‌کند. `--json` (curl 7.82 یا بالاتر) یک `POST` با JSON Body ارسال می‌کند. Headerهای Response در اینجا و ادامه خلاصه شده‌اند:
 
 ```bash
 $ curl -i localhost:3000/auth/sign-up -c ada.txt --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -4391,7 +4391,7 @@ Set-Cookie: __Host-sid=q0L7c...; Max-Age=1209600; Path=/; HttpOnly; Secure; Same
 {"id":"7b5d3c2e-...","email":"ada@example.com","emailVerified":false,"roles":["customer"]}
 ```
 
-The session and the pending verification link are rows in PostgreSQL now. The session's id is the SHA-256 hash of the cookie, and the link's token isn't stored at all:
+اکنون Session و لینک تأیید در انتظار سطرهایی در PostgreSQL هستند. شناسهٔ Session همان SHA-256 Hash مربوط به Cookie است و Token لینک اصلاً ذخیره نشده است:
 
 ```bash
 $ psql "$DATABASE_URL" -c "SELECT user_id, mfa, metadata FROM sessions" -c "SELECT purpose, email FROM email_tokens"
@@ -4406,7 +4406,7 @@ $ psql "$DATABASE_URL" -c "SELECT user_id, mfa, metadata FROM sessions" -c "SELE
 (1 row)
 ```
 
-The verification email appears in the application's log (`LogMailTransport` prints the text of each email):
+ایمیل تأیید در Log برنامه ظاهر می‌شود (`LogMailTransport` متن هر ایمیل را چاپ می‌کند):
 
 ```bash
 LOG [LogMailTransport] "Confirm your email address" to ada@example.com
@@ -4417,7 +4417,7 @@ Confirm my address (http://localhost:3000/verify-email?token=Vb3x...)
 If you didn't create an account, ignore this email.
 ```
 
-The cookie signs Ada in, but her address isn't verified, so she can't place an order yet. Send the token back as the verification page would, and the order goes through. Without the cookie, the API answers 401:
+Cookie، Ada را وارد می‌کند اما نشانی او تأیید نشده است؛ بنابراین هنوز نمی‌تواند سفارش ثبت کند. Token را همان‌طور که صفحهٔ تأیید انجام می‌دهد برگردانید تا سفارش ثبت شود. بدون Cookie، API پاسخ 401 می‌دهد:
 
 ```bash
 $ curl localhost:3000/me -b ada.txt
@@ -4438,7 +4438,7 @@ WWW-Authenticate: Bearer realm="store"
 {"message":"Unauthorized","statusCode":401,"errorCode":"missing_credentials"}
 ```
 
-Sign in as the mobile app, and use the access token. The commands below use [jq](https://jqlang.org/) to extract the tokens:
+به‌عنوان اپلیکیشن موبایل وارد شوید و از Access Token استفاده کنید. دستورهای زیر از [jq](https://jqlang.org/) برای استخراج Tokenها استفاده می‌کنند:
 
 ```bash
 $ TOKENS=$(curl -s localhost:3000/auth/token --json '{"email":"ada@example.com","password":"correct horse battery"}')
@@ -4450,7 +4450,7 @@ $ curl localhost:3000/orders -H "Authorization: Bearer $ACCESS"
 [{"id":"f3a1...","userId":"7b5d3c2e-...","items":[{"productId":"salmon-kibble-2kg","quantity":1}],"total":2499,"status":"pending"}]
 ```
 
-A refresh token works once. The second attempt with the same token is treated as theft, and revokes the whole family:
+یک Refresh Token تنها یک بار کار می‌کند. تلاش دوم با همان Token به‌عنوان سرقت تلقی می‌شود و کل Family را ابطال می‌کند:
 
 ```bash
 $ curl localhost:3000/auth/token/refresh --json "{\"refreshToken\":\"$REFRESH\"}"
@@ -4460,7 +4460,7 @@ $ curl localhost:3000/auth/token/refresh --json "{\"refreshToken\":\"$REFRESH\"}
 {"message":"Refresh token reused","error":"Unauthorized","statusCode":401}
 ```
 
-Turn on two-factor authentication. Add the secret to an authenticator app, and confirm with the code it shows. The code proves this browser has the authenticator, so the session is verified from here on, under a new cookie (`-c` saves it):
+Two-Factor Authentication را روشن کنید. Secret را به یک اپلیکیشن Authenticator اضافه کنید و با کدی که نمایش می‌دهد تأیید کنید. کد اثبات می‌کند این مرورگر Authenticator را دارد؛ بنابراین Session از این پس زیر یک Cookie جدید تأییدشده است (`-c` آن را ذخیره می‌کند):
 
 ```bash
 $ curl -X POST localhost:3000/auth/mfa/enroll -b ada.txt
@@ -4472,9 +4472,9 @@ Set-Cookie: __Host-sid=Kp4w...; Max-Age=1209571; Path=/; HttpOnly; Secure; SameS
 {"recoveryCodes":["7KQ2M-XR4PB","HT9WC-3MDNA","..."]}
 ```
 
-> info **Hint** With [oath-toolkit](https://www.nongnu.org/oath-toolkit/) installed, `oathtool --totp -b` followed by the secret prints the current code in the terminal.
+> info **نکته** در صورت نصب بودن [oath-toolkit](https://www.nongnu.org/oath-toolkit/)، اگر Secret را بعد از `oathtool --totp -b` وارد کنید، کد فعلی در Terminal چاپ می‌شود.
 
-Sign in again. The new session is pending until it passes the second factor, and verifying replaces the cookie:
+دوباره وارد شوید. Session جدید تا زمانی که عامل دوم را بگذراند در انتظار است و تأیید کردن آن Cookie را جایگزین می‌کند:
 
 ```bash
 $ curl localhost:3000/auth/sign-in -b ada.txt -c ada.txt --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -4490,20 +4490,20 @@ $ curl -X PATCH localhost:3000/me/email -b ada.txt --json '{"email":"ada.lovelac
 {"id":"7b5d3c2e-...","email":"ada.lovelace@example.com","emailVerified":false,"roles":["customer"]}
 ```
 
-The new address is unverified, and a verification email goes to it:
+نشانی جدید تأییدنشده است و یک ایمیل تأیید به آن ارسال می‌شود:
 
 ```bash
 LOG [LogMailTransport] "Confirm your email address" to ada.lovelace@example.com
 ```
 
-The mobile app is asked for a code too:
+از اپلیکیشن موبایل نیز کد خواسته می‌شود:
 
 ```bash
 $ curl localhost:3000/auth/token --json '{"email":"ada.lovelace@example.com","password":"correct horse battery"}'
 {"message":"Second factor required","error":"mfa_required","statusCode":401,"errorCode":"mfa_required"}
 ```
 
-Start a Google sign-in. curl shows the redirect; open the same URL in a browser to complete it, and you land on `/orders`, signed in:
+یک ورود با Google آغاز کنید. curl هدایت را نشان می‌دهد؛ همان URL را در مرورگر باز کنید تا تکمیل شود و در حالت واردشده به `/orders` هدایت می‌شوید:
 
 ```bash
 $ curl -i 'localhost:3000/auth/oidc/google/login?redirectTo=/orders'
@@ -4512,7 +4512,7 @@ Set-Cookie: __Host-oidc_tx=Zq8...; Max-Age=600; Path=/; HttpOnly; Secure; SameSi
 Location: https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=...&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fauth%2Foidc%2Fgoogle%2Fcallback&scope=openid+email+profile&state=pW4c...&code_challenge=...&code_challenge_method=S256&nonce=...
 ```
 
-Ask for a magic link for a new customer, Grace. The link works only in the browser that asked for it, so keep the cookie the response sets. The email appears in the application's log:
+برای یک مشتری جدید به نام Grace یک Magic Link درخواست کنید. لینک تنها در مرورگر درخواست‌کننده کار می‌کند؛ بنابراین Cookie تنظیم‌شده در Response را نگه دارید. ایمیل در Log برنامه ظاهر می‌شود:
 
 ```bash
 $ curl -i localhost:3000/auth/magic-link -c grace.txt --json '{"email":"grace@example.com"}'
@@ -4527,7 +4527,7 @@ DEBUG [LogMailTransport] Sign in to the store (http://localhost:3000/sign-in/mag
 The link works once, for 15 minutes. If you didn't ask for it, ignore this email.
 ```
 
-Send the token back as the page would, with that cookie. Grace gets an account, with a verified address, and a session:
+Token را همان‌طور که صفحه انجام می‌دهد همراه آن Cookie برگردانید. Grace یک حساب با نشانی تأییدشده و یک Session دریافت می‌کند:
 
 ```bash
 $ curl localhost:3000/auth/magic-link/consume -b grace.txt -c grace.txt --json '{"token":"Hq2x..."}'
@@ -4537,7 +4537,7 @@ $ curl localhost:3000/me -b grace.txt
 {"id":"c41e9a07-...","email":"grace@example.com","emailVerified":true,"roles":["customer"]}
 ```
 
-Grace runs a cat shelter, whose inventory system reorders litter. Create a key for it from her session, and place an order with the key. The key can't create keys, and once Grace revokes it, it stops working:
+Grace یک پناهگاه گربه اداره می‌کند که سیستم انبارداری آن دوباره خاک گربه سفارش می‌دهد. از Session او یک کلید برای آن بسازید و با کلید سفارش ثبت کنید. کلید نمی‌تواند کلید جدیدی بسازد و به محض اینکه Grace آن را ابطال کند از کار می‌افتد:
 
 ```bash
 $ API_KEY=$(curl -s -X POST localhost:3000/auth/api-keys -b grace.txt)
@@ -4560,7 +4560,7 @@ WWW-Authenticate: Bearer realm="store", error="invalid_token", error_description
 {"message":"invalid api key","error":"Unauthorized","statusCode":401}
 ```
 
-List Ada's sessions, then sign her out everywhere. Her old cookie stops working:
+Sessionهای Ada را فهرست کنید، سپس او را از همه‌جا خارج کنید. Cookie قدیمی او از کار می‌افتد:
 
 ```bash
 $ curl localhost:3000/auth/sessions -b ada.txt
@@ -4574,7 +4574,7 @@ $ curl localhost:3000/me -b ada.txt
 {"message":"Unauthorized","statusCode":401,"errorCode":"missing_credentials"}
 ```
 
-Ada forgot her password. Ask for a reset link for her address, and for an address nobody registered: both get the same empty 202, and only Ada gets an email:
+Ada رمز عبور خود را فراموش کرده است. یک لینک بازنشانی برای نشانی او و برای نشانی‌ای که کسی ثبت نکرده درخواست کنید: هر دو همان پاسخ خالی 202 را می‌گیرند و تنها Ada ایمیل دریافت می‌کند:
 
 ```bash
 $ curl -i localhost:3000/auth/password/forgot --json '{"email":"ada.lovelace@example.com"}'
@@ -4593,7 +4593,7 @@ Choose a new password (http://localhost:3000/reset-password?token=Rt7k...)
 The link works once, for an hour. If it wasn't you, ignore this email: your password stays as it is.
 ```
 
-Choose a new password with the token, as the reset page would. Ada is signed in again, pending her second factor (a pending session lives ten minutes, `mfa.pendingTtl`, hence the `Max-Age`), and the old password no longer works:
+با Token مانند صفحهٔ بازنشانی یک رمز عبور جدید انتخاب کنید. Ada دوباره در انتظار عامل دوم وارد شده است (یک Session در انتظار 10 دقیقه یعنی `mfa.pendingTtl` عمر دارد که دلیل `Max-Age` همین است) و رمز عبور قدیمی دیگر کار نمی‌کند:
 
 ```bash
 $ curl -i localhost:3000/auth/password/reset -c ada.txt --json '{"token":"Rt7k...","password":"a brand new passphrase"}'
@@ -4605,18 +4605,18 @@ $ curl localhost:3000/auth/sign-in --json '{"email":"ada.lovelace@example.com","
 {"message":"Invalid email or password","error":"Unauthorized","statusCode":401}
 ```
 
-Finally, guess Grace's password. The sixth attempt within 15 minutes is refused before the password is checked:
+در نهایت، رمز عبور Grace را حدس بزنید. ششمین تلاش در عرض 15 دقیقه پیش از بررسی رمز عبور رد می‌شود:
 
 ```bash
 $ for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code} ' localhost:3000/auth/sign-in --json '{"email":"grace@example.com","password":"password123"}'; done
 401 401 401 401 401 429
 ```
 
-#### GraphQL and WebSockets
+#### GraphQL و WebSocketها
 
-The global guard, `@Public()`, `@CurrentUser()` and `AuthenticationContext` work in GraphQL resolvers and WebSocket gateways too. The guard reads the cookie and the headers from the request that carries them.
+Guard سراسری، `@Public()`، `@CurrentUser()` و `AuthenticationContext` در Resolverهای GraphQL و Gatewayهای WebSocket نیز کار می‌کنند. Guard مقدار Cookie و Headerها را از Request حامل آن‌ها می‌خواند.
 
-In GraphQL, that's the `req` on the GraphQL context, so the `context` option must be a function that builds a context for each request. A `context` given as an object would be one object for every request, and the app fails at startup. Nest runs global guards and interceptors on root resolvers only: to guard field resolvers too, and to give them `AuthenticationContext`, add `fieldResolverEnhancers: ['guards', 'interceptors']`.
+در GraphQL، این همان `req` روی Context مربوط به GraphQL است؛ بنابراین گزینهٔ `context` باید تابعی باشد که برای هر Request یک Context بسازد. `context` به‌صورت شیء، یک شیء واحد برای تمام Requestها خواهد بود و برنامه در زمان راه‌اندازی شکست می‌خورد. Nest تنها روی Root Resolverها Guardها و Interceptorهای سراسری را اجرا می‌کند: برای محافظت از Field Resolverها نیز و در اختیار گذاشتن `AuthenticationContext` برای آن‌ها، `fieldResolverEnhancers: ['guards', 'interceptors']` را اضافه کنید.
 
 ```typescript
 @@filename(src/app.module)
@@ -4630,9 +4630,9 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-Over `graphql-ws`, every operation on a socket shares that upgrade request, and each operation that needs a user authenticates again with its cookie, so a sign-out everywhere stops the next one. `@CurrentUser()` gives each operation its own user, and `null` to a `@Public()` one. `req.user`, which the module also sets for code that reads the request, holds whichever operation authenticated last: read `@CurrentUser()` instead.
+روی `graphql-ws`، تمام عملیات روی یک Socket همان Upgrade Request را به اشتراک می‌گذارند و برای هر عملیاتی که به کاربر نیاز دارد، احراز هویت با Cookie همان Upgrade Request تکرار می‌شود؛ بنابراین خروج از همه‌جا عملیات بعدی را متوقف می‌کند. `@CurrentUser()` به هر عملیات کاربر خودش را و به عملیات دارای `@Public()` مقدار `null` می‌دهد. `req.user` که Module نیز برای کد خوانندهٔ Request تنظیم می‌کند، کاربر آخرین عملیاتی را نگه می‌دارد که احراز هویت کرده است: به‌جای آن `@CurrentUser()` را بخوانید.
 
-Nest runs no guards on a gateway's `handleConnection()`, so authenticate the handshake with `WsAuthenticator`:
+Nest روی `handleConnection()` یک Gateway هیچ Guard اجرا نمی‌کند؛ بنابراین Handshake را با `WsAuthenticator` احراز هویت کنید:
 
 ```typescript
 @@filename(src/orders/orders.gateway)
@@ -4651,13 +4651,13 @@ export class OrdersGateway implements OnGatewayConnection {
 }
 ```
 
-It closes a connection that nobody signed in on, with code 1008, or socket.io's `disconnect()`; to keep guests, pass `authenticateConnection()` a third argument whose `required` option is `false`. With socket.io, it reads the handshake's headers, so the `request` argument can go. A handshake from another site's page is anonymous, as a [cross-origin write](/security/authentication#add-sign-up-and-sign-in) is. The guard then authenticates every message again, so a revoked session stops working mid-connection. `@CurrentUser()` is per message, `null` on a `@Public()` one. `client.user` holds the user of the last message that authenticated, and is cleared once a message is refused for its credentials.
+این ابزار اتصالی را که کسی در آن وارد نشده با کد 1008 یا `disconnect()` در socket.io می‌بندد؛ برای نگه داشتن مهمان‌ها، آرگومان سومی با گزینهٔ `required` برابر `false` به `authenticateConnection()` ارسال کنید. در socket.io، Headerهای Handshake را می‌خواند؛ بنابراین آرگومان `request` می‌تواند حذف شود. یک Handshake از صفحهٔ سایت دیگر مانند یک [عملیات نوشتن Cross-Origin](/security/authentication#add-sign-up-and-sign-in) ناشناس است. سپس Guard هر پیام را دوباره احراز هویت می‌کند تا یک Session ابطال‌شده در میانهٔ اتصال از کار بیفتد. `@CurrentUser()` به‌ازای هر پیام است و روی پیام `@Public()` برابر `null` است. `client.user` کاربر آخرین پیامی را نگه می‌دارد که احراز هویت شده و به محض رد شدن پیامی به دلیل Credentials پاک می‌شود.
 
-[`@nestjs/authorization`](/security/authorization) checks `@Can()` against the user of each message and each operation, not the socket's.
+[`@nestjs/authorization`](/security/authorization) Decorator مربوط به `@Can()` را در برابر کاربر هر پیام و هر عملیات بررسی می‌کند، نه کاربر کل Socket.
 
-#### Testing
+#### تست
 
-End-to-end tests boot the real `AppModule`, with three things changed. The database is [PGlite](https://pglite.dev), PostgreSQL compiled to WebAssembly, with your real migrations applied, so the tests need no server. Mail goes to an `InMemoryMailTransport`, which keeps each email for the test to read. And scrypt is slow on purpose, a few hundred milliseconds and 128 MiB of memory per hash at the default cost, so the test overrides `PasswordHasher` with a cheaper one. The application also reads its settings at bootstrap, so the tests need test values for them:
+End-to-End Testها نسخهٔ واقعی `AppModule` را با سه تغییر راه‌اندازی می‌کنند. پایگاه‌داده [PGlite](https://pglite.dev)، یعنی PostgreSQL Compile شده به WebAssembly، همراه با Migrationهای واقعی شما است تا تست‌ها نیازی به Server نداشته باشند. ایمیل‌ها به `InMemoryMailTransport` می‌روند که هر ایمیل را برای خواندن در تست نگه می‌دارد. از آنجا که scrypt عمداً کند است (چند صد میلی‌ثانیه و 128 MiB حافظه به‌ازای هر Hash در هزینهٔ پیش‌فرض)، تست `PasswordHasher` را با نمونه‌ای با هزینهٔ محاسباتی کمتر جایگزین می‌کند. برنامه همچنین تنظیمات خود را هنگام راه‌اندازی می‌خواند؛ بنابراین تست‌ها به مقادیر تستی برای آن‌ها نیاز دارند:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -4765,31 +4765,31 @@ describe('Authentication (e2e)', () => {
 });
 ```
 
-- `mailbox.assertSent()` finds the latest email to an address, of a mail class, and `link()` returns its first link containing the path, as a `URL`. That's the whole flow for verification, reset and magic links: send, find the link, follow it.
-- The reset email is sent after the response (see [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords)), so the test waits for it with `vi.waitFor()`. The other emails are sent before the route answers.
-- `DrizzleAuthenticationStore` runs on PGlite as it does on PostgreSQL. PGlite has a single connection, so two requests never truly race there; the store's [contract tests](/security/authentication#keep-sessions-and-tokens-in-your-database) run on PostgreSQL too, where they do.
+- `mailbox.assertSent()` آخرین ایمیل ارسالی به یک نشانی از یک کلاس Mail را پیدا می‌کند و `link()` نخستین لینک آن شامل مسیر را به‌صورت یک `URL` برمی‌گرداند. تمام جریان لینک‌های تأیید، بازنشانی و Magic Link همین است: ارسال، یافتن لینک، دنبال کردن آن.
+- ایمیل بازنشانی پس از Response ارسال می‌شود (بخش [بازنشانی رمزهای عبور فراموش‌شده](/security/authentication#بازنشانی-رمزهای-عبور-فراموششده) را ببینید)؛ بنابراین تست با `vi.waitFor()` منتظر آن می‌ماند. سایر ایمیل‌ها پیش از پاسخ Route ارسال می‌شوند.
+- `DrizzleAuthenticationStore` روی PGlite همانند PostgreSQL اجرا می‌شود. PGlite تنها یک Connection دارد؛ بنابراین دو Request هرگز واقعاً آنجا رقابت نمی‌کنند؛ [تست‌های قرارداد](/security/authentication#keep-sessions-and-tokens-in-your-database) Store روی PostgreSQL نیز اجرا می‌شوند که آنجا رقابت رخ می‌دهد.
 
-To sign a test user in without going through a sign-in route, `SessionService.create()` returns a session cookie, and `TokenService.issue()` a bearer token (for a user without an authenticator). To test code that reads `AuthenticationContext` without HTTP, run it as a user: `run()` takes an authentication result (the user, and optionally the session) and a function to run.
+برای ورود یک کاربر تستی بدون عبور از Route ورود، `SessionService.create()` یک Session Cookie و `TokenService.issue()` یک Bearer Token (برای کاربری بدون Authenticator) برمی‌گردانند. برای تست کدی که بدون HTTP از `AuthenticationContext` می‌خواند، آن را در نقش یک کاربر اجرا کنید: `run()` یک نتیجهٔ Authentication (کاربر و به‌صورت اختیاری Session) و تابعی برای اجرا می‌گیرد.
 
-#### Production checklist
+#### چک‌لیست Production
 
-- **Register a store for everything the module keeps**, as in [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database), and apply its tables through your migrations. Every instance of the application uses them, so a restart signs nobody out. The module refuses to start while a store that a configured feature uses isn't registered, but only when `NODE_ENV` is `production`: set it, or a deployment that forgets it runs in memory with nothing but a startup log line to say so. Run the package's contract tests against your store with `concurrent: true` on PostgreSQL: they fail a store that reads and then writes where one conditional statement is needed.
-- **Configure the same features in every application that shares the user database.** Each one decides from its own options whether a sign-in asks for a second factor and whether signing out everywhere ends refresh tokens. If any application that signs users in configures `mfa`, every one of them must, or a customer who enrolled through one signs in to another with a password alone. Likewise configure `accessToken`, with refresh tokens on, in each of them if a sign-out everywhere or a password reset in one should also sign out the token clients of the others.
-- **Send email through a real provider.** Set `SMTP_URL`, or pass another transport. `LogMailTransport` writes every link to the log, where anyone who reads the logs could sign in as the customer.
-- **Serve the application over HTTPS**, since the session cookie is `Secure`. If the web app runs on another origin than the API, list it in `session.trustedOrigins`, or its sign-ins and magic-link requests are refused, and its `POST` requests and WebSocket connections are anonymous. Behind a proxy that rewrites `Host`, list the public origin there too. Leave `cookie.secure` on: a `SameSite=None` cookie without it fails at startup, since browsers would drop it.
-- **Call `app.enableCsrfProtection()` on Nest 12.1 or later**, with the same `trustedOrigins`. It refuses cross-origin writes to every route, not only those that use the session cookie.
-- **Keep secrets in a secret manager**: the JWT secret, the TOTP encryption keys, the Google client secret and the SMTP credentials. Rotate the TOTP keys as described in [Add two-factor authentication](/security/authentication#add-two-factor-authentication).
-- **Build the verification and reset pages to POST the token**, and serve them from `APP_URL`. Email scanners follow the links with GET requests; a page that used the token on load would let them spend it.
-- **Keep `forgot` from revealing anything.** Answer it the same way whatever happens, as the [`forgot` route](/security/authentication#reset-forgotten-passwords) does, and don't `await` `request()`. Sign-up still answers 409 for an address that has an account; if that matters to you, answer sign-up the same way too, and email the owner instead.
-- **Register the production redirect URI** with Google, and set `APP_URL` to the public origin of the application.
-- **Size the servers for scrypt.** Each hash at the default cost takes 128 MiB, on the libuv threadpool (four threads unless you set `UV_THREADPOOL_SIZE`). Sign-in bursts queue behind each other; the throttler bounds them. DNS lookups, file access and new Postgres connections use the same threads, so a burst delays them too, unless you limit how many hashes run at once, as shown below this list.
-- **Use shared storage for the throttler**, such as Redis. Its default storage counts in each process's memory, so every instance counts on its own and a restart or deploy resets the counts. Enable `trust proxy` behind a proxy. For password guessing spread across many IP addresses, add a third throttler definition whose tracker is the email alone. Give it a limit well above what a customer mistypes in a day, and skip it on routes other than sign-in and token issuing: anyone who knows the address can use it up, and keep the customer from signing in with a password until it resets.
-- **Rotate sessions on privilege changes** with `SignInService.rotateSession()`. After a password change made while signed in, or when a customer turns two-factor authentication on or off, also end their other sessions and refresh tokens: `SessionService.revokeAll()` with the current session as `except`, and `TokenService.revokeAll()`. Whoever knew the old password may still be signed in. A [password reset](/security/authentication#reset-forgotten-passwords) does this for you.
-- **Handle API keys as secrets.** The table keeps only their hashes, and a key is shown once, when it's created: a leaked database gives nobody a key, and a lost key is revoked and replaced, never shown again. Keys expire after a year, so remind their owners to create the next one while the old one still works. Add the `cat_` pattern to your secret scanner (GitHub secret scanning takes custom patterns) to find keys committed to repositories, and revoke them. Requests made with a key emit no events: log the `keyId` from `@CurrentSession()` where you need to know which key did what. A password reset or a sign-out everywhere leaves keys alone: revoke them on those events if they should cut keys off too.
-- **Keep an audit trail.** `AuthenticationEvents` publishes every sign-in and sign-out, second-factor change, reused refresh token, password reset and email verification, on its `events$` stream and on `node:diagnostics_channel`. Store them where your security team can search them. Alert on repeated `mfa-failed` events with `locked: true` (someone who has the password is guessing codes), and on many `password-reset-requested` events without a `userId` from one source (someone is probing for accounts), and on `session-touch-failed` events, which mean the session store is refusing writes.
-- **Import `AuthenticationModule` before `AuthorizationModule`** if you add `@nestjs/authorization`. Global guards run in import order, and authorization needs the user that authentication sets. The other order fails at startup. `@nestjs/authorization` denies a handler that declares no check, and counts `@Public()` as one: a public route needs no `@Can.Anyone()`.
+- **برای هر آنچه Module نگهداری می‌کند یک Store ثبت کنید**، مانند بخش [نگهداری Sessionها و Tokenها در پایگاه‌داده](/security/authentication#نگهداری-sessionها-و-tokenها-در-پایگاهداده)، و جدول‌های آن را از طریق Migrationهای خود اعمال کنید. تمام Instanceهای برنامه از آن‌ها استفاده می‌کنند؛ بنابراین راه‌اندازی مجدد هیچ‌کس را خارج نمی‌کند. تا زمانی که Store مورد استفادهٔ یک قابلیت پیکربندی‌شده ثبت نشده باشد Module از راه‌اندازی خودداری می‌کند، اما تنها زمانی که `NODE_ENV` برابر `production` باشد: آن را تنظیم کنید، وگرنه هر Deployment که آن را فراموش کرده باشد در حافظه اجرا می‌شود و تنها یک خط Log هنگام راه‌اندازی آن را اعلام می‌کند. تست‌های قرارداد پکیج را با تنظیم `concurrent: true` برای Store خود در PostgreSQL اجرا کنید: این تست‌ها هر Store را که در جایی که یک دستور شرطی واحد لازم است ابتدا می‌خواند و سپس می‌نویسد رد می‌کنند.
+- **قابلیت‌های یکسانی را در تمام برنامه‌هایی که پایگاه‌دادهٔ کاربران را به اشتراک می‌گذارند پیکربندی کنید.** هر برنامه از روی گزینه‌های خودش تصمیم می‌گیرد آیا ورود عامل دوم بخواهد و آیا خروج از همه‌جا Refresh Tokenها را پایان دهد یا نه. اگر هر برنامه‌ای که کاربران را وارد می‌کند `mfa` را پیکربندی کرده باشد، تمام آن‌ها باید این کار را بکنند، وگرنه مشتری‌ای که از طریق یکی Authenticator ثبت کرده با رمز عبور به‌تنهایی وارد دیگری می‌شود. به همین ترتیب، اگر خروج از همه‌جا یا بازنشانی رمز عبور در یک برنامه باید Token Clientهای سایر برنامه‌ها را نیز خارج کند، `accessToken` را با Refresh Tokenهای فعال در همهٔ آن‌ها پیکربندی کنید.
+- **ایمیل را از طریق یک Provider واقعی ارسال کنید.** `SMTP_URL` را تنظیم کنید یا Transport دیگری ارسال کنید. `LogMailTransport` تمام لینک‌ها را در Log می‌نویسد و هر کس Logها را بخواند می‌تواند به‌عنوان مشتری وارد شود.
+- **برنامه را روی HTTPS ارائه دهید**، زیرا Session Cookie دارای ویژگی `Secure` است. اگر برنامهٔ وب روی Origin متفاوتی نسبت به API اجرا می‌شود، آن را در `session.trustedOrigins` فهرست کنید، وگرنه ورودها و درخواست‌های Magic Link آن رد می‌شوند و Requestهای `POST` و اتصالات WebSocket آن ناشناس خواهند بود. پشت یک Proxy که `Host` را بازنویسی می‌کند، Public Origin را نیز آنجا فهرست کنید. `cookie.secure` را روشن نگه دارید: یک Cookie از نوع `SameSite=None` بدون آن در زمان راه‌اندازی شکست می‌خورد، زیرا مرورگرها آن را دور می‌ریزند.
+- **در Nest 12.1 یا بالاتر `app.enableCsrfProtection()` را فراخوانی کنید** و همان مقدار `trustedOrigins` را به آن بدهید. این کار عملیات نوشتن Cross-Origin را روی تمام Routeها، نه تنها آن‌هایی که از Session Cookie استفاده می‌کنند، رد می‌کند.
+- **Secretها را در یک Secret Manager نگه دارید**: JWT Secret، کلیدهای رمزنگاری TOTP، Google Client Secret و Credentials مربوط به SMTP. کلیدهای TOTP را مطابق بخش [افزودن Two-Factor Authentication](/security/authentication#افزودن-two-factor-authentication) بچرخانید.
+- **صفحات تأیید و بازنشانی را طوری بسازید که Token را POST کنند** و آن‌ها را از `APP_URL` ارائه دهید. اسکنرهای ایمیل لینک‌ها را با Requestهای GET دنبال می‌کنند؛ صفحه‌ای که Token را هنگام بارگذاری مصرف کند به آن‌ها اجازهٔ مصرف آن را می‌دهد.
+- **اجازه ندهید `forgot` چیزی فاش کند.** صرف‌نظر از نتیجه، مانند [Route `forgot`](/security/authentication#reset-forgotten-passwords) پاسخ یکسان بدهید و `request()` را `await` نکنید. ثبت‌نام همچنان برای نشانی‌ای که حساب دارد کد 409 می‌دهد؛ اگر این موضوع برایتان مهم است، به ثبت‌نام نیز به همین شکل پاسخ دهید و در عوض به مالک ایمیل بزنید.
+- **Redirect URI محیط Production را در Google ثبت کنید** و `APP_URL` را روی Public Origin برنامه تنظیم کنید.
+- **ظرفیت Serverها را متناسب با نیاز scrypt تعیین کنید.** با هزینهٔ محاسباتی پیش‌فرض، هر Hash روی Thread Pool مربوط به libuv به 128 MiB حافظه نیاز دارد. این Pool چهار Thread دارد، مگر اینکه `UV_THREADPOOL_SIZE` را تنظیم کنید. وقتی تعداد زیادی درخواست ورود یک‌باره می‌رسد، درخواست‌ها در صف قرار می‌گیرند و Throttler تعدادشان را محدود می‌کند. جست‌وجوهای DNS، دسترسی به فایل و اتصالات جدید Postgres از همان Threadها استفاده می‌کنند؛ بنابراین افزایش ناگهانی درخواست‌های ورود این عملیات را هم به تأخیر می‌اندازد، مگر آنکه تعداد Hashهای هم‌زمان را به روشی که پس از این فهرست آمده است محدود کنید.
+- **از فضای ذخیره‌سازی اشتراکی مانند Redis برای Throttler استفاده کنید.** فضای ذخیره‌سازی پیش‌فرض آن در حافظهٔ هر فرایند می‌شمارد؛ بنابراین هر Instance به‌طور جداگانه می‌شمارد و راه‌اندازی مجدد یا Deployment شمارنده‌ها را صفر می‌کند. پشت Proxy گزینهٔ `trust proxy` را فعال کنید. برای حدس رمز عبور پخش‌شده میان بسیاری از نشانی‌های IP، سومین تعریف Throttler را با Tracker مبتنی بر ایمیل به‌تنهایی اضافه کنید. برای آن سقفی بسیار بالاتر از اشتباهات تایپی یک روزهٔ مشتری قرار دهید و آن را روی Routeهایی غیر از ورود و صدور Token نادیده بگیرید: هر کسی که نشانی را بداند می‌تواند آن را پر کند و تا زمان صفر شدن مانع ورود مشتری با رمز عبور شود.
+- با `SignInService.rotateSession()` **هنگام تغییر سطح دسترسی‌ها، شناسهٔ Sessionها را تغییر دهید**. پس از تغییر رمز عبور در حالت واردشده، یا زمانی که مشتری Two-Factor Authentication را روشن یا خاموش می‌کند، سایر Sessionها و Refresh Tokenهای او را نیز پایان دهید: `SessionService.revokeAll()` با Session فعلی به‌عنوان `except` و `TokenService.revokeAll()`. کسی که رمز عبور قدیمی را می‌دانست ممکن است همچنان وارد باشد. یک [بازنشانی رمز عبور](/security/authentication#reset-forgotten-passwords) این کار را برایتان انجام می‌دهد.
+- **با API Keyها به‌عنوان Secret برخورد کنید.** جدول تنها Hash آن‌ها را نگه می‌دارد و هر کلید تنها یک بار هنگام ساخت نمایش داده می‌شود: نشت پایگاه‌داده هیچ کلیدی به کسی نمی‌دهد و کلید گم‌شده ابطال و جایگزین می‌شود و هرگز دوباره نمایش داده نمی‌شود. کلیدها پس از یک سال منقضی می‌شوند؛ بنابراین به مالکان یادآوری کنید پیش از انقضای کلید قدیمی، کلید بعدی را بسازند. الگوی `cat_` را به Secret Scanner خود (GitHub Secret Scanning الگوهای سفارشی می‌پذیرد) اضافه کنید تا کلیدهای Commit شده در مخازن را پیدا و ابطال کنید. Requestهای ارسال‌شده با کلید هیچ Event منتشر نمی‌کنند: هرجا نیاز دارید بدانید کدام کلید چه کاری انجام داده، `keyId` را از `@CurrentSession()` در Log ثبت کنید. بازنشانی رمز عبور یا خروج از همه‌جا به کلیدها دست نمی‌زند: اگر باید کلیدها را نیز قطع کنند، آن‌ها را روی آن Eventها ابطال کنید.
+- **یک Audit Trail نگه دارید.** `AuthenticationEvents` تمام ورودها و خروج‌ها، تغییرات عامل دوم، Refresh Tokenهای استفاده‌شدهٔ مجدد، بازنشانی‌های رمز عبور و تأییدهای ایمیل را روی Stream `events$` خود و روی `node:diagnostics_channel` منتشر می‌کند. آن‌ها را جایی ذخیره کنید که تیم امنیت بتواند جست‌وجو کند. روی تکرار Eventهای `mfa-failed` با `locked: true` (فردی که رمز عبور را دارد در حال حدس زدن کد است)، روی تعداد زیاد Eventهای `password-reset-requested` بدون `userId` از یک منبع (فردی در حال کاوش حساب‌ها است) و روی Eventهای `session-touch-failed` (به معنای رد نوشتن توسط Session Store) هشدار تنظیم کنید.
+- اگر `@nestjs/authorization` را اضافه می‌کنید، **`AuthenticationModule` را پیش از `AuthorizationModule` وارد کنید**. Guardهای سراسری به ترتیب Import اجرا می‌شوند و Authorization به کاربری نیاز دارد که Authentication تنظیم می‌کند. اگر ترتیب برعکس باشد، برنامه هنگام راه‌اندازی خطا می‌دهد. `@nestjs/authorization` هر Handler بدون بررسی اعلام‌شده را رد می‌کند و `@Public()` را به‌عنوان یک بررسی محسوب می‌کند؛ بنابراین یک Route عمومی به `@Can.Anyone()` نیازی ندارد.
 
-To keep threads free during a sign-in burst, run fewer hashes at once than the threadpool has threads, for example with [p-limit](https://github.com/sindresorhus/p-limit):
+برای آزاد نگه داشتن Threadها هنگام موج ورود، تعداد کمتری Hash هم‌زمان نسبت به تعداد Threadهای Thread Pool اجرا کنید؛ برای نمونه با [p-limit](https://github.com/sindresorhus/p-limit):
 
 ```typescript
 @@filename(src/auth/limited-password-hasher)
@@ -4810,195 +4810,195 @@ export class LimitedPasswordHasher extends PasswordHasher {
 }
 ```
 
-Register it with `provide: PasswordHasher` and `useClass: LimitedPasswordHasher` in the module whose services inject `PasswordHasher`. Call the inner hasher, not `super`: `verify()` calls itself, so a limit around `super.verify()` can wait for itself forever. If you set the `password` option, pass the same values to `super()` and to the inner hasher. Password resets use the module's own hasher, unless the handler's `hashPassword()` calls this one.
+آن را با `provide: PasswordHasher` و `useClass: LimitedPasswordHasher` در آن Module ثبت کنید که Serviceهایش `PasswordHasher` را تزریق می‌کنند. Hasher داخلی را فراخوانی کنید، نه `super`: متد `verify()` خودش را صدا می‌زند؛ بنابراین قرار دادن محدودیت دور `super.verify()` می‌تواند باعث انتظار همیشگی برای خودش شود. اگر گزینهٔ `password` را تنظیم کرده‌اید، همان مقادیر را به `super()` و Hasher داخلی ارسال کنید. بازنشانی‌های رمز عبور از Hasher خود Module استفاده می‌کنند، مگر آنکه `hashPassword()` در Handler این یکی را فراخوانی کند.
 
-#### The store contract
+#### قرارداد Store
 
-The tutorial [wrote the authentication store with Drizzle](/security/authentication#keep-sessions-and-tokens-in-your-database). This section sums up what the six contracts ask of any store, for writing one with another ORM. Each method of the store interfaces gives its rule in its doc comment, with the race the rule prevents, and the package's contract tests check them.
+این آموزش [Authentication Store را با Drizzle نوشت](/security/authentication#keep-sessions-and-tokens-in-your-database). این بخش خلاصه‌ای از آنچه شش قرارداد از هر Store انتظار دارند ارائه می‌دهد تا بتوانید آن را با ORM دیگری بنویسید. هر متد در Interfaceهای Store قاعدهٔ خود و نوع Race Condition را که از آن جلوگیری می‌کند در Doc Comment خود بیان می‌کند و تست‌های قرارداد پکیج آن‌ها را بررسی می‌کنند.
 
-**Registration.** A store is an ordinary singleton provider that registers itself in its constructor with `registerSource()` on the injectable `AuthenticationStorage`, by contract name: `sessions`, `refreshTokens`, `mfa`, `magicLinks`, `oidcStates` and `emailTokens`. Method names never repeat across the contracts, so one class can implement all six, or several classes can split them. The registry checks each store's shape at once, refuses a second store for a name unless it passes `replace: true`, and locks when `AuthenticationModule` initializes, logging where each kind of state lives. A contract with no store uses its in-memory default, which loses everything on restart and isn't shared between instances.
+**ثبت.** هر Store یک Singleton Provider معمولی است که از درون سازندهٔ خود با `registerSource()` روی `AuthenticationStorage` قابل تزریق و بر اساس نام قرارداد ثبت می‌شود: `sessions`، `refreshTokens`، `mfa`، `magicLinks`، `oidcStates` و `emailTokens`. نام متد‌ها میان قراردادها هرگز تکرار نمی‌شوند؛ بنابراین یک کلاس می‌تواند هر شش مورد را پیاده‌سازی کند یا چند کلاس آن‌ها را تقسیم کنند. Registry بلافاصله ساختار هر Store را بررسی می‌کند، Store دوم برای یک نام را مگر با `replace: true` رد می‌کند و هنگام مقداردهی اولیهٔ `AuthenticationModule` قفل می‌شود و محل نگهداری هر وضعیت را در Log ثبت می‌کند. قراردادی که Store نداشته باشد از پیش‌فرض درون‌حافظه‌ای خود استفاده می‌کند که با راه‌اندازی مجدد همه‌چیز را از دست می‌دهد و میان Instanceها مشترک نیست.
 
-**Opt-in contracts.** A feature that is off unless you configure it brings a contract of its own, described in its section. The registry, the production guard and the rules below apply to it like the six, and the contract suite checks it only when its name is in `contracts`.
+**قراردادهای اختیاری.** هر قابلیتی که تا زمان پیکربندی خاموش است قرارداد اختصاصی خود را می‌آورد که در بخش خودش توضیح داده شده است. Registry، Guard محیط Production و قواعد زیر مانند همان شش قرارداد روی آن اعمال می‌شوند و مجموعهٔ تست قرارداد آن را تنها زمانی بررسی می‌کند که نامش در `contracts` باشد.
 
-**Production guard.** With `NODE_ENV=production`, startup fails while a contract that a configured feature uses has no store, naming each missing interface:
+**Guard محیط Production.** با `NODE_ENV=production`، تا زمانی که قراردادی که یک قابلیت پیکربندی‌شده از آن استفاده می‌کند Store نداشته باشد، راه‌اندازی با ذکر نام هر Interface ناموجود شکست می‌خورد:
 
-| Configured | Contracts |
+| پیکربندی‌شده | قراردادها |
 | --- | --- |
-| a `SessionCookieProvider` | `sessions` |
-| `accessToken`, with refresh tokens on | `refreshTokens` |
-| `accessToken`, with `refreshToken` set to `false` | none |
+| یک `SessionCookieProvider` | `sessions` |
+| `accessToken` با Refresh Tokenهای روشن | `refreshTokens` |
+| `accessToken` با `refreshToken` روی `false` | هیچ‌کدام |
 | `mfa` | `mfa` |
 | `magicLink` | `magicLinks` |
-| `magicLink` with `code` | also `magicLinkCodes` |
+| `magicLink` با `code` | همچنین `magicLinkCodes` |
 | `handoff` | `handoffs` |
-| `oidc` | `sessions`, `oidcStates` |
-| `passkey` | `sessions`, `passkeys` |
-| `passwordReset` | `sessions`, `emailTokens` |
-| `passwordReset` with `code` | also `magicLinkCodes` |
+| `oidc` | `sessions`، `oidcStates` |
+| `passkey` | `sessions`، `passkeys` |
+| `passwordReset` | `sessions`، `emailTokens` |
+| `passwordReset` با `code` | همچنین `magicLinkCodes` |
 | `emailVerification` | `emailTokens` |
 
-A magic link that signs a browser in needs the `sessions` store too, which the session provider's row already asks for; an application that only [exchanges codes for tokens](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) registers none. Two-factor authentication is off without `mfa`: sign-ins don't read the `mfa` contract. Refresh tokens exist only with `accessToken`, so without it, or with `refreshToken` set to `false`, signing out everywhere and resetting a password end sessions alone. A contract that none of your configured features uses fails at its first read instead of running in memory. `allowInMemoryStorage: true` in the module options accepts the in-memory stores anyway, but then every restart or deploy signs everyone out and forgets enrolled authenticators, and instances don't share any of it.
+هر Magic Link که یک مرورگر را وارد می‌کند به Store `sessions` نیز نیاز دارد که سطر Session Provider از قبل آن را می‌خواهد؛ برنامه‌ای که تنها [کدها را با Token مبادله می‌کند](/security/authentication#add-a-sign-in-code-to-the-magic-link-email) هیچ Session Provider ثبت نمی‌کند. Two-Factor Authentication بدون `mfa` خاموش است و ورودها قرارداد `mfa` را نمی‌خوانند. Refresh Tokenها تنها با `accessToken` وجود دارند؛ بنابراین بدون آن یا با `refreshToken` روی `false`، خروج از همه‌جا و بازنشانی رمز عبور تنها Sessionها را پایان می‌دهند. قراردادی که هیچ‌یک از قابلیت‌های پیکربندی‌شدهٔ شما از آن استفاده نمی‌کنند به‌جای اجرا در حافظه، در نخستین تلاش برای خواندن داده‌ها خطا می‌دهد. با تنظیم `allowInMemoryStorage: true` در گزینه‌های Module همچنان می‌توانید از Storeهای درون‌حافظه‌ای استفاده کنید. در این حالت با هر راه‌اندازی مجدد یا Deployment، همهٔ کاربران از حساب خود خارج می‌شوند و اطلاعات Authenticatorهای ثبت‌شده از بین می‌رود. این داده‌ها بین Instanceها به اشتراک گذاشته نمی‌شوند.
 
-**The methods that must be atomic.** Whatever decides that something works only once is one conditional statement, never a read followed by a write. The other methods are plain reads, inserts and deletes. The refresh-token revocations, and the sweep of expired families in `saveRefreshToken()`, lock their rows in id order first: two statements that lock the same rows in different orders deadlock. None takes your transaction: authentication state is written on its own, never as part of a business transaction.
+**متدهایی که باید Atomic باشند.** هر عملیاتی که یک‌بارمصرف بودن چیزی را تضمین می‌کند باید در یک دستور شرطی واحد انجام شود. اجرای دو دستور جداگانه برای خواندن و سپس نوشتن مجاز نیست. سایر متد‌ها خواندن، درج و حذف ساده هستند. ابطال‌های Refresh Token و پاک‌سازی Familyهای منقضی‌شده در `saveRefreshToken()` ابتدا سطرهای خود را به ترتیب شناسه قفل می‌کنند: دو دستوری که همان سطرها را با ترتیب متفاوت قفل کنند دچار Deadlock می‌شوند. هیچ‌یک از این متد‌ها Transaction شما را به‌عنوان ورودی نمی‌پذیرند: وضعیت Authentication به‌طور مستقل نوشته می‌شود، هرگز بخشی از یک Transaction کسب‌وکار نیست.
 
-| Contract | Method | Must be | Why |
+| قرارداد | متد | باید چه باشد | چرا |
 | --- | --- | --- | --- |
-| `SessionStore` | `touchSession()` | a conditional `UPDATE` of an existing row, moving `lastActiveAt` forward only | a request writing the session back after a sign-out would bring it back |
-| `SessionStore` | `deleteSession()` | a `DELETE` that resolves whether it deleted the row, from its row count | of two rotations of one session, or a rotation and a sign-out, only one may win |
-| `RefreshTokenStore` | `markRefreshTokenUsed()` | an `UPDATE ... WHERE used_at IS NULL`, counting rows | a thief and the owner refreshing at once must not both win |
-| `MfaStore` | `saveTotp()` | an upsert that keeps the larger `lastUsedStep` | saving the record must not reopen a step just claimed |
-| `MfaStore` | `claimTotpStep()`, `consumeRecoveryCode()` | a conditional `UPDATE`, a `DELETE`, counting rows | a replayed code must fail |
-| `MfaStore` | `recordMfaFailure()` | an insert, then a count, each committed on its own | a burst of parallel guesses must not all see a low count |
-| `MfaStore` | `saveRecoveryCodes()` | one transaction: delete, then insert | a reader must never see half a batch |
-| `MagicLinkCodeStore` | `saveMagicLinkCode()` | an insert, then a count, each committed on its own | parallel requests must not all slip under the cap of codes per address and purpose |
-| `MagicLinkCodeStore` | `attemptMagicLinkCodes()` | an `UPDATE ... SET attempts = attempts + 1 ... RETURNING` | a burst of parallel guesses must each get their own count |
-| `HandoffStore` | `consumeHandoff()` | a `DELETE ... RETURNING` | one handoff code must not issue tokens twice |
-| `MagicLinkStore`, `OidcStateStore`, `EmailTokenStore` | `consumeMagicLink()`, `consumeOidcState()`, `consumeEmailToken()` | a `DELETE ... RETURNING` | one link must not sign in two browsers, or set two passwords |
-| `PasskeyStore` | `consumePasskeyChallenge()` | a `DELETE ... RETURNING` | one answer to a challenge must not sign in twice |
-| `PasskeyStore` | `touchPasskey()` | a conditional `UPDATE` that only moves the counter up (or keeps a 0 at 0), counting rows | of two answers with counters 6 and 5, the lower one must lose, or 6 could be replayed |
+| `SessionStore` | `touchSession()` | یک `UPDATE` شرطی روی سطر موجود که `lastActiveAt` را تنها به جلو می‌برد | هر Request که Session را پس از خروج بازنویسی کند آن را برمی‌گرداند |
+| `SessionStore` | `deleteSession()` | یک `DELETE` که از روی تعداد سطرها مشخص می‌کند آیا سطر را حذف کرده است | اگر دو عملیات تغییر شناسهٔ یک Session یا یک عملیات تغییر شناسه و یک عملیات خروج هم‌زمان انجام شوند، فقط یکی از آن‌ها مجاز است موفق شود |
+| `RefreshTokenStore` | `markRefreshTokenUsed()` | یک `UPDATE ... WHERE used_at IS NULL` با شمارش سطرها | سارق و مالک در تمدید هم‌زمان نباید هر دو برنده شوند |
+| `MfaStore` | `saveTotp()` | یک Upsert که `lastUsedStep` بزرگ‌تر را نگه می‌دارد | ذخیرهٔ Record نباید گامی را که هم‌اکنون تصاحب شده دوباره باز کند |
+| `MfaStore` | `claimTotpStep()`، `consumeRecoveryCode()` | یک `UPDATE` شرطی، یک `DELETE`، با شمارش سطرها | کد بازپخش‌شده باید شکست بخورد |
+| `MfaStore` | `recordMfaFailure()` | یک درج، سپس یک شمارش، هر یک با Commit مستقل | وقتی چند تلاش به‌صورت موازی انجام می‌شود، نباید همهٔ آن‌ها مقدار پایینی برای شمارنده ببینند |
+| `MfaStore` | `saveRecoveryCodes()` | یک Transaction واحد: حذف، سپس درج | خواننده هرگز نباید نیمی از یک دسته را ببیند |
+| `MagicLinkCodeStore` | `saveMagicLinkCode()` | یک درج، سپس یک شمارش، هر یک با Commit مستقل | Requestهای موازی نباید بتوانند همگی از محدودیت تعداد کدها برای هر ترکیب نشانی و Purpose عبور کنند |
+| `MagicLinkCodeStore` | `attemptMagicLinkCodes()` | یک `UPDATE ... SET attempts = attempts + 1 ... RETURNING` | در تلاش‌های موازی، هر تلاش باید مقدار شمارندهٔ مربوط به خودش را دریافت کند |
+| `HandoffStore` | `consumeHandoff()` | یک `DELETE ... RETURNING` | یک کد Handoff نباید دو بار Token صادر کند |
+| `MagicLinkStore`، `OidcStateStore`، `EmailTokenStore` | `consumeMagicLink()`، `consumeOidcState()`، `consumeEmailToken()` | یک `DELETE ... RETURNING` | یک لینک نباید دو مرورگر را وارد کند یا دو رمز عبور تنظیم کند |
+| `PasskeyStore` | `consumePasskeyChallenge()` | یک `DELETE ... RETURNING` | یک پاسخ به Challenge نباید دو بار ورود انجام دهد |
+| `PasskeyStore` | `touchPasskey()` | یک `UPDATE` شرطی که شمارنده را تنها بالا می‌برد (یا 0 را روی 0 نگه می‌دارد) با شمارش سطرها | از میان دو پاسخ با شمارنده‌های 6 و 5، عدد کمتر باید ببازد، وگرنه 6 قابل بازپخش خواهد بود |
 
-A family of refresh tokens counts as revoked when any of its tokens is, so a successor saved after the revocation is revoked too. And the pending entries (magic links, OIDC logins, email tokens) stay bounded: each save deletes what has expired and, past a cap, what expires first.
+یک Family از Refresh Tokenها زمانی ابطال‌شده محسوب می‌شود که دست‌کم یکی از Tokenهایش باطل شده باشد؛ بنابراین جانشینی که پس از ابطال ذخیره شود نیز ابطال‌شده است. همچنین ورودی‌های در انتظار (Magic Linkها، ورودهای OIDC و Email Tokenها) محدود باقی می‌مانند: هر ذخیره موارد منقضی‌شده و پس از عبور از سقف، مواردی را که زودتر منقضی می‌شوند حذف می‌کند.
 
-`touchSession()` is best-effort: when it fails, the request goes on with the session as read, and a `session-touch-failed` event reports it. `getSession()` may set `extra` to what the same query read with the session, typically its user, for `SessionCookieProvider.validate()`. `createSession()` never receives it, and `listUserSessions()` doesn't set it.
+`touchSession()` به‌صورت Best-Effort است: در صورت شکست، Request با همان Session خوانده‌شده ادامه می‌یابد و Event `session-touch-failed` آن را گزارش می‌دهد. `getSession()` می‌تواند `extra` را روی آنچه همان Query همراه Session خوانده (معمولاً کاربر آن) برای `SessionCookieProvider.validate()` تنظیم کند. `createSession()` هرگز آن را دریافت نمی‌کند و `listUserSessions()` آن را تنظیم نمی‌کند.
 
-**With Prisma.** The tutorial has the store with Drizzle and with TypeORM, on the same tables. A Prisma store follows the same rules:
+**با Prisma.** این آموزش Store را با Drizzle و با TypeORM روی همان جدول‌ها دارد. یک Prisma Store از همان قواعد پیروی می‌کند:
 
-- **Conditional updates and deletes** (`touchSession()`, `deleteSession()`, `markRefreshTokenUsed()`, `claimTotpStep()`, `consumeRecoveryCode()`) are `updateMany()` or `deleteMany()` with the condition in `where`, and their `count`: `deleteSession()` resolves `count > 0`. Never `upsert()` for `touchSession()`: it can write back a session that was just deleted.
-- **The refresh-token revocations** (`revokeRefreshTokenFamily()`, `revokeUserRefreshTokens()`) and the sweep in `saveRefreshToken()` lock their rows in id order first. `updateMany()` and `deleteMany()` can't, so they are raw SQL, with `$executeRaw`: `... WHERE id IN (SELECT id ... ORDER BY id FOR UPDATE)`.
-- **`saveTotp()`** needs `GREATEST(..., excluded.last_used_step)` in its upsert. Prisma's upsert API doesn't take an expression from the conflicting row, so it is raw SQL, with `$executeRaw`.
-- **The `consume` methods** are `delete()` with every condition in `where` (the id and, for `consumeEmailToken()`, the purpose), which throws `P2025` when nothing matched: turn that into `undefined`.
-- **`recordMfaFailure()`** is two statements on their own: a `create()`, then a `count()`. Not `prisma.$transaction([create, count])`, which runs the two in one transaction that commits after the count.
-- **`saveRecoveryCodes()`** is the one method that needs a transaction: `$transaction()`, whose array form fits here.
+- **به‌روزرسانی‌ها و حذف‌های شرطی** (`touchSession()`، `deleteSession()`، `markRefreshTokenUsed()`، `claimTotpStep()`، `consumeRecoveryCode()`) به‌صورت `updateMany()` یا `deleteMany()` با شرط در `where` و خواندن `count` آن‌ها هستند: `deleteSession()` مقدار `count > 0` را Resolve می‌کند. هرگز از `upsert()` برای `touchSession()` استفاده نکنید: ممکن است Session حذف‌شده را دوباره ذخیره کند.
+- **ابطال‌های Refresh Token** (`revokeRefreshTokenFamily()`، `revokeUserRefreshTokens()`) و پاک‌سازی در `saveRefreshToken()` ابتدا سطرهای خود را به ترتیب شناسه قفل می‌کنند. `updateMany()` و `deleteMany()` این کار را نمی‌توانند انجام دهند؛ بنابراین به‌صورت SQL خام با `$executeRaw` نوشته می‌شوند: `... WHERE id IN (SELECT id ... ORDER BY id FOR UPDATE)`.
+- **`saveTotp()`** در Upsert خود به `GREATEST(..., excluded.last_used_step)` نیاز دارد. Upsert API در Prisma عبارتی از سطر متعارض نمی‌پذیرد؛ بنابراین به‌صورت SQL خام با `$executeRaw` است.
+- **متد‌های `consume`** به‌صورت `delete()` با تمام شرط‌ها در `where` (شناسه و برای `consumeEmailToken()`، مقدار Purpose) هستند که در صورت نبود تطابق خطای `P2025` پرتاب می‌کنند: آن را به `undefined` تبدیل کنید.
+- **`recordMfaFailure()`** دو دستور مستقل است: یک `create()` و سپس یک `count()`. نه `prisma.$transaction([create, count])` که هر دو را در یک Transaction اجرا می‌کند و پس از شمارش Commit می‌کند.
+- **`saveRecoveryCodes()`** تنها متدی است که به Transaction نیاز دارد: `$transaction()` که شکل آرایه‌ای آن اینجا مناسب است.
 
-**Test it** with the suite from `@nestjs/authentication/testing`, as the tutorial does. `authenticationStoreContract()` returns cases for any test runner, for the contracts your factory returns. `concurrent: true` adds the races: parallel refreshes of one token, parallel uses of one code or link, bursts of failed codes, a sign-out racing a request, parallel deletes of one session, and a rotation racing a sign-out or another rotation. Run it against PostgreSQL with a connection pool, where a store that reads and then writes fails them. `maxPending` checks the cap on pending entries, with a small cap configured for the test. The suite ignores `extra` when it compares what `getSession()` returns, so a store that joins the user passes.
+مانند این آموزش، با مجموعهٔ تست `@nestjs/authentication/testing` **آن را تست کنید**. `authenticationStoreContract()` موارد تستی برای هر Test Runner و برای قراردادهایی که Factory شما برمی‌گرداند تولید می‌کند. با تنظیم `concurrent: true`، تست‌های Race Condition هم اضافه می‌شوند. این تست‌ها تمدید موازی یک Token، استفادهٔ موازی از یک کد یا لینک، ارسال تعداد زیادی کد نادرست در مدت کوتاه، خروج هم‌زمان با یک Request، حذف موازی یک Session و تغییر شناسهٔ Session هم‌زمان با خروج یا تغییر دیگری در همان شناسه را بررسی می‌کنند. مجموعهٔ تست را روی PostgreSQL با Connection Pool اجرا کنید. در این حالت، اگر Store عملیات خواندن و سپس نوشتن را جداگانه انجام دهد، این تست‌ها شکست می‌خورند. `maxPending` سقف ورودی‌های در انتظار را با پیکربندی یک سقف کوچک برای تست بررسی می‌کند. مجموعهٔ تست هنگام مقایسهٔ خروجی `getSession()` فیلد `extra` را نادیده می‌گیرد تا Store پیاده‌سازی‌شده‌ای که کاربر را Join می‌کند موفق شود.
 
-#### Reference
+#### مرجع
 
-##### Module options
+##### گزینه‌های Module
 
-`AuthenticationModule.forRoot()` takes these options, and the `forRootAsync()` factory returns them, except `isGlobal` and `globalGuard`, which stay at the top level. Lifetimes are milliseconds, or strings such as `'30s'`, `'15m'` and `'14d'`, up to 100 years; a longer one fails at startup. Every group that has a clock also takes `now`, a function returning epoch milliseconds, for tests.
+`AuthenticationModule.forRoot()` این گزینه‌ها را می‌پذیرد و Factory مربوط به `forRootAsync()` آن‌ها را برمی‌گرداند، به‌جز `isGlobal` و `globalGuard` که در سطح بالا باقی می‌مانند. طول عمرها به میلی‌ثانیه یا رشته‌هایی مانند `'30s'`، `'15m'` و `'14d'` تا حداکثر 100 سال هستند؛ مقدار طولانی‌تر هنگام راه‌اندازی شکست می‌خورد. هر گروهی که ساعت دارد همچنین یک تابع `now` برگردانندهٔ میلی‌ثانیهٔ Epoch برای تست‌ها می‌پذیرد.
 
-| Option | Default | Description |
+| گزینه | پیش‌فرض | توضیح |
 | --- | --- | --- |
-| `isGlobal` | `true` | Register the module globally. |
-| `globalGuard` | `true` | Register `AuthenticationGuard` as a global guard. With `false`, routes stay open until they use `@UseGuards(AuthenticationGuard)`. |
-| `allowInMemoryStorage` | `false` | Start with `NODE_ENV=production` while a contract a feature uses has no store. See [Keep sessions and tokens in your database](/security/authentication#keep-sessions-and-tokens-in-your-database). |
-| `session.cookieName` | `__Host-sid` | The session cookie; `sid` when `cookie` rules out the `__Host-` prefix. |
-| `session.absoluteTtl` | `'7d'` | A session's maximum lifetime, however active it is. |
-| `session.idleTtl` | `'1d'` | Idle timeout, extended by activity. `0` turns it off. |
-| `session.touchInterval` | `'1m'` | How often activity is written to the store at most. Shorter than `idleTtl`, unless that is `0`: a longer one fails at startup, since active users would be signed out as idle. |
-| `session.cookie` | `secure: true`, `sameSite: 'lax'`, `path: '/'` | Cookie attributes: `secure`, `sameSite`, `path`, `domain`. `HttpOnly` is always set. |
-| `session.trustedOrigins` | none | Other origins whose pages may use the session cookie for writes and sign in. |
-| `session.metadata` | none | A function of the sign-in request whose result is stored with each new session. See [Let customers manage their sessions](/security/authentication#let-customers-manage-their-sessions). |
-| `password.logN` | `17` | Base-2 logarithm of the scrypt cost N, an integer from 10 to 22. `r` (default `8`, up to 32), `p` (`1`, up to 16), `keyLength` (`32`) and `saltLength` (`16`, both from 16 to 64) set the other parameters. A hash may take at most 1 GiB of memory (128·N·r bytes) and 16 times the default work (N·r·p), so with `r` at 8, `logN` stops at 20. |
-| `accessToken.key` | required | HS256 secret of at least 32 bytes, or a private key for RS256, ES256 or EdDSA, as PEM text or a `KeyObject`. A JWK or a DER key fails at startup: import it with `createPrivateKey()`. See [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app). |
-| `accessToken.alg` | from the key | Signing algorithm: HS256 for a secret, the key's own for a private key. |
-| `accessToken.issuer`, `audience` | none | The `iss` and `aud` claims, written into and checked on every token. |
-| `accessToken.ttl` | `'15m'` | Access token lifetime. |
-| `accessToken.kid`, `type` | none, `JWT` | The `kid` and `typ` headers. |
-| `refreshToken` | on with `accessToken` | `false` issues access tokens alone, with no refresh tokens and no `RefreshTokenStore`. See [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app). |
-| `refreshToken.ttl` | `'30d'` | Lifetime of one refresh token. |
-| `refreshToken.absoluteTtl` | `'90d'` | Maximum lifetime of a refresh-token family, however often it rotates. |
-| `mfa.encryption` | required | `keys`, a list of AES-256-GCM keys, newest first, plus `migratePlaintext` (default `false`); or `false` to store secrets in plaintext. See [Add two-factor authentication](/security/authentication#add-two-factor-authentication). |
-| `mfa.issuer` | none | The name authenticator apps show. |
-| `mfa.window` | `1` | Accepted 30-second steps on either side of now, an integer from 0 to 10. |
-| `mfa.maxAttempts` | `5` | Failed codes allowed per `lockoutWindow` before every code is refused, an integer of at least 1. |
-| `mfa.lockoutWindow` | `'15m'` | The window failed codes are counted in. |
-| `mfa.recoveryCodes` | `10` | Recovery codes per batch, an integer of at least 1. |
-| `mfa.pendingTtl` | `'10m'` | How long a session may wait for its second factor. |
-| `emailVerification.url` | required | The page verification links open. `ttl` defaults to `'24h'`. See [Verify email addresses](/security/authentication#verify-email-addresses). |
-| `passwordReset.url` | required | The page reset links open. `ttl` defaults to `'1h'`. See [Reset forgotten passwords](/security/authentication#reset-forgotten-passwords). |
-| `passwordReset.code` | off | `true` emails a code with each reset link. An object sets `length`, `maxAttempts` and `maxPerEmail`, with the ranges and defaults of `magicLink.code`. See [Add a code to the password reset email](/security/authentication#add-a-code-to-the-password-reset-email). |
-| `passwordReset.bindToBrowser` | `true` | With `code`, accept a code only in the browser that requested it. Links aren't bound. |
-| `passwordReset.cookie` | `secure: true` | Attributes of the `__Host-password_reset_tx` transaction cookie. |
-| `magicLink.url` | required | The page magic links open. `ttl` defaults to `'15m'`. See [Add magic-link sign-in](/security/authentication#add-magic-link-sign-in). |
-| `magicLink.bindToBrowser` | `true` | Accept a link only in the browser that requested it. |
-| `magicLink.cookie` | `secure: true` | Attributes of the `__Host-magic_link_tx` transaction cookie. |
-| `magicLink.code` | off | `true` emails a code with each link. An object sets `length` (`6`, from 6 to 10 digits), `maxAttempts` (`5` guesses per code) and `maxPerEmail` (`3` codes waiting per address). See [Add a sign-in code to the magic-link email](/security/authentication#add-a-sign-in-code-to-the-magic-link-email). |
-| `handoff.redirectUris` | required | The callback URLs a sign-in may be handed to, matched exactly: `https:`, `http:` on a loopback address, or a scheme of your app. Needs `accessToken`. See [Hand a magic link to the mobile app](/security/authentication#hand-a-magic-link-to-the-mobile-app). |
-| `handoff.ttl` | `'5m'` | Lifetime of a handoff code. |
-| `oidc.callbackUrl` | required | The public callback URL, with `:provider` in place of the provider's name, or a function of the request that returns it. See [Add "Sign in with Google"](/security/authentication#add-sign-in-with-google). |
-| `oidc.providers` | required | Provider configurations by name, such as `google()`, `github()` and `microsoft()`, which also takes the directory's `tenant` id, or a function of the name that returns one. See [Add "Sign in with Google"](/security/authentication#add-sign-in-with-google). |
-| `oidc.redirectAfterLogin` | `/` | Where to land when the login had no `redirectTo`. |
-| `oidc.transactionTtl` | `'10m'` | How long a login may take between the redirect and the callback. |
-| `oidc.cookie` | `secure: true` | Attributes of the `__Host-oidc_tx` transaction cookie. |
-| `oidc.discoveryTtl`, `clockTolerance` | `'1h'`, `'30s'` | How long a discovery document is trusted, and the leeway for ID token time claims. |
-| `passkey.rpId`, `rpName` | required | The site's domain, which passkeys are bound to, and the name devices show. See [Add passkey sign-in](/security/authentication#add-passkey-sign-in). |
-| `passkey.origins` | required | The origins whose pages may register passkeys and sign in with them. |
-| `passkey.timeout` | `'5m'` | How long a challenge lasts, and the browser's timeout. |
-| `passkey.userVerification` | `'required'` | Whether the device must verify the customer (fingerprint, face, PIN). `'preferred'` also accepts a device that only checked that someone was present. |
-| `passkey.bindToBrowser` | `true` | Accept a sign-in only in the browser that asked for its options. |
-| `passkey.cookie` | `secure: true` | Attributes of the `__Host-passkey_tx` transaction cookie. |
+| `isGlobal` | `true` | Module را به‌صورت سراسری ثبت می‌کند. |
+| `globalGuard` | `true` | `AuthenticationGuard` را به‌عنوان Guard سراسری ثبت می‌کند. با `false`، Routeها تا زمانی که از `@UseGuards(AuthenticationGuard)` استفاده نکنند باز می‌مانند. |
+| `allowInMemoryStorage` | `false` | اجازهٔ راه‌اندازی با `NODE_ENV=production` را در حالی که قراردادی که یک قابلیت استفاده می‌کند Store ندارد می‌دهد. بخش [نگهداری Sessionها و Tokenها در پایگاه‌داده](/security/authentication#نگهداری-sessionها-و-tokenها-در-پایگاهداده) را ببینید. |
+| `session.cookieName` | `__Host-sid` | Session Cookie؛ در صورتی که `cookie` پیشوند `__Host-` را ناممکن کند برابر `sid` است. |
+| `session.absoluteTtl` | `'7d'` | حداکثر طول عمر یک Session، صرف‌نظر از میزان فعالیت آن. |
+| `session.idleTtl` | `'1d'` | مهلت عدم فعالیت که با فعالیت تمدید می‌شود. `0` آن را خاموش می‌کند. |
+| `session.touchInterval` | `'1m'` | حداقل فاصلهٔ زمانی بین دو ثبت فعالیت در Store. این فاصله باید از `idleTtl` کوتاه‌تر باشد، مگر اینکه مقدار آن گزینه `0` باشد. فاصلهٔ طولانی‌تر هنگام راه‌اندازی باعث خطا می‌شود، زیرا در این حالت کاربران فعال به‌اشتباه غیرفعال محسوب و از حسابشان خارج می‌شوند. |
+| `session.cookie` | `secure: true`, `sameSite: 'lax'`, `path: '/'` | ویژگی‌های Cookie: `secure`، `sameSite`، `path` و `domain`. `HttpOnly` همیشه تنظیم می‌شود. |
+| `session.trustedOrigins` | ندارد | سایر Originهایی که صفحات آن‌ها می‌توانند از Session Cookie برای نوشتن و ورود استفاده کنند. |
+| `session.metadata` | ندارد | تابعی از Request ورود که خروجی آن همراه هر Session جدید ذخیره می‌شود. بخش [امکان مدیریت Sessionها توسط مشتریان](/security/authentication#امکان-مدیریت-sessionها-توسط-مشتریان) را ببینید. |
+| `password.logN` | `17` | لگاریتم در مبنای 2 هزینهٔ N در scrypt، عددی صحیح از 10 تا 22. `r` (پیش‌فرض `8`، حداکثر تا 32)، `p` (پیش‌فرض `1`، حداکثر تا 16)، `keyLength` (`32`) و `saltLength` (`16`، هر دو از 16 تا 64) سایر پارامترها را تعیین می‌کنند. هر Hash می‌تواند حداکثر 1 GiB حافظه (128·N·r بایت) و 16 برابر کار پیش‌فرض (N·r·p) مصرف کند؛ بنابراین با `r` برابر 8، `logN` در 20 متوقف می‌شود. |
+| `accessToken.key` | الزامی | Secret از نوع HS256 با دست‌کم 32 بایت، یا Private Key برای RS256، ES256 یا EdDSA به‌صورت متن PEM یا `KeyObject`. کلید JWK یا DER هنگام راه‌اندازی شکست می‌خورد: آن را با `createPrivateKey()` وارد کنید. بخش [صدور Token برای اپلیکیشن موبایل](/security/authentication#صدور-token-برای-اپلیکیشن-موبایل) را ببینید. |
+| `accessToken.alg` | از روی کلید | الگوریتم امضا: HS256 برای Secret و الگوریتم خود کلید برای Private Key. |
+| `accessToken.issuer`, `audience` | ندارد | Claimهای `iss` و `aud` که در هر Token نوشته و بررسی می‌شوند. |
+| `accessToken.ttl` | `'15m'` | طول عمر Access Token. |
+| `accessToken.kid`, `type` | ندارد، `JWT` | Headerهای `kid` و `typ`. |
+| `refreshToken` | همراه `accessToken` روشن است | مقدار `false` تنها Access Token صادر می‌کند، بدون Refresh Token و بدون `RefreshTokenStore`. بخش [صدور Token برای اپلیکیشن موبایل](/security/authentication#صدور-token-برای-اپلیکیشن-موبایل) را ببینید. |
+| `refreshToken.ttl` | `'30d'` | طول عمر یک Refresh Token. |
+| `refreshToken.absoluteTtl` | `'90d'` | حداکثر طول عمر یک Refresh Token Family، صرف‌نظر از تعداد دفعات چرخش. |
+| `mfa.encryption` | الزامی | `keys`، فهرستی از کلیدهای AES-256-GCM با جدیدترین در ابتدا، به‌علاوهٔ `migratePlaintext` (پیش‌فرض `false`)؛ یا `false` برای ذخیرهٔ Secretها به‌صورت متن ساده. بخش [افزودن Two-Factor Authentication](/security/authentication#افزودن-two-factor-authentication) را ببینید. |
+| `mfa.issuer` | ندارد | نامی که اپلیکیشن‌های Authenticator نمایش می‌دهند. |
+| `mfa.window` | `1` | تعداد گام‌های 30 ثانیه‌ای پذیرفته‌شده در دو طرف زمان حال، عددی صحیح از 0 تا 10. |
+| `mfa.maxAttempts` | `5` | تعداد کدهای ناموفق مجاز در هر `lockoutWindow` پیش از رد شدن تمام کدها، عددی صحیح دست‌کم 1. |
+| `mfa.lockoutWindow` | `'15m'` | بازه‌ای که کدهای ناموفق در آن شمارش می‌شوند. |
+| `mfa.recoveryCodes` | `10` | تعداد Recovery Code در هر دسته، عددی صحیح دست‌کم 1. |
+| `mfa.pendingTtl` | `'10m'` | مدتی که یک Session می‌تواند در انتظار عامل دوم بماند. |
+| `emailVerification.url` | الزامی | صفحه‌ای که لینک‌های تأیید باز می‌کنند. `ttl` به‌صورت پیش‌فرض `'24h'` است. بخش [تأیید نشانی‌های ایمیل](/security/authentication#تأیید-نشانیهای-ایمیل) را ببینید. |
+| `passwordReset.url` | الزامی | صفحه‌ای که لینک‌های بازنشانی باز می‌کنند. `ttl` به‌صورت پیش‌فرض `'1h'` است. بخش [بازنشانی رمزهای عبور فراموش‌شده](/security/authentication#بازنشانی-رمزهای-عبور-فراموششده) را ببینید. |
+| `passwordReset.code` | خاموش | مقدار `true` همراه هر لینک بازنشانی یک کد ایمیل می‌کند. شکل شیئی آن `length`، `maxAttempts` و `maxPerEmail` را با همان بازه‌ها و پیش‌فرض‌های `magicLink.code` تنظیم می‌کند. بخش [افزودن کد به ایمیل بازنشانی رمز عبور](/security/authentication#افزودن-کد-به-ایمیل-بازنشانی-رمز-عبور) را ببینید. |
+| `passwordReset.bindToBrowser` | `true` | با `code`، کد را تنها در مرورگر درخواست‌کننده می‌پذیرد. لینک‌ها مقید نیستند. |
+| `passwordReset.cookie` | `secure: true` | ویژگی‌های Transaction Cookie به نام `__Host-password_reset_tx`. |
+| `magicLink.url` | الزامی | صفحه‌ای که Magic Linkها باز می‌کنند. `ttl` به‌صورت پیش‌فرض `'15m'` است. بخش [افزودن ورود با Magic Link](/security/authentication#افزودن-ورود-با-magic-link) را ببینید. |
+| `magicLink.bindToBrowser` | `true` | لینک را تنها در مرورگر درخواست‌کننده می‌پذیرد. |
+| `magicLink.cookie` | `secure: true` | ویژگی‌های Transaction Cookie به نام `__Host-magic_link_tx`. |
+| `magicLink.code` | خاموش | با مقدار `true`، همراه هر لینک یک کد هم از طریق ایمیل ارسال می‌شود. شکل شیئی آن `length` (`6`، از 6 تا 10 رقم)، `maxAttempts` (`5` حدس به‌ازای هر کد) و `maxPerEmail` (`3` کد در انتظار به‌ازای هر نشانی) را تنظیم می‌کند. بخش [افزودن کد ورود به ایمیل Magic Link](/security/authentication#افزودن-کد-ورود-به-ایمیل-magic-link) را ببینید. |
+| `handoff.redirectUris` | الزامی | Callback URLهایی که ورود می‌تواند به آن‌ها تحویل داده شود، با تطابق دقیق: `https:`، `http:` روی نشانی Loopback، یا Scheme اپلیکیشن شما. نیازمند `accessToken` است. بخش [تحویل Magic Link به اپلیکیشن موبایل](/security/authentication#تحویل-magic-link-به-اپلیکیشن-موبایل) را ببینید. |
+| `handoff.ttl` | `'5m'` | طول عمر یک کد Handoff. |
+| `oidc.callbackUrl` | الزامی | Callback URL عمومی، با `:provider` به‌جای نام Provider، یا تابعی از Request که آن را برمی‌گرداند. بخش [افزودن «ورود با Google»](/security/authentication#افزودن-«ورود-با-google») را ببینید. |
+| `oidc.providers` | الزامی | پیکربندی Providerها بر اساس نام، مانند `google()`، `github()` و `microsoft()` (که شناسهٔ `tenant` در Directory را نیز می‌پذیرد)، یا تابعی از نام که یکی برمی‌گرداند. بخش [افزودن «ورود با Google»](/security/authentication#افزودن-«ورود-با-google») را ببینید. |
+| `oidc.redirectAfterLogin` | `/` | مقصد هدایت هنگامی که ورود هیچ `redirectTo` نداشته باشد. |
+| `oidc.transactionTtl` | `'10m'` | حداکثر مدت زمان مجاز یک ورود میان هدایت و Callback. |
+| `oidc.cookie` | `secure: true` | ویژگی‌های Transaction Cookie به نام `__Host-oidc_tx`. |
+| `oidc.discoveryTtl`, `clockTolerance` | `'1h'`, `'30s'` | مدت اعتبار سند Discovery و اختلاف زمانی مجاز برای Claimهای زمان ID Token. |
+| `passkey.rpId`, `rpName` | الزامی | دامنهٔ سایت که Passkeyها به آن مقید می‌شوند و نامی که دستگاه‌ها نمایش می‌دهند. بخش [افزودن ورود با Passkey](/security/authentication#افزودن-ورود-با-passkey) را ببینید. |
+| `passkey.origins` | الزامی | Originهایی که صفحات آن‌ها می‌توانند Passkey ثبت کنند و با آن‌ها وارد شوند. |
+| `passkey.timeout` | `'5m'` | مدت اعتبار یک Challenge و Timeout مرورگر. |
+| `passkey.userVerification` | `'required'` | اینکه آیا دستگاه باید مشتری را تأیید کند (اثر انگشت، چهره، PIN). مقدار `'preferred'` دستگاهی را نیز می‌پذیرد که تنها حضور فردی را بررسی کرده است. |
+| `passkey.bindToBrowser` | `true` | ورود را تنها در مرورگری می‌پذیرد که گزینه‌هایش را درخواست کرده است. |
+| `passkey.cookie` | `secure: true` | ویژگی‌های Transaction Cookie به نام `__Host-passkey_tx`. |
 
-The `emailVerification`, `passwordReset`, `magicLink` and `oidc` features also need a registered handler of the same name; one without the other fails at startup. So does a value outside the ranges above, including the `NaN` that `Number()` makes of an environment variable that isn't set.
+قابلیت‌های `emailVerification`، `passwordReset`، `magicLink` و `oidc` به یک Handler ثبت‌شده با همان نام نیز نیاز دارند؛ وجود یکی بدون دیگری در زمان راه‌اندازی شکست می‌خورد. مقداری خارج از بازه‌های بالا، از جمله `NaN` حاصل از `Number()` روی متغیر محیطی تنظیم‌نشده نیز همین‌طور است.
 
-##### Route options
+##### گزینه‌های Route
 
-`@Authenticate()` takes these options, on a class or a method:
+`@Authenticate()` روی کلاس یا متد، گزینه‌های زیر را می‌پذیرد:
 
-| Option | Description |
+| گزینه | توضیح |
 | --- | --- |
-| `optional` | Let anonymous callers through, with `null` as the user. Bad credentials still get a 401. |
-| `mfa` | Require a verified second factor: a verified session, or a JWT whose `amr` contains `mfa`, `otp` or `hwk`. API keys never satisfy it. See [Add two-factor authentication](/security/authentication#add-two-factor-authentication). |
-| `verifiedEmail` | Require a verified email address, or answer 403 with `email_unverified`. See [Read the current user](/security/authentication#read-the-current-user). |
-| `providers` | Only these provider classes, or their subclasses, may authenticate the route. |
+| `optional` | به فراخوانی‌کنندگان ناشناس اجازهٔ عبور با `null` به‌عنوان کاربر می‌دهد. Credentials نامعتبر همچنان کد 401 می‌گیرند. |
+| `mfa` | نیازمند یک عامل دوم تأییدشده است: یک Session تأییدشده یا یک JWT که `amr` آن شامل `mfa`، `otp` یا `hwk` باشد. API Keyها هرگز آن را برآورده نمی‌کنند. بخش [افزودن Two-Factor Authentication](/security/authentication#افزودن-two-factor-authentication) را ببینید. |
+| `verifiedEmail` | نیازمند نشانی ایمیل تأییدشده است، وگرنه با 403 و `email_unverified` پاسخ می‌دهد. بخش [خواندن کاربر فعلی](/security/authentication#خواندن-کاربر-فعلی) را ببینید. |
+| `providers` | تنها این کلاس‌های Provider یا زیرکلاس‌های آن‌ها می‌توانند این Route را احراز هویت کنند. |
 
-##### API keys
+##### API Keyها
 
-`ApiKeyProvider` takes these options in `super()`. See [Issue API keys to partners](/security/authentication#issue-api-keys-to-partners).
+`ApiKeyProvider` گزینه‌های زیر را در `super()` می‌پذیرد. بخش [صدور API Key برای شرکای تجاری](/security/authentication#صدور-api-key-برای-شرکای-تجاری) را ببینید.
 
-| Option | Default | Description |
+| گزینه | پیش‌فرض | توضیح |
 | --- | --- | --- |
-| `prefix` | required | Starts every key, as in `cat_<id>_<secret>`: 1 to 16 lowercase letters and digits, starting with a letter. |
-| `realm` | `api` | The realm in the `WWW-Authenticate` challenge. |
+| `prefix` | الزامی | ابتدای هر کلید، مانند `cat_<id>_<secret>`: شامل 1 تا 16 حرف کوچک و رقم که با یک حرف آغاز می‌شود. |
+| `realm` | `api` | مقدار Realm در Challenge مربوط به `WWW-Authenticate`. |
 
-Your subclass implements `findKey(id)`, which returns the key's stored `hash`, its `user` and its `expiresAt`, or `null` for a key that doesn't exist, was revoked, or whose owner is gone. `generate()` returns a new key as `key`, shown once, with the `id` and `hash` to store. For a request made with a key, the session is the key's `keyId` and `expiresAt`, with `method` set to `api-key`.
+زیرکلاس شما `findKey(id)` را پیاده‌سازی می‌کند که `hash` ذخیره‌شدهٔ کلید، `user` و `expiresAt` آن را برمی‌گرداند، یا برای کلیدی که وجود ندارد، ابطال شده یا مالکش حذف شده `null` برمی‌گرداند. `generate()` یک کلید جدید به‌صورت `key` (نمایش‌داده‌شده یک بار) به‌همراه `id` و `hash` برای ذخیره برمی‌گرداند. برای Request ارسال‌شده با کلید، Session شامل `keyId` و `expiresAt` کلید با `method` برابر `api-key` است.
 
-##### Events
+##### Eventها
 
-`AuthenticationEvents` publishes each event on its `events$` observable, and on the `nestjs:authentication:<type>` diagnostics channel, such as `nestjs:authentication:sign-in`.
+`AuthenticationEvents` هر Event را روی Observable `events$` خود و روی کانال Diagnostics `nestjs:authentication:<type>` مانند `nestjs:authentication:sign-in` منتشر می‌کند.
 
-| Type | Payload | When |
+| نوع | Payload | زمان رخداد |
 | --- | --- | --- |
-| `sign-in` | `userId`, `sessionId` or `tokenFamilyId`, `method`, `mfa`, `metadata` | `SignInService.signIn()` or `TokenService.issue()` signed a user in |
-| `sign-out` | `userId`, `sessionId`, `tokenFamilyId` or `everywhere` | A session, a refresh-token family, or all of them ended |
-| `mfa-verified` | `userId`, `method` (`totp` or `recovery-code`) | A code was accepted |
-| `mfa-failed` | `userId`, `method`, `failures`, `locked` | A code was refused, including during a lockout |
-| `mfa-enabled` | `userId`, `replaced` | An authenticator was confirmed |
-| `mfa-disabled` | `userId` | The authenticator and recovery codes were removed |
-| `recovery-codes-generated` | `userId`, `count` | A new batch of recovery codes replaced the old one |
-| `refresh-token-reused` | `userId`, `tokenFamilyId` | A spent refresh token came back, and its family was revoked |
-| `password-reset-requested` | `email`, `userId` (absent for an unknown address) | Someone asked for a reset link |
-| `password-reset` | `userId` | A reset link, or the code sent with it, set a new password |
-| `password-reset-refused` | `reason` (`not-this-browser`, `unknown`, `expired`, `code`, `locked` or `refused`), `email` | A reset code set no password. A refused link has no event |
-| `email-verified` | `userId`, `email` | A verification link was used |
-| `magic-link-refused` | `reason` (`not-this-browser`, `unknown`, `expired`, `refused`, and for a code also `code` or `locked`), `email` | A magic link, or the code sent with it, signed nobody in |
-| `handoff-refused` | `reason` (`unknown`, `expired` or `verifier`), `userId` | A handoff code issued no tokens |
-| `session-touch-failed` | `userId`, `sessionId`, `error` | `SessionStore.touchSession()` failed; the request went on, and the session's idle deadline didn't move |
-| `passkey-refused` | `reason` (`browser`, `challenge`, `origin`, `signature`, `counter`, `refused` and others) | A passkey signed nobody in, or proved nothing |
+| `sign-in` | `userId`، `sessionId` یا `tokenFamilyId`، `method`، `mfa`، `metadata` | `SignInService.signIn()` یا `TokenService.issue()` کاربری را وارد کرد |
+| `sign-out` | `userId`، `sessionId`، `tokenFamilyId` یا `everywhere` | یک Session، یک Refresh Token Family یا همهٔ آن‌ها پایان یافت |
+| `mfa-verified` | `userId`، `method` (`totp` یا `recovery-code`) | یک کد پذیرفته شد |
+| `mfa-failed` | `userId`، `method`، `failures`، `locked` | یک کد رد شد، از جمله در طول قفل‌شدن |
+| `mfa-enabled` | `userId`، `replaced` | یک Authenticator تأیید شد |
+| `mfa-disabled` | `userId` | Authenticator و Recovery Codeها حذف شدند |
+| `recovery-codes-generated` | `userId`، `count` | یک دستهٔ جدید از Recovery Codeها جایگزین دستهٔ قبلی شد |
+| `refresh-token-reused` | `userId`، `tokenFamilyId` | یک Refresh Token مصرف‌شده بازگشت و Family آن ابطال شد |
+| `password-reset-requested` | `email`، `userId` (برای نشانی ناشناس غایب است) | کسی درخواست لینک بازنشانی داد |
+| `password-reset` | `userId` | یک لینک بازنشانی یا کد ارسال‌شده همراه آن رمز عبور جدیدی تنظیم کرد |
+| `password-reset-refused` | `reason` (`not-this-browser`، `unknown`، `expired`، `code`، `locked` یا `refused`)، `email` | یک کد بازنشانی هیچ رمز عبوری تنظیم نکرد. لینک ردشده Event ندارد |
+| `email-verified` | `userId`، `email` | از یک لینک تأیید استفاده شد |
+| `magic-link-refused` | `reason` (`not-this-browser`، `unknown`، `expired`، `refused` و برای کد همچنین `code` یا `locked`)، `email` | یک Magic Link یا کد ارسال‌شده همراه آن کسی را وارد نکرد |
+| `handoff-refused` | `reason` (`unknown`، `expired` یا `verifier`)، `userId` | یک کد Handoff هیچ Token صادر نکرد |
+| `session-touch-failed` | `userId`، `sessionId`، `error` | `SessionStore.touchSession()` شکست خورد؛ Request ادامه یافت و مهلت عدم فعالیت Session تغییر نکرد |
+| `passkey-refused` | `reason` (`browser`، `challenge`، `origin`، `signature`، `counter`، `refused` و موارد دیگر) | یک Passkey کسی را وارد نکرد یا چیزی را اثبات نکرد |
 
-##### Errors
+##### خطاها
 
-`AuthenticationError` is the base class of the package's errors. It carries `status`, and optionally `code`, `details` and `challenge` (the `WWW-Authenticate` header). Thrown from a handler or anything it calls, it becomes Nest's own HTTP exception, GraphQL `UNAUTHENTICATED`, a `WsException` or an `RpcException`. Its `code` is Nest's `errorCode`. Over HTTP and GraphQL it is set on the exception, so an exception filter reads `exception.errorCode`, and Nest puts it in the body, or in `extensions.originalError` for GraphQL. The ws and rpc payloads carry the same `errorCode` key. A refusal with a message also sends the code as `error`, as it always has. `details`, a plain object, is sent as `details`, as is; nothing else of the error (`cause`, the stack) reaches the client. For example, `new AuthenticationError('Too many attempts', options)` with `too_many_attempts` as the `code` and `retryAfter: 30` in `details` answers:
+`AuthenticationError` کلاس پایهٔ خطاهای این پکیج است. این کلاس دارای `status` و به‌صورت اختیاری `code`، `details` و `challenge` (Header `WWW-Authenticate`) است. در صورت پرتاب شدن از یک Handler یا هر آنچه فراخوانی می‌کند، به HTTP Exception خود Nest، خطای `UNAUTHENTICATED` در GraphQL، یک `WsException` یا یک `RpcException` تبدیل می‌شود. فیلد `code` آن همان `errorCode` در Nest است. در HTTP و GraphQL، این مقدار روی Exception تنظیم می‌شود تا Exception Filter بتواند آن را از `exception.errorCode` بخواند. Nest آن را در Body یا برای GraphQL در `extensions.originalError` قرار می‌دهد. Payloadهای ws و rpc همان کلید `errorCode` را دارند. هر رد همراه با پیام، کد را مانند همیشه به‌عنوان `error` نیز ارسال می‌کند. `details` که یک شیء ساده است عیناً به‌عنوان `details` ارسال می‌شود؛ هیچ بخش دیگری از خطا (`cause` یا Stack) به Client نمی‌رسد. برای نمونه، `new AuthenticationError('Too many attempts', options)` با `too_many_attempts` به‌عنوان `code` و `retryAfter: 30` در `details` پاسخ زیر را می‌دهد:
 
 ```json
 {"message":"Too many attempts","error":"too_many_attempts","statusCode":401,"errorCode":"too_many_attempts","details":{"retryAfter":30}}
 ```
 
-| Error | Status | `errorCode` | `error` | When |
+| خطا | وضعیت | `errorCode` | `error` | زمان رخداد |
 | --- | --- | --- | --- | --- |
-| `AuthenticationError` | 401 | its `code`, if any | its `code`; else `Unauthorized` with a message, none without | Bad credentials, or `requireUser()` without a user (no message, no code) |
-| `JwtError` | 401 | none | `Unauthorized` | A token is malformed, badly signed, expired, or for another issuer or audience |
-| `RefreshTokenError` | 401 | none | `Unauthorized` | A refresh token is invalid, expired or reused; `reason` says which |
-| `MagicLinkError` | 401 | `not_this_browser` | `not_this_browser` | A magic link was opened, or its code entered, in another browser than the one that requested it, or after that browser requested five newer ones |
-| `PasswordResetError` | 401 | `not_this_browser` | `not_this_browser` | A password reset code was entered in a browser that holds no reset's transaction cookie |
-| `MfaAlreadyEnrolledError` | 409 | none | `Conflict` | `enroll()` without `replace: true` for a user with a confirmed authenticator |
-| `PasskeyError` | 401 | `passkey_refused` | `passkey_refused` | `verifyRegistration()` refused a new passkey; `reason` says why |
+| `AuthenticationError` | 401 | `code` آن در صورت وجود | در صورت وجود، همان `code` است. در غیر این صورت، اگر پیام وجود داشته باشد `Unauthorized` است و اگر پیامی نباشد، این فیلد ارسال نمی‌شود | Credentials نامعتبر یا `requireUser()` بدون کاربر (بدون پیام، بدون کد) |
+| `JwtError` | 401 | ندارد | `Unauthorized` | Token بدقالب، با امضای نادرست، منقضی‌شده یا برای Issuer یا Audience دیگر |
+| `RefreshTokenError` | 401 | ندارد | `Unauthorized` | Refresh Token نامعتبر، منقضی‌شده یا استفاده‌شدهٔ مجدد؛ `reason` مشخص می‌کند کدام |
+| `MagicLinkError` | 401 | `not_this_browser` | `not_this_browser` | Magic Link در مرورگری غیر از مرورگر درخواست‌کننده باز شده یا کد آن در آنجا وارد شده است. همین خطا زمانی رخ می‌دهد که مرورگر درخواست‌کننده پیش از استفاده از لینک یا کد، پنج لینک جدیدتر درخواست کرده باشد |
+| `PasswordResetError` | 401 | `not_this_browser` | `not_this_browser` | یک کد بازنشانی رمز عبور در مرورگری وارد شده که فاقد Transaction Cookie بازنشانی است |
+| `MfaAlreadyEnrolledError` | 409 | ندارد | `Conflict` | `enroll()` بدون `replace: true` برای کاربری با Authenticator تأییدشده |
+| `PasskeyError` | 401 | `passkey_refused` | `passkey_refused` | `verifyRegistration()` یک Passkey جدید را رد کرد؛ `reason` دلیل را می‌گوید |
 
-When no provider recognises any credentials, the guard answers 401 with `missing_credentials`, and no `error`:
+هنگامی که هیچ Provider هیچ Credential را تشخیص ندهد، Guard با کد 401 و `missing_credentials` و بدون `error` پاسخ می‌دهد:
 
 ```json
 {"message":"Unauthorized","statusCode":401,"errorCode":"missing_credentials"}
 ```
 
-That covers a request without credentials, a stale or unknown session cookie (which counts as none, so optional routes keep working), and credentials that a route's `providers` doesn't accept. The guard and `TokenService.issue()` also answer 401 with `mfa_required` while a second factor is missing, and 403 with `email_unverified` on `verifiedEmail` routes, each as both `errorCode` and `error`. The OIDC routes answer 400 for a bad or forged callback, 401 when the provider's answer fails verification or a link flow has no signed-in session, 403 when the resolver refuses the account or a link flow is started from another site, 404 for a provider name that isn't configured, and 502 when the provider can't be reached or is misconfigured, such as an endpoint that isn't https or a key set that can't be loaded. `SignInService.signIn()` and `MagicLinkService.create()` answer 403 to a request posted from another origin, and so does `PasswordResetService.request()` while reset codes are bound to the browser.
+این حالت شامل Request بدون Credentials، یک Session Cookie کهنه یا ناشناس (که به‌عنوان نداشتن Credential محسوب می‌شود تا Routeهای اختیاری به کار ادامه دهند) و Credentialهایی است که `providers` یک Route نمی‌پذیرد. Guard و `TokenService.issue()` همچنین هنگام نبود عامل دوم با 401 و `mfa_required` و روی Routeهای `verifiedEmail` با 403 و `email_unverified`، هر دو به‌صورت هم‌زمان در `errorCode` و `error`، پاسخ می‌دهند. Routeهای OIDC برای Callback نادرست یا جعلی کد 400، هنگام شکست اعتبارسنجی پاسخ Provider یا نبود Session واردشده در Link Flow کد 401، هنگام رد حساب توسط Resolver یا شروع Link Flow از سایت دیگر کد 403، برای نام Provider پیکربندی‌نشده کد 404، و هنگام در دسترس نبودن یا پیکربندی نادرست Provider مانند Endpoint غیر https یا مجموعه کلید غیرقابل بارگذاری کد 502 می‌دهند. `SignInService.signIn()` و `MagicLinkService.create()` به Request ارسال‌شده از Origin دیگر کد 403 می‌دهند و `PasswordResetService.request()` نیز تا زمانی که کدهای بازنشانی به مرورگر مقید باشند همین کار را می‌کند.
