@@ -1,19 +1,19 @@
 ### Drizzle
 
-As an alternative to TypeORM, you can use [Drizzle ORM](https://orm.drizzle.team/) with the `@nestjs/drizzle` package. Drizzle is a lightweight, TypeScript-first ORM. You declare tables with plain functions and write queries with a SQL-like query builder (or the relational query API for nested reads), and Drizzle infers every result type from the schema. There are no entity classes, decorators, or code generation steps.
+به‌عنوان جایگزینی برای TypeORM، می‌توانید از [Drizzle ORM](https://orm.drizzle.team/) به‌همراه پکیج `@nestjs/drizzle` استفاده کنید. Drizzle یک ORM سبک و TypeScript-first است. جدول‌ها را با توابع ساده تعریف می‌کنید و Queryها را با یک Query Builder شبیه به SQL (یا API مربوط به Relational Queryها برای خواندن داده‌های تودرتو) می‌نویسید و Drizzle نوع تمام نتایج را از روی Schema استنتاج می‌کند. هیچ Entity کلاس، Decorator یا مرحلهٔ تولید کدی وجود ندارد.
 
-To get started, install the required dependencies. This chapter uses [PostgreSQL](https://www.postgresql.org/) with the `node-postgres` driver, but Drizzle supports many other databases, including MySQL, SQLite, and Microsoft SQL Server, as well as serverless databases such as Neon, Turso, and Cloudflare D1. The steps in this chapter are the same for every database Drizzle supports: install the driver for your database, and import `drizzle()` from the matching [entry point](https://orm.drizzle.team/docs/connect-overview) (e.g., `drizzle-orm/mysql2` or `drizzle-orm/libsql`) instead of `drizzle-orm/node-postgres`.
+برای شروع، وابستگی‌های مورد نیاز را نصب کنید. در این فصل از [PostgreSQL](https://www.postgresql.org/) با Driver `node-postgres` استفاده می‌شود، اما Drizzle از بسیاری از پایگاه‌داده‌های دیگر از جمله MySQL، SQLite و Microsoft SQL Server و همچنین پایگاه‌داده‌های Serverless مانند Neon، Turso و Cloudflare D1 پشتیبانی می‌کند. مراحل این فصل برای تمام پایگاه‌داده‌های تحت پشتیبانی Drizzle یکسان است: Driver مناسب پایگاه‌دادهٔ خود را نصب کنید و `drizzle()` را به‌جای `drizzle-orm/node-postgres` از [Entry Point](https://orm.drizzle.team/docs/connect-overview) متناظر (برای نمونه `drizzle-orm/mysql2` یا `drizzle-orm/libsql`) Import کنید.
 
 ```bash
 $ npm install --save @nestjs/drizzle drizzle-orm@rc pg
 $ npm install --save-dev drizzle-kit@rc @types/pg
 ```
 
-> info **Hint** This chapter uses Drizzle ORM v1, currently published under the `rc` tag. The Drizzle documentation is written for this version. `@nestjs/drizzle` also supports Drizzle v0.35 and later. With v0.x, only relations and relational queries work differently from this chapter (see [Upgrading to v1](https://orm.drizzle.team/docs/upgrade-v1)).
+> info **نکته** در این فصل از نسخهٔ 1 Drizzle ORM استفاده می‌شود که در حال حاضر با Tag `rc` منتشر شده است. مستندات Drizzle برای همین نسخه نوشته شده‌اند. `@nestjs/drizzle` از Drizzle نسخهٔ 0.35 و بالاتر نیز پشتیبانی می‌کند. در نسخه‌های 0.x، تنها Relationها و Relational Queryها نسبت به این فصل متفاوت عمل می‌کنند (بخش [ارتقا به نسخهٔ 1](https://orm.drizzle.team/docs/upgrade-v1) را ببینید).
 
 #### Schema
 
-With Drizzle, you write the database schema in TypeScript. You declare each table with a function such as `pgTable()` and export it from a schema file. Let's define the `users` table:
+در Drizzle، Schema پایگاه‌داده را با TypeScript می‌نویسید. هر جدول را با تابعی مانند `pgTable()` تعریف می‌کنید و آن را از یک فایل Schema، Export می‌کنید. بیایید جدول `users` را تعریف کنیم:
 
 ```typescript
 @@filename(db/schema)
@@ -30,11 +30,11 @@ export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 ```
 
-The `$inferSelect` and `$inferInsert` helpers derive the row types from the table definition, so there's no separate model class to keep in sync with the schema. For the available column types, see [Schema declaration](https://orm.drizzle.team/docs/sql-schema-declaration) in the Drizzle documentation.
+ابزارهای کمکی `$inferSelect` و `$inferInsert` نوع سطرها را از تعریف جدول استخراج می‌کنند؛ بنابراین نیازی به همگام نگه داشتن یک Model کلاس جداگانه با Schema نیست. برای مشاهدهٔ انواع ستون‌های در دسترس، بخش [تعریف Schema](https://orm.drizzle.team/docs/sql-schema-declaration) را در مستندات Drizzle ببینید.
 
-#### Registering the database
+#### ثبت پایگاه‌داده
 
-Once the dependencies are installed and the schema is defined, import the `DrizzleModule` into the root `AppModule`:
+پس از نصب وابستگی‌ها و تعریف Schema، `DrizzleModule` را در `AppModule` ریشه Import کنید:
 
 ```typescript
 @@filename(app.module)
@@ -53,36 +53,36 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 export class AppModule {}
 ```
 
-The `drizzle` option takes the `drizzle()` function of your driver. `DrizzleModule` calls it with the `connection` and the other Drizzle options once for each application instance. Every application, including each one your e2e tests create, therefore gets its own connection pool, which is closed when that application shuts down. Because you pass the function, every driver Drizzle supports works the same way, and TypeScript checks `connection` and the other options against that driver's `drizzle()` signature.
+گزینهٔ `drizzle` تابع `drizzle()` مربوط به Driver شما را می‌پذیرد. `DrizzleModule` آن را با `connection` و سایر گزینه‌های Drizzle یک بار به‌ازای هر Instance از برنامه فراخوانی می‌کند. در نتیجه، هر برنامه، از جمله هر برنامه‌ای که تست‌های E2E شما می‌سازند، Connection Pool اختصاصی خود را دریافت می‌کند که هنگام خاموش شدن آن برنامه بسته می‌شود. از آنجا که خود تابع را ارسال می‌کنید، تمام Driverهای تحت پشتیبانی Drizzle به یک شکل کار می‌کنند و TypeScript مقادیر `connection` و سایر گزینه‌ها را با Signature تابع `drizzle()` آن Driver بررسی می‌کند.
 
-The `forRoot()` method supports the following options:
+متد `forRoot()` از گزینه‌های زیر پشتیبانی می‌کند:
 
 <table>
   <tr>
     <td><code>drizzle</code></td>
-    <td>The <code>drizzle()</code> function of your driver, e.g., the one exported by <code>drizzle-orm/node-postgres</code></td>
+    <td>تابع <code>drizzle()</code> مربوط به Driver شما، برای نمونه تابعی که <code>drizzle-orm/node-postgres</code> آن را Export می‌کند</td>
   </tr>
   <tr>
     <td><code>connection</code></td>
-    <td>A connection string, or the driver's connection options (e.g., a <code>pg</code> pool configuration)</td>
+    <td>یک Connection String یا گزینه‌های Connection در Driver (برای نمونه پیکربندی Pool در <code>pg</code>)</td>
   </tr>
   <tr>
     <td><code>db</code></td>
-    <td>A database instance that you created, used instead of <code>drizzle</code> and <code>connection</code> (see below)</td>
+    <td>یک Instance از پایگاه‌داده که خودتان ساخته‌اید و به‌جای <code>drizzle</code> و <code>connection</code> استفاده می‌شود (ادامه را ببینید)</td>
   </tr>
   <tr>
     <td><code>autoCloseConnection</code></td>
-    <td>If <code>true</code>, the database's client (<code>db.$client</code>) is closed when the application shuts down (default: <code>true</code>)</td>
+    <td>در صورت <code>true</code> بودن، Client پایگاه‌داده (<code>db.$client</code>) هنگام خاموش شدن برنامه بسته می‌شود (پیش‌فرض: <code>true</code>)</td>
   </tr>
 </table>
 
-Other options, such as `relations`, `logger`, or `casing`, are passed to `drizzle()` as well.
+سایر گزینه‌ها مانند `relations`، `logger` یا `casing` نیز به `drizzle()` ارسال می‌شوند.
 
-> info **Hint** Like the options of any module, the `forRoot()` options are evaluated when the `AppModule` file is imported, so `process.env.DATABASE_URL` must already be set at that point (e.g., by starting Node.js with the `--env-file=.env` flag). To read the connection string through `ConfigService` instead, use `forRootAsync()`, described in the "Async configuration" section below.
+> info **نکته** مانند گزینه‌های هر Module دیگری، گزینه‌های `forRoot()` هنگام Import فایل `AppModule` ارزیابی می‌شوند؛ بنابراین `process.env.DATABASE_URL` باید در همان زمان مقداردهی شده باشد (برای نمونه با اجرای Node.js همراه با Flag `--env-file=.env`). برای خواندن Connection String از طریق `ConfigService`، از `forRootAsync()` استفاده کنید که در بخش «پیکربندی ناهمزمان» در ادامه توضیح داده شده است.
 
-> info **Hint** The client is closed when you call `app.close()`, or when the process receives a termination signal if [shutdown hooks](/fundamentals/lifecycle-events#application-shutdown) are enabled. Pool-based clients (e.g., `node-postgres`, `postgres.js`, `mysql2`) are closed with `end()`, and others (e.g., `better-sqlite3`, `libsql`, PGlite) with `close()`. For a database created with Drizzle's [`withReplicas()`](https://orm.drizzle.team/docs/read-replicas) function, the clients of the primary and all replica databases are closed (with Drizzle v0.44.6 and later; earlier versions don't expose the replicas, so only the primary's client is closed). A client registered under several names is closed only once.
+> info **نکته** با فراخوانی `app.close()`، Client بسته می‌شود. اگر [Shutdown Hookها](/fundamentals/lifecycle-events#application-shutdown) فعال باشند، با دریافت Signal خاتمه توسط فرایند نیز Client بسته می‌شود. Clientهای مبتنی بر Pool (مانند `node-postgres`، `postgres.js` و `mysql2`) با `end()` و سایر Clientها (مانند `better-sqlite3`، `libsql` و PGlite) با `close()` بسته می‌شوند. برای پایگاه‌داده‌ای که با تابع [`withReplicas()`](https://orm.drizzle.team/docs/read-replicas) در Drizzle ساخته شده است، Clientهای پایگاه‌دادهٔ اصلی و تمام Replicaها بسته می‌شوند (در Drizzle نسخهٔ 0.44.6 و بالاتر؛ نسخه‌های قدیمی‌تر Replicaها را در دسترس قرار نمی‌دهند و بنابراین فقط Client پایگاه‌دادهٔ اصلی بسته می‌شود). Client ثبت‌شده با چند نام مختلف، تنها یک بار بسته می‌شود.
 
-Once the module is registered, you can inject the database anywhere in the project (without importing any modules) with the `@InjectDrizzle()` decorator. For example:
+پس از ثبت Module، می‌توانید پایگاه‌داده را در هر جای پروژه (بدون Import کردن هیچ Module دیگری) با Decorator `@InjectDrizzle()` تزریق کنید. برای نمونه:
 
 ```typescript
 @@filename(app.service)
@@ -110,7 +110,7 @@ export class AppService {
 }
 ```
 
-To register a database that you create yourself, e.g., one that routes reads to replicas with Drizzle's `withReplicas()` function, pass it as `db` instead. Create it in a `forRootAsync()` factory, which runs once for each application:
+برای ثبت پایگاه‌داده‌ای که خودتان می‌سازید، برای نمونه پایگاه‌داده‌ای که عملیات خواندن را با تابع `withReplicas()` در Drizzle به Replicaها هدایت می‌کند، آن را به‌عنوان `db` ارسال کنید. آن را در Factory مربوط به `forRootAsync()` بسازید که به‌ازای هر برنامه یک بار اجرا می‌شود:
 
 ```typescript
 @@filename(app.module)
@@ -133,11 +133,11 @@ import { withReplicas } from 'drizzle-orm/pg-core';
 export class AppModule {}
 ```
 
-> warning **Warning** You can also pass a `db` instance to `forRoot()`, e.g., one exported by a `db` file that your seed scripts import too. Such an instance is created once, when its file is first imported. Every application created from `AppModule` shares it, and the first application to shut down closes it, which breaks e2e test suites that create a new application for each test. In that case, set `autoCloseConnection` to `false` and close the client yourself.
+> warning **هشدار** همچنین می‌توانید یک Instance از `db` را به `forRoot()` ارسال کنید. برای نمونه، ممکن است فایل `db` این Instance را Export کند و Seed Scriptهای شما نیز همان فایل را Import کنند. این Instance فقط یک بار، هنگام اولین Import فایل، ساخته می‌شود. تمام برنامه‌های ساخته‌شده از `AppModule` آن را به اشتراک می‌گذارند و نخستین برنامه‌ای که خاموش شود آن را می‌بندد؛ این موضوع باعث شکست مجموعهٔ تست‌های E2E می‌شود که برای هر تست یک برنامهٔ جدید می‌سازند. در این حالت، `autoCloseConnection` را روی `false` تنظیم کنید و خودتان Client را ببندید.
 
-#### Queries
+#### Queryها
 
-Unlike the TypeORM integration, Drizzle has no `forFeature()` step. Drizzle tables are plain objects that you import wherever you build queries, and the database is registered globally, so any provider can inject it. Let's implement the `UsersService`:
+برخلاف یکپارچه‌سازی TypeORM، در Drizzle مرحلهٔ `forFeature()` وجود ندارد. جدول‌های Drizzle اشیای ساده‌ای هستند که هرجا Query می‌سازید آن‌ها را Import می‌کنید و پایگاه‌داده به‌صورت سراسری ثبت می‌شود؛ بنابراین هر Provider می‌تواند آن را تزریق کند. بیایید `UsersService` را پیاده‌سازی کنیم:
 
 ```typescript
 @@filename(users.service)
@@ -205,13 +205,13 @@ export class UsersService {
 }
 ```
 
-A Drizzle query runs when it's awaited (or returned from an `async` function), and its result type is inferred from the columns it selects. The Drizzle documentation covers [selecting](https://orm.drizzle.team/docs/select), [inserting](https://orm.drizzle.team/docs/insert), [updating](https://orm.drizzle.team/docs/update), and [deleting](https://orm.drizzle.team/docs/delete) rows in detail.
+یک Query در Drizzle زمانی اجرا می‌شود که await شود (یا از یک تابع `async` برگردانده شود) و نوع نتیجهٔ آن از روی ستون‌هایی که انتخاب می‌کند استنتاج می‌شود. مستندات Drizzle بخش‌های [انتخاب](https://orm.drizzle.team/docs/select)، [درج](https://orm.drizzle.team/docs/insert)، [به‌روزرسانی](https://orm.drizzle.team/docs/update) و [حذف](https://orm.drizzle.team/docs/delete) سطرها را با جزئیات پوشش می‌دهند.
 
-#### Relations
+#### Relationها
 
-Relations are associations between two or more tables, based on common fields, usually primary and foreign keys. Drizzle's [relational queries](https://orm.drizzle.team/docs/rqb-v2) use them to fetch nested data, such as users together with their photos, without writing joins by hand.
+Relationها ارتباط‌های میان دو یا چند جدول بر پایهٔ فیلدهای مشترک، معمولاً Primary Key و Foreign Key، هستند. [Relational Queryها](https://orm.drizzle.team/docs/rqb-v2) در Drizzle از آن‌ها برای واکشی داده‌های تودرتو، مانند کاربران همراه با عکس‌هایشان، بدون نوشتن دستی Join استفاده می‌کنند.
 
-Let's add a `photos` table whose `userId` column references the `users` table:
+بیایید جدول `photos` را اضافه کنیم که ستون `userId` آن به جدول `users` ارجاع می‌دهد:
 
 ```typescript
 @@filename(db/schema)
@@ -224,7 +224,7 @@ export const photos = pgTable('photos', {
 });
 ```
 
-You declare the relations for the whole schema at once, with the `defineRelations()` function. For example, each user can have many photos, and each photo belongs to one user:
+Relationهای کل Schema را به‌صورت یکجا با تابع `defineRelations()` تعریف می‌کنید. برای نمونه، هر کاربر می‌تواند چند عکس داشته باشد و هر عکس متعلق به یک کاربر است:
 
 ```typescript
 @@filename(db/relations)
@@ -244,7 +244,7 @@ export const relations = defineRelations(schema, (r) => ({
 }));
 ```
 
-To make the relations available to relational queries, pass them to `drizzle()` with the `relations` option:
+برای در دسترس قرار دادن Relationها در Relational Queryها، آن‌ها را با گزینهٔ `relations` به `drizzle()` ارسال کنید:
 
 ```typescript
 DrizzleModule.forRoot({
@@ -254,7 +254,7 @@ DrizzleModule.forRoot({
 }),
 ```
 
-The database type now depends on the relations, so declare it once and reuse it wherever you inject the database:
+اکنون نوع پایگاه‌داده به Relationها وابسته است؛ بنابراین آن را یک بار تعریف کنید و هرجا پایگاه‌داده را تزریق می‌کنید از آن استفاده کنید:
 
 ```typescript
 @@filename(db/database)
@@ -264,7 +264,7 @@ import type { relations } from './relations.js';
 export type Database = NodePgDatabase<typeof relations>;
 ```
 
-With that in place, the `db.query` API is fully typed:
+با این تنظیم، Typeها در سراسر API مربوط به `db.query` مشخص‌اند:
 
 ```typescript
 @@filename(users.service)
@@ -284,13 +284,13 @@ export class UsersService {
 }
 ```
 
-> info **Hint** Relations only drive relational queries. Foreign key constraints come from `references()` in the table definition. To learn more, see [Relations](https://orm.drizzle.team/docs/relations-v2) in the Drizzle documentation.
+> info **نکته** Relationها فقط در اجرای Relational Queryها نقش دارند. قیدهای Foreign Key را با `references()` در تعریف جدول مشخص می‌کنید. برای اطلاعات بیشتر، بخش [Relationها](https://orm.drizzle.team/docs/relations-v2) را در مستندات Drizzle ببینید.
 
-#### Drizzle Transactions
+#### Transactionهای Drizzle
 
-A database transaction is a unit of work that the database management system treats as a whole, independently of other transactions: either all of its changes are applied, or none of them are. To learn more, see [Database transaction](https://en.wikipedia.org/wiki/Database_transaction) on Wikipedia.
+Transaction پایگاه‌داده یک واحد کار است که سامانهٔ مدیریت پایگاه‌داده آن را به‌صورت یکپارچه و مستقل از سایر Transactionها در نظر می‌گیرد: یا تمام تغییرات آن اعمال می‌شوند، یا هیچ‌کدام اعمال نمی‌شوند. برای اطلاعات بیشتر، صفحهٔ [Database transaction](https://en.wikipedia.org/wiki/Database_transaction) در ویکی‌پدیا را ببینید.
 
-To start a [Drizzle transaction](https://orm.drizzle.team/docs/transactions), call the `transaction()` method of the injected database. The callback receives a transaction object (`tx`) that exposes the same query API as the database:
+برای شروع یک [Transaction در Drizzle](https://orm.drizzle.team/docs/transactions)، متد `transaction()` پایگاه‌دادهٔ تزریق‌شده را فراخوانی کنید. Callback یک شیء Transaction (`tx`) دریافت می‌کند که همان Query API پایگاه‌داده را ارائه می‌دهد:
 
 ```typescript
 async deactivate(id: number) {
@@ -301,13 +301,13 @@ async deactivate(id: number) {
 }
 ```
 
-If the callback throws or calls `tx.rollback()`, the transaction is rolled back and `transaction()` rejects with the error. Otherwise, the transaction is committed, and `transaction()` resolves with the value the callback returned. Queries that belong to the transaction must run through `tx`, not through the injected database.
+اگر Callback خطا پرتاب کند یا `tx.rollback()` را فراخوانی کند، عملیات Rollback روی Transaction انجام می‌شود و `transaction()` با همان خطا Reject می‌شود. در غیر این صورت، عملیات Commit روی Transaction انجام می‌شود و `transaction()` با مقداری که Callback برگردانده است Resolve می‌شود. Queryهایی که متعلق به Transaction هستند باید از طریق `tx` اجرا شوند، نه از طریق پایگاه‌دادهٔ تزریق‌شده.
 
-> info **Hint** To run code from several providers in one transaction without passing `tx` around, propagate the transaction with `AsyncLocalStorage`. The [`nestjs-cls`](/recipes/async-local-storage#nestjs-cls) package provides a transactional plugin with a [Drizzle adapter](https://papooch.github.io/nestjs-cls/plugins/available-plugins/transactional/drizzle-orm-adapter) that does this.
+> info **نکته** برای اینکه کد چند Provider را در یک Transaction اجرا کنید و نیازی به ارسال `tx` بین آن‌ها نداشته باشید، از `AsyncLocalStorage` برای انتقال Transaction بین Providerها استفاده کنید. پکیج [`nestjs-cls`](/recipes/async-local-storage#nestjs-cls) یک Transactional Plugin همراه با [Drizzle Adapter](https://papooch.github.io/nestjs-cls/plugins/available-plugins/transactional/drizzle-orm-adapter) ارائه می‌دهد که این کار را انجام می‌دهد.
 
-#### Custom repositories
+#### Repositoryهای سفارشی
 
-Drizzle has no repository layer: you build queries from the injected database and the table definitions. To keep the queries for a table in one place, and to make the classes that use them easy to unit test, you can write a repository yourself as a regular provider:
+Drizzle لایهٔ Repository ندارد: Queryها را از روی پایگاه‌دادهٔ تزریق‌شده و تعریف جدول‌ها می‌سازید. برای نگه داشتن Queryهای یک جدول در یک محل و ساده کردن Unit Test کلاسهایی که از آن‌ها استفاده می‌کنند، می‌توانید خودتان یک Repository به‌صورت یک Provider معمولی بنویسید:
 
 ```typescript
 @@filename(users.repository)
@@ -334,13 +334,13 @@ export class UsersRepository {
 }
 ```
 
-Register `UsersRepository` in the `providers` array of `UsersModule`, and inject it into `UsersService` instead of the database. In unit tests, replace it with a [custom provider](/fundamentals/custom-providers) whose `useValue` is an object implementing the methods your service calls, such as `findActive()`.
+`UsersRepository` را در آرایهٔ `providers` در `UsersModule` ثبت کنید و به‌جای پایگاه‌داده، آن را در `UsersService` تزریق کنید. در Unit Testها، آن را با یک [Provider سفارشی](/fundamentals/custom-providers) جایگزین کنید که مقدار `useValue` آن شیئی است که متد‌های مورد استفادهٔ Service شما، مانند `findActive()`، را پیاده‌سازی می‌کند.
 
-> warning **Warning** Repository methods query the injected database, not a transaction's `tx`. With a connection pool, they run on a different connection than a transaction started elsewhere with `db.transaction()`, so they aren't part of it. To run them in a transaction, accept `tx` as a parameter, or propagate the transaction with `nestjs-cls` as described above.
+> warning **هشدار** متد‌های Repository روی پایگاه‌دادهٔ تزریق‌شده Query اجرا می‌کنند، نه روی `tx` یک Transaction. اگر از Connection Pool استفاده کنید و در جای دیگری با `db.transaction()` یک Transaction آغاز کنید، این متد‌ها روی Connection دیگری اجرا می‌شوند و در نتیجه بخشی از آن Transaction نیستند. برای اجرای آن‌ها درون یک Transaction، `tx` را به‌عنوان پارامتر بپذیرید یا همان‌طور که در بالا توضیح داده شد، از `nestjs-cls` برای انتقال Transaction استفاده کنید.
 
-#### Migrations
+#### Migrationها
 
-[Migrations](https://orm.drizzle.team/docs/migrations) incrementally update the database schema to keep it in sync with the application's data model, while preserving the existing data. To generate and run migrations, Drizzle provides a dedicated CLI, [Drizzle Kit](https://orm.drizzle.team/docs/kit-overview), which reads its settings from a `drizzle.config.ts` file in the root directory of your project:
+[Migrationها](https://orm.drizzle.team/docs/migrations) Schema پایگاه‌داده را به‌صورت گام‌به‌گام به‌روزرسانی می‌کنند تا با مدل دادهٔ برنامه همگام بماند، در حالی که داده‌های موجود حفظ می‌شوند. برای تولید و اجرای Migrationها، Drizzle یک CLI اختصاصی به نام [Drizzle Kit](https://orm.drizzle.team/docs/kit-overview) ارائه می‌دهد که تنظیمات خود را از فایل `drizzle.config.ts` در پوشهٔ ریشهٔ پروژه می‌خواند:
 
 ```typescript
 @@filename(drizzle.config)
@@ -356,11 +356,11 @@ export default defineConfig({
 });
 ```
 
-With that file in place, `npx drizzle-kit generate` creates SQL migration files from your schema changes, and `npx drizzle-kit migrate` applies them to the database.
+با وجود این فایل، دستور `npx drizzle-kit generate` فایل‌های SQL Migration را از تغییرات Schema شما می‌سازد و `npx drizzle-kit migrate` آن‌ها را روی پایگاه‌داده اعمال می‌کند.
 
-Drizzle Kit runs outside your Nest application, so migrations can't use dependency injection or other Nest-specific features. Drizzle Kit loads the `.env` file from the directory you run it in, so `process.env.DATABASE_URL` is available in `drizzle.config.ts` without `ConfigModule`. Variables already set in the environment take precedence over the file.
+Drizzle Kit خارج از برنامهٔ Nest اجرا می‌شود؛ بنابراین Migrationها نمی‌توانند از Dependency Injection یا سایر قابلیت‌های اختصاصی Nest استفاده کنند. Drizzle Kit فایل `.env` را از پوشهٔ محل اجرا بارگذاری می‌کند؛ بنابراین `process.env.DATABASE_URL` بدون `ConfigModule` در `drizzle.config.ts` در دسترس است. متغیرهایی که از قبل در محیط تنظیم شده‌اند نسبت به فایل اولویت دارند.
 
-To apply pending migrations when the application starts instead, create the database in a `forRootAsync()` factory and apply them there. The factory can be `async`, and Nest doesn't create the providers that inject the database until it resolves:
+اگر می‌خواهید Migrationهای در انتظار هنگام راه‌اندازی برنامه اعمال شوند، پایگاه‌داده را در یک Factory مربوط به `forRootAsync()` بسازید و Migrationها را آنجا اعمال کنید. این Factory می‌تواند `async` باشد و Nest تا زمان Resolve شدن آن، Providerهایی را که پایگاه‌داده را تزریق می‌کنند نمی‌سازد:
 
 ```typescript
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -375,13 +375,13 @@ DrizzleModule.forRootAsync({
 }),
 ```
 
-> warning **Warning** When several instances of your application start at the same time, each of them tries to apply the migrations. In such deployments, run `drizzle-kit migrate` as a separate step of your release process instead.
+> warning **هشدار** هنگامی که چند Instance از برنامه هم‌زمان راه‌اندازی می‌شوند، هر یک از آن‌ها تلاش می‌کند Migrationها را اعمال کند. در چنین Deploymentهایی، به‌جای این روش، `drizzle-kit migrate` را به‌عنوان مرحلهٔ جداگانه‌ای از فرایند انتشار خود اجرا کنید.
 
 <app-banner-courses></app-banner-courses>
 
-#### Multiple databases
+#### چند پایگاه‌داده
 
-Some projects require multiple database connections, and the `DrizzleModule` supports this as well. Register each database with its own `DrizzleModule` import. In this case, every database except one must have a name:
+برخی پروژه‌ها به چند Connection پایگاه‌داده نیاز دارند و `DrizzleModule` از این حالت نیز پشتیبانی می‌کند. هر پایگاه‌داده را با یک Import جداگانه از `DrizzleModule` ثبت کنید. در این حالت، تمام پایگاه‌داده‌ها به‌جز یکی باید نام داشته باشند:
 
 ```typescript
 @Module({
@@ -401,9 +401,9 @@ Some projects require multiple database connections, and the `DrizzleModule` sup
 export class AppModule {}
 ```
 
-> warning **Notice** A database registered without a `name` is named `default`. Don't register multiple databases without a name, or with the same name: they would share one injection token, and only one of them would be injected.
+> warning **توجه** پایگاه‌داده‌ای که بدون `name` ثبت شود، `default` نام‌گذاری می‌شود. چند پایگاه‌داده را بدون نام یا با نام یکسان ثبت نکنید: در این حالت همگی یک Injection Token مشترک خواهند داشت و تنها یکی از آن‌ها تزریق می‌شود.
 
-The databases don't have to share a driver: `analytics` could just as well be a SQLite file opened with the `drizzle()` function from `drizzle-orm/better-sqlite3`. To inject a database other than the default one, pass its name to the `@InjectDrizzle()` decorator:
+نیازی نیست پایگاه‌داده‌ها Driver یکسانی داشته باشند: `analytics` می‌تواند به‌راحتی یک فایل SQLite باشد که با تابع `drizzle()` از `drizzle-orm/better-sqlite3` باز شده است. برای تزریق پایگاه‌داده‌ای غیر از پایگاه‌دادهٔ پیش‌فرض، نام آن را به Decorator `@InjectDrizzle()` ارسال کنید:
 
 ```typescript
 @Injectable()
@@ -415,7 +415,7 @@ export class ReportsService {
 }
 ```
 
-You can also inject any database into a factory provider with the `getDrizzleToken()` function, which returns the injection token of the database with the given name:
+همچنین می‌توانید هر پایگاه‌داده‌ای را با تابع `getDrizzleToken()` در یک Factory Provider تزریق کنید؛ این تابع Injection Token پایگاه‌دادهٔ مورد نظر را بر اساس نام آن برمی‌گرداند:
 
 ```typescript
 @Module({
@@ -432,9 +432,9 @@ You can also inject any database into a factory provider with the `getDrizzleTok
 export class ReportsModule {}
 ```
 
-#### Testing
+#### تست
 
-When unit testing an application, you usually want to avoid connecting to a database, to keep test suites independent and fast. However, your classes depend on the database injected with `@InjectDrizzle()`. To solve this, replace the database with a mock, using a [custom provider](/fundamentals/custom-providers). The `getDrizzleToken()` function returns the injection token of the default database (or of the database whose name you pass):
+در زمان اجرای Unit Test برای یک برنامه، معمولاً می‌خواهید از اتصال به پایگاه‌داده پرهیز کنید تا مجموعهٔ تست‌ها مستقل و سریع بمانند. با این حال، کلاس‌های شما به پایگاه‌دادهٔ تزریق‌شده با `@InjectDrizzle()` وابسته‌اند. برای حل این مشکل، پایگاه‌داده را با استفاده از یک [Provider سفارشی](/fundamentals/custom-providers) با یک Mock جایگزین کنید. تابع `getDrizzleToken()` مقدار Injection Token پایگاه‌دادهٔ پیش‌فرض (یا پایگاه‌داده‌ای که نام آن را ارسال می‌کنید) را برمی‌گرداند:
 
 ```typescript
 @Module({
@@ -449,13 +449,13 @@ When unit testing an application, you usually want to avoid connecting to a data
 export class UsersModule {}
 ```
 
-Nest now injects the `mockDb` object wherever a class requests the database with the `@InjectDrizzle()` decorator. Drizzle's query builder is chainable (e.g., `select().from().where()`), so a mock has to implement every method in the chain your code calls. For anything beyond simple queries, either move the queries into [custom repositories](/data/drizzle#custom-repositories) and mock those, or run these tests against a real database.
+اکنون Nest هرجا یک کلاس با Decorator `@InjectDrizzle()` پایگاه‌داده را درخواست کند، شیء `mockDb` را تزریق می‌کند. Query Builder در Drizzle زنجیره‌ای است (برای نمونه `select().from().where()`)؛ بنابراین یک Mock باید تمام متد‌های موجود در زنجیره‌ای را که کد شما فراخوانی می‌کند پیاده‌سازی کند. برای Queryهای پیچیده‌تر، یا Queryها را به [Repositoryهای سفارشی](/data/drizzle#repositoryهای-سفارشی) منتقل کنید و همان Repositoryها را Mock کنید، یا این تست‌ها را روی یک پایگاه‌دادهٔ واقعی اجرا کنید.
 
-#### Async configuration
+#### پیکربندی ناهمزمان
 
-To pass the `DrizzleModule` options asynchronously instead of statically, use the `forRootAsync()` method. It supports several ways to provide the options.
+برای ارسال گزینه‌های `DrizzleModule` به‌صورت ناهمزمان به‌جای حالت ایستا، از متد `forRootAsync()` استفاده کنید. این متد از چند روش برای ارائهٔ گزینه‌ها پشتیبانی می‌کند.
 
-One approach is a factory function. The factory behaves like any other [asynchronous provider](/fundamentals/async-providers): it can be `async`, and it can inject dependencies through `inject`. It returns the same options as `forRoot()` (except `name`), either `drizzle` and `connection` or a `db` instance:
+یک روش، استفاده از تابع Factory است. این Factory مانند هر [Provider ناهمزمان](/fundamentals/async-providers) دیگری رفتار می‌کند: می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند. همان گزینه‌های `forRoot()` (به‌جز `name`) را برمی‌گرداند، یعنی یا `drizzle` و `connection` یا یک Instance از `db`:
 
 ```typescript
 DrizzleModule.forRootAsync({
@@ -469,7 +469,7 @@ DrizzleModule.forRootAsync({
 });
 ```
 
-Alternatively, you can use the `useClass` syntax:
+به‌عنوان جایگزین، می‌توانید از ساختار `useClass` استفاده کنید:
 
 ```typescript
 DrizzleModule.forRootAsync({
@@ -478,7 +478,7 @@ DrizzleModule.forRootAsync({
 });
 ```
 
-With this construction, `DrizzleModule` instantiates `DrizzleConfigService`, resolving its dependencies from the modules in `imports`, and calls its `createDrizzleOptions()` method to get the options. `DrizzleConfigService` must therefore implement the `DrizzleOptionsFactory` interface:
+با این ساختار، `DrizzleModule` کلاس `DrizzleConfigService` را نمونه‌سازی می‌کند، وابستگی‌های آن را از Moduleهای موجود در `imports`، Resolve می‌کند و متد `createDrizzleOptions()` آن را برای دریافت گزینه‌ها فراخوانی می‌کند. بنابراین `DrizzleConfigService` باید Interface `DrizzleOptionsFactory` را پیاده‌سازی کند:
 
 ```typescript
 @Injectable()
@@ -495,9 +495,9 @@ class DrizzleConfigService implements DrizzleOptionsFactory {
 }
 ```
 
-> info **Hint** `createDrizzleOptions()` receives the name of the database being registered (`undefined` for the default one), so a single class can configure several databases.
+> info **نکته** `createDrizzleOptions()` نام پایگاه‌دادهٔ در حال ثبت را دریافت می‌کند (`undefined` برای پایگاه‌دادهٔ پیش‌فرض)؛ بنابراین یک کلاس می‌تواند چند پایگاه‌داده را پیکربندی کند.
 
-To reuse a provider from another module instead of instantiating `DrizzleConfigService` inside `DrizzleModule`, use the `useExisting` syntax:
+برای استفادهٔ مجدد از یک Provider متعلق به Module دیگر به‌جای نمونه‌سازی `DrizzleConfigService` درون `DrizzleModule`، از ساختار `useExisting` استفاده کنید:
 
 ```typescript
 DrizzleModule.forRootAsync({
@@ -506,4 +506,4 @@ DrizzleModule.forRootAsync({
 });
 ```
 
-This works like `useClass`, with one critical difference: `DrizzleModule` reuses the `DrizzleConfigService` instance exported by an imported module (here, `DatabaseConfigModule`) instead of creating a new one.
+این روش مانند `useClass` عمل می‌کند، با یک تفاوت کلیدی: `DrizzleModule` به‌جای ساخت یک Instance جدید، از همان Instance مربوط به `DrizzleConfigService` که توسط یک Module Import شده (در اینجا `DatabaseConfigModule`) Export شده است دوباره استفاده می‌کند.

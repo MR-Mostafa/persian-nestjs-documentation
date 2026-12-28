@@ -1,16 +1,16 @@
 ### Mongo
 
-Nest supports two methods for integrating with the [MongoDB](https://www.mongodb.com/) database. You can either use the [TypeORM](https://github.com/typeorm/typeorm) module described in the [TypeORM chapter](/data/typeorm), which has a connector for MongoDB, or use [Mongoose](https://mongoosejs.com), the most popular MongoDB object modeling tool. This chapter describes the latter, using the dedicated `@nestjs/mongoose` package.
+Nest از دو روش برای یکپارچه‌سازی با پایگاه‌دادهٔ [MongoDB](https://www.mongodb.com/) پشتیبانی می‌کند. می‌توانید یا از Module مربوط به [TypeORM](https://github.com/typeorm/typeorm) که در [فصل TypeORM](/data/typeorm) توضیح داده شده و دارای Connector برای MongoDB است استفاده کنید، یا از [Mongoose](https://mongoosejs.com)، محبوب‌ترین ابزار مدل‌سازی شیء برای MongoDB، بهره بگیرید. در این فصل روش دوم با استفاده از پکیج اختصاصی `@nestjs/mongoose` توضیح داده می‌شود.
 
-> info **Hint** For a complete CRUD REST API on MongoDB, with validated ids, duplicate-key errors, cursor pagination and updates that are never lost, follow [Build a CRUD REST API with Node.js and MongoDB](/tutorials/mongodb-crud-api).
+> info **نکته** برای ساخت یک CRUD REST API کامل روی MongoDB با شناسه‌های اعتبارسنجی‌شده، خطاهای کلید تکراری، صفحه‌بندی مبتنی بر Cursor و به‌روزرسانی‌هایی که هرگز از دست نمی‌روند، راهنمای [ساخت یک CRUD REST API با Node.js و MongoDB](/tutorials/mongodb-crud-api) را دنبال کنید.
 
-Start by installing the required dependencies:
+ابتدا وابستگی‌های مورد نیاز را نصب کنید:
 
 ```bash
 $ npm i @nestjs/mongoose mongoose
 ```
 
-Once the installation process is complete, import the `MongooseModule` into the root `AppModule`:
+پس از تکمیل نصب، `MongooseModule` را در `AppModule` ریشه Import کنید:
 
 ```typescript
 @@filename(app.module)
@@ -23,15 +23,15 @@ import { MongooseModule } from '@nestjs/mongoose';
 export class AppModule {}
 ```
 
-The `forRoot()` method accepts the same configuration object as `mongoose.connect()` from the Mongoose package, as described in the [Mongoose connections guide](https://mongoosejs.com/docs/connections.html).
+متد `forRoot()` همان شیء پیکربندی `mongoose.connect()` از پکیج مربوط به Mongoose را می‌پذیرد؛ همان‌طور که در [راهنمای Connectionهای Mongoose](https://mongoosejs.com/docs/connections.html) توضیح داده شده است.
 
-#### Model injection
+#### تزریق Model
 
-With Mongoose, everything is derived from a [Schema](https://mongoosejs.com/docs/guide.html). Each schema maps to a MongoDB collection and defines the shape of the documents within that collection. Schemas are used to define [Models](https://mongoosejs.com/docs/models.html). Models are responsible for creating and reading documents from the underlying MongoDB database.
+در Mongoose، همه‌چیز از یک [Schema](https://mongoosejs.com/docs/guide.html) نشأت می‌گیرد. هر Schema به یک Collection در MongoDB نگاشت می‌شود و ساختار Documentهای درون آن Collection را تعریف می‌کند. از Schemaها برای تعریف [Modelها](https://mongoosejs.com/docs/models.html) استفاده می‌شود. Modelها مسئول ایجاد و خواندن Documentها از پایگاه‌دادهٔ MongoDB زیربنایی هستند.
 
-You can create schemas with NestJS decorators, or manually with Mongoose itself. Using decorators to create schemas greatly reduces boilerplate and improves overall code readability.
+می‌توانید Schemaها را با Decoratorهای NestJS یا به‌صورت دستی با خود Mongoose بسازید. استفاده از Decoratorها برای ساخت Schemaها حجم Boilerplate را به‌شکل چشمگیری کاهش می‌دهد و خوانایی کلی کد را بهبود می‌بخشد.
 
-Let's define the `CatSchema`:
+بیایید `CatSchema` را تعریف کنیم:
 
 ```typescript
 @@filename(schemas/cat.schema)
@@ -55,25 +55,25 @@ export class Cat {
 export const CatSchema = SchemaFactory.createForClass(Cat);
 ```
 
-> info **Hint** You can also generate a raw schema definition using the `DefinitionsFactory` class (from the `@nestjs/mongoose` package). This allows you to manually modify the schema definition generated from the metadata you provided, which is useful for edge cases where it may be hard to represent everything with decorators.
+> info **نکته** همچنین می‌توانید یک تعریف Schema خام با استفاده از کلاس `DefinitionsFactory` (از پکیج `@nestjs/mongoose`) تولید کنید. این کار به شما امکان می‌دهد تعریف Schema تولیدشده از Metadata ارائه‌شده را به‌صورت دستی تغییر دهید. این قابلیت در موارد خاصی مفید است که توصیف همهٔ جزئیات با Decoratorها دشوار است.
 
-The `@Schema()` decorator marks a class as a schema definition. It maps the `Cat` class to a MongoDB collection of the same name, but with an additional "s" at the end, so the final collection name is `cats`. This decorator accepts a single optional argument, a schema options object. Think of it as the object you would normally pass as the second argument of the `mongoose.Schema` class constructor (e.g., `new mongoose.Schema(_, options)`). To learn more about the available schema options, see the [Mongoose schema options](https://mongoosejs.com/docs/guide.html#options) documentation.
+Decorator `@Schema()` یک کلاس را به‌عنوان تعریف Schema نشانه‌گذاری می‌کند. این Decorator کلاس `Cat` را به یک Collection در MongoDB با همان نام اما همراه با یک «s» اضافه در انتها نگاشت می‌کند؛ بنابراین نام نهایی Collection برابر `cats` خواهد بود. این Decorator یک آرگومان اختیاری می‌پذیرد که شیء گزینه‌های Schema است. آن را همان شیئی در نظر بگیرید که به‌طور معمول به‌عنوان آرگومان دوم Constructor کلاس `mongoose.Schema` ارسال می‌کنید (برای نمونه `new mongoose.Schema(_, options)`). برای آشنایی بیشتر با گزینه‌های موجود Schema، مستندات [گزینه‌های Schema در Mongoose](https://mongoosejs.com/docs/guide.html#options) را ببینید.
 
-The `@Prop()` decorator defines a property in the document. For example, the schema definition above defines three properties: `name`, `age`, and `breed`. The [schema types](https://mongoosejs.com/docs/schematypes.html) for these properties are automatically inferred thanks to TypeScript metadata (and reflection) capabilities. However, in more complex scenarios in which types cannot be implicitly reflected (for example, arrays or nested object structures), you must indicate the types explicitly, as follows:
+Decorator `@Prop()` یک Property در Document تعریف می‌کند. برای نمونه، تعریف Schema بالا سه Property تعریف می‌کند: `name`، `age` و `breed`. [Schema Typeها](https://mongoosejs.com/docs/schematypes.html) برای این Propertyها به لطف قابلیت‌های Metadata (و Reflection) در TypeScript به‌صورت خودکار استنتاج می‌شوند. با این حال، در سناریوهای پیچیده‌تر که نوع‌ها را نمی‌توان به‌طور ضمنی با Reflection تشخیص داد (برای نمونه آرایه‌ها یا ساختارهای شیء تودرتو)، باید نوع‌ها را به شکل زیر به‌صراحت مشخص کنید:
 
 ```typescript
 @Prop([String])
 tags: string[];
 ```
 
-Alternatively, the `@Prop()` decorator accepts an options object argument (read more about the [available schema type options](https://mongoosejs.com/docs/schematypes.html#schematype-options)). With it, you can indicate whether a property is required, specify a default value, or mark it as immutable. For example:
+به‌عنوان جایگزین، Decorator `@Prop()` یک شیء گزینه‌ها به‌عنوان آرگومان می‌پذیرد (اطلاعات بیشتر را در [گزینه‌های Schema Type موجود](https://mongoosejs.com/docs/schematypes.html#schematype-options) بخوانید). با آن می‌توانید مشخص کنید آیا یک Property الزامی است، مقدار پیش‌فرض تعیین کنید یا آن را به‌عنوان Immutable علامت‌گذاری کنید. برای نمونه:
 
 ```typescript
 @Prop({ required: true })
 name: string;
 ```
 
-To specify a relation to another model (for populating later), use the `@Prop()` decorator as well. For example, if `Cat` has an `Owner` that is stored in a different collection called `owners`, the property should have `type` and `ref` options:
+برای تعریف Relation با یک Model دیگر (برای Populate کردن در ادامه) نیز از Decorator `@Prop()` استفاده کنید. برای نمونه، اگر `Cat` یک `Owner` داشته باشد که در Collection دیگری به نام `owners` ذخیره شده است، Property باید دارای گزینه‌های `type` و `ref` باشد:
 
 ```typescript
 import mongoose from 'mongoose';
@@ -84,14 +84,14 @@ import { Owner } from '../owners/schemas/owner.schema.js';
 owner: Owner;
 ```
 
-If there are multiple owners, your property configuration should look as follows:
+اگر چند Owner وجود داشته باشد، پیکربندی Property شما باید به شکل زیر باشد:
 
 ```typescript
 @Prop({ type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Owner' }] })
 owners: Owner[];
 ```
 
-If you don't intend to always populate a reference to another collection, consider using `mongoose.Types.ObjectId` as the type instead:
+اگر قصد ندارید ارجاع به Collection دیگر را همیشه Populate کنید، بهتر است به‌جای آن از `mongoose.Types.ObjectId` به‌عنوان نوع استفاده کنید:
 
 ```typescript
 @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Owner' })
@@ -99,7 +99,7 @@ If you don't intend to always populate a reference to another collection, consid
 owner: mongoose.Types.ObjectId;
 ```
 
-Then, when you need to selectively populate it later, use a repository function that specifies the correct type:
+بعداً هرگاه خواستید این ارجاع را به‌صورت انتخابی Populate کنید، از یک تابع Repository استفاده کنید که نوع درست را مشخص می‌کند:
 
 ```typescript
 import { Owner } from './schemas/owner.schema.js';
@@ -110,9 +110,9 @@ async findAllPopulated() {
 }
 ```
 
-> info **Hint** If there is no foreign document to populate, the type could be `Owner | null`, depending on your [Mongoose configuration](https://mongoosejs.com/docs/populate.html#doc-not-found). Alternatively, it might throw an error, in which case the type is `Owner`.
+> info **نکته** اگر Document خارجی برای Populate کردن وجود نداشته باشد، بسته به [پیکربندی Mongoose](https://mongoosejs.com/docs/populate.html#doc-not-found) شما، نوع می‌تواند `Owner | null` باشد. ممکن است به‌جای آن خطایی پرتاب شود که در این صورت نوع برابر `Owner` است.
 
-Finally, you can also pass a **raw** schema definition to the decorator. This is useful when, for example, a property represents a nested object that is not defined as a class. For this, use the `raw()` function from the `@nestjs/mongoose` package, as follows:
+در نهایت، می‌توانید یک تعریف Schema **خام** نیز به Decorator ارسال کنید. این کار برای نمونه زمانی مفید است که یک Property نمایانگر شیئی تودرتو باشد که به‌صورت کلاس تعریف نشده است. برای این منظور، از تابع `raw()` در پکیج `@nestjs/mongoose` به شکل زیر استفاده کنید:
 
 ```typescript
 @Prop(raw({
@@ -122,7 +122,7 @@ Finally, you can also pass a **raw** schema definition to the decorator. This is
 details: Record<string, any>;
 ```
 
-Alternatively, if you prefer **not using decorators**, you can define a schema manually. For example:
+به‌عنوان جایگزین، اگر ترجیح می‌دهید **از Decoratorها استفاده نکنید**، می‌توانید Schema را به‌صورت دستی تعریف کنید. برای نمونه:
 
 ```typescript
 export const CatSchema = new mongoose.Schema({
@@ -132,9 +132,9 @@ export const CatSchema = new mongoose.Schema({
 });
 ```
 
-The `cat.schema` file resides in a `schemas` folder in the `cats` directory, where the `CatsModule` is also defined. While you can store schema files wherever you prefer, we recommend storing them near their related **domain** objects, in the appropriate module directory.
+فایل `cat.schema` در پوشهٔ `schemas` درون پوشهٔ `cats` قرار می‌گیرد که `CatsModule` نیز در آن تعریف شده است. گرچه می‌توانید فایل‌های Schema را هرجا ترجیح می‌دهید ذخیره کنید، توصیه می‌کنیم آن‌ها را نزدیک اشیای **Domain** مرتبط و در پوشهٔ Module مناسب نگهداری کنید.
 
-Let's look at the `CatsModule`:
+بیایید به `CatsModule` نگاهی بیندازیم:
 
 ```typescript
 @@filename(cats.module)
@@ -152,9 +152,9 @@ import { Cat, CatSchema } from './schemas/cat.schema.js';
 export class CatsModule {}
 ```
 
-The `MongooseModule` provides the `forFeature()` method to configure the module, including defining which models should be registered in the current scope. To use the models in another module as well, add `MongooseModule` to the `exports` array of `CatsModule` and import `CatsModule` in the other module.
+`MongooseModule` متد `forFeature()` را برای پیکربندی Module، از جمله تعیین اینکه کدام Modelها باید در Scope فعلی ثبت شوند، فراهم می‌کند. برای استفاده از Modelها در Module دیگری نیز، `MongooseModule` را به آرایهٔ `exports` در `CatsModule` اضافه کنید و `CatsModule` را در Module دیگر Import کنید.
 
-Once you've registered the schema, you can inject a `Cat` model into the `CatsService` using the `@InjectModel()` decorator:
+پس از ثبت Schema، می‌توانید یک Model از `Cat` را با استفاده از Decorator `@InjectModel()` در `CatsService` تزریق کنید:
 
 ```typescript
 @@filename(cats.service)
@@ -201,9 +201,9 @@ export class CatsService {
 }
 ```
 
-#### Wait for indexes
+#### انتظار برای Indexها
 
-When Mongoose compiles a model, it creates the model's collection and builds the indexes its schema declares, in the background. Nest doesn't wait for that work: the application can serve requests before a unique index exists, and a build that fails, for example because the collection already holds duplicates, goes unnoticed. The application starts anyway and accepts the duplicates the index should have refused. To make each model provider wait for `model.init()` before it resolves, set `waitForModelInit` (available in `@nestjs/mongoose` 12.0.2 and later):
+هنگامی که Mongoose یک Model را Compile می‌کند، Collection مربوط به آن Model را می‌سازد و Indexهای تعریف‌شده در Schema آن را در پس‌زمینه ایجاد می‌کند. Nest منتظر پایان این کار نمی‌ماند. در نتیجه، برنامه ممکن است پیش از ایجاد Unique Index به Requestها پاسخ دهد. اگر ساخت Index به دلیلی مانند وجود مقادیر تکراری در Collection با خطا مواجه شود، این خطا تشخیص داده نمی‌شود. برنامه همچنان راه‌اندازی می‌شود و مقادیر تکراری‌ای را می‌پذیرد که Index باید رد می‌کرد. برای آنکه هر Provider مربوط به Model پیش از Resolve شدن منتظر `model.init()` بماند، گزینهٔ `waitForModelInit` را تنظیم کنید (در نسخهٔ 12.0.2 و بالاتر `@nestjs/mongoose` در دسترس است):
 
 ```typescript
 @Module({
@@ -212,19 +212,19 @@ When Mongoose compiles a model, it creates the model's collection and builds the
 export class AppModule {}
 ```
 
-With `forRootAsync()`, return the option from the factory, next to `uri`. With the option on, an injected model already has its collection and indexes, and a failed `init()` fails the application's startup with the MongoDB error: a duplicate key under a unique index (`E11000`), conflicting index options, or missing permissions to create an index. Startup also waits for the builds themselves, so a new index on a large collection delays it.
+در `forRootAsync()`، این گزینه را کنار `uri` از Factory برگردانید. با فعال بودن این گزینه، Collection و Indexهای هر Model پیش از تزریق آن ساخته می‌شوند. اگر `init()` ناموفق باشد، راه‌اندازی برنامه با خطای MongoDB متوقف می‌شود. علت خطا می‌تواند وجود کلید تکراری در یک Unique Index (`E11000`)، تداخل گزینه‌های Index یا نداشتن مجوز ساخت Index باشد. برنامه برای راه‌اندازی منتظر می‌ماند تا ساخت Indexها تمام شود. به همین دلیل، ساخت یک Index جدید روی یک Collection بزرگ راه‌اندازی برنامه را به تأخیر می‌اندازد.
 
-The option can also be set on one model, in a `forFeature()` or `forFeatureAsync()` entry, where it overrides the connection's setting in either direction. The model's discriminators follow it:
+می‌توانید این گزینه را برای یک Model مشخص در ورودی `forFeature()` یا `forFeatureAsync()` نیز تنظیم کنید. چه این گزینه را فعال کنید و چه آن را غیرفعال کنید، تنظیم Model بر تنظیم Connection اولویت دارد. Discriminatorهای آن Model نیز از تنظیم Model پیروی می‌کنند:
 
 ```typescript
 MongooseModule.forFeature([{ name: Cat.name, schema: CatSchema, waitForModelInit: true }]),
 ```
 
-> info **Hint** The wait is skipped while the connection isn't open yet, as with `lazyConnection: true`. With `autoIndex: false`, `model.init()` doesn't build indexes, so there's nothing to wait for. In production, where a release step usually builds them, use `Model.diffIndexes()` to check that none is missing.
+> info **نکته** تا زمانی که Connection هنوز باز نشده باشد، مانند حالت `lazyConnection: true`، از این انتظار صرف‌نظر می‌شود. با `autoIndex: false`، متد `model.init()` Indexها را نمی‌سازد؛ بنابراین چیزی برای انتظار وجود ندارد. در محیط Production که معمولاً Indexها در یکی از مراحل انتشار ساخته می‌شوند، با `Model.diffIndexes()` بررسی کنید که همهٔ Indexها ساخته شده باشند.
 
 #### Connection
 
-At times, you may need to access the native [Mongoose Connection](https://mongoosejs.com/docs/api.html#Connection) object, for example, to make native API calls on it. Inject the Mongoose connection with the `@InjectConnection()` decorator as follows:
+گاهی ممکن است نیاز داشته باشید به شیء بومی [Mongoose Connection](https://mongoosejs.com/docs/api.html#Connection) دسترسی داشته باشید؛ برای نمونه جهت فراخوانی مستقیم APIهای بومی روی آن. Connection مربوط به Mongoose را به شکل زیر با Decorator `@InjectConnection()` تزریق کنید:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -237,11 +237,11 @@ export class CatsService {
 }
 ```
 
-#### Sessions
+#### Sessionها
 
-To start a session with Mongoose, inject the database connection using `@InjectConnection()` rather than calling `mongoose.startSession()` directly. This integrates with the Nest dependency injection system and ensures the session is started on the connection that Nest manages.
+برای شروع یک Session در Mongoose، به‌جای فراخوانی مستقیم `mongoose.startSession()`، Connection پایگاه‌داده را با `@InjectConnection()` تزریق کنید. این کار با سامانهٔ Dependency Injection در Nest یکپارچه می‌شود و تضمین می‌کند Session روی همان Connection تحت مدیریت Nest آغاز شود.
 
-Here's an example of how to start a session:
+نمونه‌ای از نحوهٔ شروع یک Session در ادامه آمده است:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -260,11 +260,11 @@ export class CatsService {
 }
 ```
 
-In this example, `@InjectConnection()` injects the Mongoose connection into the service. You can then call `connection.startSession()` to begin a new session and use it to manage database transactions, ensuring atomic operations across multiple queries. After starting the transaction, remember to commit or abort it based on your logic, and end the session when you're done.
+در این مثال، `@InjectConnection()` شیء Connection مربوط به Mongoose را در Service تزریق می‌کند. سپس می‌توانید `connection.startSession()` را برای شروع یک Session جدید فراخوانی کنید و از آن برای مدیریت Transactionهای پایگاه‌داده و تضمین عملیات Atomic در چند Query استفاده کنید. پس از شروع Transaction، به یاد داشته باشید بر اساس منطق خود آن را Commit یا Abort کنید و پس از پایان کار Session را ببندید.
 
-#### Multiple databases
+#### چند پایگاه‌داده
 
-Some projects require multiple database connections, which this module also supports. To work with multiple connections, first create the connections. In this case, naming the connections is **mandatory**.
+برخی پروژه‌ها به چند Connection پایگاه‌داده نیاز دارند و این Module از آن نیز پشتیبانی می‌کند. برای کار با چند Connection، ابتدا Connectionها را ایجاد کنید. در این حالت، نام‌گذاری Connectionها **الزامی** است.
 
 ```typescript
 @@filename(app.module)
@@ -284,9 +284,9 @@ import { MongooseModule } from '@nestjs/mongoose';
 export class AppModule {}
 ```
 
-> warning **Notice** Don't create multiple connections without a name or with the same name, otherwise they will override each other.
+> warning **توجه** چند Connection را بدون نام یا با نام یکسان ایجاد نکنید؛ در غیر این صورت یکدیگر را بازنویسی می‌کنند.
 
-With this setup, you have to tell the `MongooseModule.forFeature()` method which connection to use:
+با این پیکربندی، باید برای متد `MongooseModule.forFeature()` مشخص کنید که از کدام Connection استفاده کند:
 
 ```typescript
 @Module({
@@ -297,7 +297,7 @@ With this setup, you have to tell the `MongooseModule.forFeature()` method which
 export class CatsModule {}
 ```
 
-You can also inject the `Connection` object for a given connection:
+همچنین می‌توانید شیء `Connection` یک Connection مشخص را تزریق کنید:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -310,7 +310,7 @@ export class CatsService {
 }
 ```
 
-To inject a given `Connection` into a custom provider (for example, a factory provider), use the `getConnectionToken()` function, passing the name of the connection as an argument:
+برای تزریق یک `Connection` مشخص در یک Provider سفارشی (برای نمونه یک Factory Provider)، از تابع `getConnectionToken()` استفاده کنید و نام Connection را به‌عنوان آرگومان ارسال کنید:
 
 ```typescript
 {
@@ -322,7 +322,7 @@ To inject a given `Connection` into a custom provider (for example, a factory pr
 }
 ```
 
-To inject a model from a named connection, pass the connection name as the second argument to the `@InjectModel()` decorator:
+برای تزریق یک Model از یک Connection نام‌گذاری‌شده، نام Connection را به‌عنوان آرگومان دوم به Decorator `@InjectModel()` ارسال کنید:
 
 ```typescript
 @@filename(cats.service)
@@ -340,9 +340,9 @@ export class CatsService {
 }
 ```
 
-#### Hooks (middleware)
+#### Hookها (Middleware)
 
-Middleware (also called pre and post hooks) are functions that are passed control during the execution of asynchronous functions. Middleware is specified at the schema level and is useful for writing plugins (see the [Mongoose middleware documentation](https://mongoosejs.com/docs/middleware.html)). Calling `pre()` or `post()` after compiling a model does not work in Mongoose. To register a hook **before** model registration, use the `forFeatureAsync()` method of the `MongooseModule` along with a factory provider (i.e., `useFactory`). With this technique, you can access a schema object, then use its `pre()` or `post()` method to register a hook on that schema. For example:
+Middlewareها (که Pre Hook و Post Hook نیز نامیده می‌شوند) توابعی هستند که هنگام اجرای توابع ناهمزمان کنترل به آن‌ها سپرده می‌شود. Middleware در سطح Schema مشخص می‌شود و برای نوشتن Pluginها مفید است ([مستندات Middleware در Mongoose](https://mongoosejs.com/docs/middleware.html) را ببینید). فراخوانی `pre()` یا `post()` پس از Compile کردن یک Model در Mongoose کار نمی‌کند. برای ثبت یک Hook **پیش از** ثبت Model، از متد `forFeatureAsync()` در `MongooseModule` همراه با یک Factory Provider (یعنی `useFactory`) استفاده کنید. با این روش می‌توانید به شیء Schema دسترسی داشته باشید و سپس با متد `pre()` یا `post()` آن، یک Hook روی همان Schema ثبت کنید. برای نمونه:
 
 ```typescript
 @Module({
@@ -364,7 +364,7 @@ Middleware (also called pre and post hooks) are functions that are passed contro
 export class AppModule {}
 ```
 
-Like other [factory providers](/fundamentals/custom-providers#factory-providers-usefactory), the factory function can be `async` and can inject dependencies through `inject`.
+مانند سایر [Factory Providerها](/fundamentals/custom-providers#factory-providers-usefactory)، تابع Factory می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند.
 
 ```typescript
 @Module({
@@ -390,9 +390,9 @@ Like other [factory providers](/fundamentals/custom-providers#factory-providers-
 export class AppModule {}
 ```
 
-#### Plugins
+#### Pluginها
 
-To register a [plugin](https://mongoosejs.com/docs/plugins.html) for a given schema, use the `forFeatureAsync()` method:
+برای ثبت یک [Plugin](https://mongoosejs.com/docs/plugins.html) برای یک Schema مشخص، از متد `forFeatureAsync()` استفاده کنید:
 
 ```typescript
 import autopopulate from 'mongoose-autopopulate';
@@ -414,7 +414,7 @@ import autopopulate from 'mongoose-autopopulate';
 export class AppModule {}
 ```
 
-To register a plugin for all schemas at once, call the `.plugin()` method of the `Connection` object. You must access the connection before models are created; to do this, use the `connectionFactory` option:
+برای ثبت یک Plugin برای تمام Schemaها به‌صورت یکجا، متد `.plugin()` را روی شیء `Connection` فراخوانی کنید. باید پیش از ساخت Modelها به Connection دسترسی داشته باشید؛ برای این کار از گزینهٔ `connectionFactory` استفاده کنید:
 
 ```typescript
 @@filename(app.module)
@@ -435,11 +435,11 @@ import autopopulate from 'mongoose-autopopulate';
 export class AppModule {}
 ```
 
-#### Discriminators
+#### Discriminatorها
 
-[Discriminators](https://mongoosejs.com/docs/discriminators.html) are a schema inheritance mechanism. They enable you to have multiple models with overlapping schemas on top of the same underlying MongoDB collection.
+[Discriminatorها](https://mongoosejs.com/docs/discriminators.html) سازوکاری برای ارث‌بری Schema هستند. این قابلیت به شما امکان می‌دهد چند Model با Schemaهای هم‌پوشان روی یک Collection مشترک در MongoDB داشته باشید.
 
-Suppose you want to track different types of events in a single collection. Every event has a timestamp.
+فرض کنید می‌خواهید انواع مختلف Eventها را در یک Collection واحد ثبت کنید. هر Event دارای یک برچسب زمانی است.
 
 ```typescript
 @@filename(event.schema)
@@ -459,12 +459,12 @@ export class Event {
 export const EventSchema = SchemaFactory.createForClass(Event);
 ```
 
-> info **Hint** Mongoose tells discriminator models apart by the "discriminator key", which is `__t` by default. Mongoose adds a String path called `__t` to your schemas and uses it to track which discriminator a document is an instance of.
-> You may also use the `discriminatorKey` option to define the path for discrimination.
+> info **نکته** Mongoose، Modelهای Discriminator را از طریق «discriminator key» از هم تشخیص می‌دهد که به‌صورت پیش‌فرض `__t` است. Mongoose یک مسیر از نوع String به نام `__t` به Schemaهای شما اضافه می‌کند و از آن برای ردیابی اینکه هر Document Instance کدام Discriminator است استفاده می‌کند.
+> همچنین می‌توانید از گزینهٔ `discriminatorKey` برای تعریف مسیر تفکیک استفاده کنید.
 
-`SignUpEvent` and `ClickedLinkEvent` instances will be stored in the same collection as generic events.
+Instanceهای `SignUpEvent` و `ClickedLinkEvent` در همان Collection مربوط به Eventهای عمومی ذخیره می‌شوند.
 
-Now, let's define the `ClickedLinkEvent` class, as follows:
+اکنون بیایید کلاس `ClickedLinkEvent` را به شکل زیر تعریف کنیم:
 
 ```typescript
 @@filename(click-link-event.schema)
@@ -480,7 +480,7 @@ export class ClickedLinkEvent {
 export const ClickedLinkEventSchema = SchemaFactory.createForClass(ClickedLinkEvent);
 ```
 
-And `SignUpEvent` class:
+و کلاس `SignUpEvent`:
 
 ```typescript
 @@filename(sign-up-event.schema)
@@ -496,7 +496,7 @@ export class SignUpEvent {
 export const SignUpEventSchema = SchemaFactory.createForClass(SignUpEvent);
 ```
 
-With this in place, use the `discriminators` option to register discriminators for a given schema. It works with both `MongooseModule.forFeature()` and `MongooseModule.forFeatureAsync()`:
+پس از این مرحله، از گزینهٔ `discriminators` برای ثبت Discriminatorهای یک Schema مشخص استفاده کنید. این گزینه با هر دو متد `MongooseModule.forFeature()` و `MongooseModule.forFeatureAsync()` کار می‌کند:
 
 ```typescript
 @@filename(event.module)
@@ -520,11 +520,11 @@ import { MongooseModule } from '@nestjs/mongoose';
 export class EventsModule {}
 ```
 
-#### Testing
+#### تست
 
-When unit testing an application, you usually want to avoid any database connection, which keeps test suites simpler to set up and faster to execute. However, your classes might depend on models that are pulled from the connection instance. To resolve these classes, create mock models.
+در زمان اجرای Unit Test برای یک برنامه، معمولاً می‌خواهید از هرگونه اتصال به پایگاه‌داده پرهیز کنید تا راه‌اندازی مجموعهٔ تست‌ها ساده‌تر و اجرای آن‌ها سریع‌تر باشد. با این حال، کلاس‌های شما ممکن است به Modelهایی وابسته باشند که از Instance مربوط به Connection دریافت می‌شوند. برای Resolve کردن این کلاس‌ها، Modelهای Mock بسازید.
 
-To make this easier, the `@nestjs/mongoose` package exposes a `getModelToken()` function that returns a prepared [injection token](/fundamentals/custom-providers#di-fundamentals) based on a model name. Using this token, you can provide a mock implementation using any of the standard [custom provider](/fundamentals/custom-providers) techniques, including `useClass`, `useValue`, and `useFactory`. For example:
+برای ساده‌تر کردن این کار، پکیج `@nestjs/mongoose` تابع `getModelToken()` را ارائه می‌دهد که بر اساس نام Model یک [Injection Token](/fundamentals/custom-providers#di-fundamentals) آماده برمی‌گرداند. با استفاده از این Token می‌توانید یک پیاده‌سازی Mock را با هر یک از روش‌های استاندارد [Provider سفارشی](/fundamentals/custom-providers)، از جمله `useClass`، `useValue` و `useFactory` ارائه دهید. برای نمونه:
 
 ```typescript
 @Module({
@@ -539,15 +539,15 @@ To make this easier, the `@nestjs/mongoose` package exposes a `getModelToken()` 
 export class CatsModule {}
 ```
 
-In this example, a hardcoded `catModel` (object instance) is provided whenever any consumer injects a `Model<Cat>` using the `@InjectModel()` decorator.
+در این مثال، هرگاه مصرف‌کننده‌ای با استفاده از Decorator `@InjectModel()` یک `Model<Cat>` تزریق کند، شیء از پیش تعیین‌شدهٔ `catModel` (یک Object Instance) در اختیار آن قرار می‌گیرد.
 
 <app-banner-courses></app-banner-courses>
 
-#### Async configuration
+#### پیکربندی ناهمزمان
 
-When you need to pass module options asynchronously instead of statically, use the `forRootAsync()` method. As with most dynamic modules, Nest provides several techniques for async configuration.
+هنگامی که نیاز دارید گزینه‌های Module را به‌جای حالت ایستا، به‌صورت ناهمزمان ارسال کنید، از متد `forRootAsync()` استفاده کنید. مانند بیشتر Dynamic Moduleها، Nest چند روش برای پیکربندی ناهمزمان ارائه می‌دهد.
 
-One technique is to use a factory function:
+یک روش، استفاده از تابع Factory است:
 
 ```typescript
 MongooseModule.forRootAsync({
@@ -557,7 +557,7 @@ MongooseModule.forRootAsync({
 });
 ```
 
-Like other [factory providers](/fundamentals/custom-providers#factory-providers-usefactory), the factory function can be `async` and can inject dependencies through `inject`.
+مانند سایر [Factory Providerها](/fundamentals/custom-providers#factory-providers-usefactory)، تابع Factory می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند.
 
 ```typescript
 MongooseModule.forRootAsync({
@@ -569,7 +569,7 @@ MongooseModule.forRootAsync({
 });
 ```
 
-Alternatively, you can configure the `MongooseModule` using a class instead of a factory, as shown below:
+به‌عنوان جایگزین، می‌توانید `MongooseModule` را به‌جای Factory، با یک کلاس به شکل زیر پیکربندی کنید:
 
 ```typescript
 MongooseModule.forRootAsync({
@@ -577,7 +577,7 @@ MongooseModule.forRootAsync({
 });
 ```
 
-The construction above instantiates `MongooseConfigService` inside `MongooseModule`, using it to create the required options object. In this example, the `MongooseConfigService` has to implement the `MongooseOptionsFactory` interface, as shown below. The `MongooseModule` calls the `createMongooseOptions()` method on the instantiated object of the supplied class.
+ساختار بالا `MongooseConfigService` را درون `MongooseModule` نمونه‌سازی می‌کند و از آن برای ساخت شیء گزینه‌های مورد نیاز استفاده می‌کند. در این مثال، `MongooseConfigService` باید Interface `MongooseOptionsFactory` را همان‌طور که در زیر نشان داده شده است پیاده‌سازی کند. `MongooseModule` متد `createMongooseOptions()` را روی Instance ساخته‌شده از کلاس ارائه‌شده فراخوانی می‌کند.
 
 ```typescript
 @Injectable()
@@ -590,7 +590,7 @@ export class MongooseConfigService implements MongooseOptionsFactory {
 }
 ```
 
-To reuse an existing options provider instead of creating a private copy inside the `MongooseModule`, use the `useExisting` syntax. The provider must implement the `MongooseOptionsFactory` interface:
+برای استفادهٔ مجدد از یک Provider موجود برای گزینه‌ها به‌جای ساخت یک Instance اختصاصی درون `MongooseModule`، از ساختار `useExisting` استفاده کنید. این Provider باید Interface `MongooseOptionsFactory` را پیاده‌سازی کند:
 
 ```typescript
 MongooseModule.forRootAsync({
@@ -599,9 +599,9 @@ MongooseModule.forRootAsync({
 });
 ```
 
-#### Connection events
+#### Eventهای Connection
 
-You can listen to Mongoose [connection events](https://mongoosejs.com/docs/connections.html#connection-events) using the `onConnectionCreate` configuration option. Nest calls this function with each connection as soon as the connection is created, before it opens, so you can register listeners for the `connected`, `open`, `disconnected`, `reconnected`, and `disconnecting` events, as demonstrated below:
+می‌توانید با استفاده از گزینهٔ پیکربندی `onConnectionCreate` به [Eventهای Connection](https://mongoosejs.com/docs/connections.html#connection-events) در Mongoose گوش دهید. Nest به‌محض ایجاد هر Connection و پیش از باز شدن آن، این تابع را با همان Connection فراخوانی می‌کند؛ بنابراین می‌توانید Listenerهایی برای Eventهای `connected`، `open`، `disconnected`، `reconnected` و `disconnecting` ثبت کنید، همان‌طور که در زیر نشان داده شده است:
 
 ```typescript
 MongooseModule.forRoot('mongodb://localhost/test', {
@@ -617,15 +617,15 @@ MongooseModule.forRoot('mongodb://localhost/test', {
 }),
 ```
 
-This code snippet establishes a connection to a MongoDB database at `mongodb://localhost/test`. The `onConnectionCreate` option sets up event listeners for monitoring the connection's status:
+این قطعه کد یک Connection به پایگاه‌دادهٔ MongoDB در نشانی `mongodb://localhost/test` برقرار می‌کند. گزینهٔ `onConnectionCreate` برای پایش وضعیت Connection، Event Listenerهایی تنظیم می‌کند:
 
-- `connected`: Triggered when the connection is successfully established.
-- `open`: Fires when the connection is fully opened and ready for operations.
-- `disconnected`: Called when the connection is lost.
-- `reconnected`: Invoked when the connection is re-established after being disconnected.
-- `disconnecting`: Occurs when the connection is in the process of closing.
+- `connected`: هنگامی که Connection با موفقیت برقرار می‌شود، رخ می‌دهد.
+- `open`: هنگامی که Connection به‌طور کامل باز و آمادهٔ اجرای عملیات می‌شود، رخ می‌دهد.
+- `disconnected`: هنگامی که Connection قطع می‌شود، رخ می‌دهد.
+- `reconnected`: هنگامی که Connection پس از قطع شدن دوباره برقرار می‌شود، رخ می‌دهد.
+- `disconnecting`: هنگامی که Connection در حال بسته شدن باشد رخ می‌دهد.
 
-You can also use the `onConnectionCreate` property in async configurations created with `MongooseModule.forRootAsync()`:
+همچنین می‌توانید از Property `onConnectionCreate` در پیکربندی‌های ناهمزمان ساخته‌شده با `MongooseModule.forRootAsync()` استفاده کنید:
 
 ```typescript
 MongooseModule.forRootAsync({
@@ -639,9 +639,9 @@ MongooseModule.forRootAsync({
 }),
 ```
 
-#### Subdocuments
+#### Subdocumentها
 
-To nest subdocuments within a parent document, define your schemas as follows:
+برای قرار دادن Subdocumentها به‌صورت تودرتو درون یک Document والد، Schemaهای خود را به شکل زیر تعریف کنید:
 
 ```typescript
 @@filename(name.schema)
@@ -657,7 +657,7 @@ export class Name {
 export const NameSchema = SchemaFactory.createForClass(Name);
 ```
 
-And then reference the subdocument in the parent schema:
+و سپس در Schema والد به Subdocument ارجاع دهید:
 
 ```typescript
 @@filename(person.schema)
@@ -676,7 +676,7 @@ export type PersonDocumentOverride = {
 export type PersonDocument = HydratedDocument<Person, PersonDocumentOverride>;
 ```
 
-To include multiple subdocuments, use an array of subdocuments. Make sure to override the type of the property accordingly:
+برای درج چند Subdocument، از آرایه‌ای از Subdocumentها استفاده کنید. اطمینان حاصل کنید که نوع Property را متناسب با آن بازنویسی کرده‌اید:
 
 ```typescript
 @@filename(person.schema)
@@ -695,9 +695,9 @@ export type PersonDocumentOverride = {
 export type PersonDocument = HydratedDocument<Person, PersonDocumentOverride>;
 ```
 
-#### Virtuals
+#### Virtualها
 
-In Mongoose, a **virtual** is a property that exists on a document but is not persisted to MongoDB. Instead, it is computed dynamically whenever it's accessed. Virtuals are typically used for derived or computed values, like combining fields (e.g., creating a `fullName` property by concatenating `firstName` and `lastName`), or for creating properties that rely on existing data in the document.
+در Mongoose، **Virtual** نوعی Property است که روی یک Document وجود دارد اما در MongoDB ذخیره نمی‌شود. در عوض، هر بار که به آن دسترسی پیدا شود به‌صورت پویا محاسبه می‌شود. Virtualها معمولاً برای مقادیر مشتق‌شده یا محاسبه‌شده، مانند ترکیب فیلدها (برای نمونه ساخت Property `fullName` از ترکیب `firstName` و `lastName`) یا برای ساخت Propertyهایی که به داده‌های موجود در Document وابسته‌اند استفاده می‌شوند.
 
 ```ts
 class Person {
@@ -716,14 +716,14 @@ class Person {
 }
 ```
 
-> info **Hint** The `@Virtual()` decorator is imported from the `@nestjs/mongoose` package.
+> info **نکته** Decorator `@Virtual()` از پکیج `@nestjs/mongoose` Import می‌شود.
 
-In this example, the `fullName` virtual is derived from `firstName` and `lastName`. Even though it behaves like a normal property when accessed, it's never saved to the MongoDB document.
+در این مثال، Virtual مربوط به `fullName` از `firstName` و `lastName` به دست می‌آید. با اینکه هنگام دسترسی مانند یک Property عادی رفتار می‌کند، هرگز در Document مربوط به MongoDB ذخیره نمی‌شود.
 
 #### Observability
 
-[NestJS Observe](https://www.observe.nestjs.com/?ref=docs-mongo 'NestJS Observe'), our official observability platform, records Mongoose queries with no configuration. The SDK instruments the `mongodb` driver underneath Mongoose (including the nested copy Mongoose installs when versions disagree), so every command shows up as a span under the provider method that ran it, and a slow request shows which query it was waiting on. See [Database queries and outbound HTTP](/observability/sdk#database-queries-and-outbound-http).
+[NestJS Observe](https://www.observe.nestjs.com/?ref=docs-mongo 'NestJS Observe')، پلتفرم رسمی Observability ما، Queryهای Mongoose را بدون نیاز به پیکربندی ثبت می‌کند. SDK روی Driver `mongodb` زیربنای Mongoose (از جمله نسخهٔ تودرتویی که Mongoose هنگام ناسازگاری نسخه‌ها نصب می‌کند) Instrumentation انجام می‌دهد؛ بنابراین هر دستور به‌صورت یک Span زیر متد اجراکنندهٔ آن در Provider نمایش داده می‌شود و یک Request کند نشان می‌دهد در انتظار کدام Query بوده است. بخش [Queryهای پایگاه‌داده و HTTP خروجی](/observability/sdk#queryهای-پایگاهداده-و-http-خروجی) را ببینید.
 
-#### Example
+#### مثال
 
-A working example is available in the [nestjs/nest repository](https://github.com/nestjs/nest/tree/master/sample/06-mongoose).
+یک مثال اجرایی در [مخزن nestjs/nest](https://github.com/nestjs/nest/tree/master/sample/06-mongoose) در دسترس است.

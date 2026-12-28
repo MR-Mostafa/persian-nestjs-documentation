@@ -1,14 +1,14 @@
 ### TypeORM
 
-The `@nestjs/typeorm` package integrates [TypeORM](https://github.com/typeorm/typeorm) with Nest. TypeORM is one of the most mature Object Relational Mappers (ORMs) available for TypeScript. Because it's written in TypeScript, it integrates well with Nest.
+پکیج `@nestjs/typeorm` ابزار [TypeORM](https://github.com/typeorm/typeorm) را با Nest یکپارچه می‌کند. TypeORM یکی از بالغ‌ترین Object Relational Mapperها (ORMها) برای TypeScript است. از آنجا که با TypeScript نوشته شده است، به‌خوبی با Nest یکپارچه می‌شود.
 
-To get started, install the required dependencies. This chapter uses [MySQL](https://www.mysql.com/), but TypeORM supports many other relational databases, such as PostgreSQL, Oracle, Microsoft SQL Server, and SQLite, as well as NoSQL databases like MongoDB. The steps in this chapter are the same for every database TypeORM supports; you only need to install the client library for your database.
+برای شروع، وابستگی‌های مورد نیاز را نصب کنید. در این فصل از [MySQL](https://www.mysql.com/) استفاده می‌شود، اما TypeORM از بسیاری از پایگاه‌داده‌های رابطه‌ای دیگر مانند PostgreSQL، Oracle، Microsoft SQL Server و SQLite و همچنین پایگاه‌داده‌های NoSQL مانند MongoDB پشتیبانی می‌کند. مراحل این فصل برای تمام پایگاه‌داده‌های تحت پشتیبانی TypeORM یکسان است؛ تنها کافی است کتابخانهٔ Client مربوط به پایگاه‌دادهٔ خود را نصب کنید.
 
 ```bash
 $ npm install --save @nestjs/typeorm typeorm mysql2
 ```
 
-Once the installation is complete, import `TypeOrmModule` into the root `AppModule`:
+پس از تکمیل نصب، `TypeOrmModule` را در `AppModule` ریشه Import کنید:
 
 ```typescript
 @@filename(app.module)
@@ -32,42 +32,42 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 export class AppModule {}
 ```
 
-> warning **Warning** Don't use `synchronize: true` in production; otherwise, you can lose production data. Turning it off there, for example with `synchronize: process.env.NODE_ENV !== 'production'`, isn't enough on its own: production then gets no tables at all. Create its schema with [migrations](/data/typeorm#migrations) instead.
+> warning **هشدار** در محیط Production از `synchronize: true` استفاده نکنید؛ در غیر این صورت ممکن است داده‌های Production را از دست بدهید. خاموش کردن آن در این محیط، برای نمونه با `synchronize: process.env.NODE_ENV !== 'production'`، به‌تنهایی کافی نیست: در این حالت Production هیچ جدولی نخواهد داشت. به‌جای آن، Schema آن را با [Migrationها](/data/typeorm#migrationها) بسازید.
 
-> info **Hint** To use SQLite, install `better-sqlite3` instead of `mysql2`, set `type: 'better-sqlite3'`, and set `database` to a file path or `':memory:'`. SQLite doesn't need the `host`, `port`, `username`, and `password` options.
+> info **نکته** برای استفاده از SQLite، به‌جای `mysql2`، پکیج `better-sqlite3` را نصب کنید، گزینهٔ `type: 'better-sqlite3'` را در پیکربندی قرار دهید و `database` را روی مسیر یک فایل یا `':memory:'` تنظیم کنید. SQLite به گزینه‌های `host`، `port`، `username` و `password` نیازی ندارد.
 
-The `forRoot()` method accepts all the configuration properties supported by the TypeORM [`DataSource` constructor](https://typeorm.io/docs/data-source/data-source-options#common-data-source-options). It also accepts the following extra properties:
+متد `forRoot()` تمام Propertyهای پیکربندی تحت پشتیبانی [Constructor `DataSource`](https://typeorm.io/docs/data-source/data-source-options#common-data-source-options) در TypeORM را می‌پذیرد. همچنین Propertyهای اضافی زیر را می‌پذیرد:
 
 <table>
   <tr>
     <td><code>retryAttempts</code></td>
-    <td>Number of attempts to connect to the database (default: <code>10</code>)</td>
+    <td>تعداد تلاش‌ها برای اتصال به پایگاه‌داده (پیش‌فرض: <code>10</code>)</td>
   </tr>
   <tr>
     <td><code>retryDelay</code></td>
-    <td>Delay between connection retry attempts, in milliseconds (default: <code>3000</code>)</td>
+    <td>فاصلهٔ زمانی بین تلاش‌های مجدد برای برقراری Connection، بر حسب میلی‌ثانیه (پیش‌فرض: <code>3000</code>)</td>
   </tr>
   <tr>
     <td><code>toRetry</code></td>
-    <td>Function that receives the connection error and returns whether to retry. By default, every error is retried</td>
+    <td>تابعی که خطای Connection را دریافت می‌کند و مقداری برمی‌گرداند که مشخص می‌کند آیا باید دوباره برای اتصال تلاش کرد یا خیر. به‌صورت پیش‌فرض، پس از هر خطا دوباره برای اتصال تلاش می‌شود</td>
   </tr>
   <tr>
     <td><code>verboseRetryLog</code></td>
-    <td>If <code>true</code>, the error message is included in the log entry for each connection retry (default: <code>false</code>)</td>
+    <td>در صورت <code>true</code> بودن، پیام خطا در Log مربوط به هر تلاش مجدد برای برقراری Connection درج می‌شود (پیش‌فرض: <code>false</code>)</td>
   </tr>
   <tr>
     <td><code>autoLoadEntities</code></td>
-    <td>If <code>true</code>, entities are loaded automatically (default: <code>false</code>). See <a href="/data/typeorm#auto-load-entities">Auto-load entities</a></td>
+    <td>در صورت <code>true</code> بودن، Entityها به‌صورت خودکار بارگذاری می‌شوند (پیش‌فرض: <code>false</code>). بخش <a href="/data/typeorm#بارگذاری-خودکار-entityها">بارگذاری خودکار Entityها</a> را ببینید</td>
   </tr>
   <tr>
     <td><code>manualInitialization</code></td>
-    <td>If <code>true</code>, the data source isn't initialized during module initialization, so no connection is established and no migrations run. You must call <code>DataSource.initialize()</code> yourself and handle retries if needed (default: <code>false</code>)</td>
+    <td>در صورت <code>true</code> بودن، DataSource هنگام راه‌اندازی Module مقداردهی اولیه نمی‌شود؛ بنابراین هیچ Connection برقرار نمی‌شود و هیچ Migration اجرا نمی‌شود. باید خودتان <code>DataSource.initialize()</code> را فراخوانی کنید و در صورت نیاز تلاش‌های مجدد را مدیریت کنید (پیش‌فرض: <code>false</code>)</td>
   </tr>
 </table>
 
-> info **Hint** Learn more about the available options in the [TypeORM data source options](https://typeorm.io/docs/data-source/data-source-options) documentation.
+> info **نکته** برای آشنایی بیشتر با گزینه‌های موجود، مستندات [گزینه‌های DataSource در TypeORM](https://typeorm.io/docs/data-source/data-source-options) را ببینید.
 
-Once this is done, you can inject the TypeORM `DataSource` and `EntityManager` objects anywhere in the project, without importing any modules. For example:
+پس از انجام این مرحله، می‌توانید اشیای `DataSource` و `EntityManager` مربوط به TypeORM را بدون Import کردن هیچ‌گونه Module در هر جای پروژه تزریق کنید. برای نمونه:
 
 ```typescript
 @@filename(app.module)
@@ -93,11 +93,11 @@ export class AppModule {
 }
 ```
 
-#### Repository pattern
+#### الگوی Repository
 
-[TypeORM](https://github.com/typeorm/typeorm) supports the **repository design pattern**, so each entity has its own repository. You obtain these repositories from the data source.
+[TypeORM](https://github.com/typeorm/typeorm) از **الگوی طراحی Repository** پشتیبانی می‌کند؛ بنابراین هر Entity دارای Repository اختصاصی خود است. این Repositoryها را از DataSource دریافت می‌کنید.
 
-To continue the example, we need at least one entity. Let's define the `User` entity.
+برای ادامهٔ مثال، دست‌کم به یک Entity نیاز داریم. اکنون Entity `User` را تعریف می‌کنیم.
 
 ```typescript
 @@filename(user.entity)
@@ -119,11 +119,11 @@ export class User {
 }
 ```
 
-> info **Hint** Learn more about entities in the [TypeORM documentation](https://typeorm.io/docs/entity/entities/).
+> info **نکته** دربارهٔ Entityها در [مستندات TypeORM](https://typeorm.io/docs/entity/entities/) بیشتر بخوانید.
 
-The `User` entity file sits in the `users` directory, which contains all files related to the `UsersModule`. You can keep your model files wherever you like, but we recommend placing them near their **domain**, in the corresponding module directory.
+فایل Entity `User` در پوشهٔ `users` قرار دارد که شامل تمام فایل‌های مرتبط با `UsersModule` است. می‌توانید فایل‌های Model خود را هرجا مایل هستید نگه دارید، اما توصیه می‌کنیم آن‌ها را نزدیک **Domain** مربوط به آن‌ها و در پوشهٔ Module متناظر قرار دهید.
 
-To start using the `User` entity, let TypeORM know about it by adding it to the `entities` array in the `forRoot()` options (unless you use a static glob path):
+برای شروع استفاده از Entity `User`، آن را با افزودن به آرایهٔ `entities` در گزینه‌های `forRoot()` به TypeORM معرفی کنید (مگر اینکه از یک مسیر Glob ایستا استفاده کنید):
 
 ```typescript
 @@filename(app.module)
@@ -148,7 +148,7 @@ import { User } from './users/user.entity.js';
 export class AppModule {}
 ```
 
-Next, let's look at the `UsersModule`:
+در ادامه، نگاهی به `UsersModule` می‌اندازیم:
 
 ```typescript
 @@filename(users.module)
@@ -166,7 +166,7 @@ import { User } from './user.entity.js';
 export class UsersModule {}
 ```
 
-This module uses the `forFeature()` method to define which repositories are registered in the current scope. With that in place, you can inject the `User` repository into `UsersService` with the `@InjectRepository()` decorator:
+این Module از متد `forFeature()` برای تعیین اینکه کدام Repositoryها در Scope فعلی ثبت می‌شوند استفاده می‌کند. با این تنظیم، می‌توانید Repository مربوط به `User` را با Decorator `@InjectRepository()` در `UsersService` تزریق کنید:
 
 ```typescript
 @@filename(users.service)
@@ -220,9 +220,9 @@ export class UsersService {
 }
 ```
 
-> warning **Notice** Don't forget to import the `UsersModule` into the root `AppModule`.
+> warning **توجه** فراموش نکنید `UsersModule` را در `AppModule` ریشه Import کنید.
 
-To use the repository outside the module that imports `TypeOrmModule.forFeature()`, re-export the providers it generates. You can do this by exporting the whole module:
+اگر `TypeOrmModule.forFeature()` را در یک Module Import کرده‌اید و می‌خواهید از Repository در خارج از آن Module استفاده کنید، باید Providerهایی را که این متد تولید می‌کند دوباره Export کنید. می‌توانید این کار را با Export کردن کل Module انجام دهید:
 
 ```typescript
 @@filename(users.module)
@@ -237,7 +237,7 @@ import { User } from './user.entity.js';
 export class UsersModule {}
 ```
 
-Now, if you import `UsersModule` into `UserHttpModule`, you can use `@InjectRepository(User)` in the latter module's providers:
+اکنون اگر `UsersModule` را در `UserHttpModule` Import کنید، می‌توانید از `@InjectRepository(User)` در Providerهای Module دوم استفاده کنید:
 
 ```typescript
 @@filename(users-http.module)
@@ -254,28 +254,28 @@ import { UsersController } from './users.controller.js';
 export class UserHttpModule {}
 ```
 
-#### Relations
+#### Relationها
 
-Relations are associations between two or more tables, based on common fields from each table, often involving primary and foreign keys.
+Relationها ارتباط‌هایی میان دو یا چند جدول‌اند که بر اساس فیلدهای مشترک میان آن‌ها شکل می‌گیرند. این فیلدها اغلب شامل Primary Key و Foreign Key هستند.
 
-There are three types of relations:
+سه نوع Relation وجود دارد:
 
 <table>
   <tr>
     <td><code>One-to-one</code></td>
-    <td>Every row in the primary table has one and only one associated row in the foreign table. Use the <code>@OneToOne()</code> decorator to define this type of relation.</td>
+    <td>هر سطر در جدول اصلی دقیقاً یک سطر مرتبط در جدول خارجی دارد. برای تعریف این نوع Relation از Decorator <code>@OneToOne()</code> استفاده کنید.</td>
   </tr>
   <tr>
     <td><code>One-to-many / Many-to-one</code></td>
-    <td>Every row in the primary table has one or more related rows in the foreign table. Use the <code>@OneToMany()</code> and <code>@ManyToOne()</code> decorators to define this type of relation.</td>
+    <td>هر سطر در جدول اصلی یک یا چند سطر مرتبط در جدول خارجی دارد. برای تعریف این نوع Relation از Decoratorهای <code>@OneToMany()</code> و <code>@ManyToOne()</code> استفاده کنید.</td>
   </tr>
   <tr>
     <td><code>Many-to-many</code></td>
-    <td>Every row in the primary table has many related rows in the foreign table, and every row in the foreign table has many related rows in the primary table. Use the <code>@ManyToMany()</code> decorator to define this type of relation.</td>
+    <td>هر سطر در جدول اصلی چند سطر مرتبط در جدول خارجی دارد و هر سطر در جدول خارجی نیز چند سطر مرتبط در جدول اصلی دارد. برای تعریف این نوع Relation از Decorator <code>@ManyToMany()</code> استفاده کنید.</td>
   </tr>
 </table>
 
-To define relations in entities, use the corresponding **decorators**. For example, to define that each `User` can have multiple photos, use the `@OneToMany()` decorator.
+برای تعریف Relationها در Entityها، از **Decoratorهای** متناظر استفاده کنید. برای نمونه، برای تعریف اینکه هر `User` می‌تواند چند عکس داشته باشد، از Decorator `@OneToMany()` استفاده کنید.
 
 ```typescript
 @@filename(user.entity)
@@ -301,11 +301,11 @@ export class User {
 }
 ```
 
-> info **Hint** To learn more about relations in TypeORM, visit the [TypeORM documentation](https://typeorm.io/docs/relations/relations).
+> info **نکته** برای آشنایی بیشتر با Relationها در TypeORM، به [مستندات TypeORM](https://typeorm.io/docs/relations/relations) مراجعه کنید.
 
-#### Auto-load entities
+#### بارگذاری خودکار Entityها
 
-Manually adding entities to the `entities` array of the data source options can be tedious. In addition, referencing entities from the root module breaks application domain boundaries and leaks implementation details to other parts of the application. To avoid this, set the `autoLoadEntities` property of the options object passed to `forRoot()` to `true`:
+افزودن دستی Entityها به آرایهٔ `entities` در گزینه‌های DataSource می‌تواند خسته‌کننده باشد. علاوه بر این، ارجاع به Entityها از Module ریشه، مرزهای Domain برنامه را می‌شکند و باعث نشت جزئیات پیاده‌سازی به سایر بخش‌های برنامه می‌شود. برای پرهیز از این مشکل، Property `autoLoadEntities` در شیء گزینه‌های ارسالی به `forRoot()` را روی `true` تنظیم کنید:
 
 ```typescript
 @@filename(app.module)
@@ -323,13 +323,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 export class AppModule {}
 ```
 
-With this option enabled, every entity registered through the `forFeature()` method is automatically added to the `entities` array of the data source options.
+با فعال بودن این گزینه، هر Entity ثبت‌شده از طریق متد `forFeature()` به‌صورت خودکار به آرایهٔ `entities` در گزینه‌های DataSource اضافه می‌شود.
 
-> warning **Warning** Entities that aren't registered through `forFeature()`, and are only referenced from another entity (via a relation), aren't included by the `autoLoadEntities` setting.
+> warning **هشدار** اگر یک Entity را از طریق `forFeature()` ثبت نکرده باشید و فقط از طریق یک Relation در Entity دیگری به آن ارجاع داده باشید، `autoLoadEntities` آن را به پیکربندی اضافه نمی‌کند.
 
-#### Separating entity definition
+#### جداسازی تعریف Entity
 
-You can define an entity and its columns directly in the model class, using decorators. Alternatively, you can define entities and their columns in separate files using [entity schemas](https://typeorm.io/docs/entity/separating-entity-definition).
+می‌توانید یک Entity و ستون‌های آن را مستقیماً در Model کلاس با استفاده از Decoratorها تعریف کنید. به‌عنوان جایگزین، می‌توانید Entityها و ستون‌های آن‌ها را در فایل‌های جداگانه با استفاده از [Entity Schemaها](https://typeorm.io/docs/entity/separating-entity-definition) تعریف کنید.
 
 ```typescript
 import { EntitySchema } from 'typeorm';
@@ -364,9 +364,9 @@ export const UserSchema = new EntitySchema<User>({
 });
 ```
 
-> warning **Warning** If you provide the `target` option, the `name` option must match the name of the target class. If you don't provide `target`, you can use any name.
+> warning **هشدار** اگر گزینهٔ `target` را ارائه دهید، گزینهٔ `name` باید با نام کلاس مقصد مطابقت داشته باشد. اگر `target` را ارائه ندهید، می‌توانید از هر نامی استفاده کنید.
 
-Nest lets you use an `EntitySchema` instance wherever an entity class is expected. For example:
+هرجا که Nest انتظار دریافت یک Entity کلاس را دارد، می‌توانید یک Instance از `EntitySchema` به آن بدهید. برای نمونه:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -383,13 +383,13 @@ import { UsersService } from './users.service.js';
 export class UsersModule {}
 ```
 
-#### TypeORM Transactions
+#### Transactionهای TypeORM
 
-A [database transaction](https://en.wikipedia.org/wiki/Database_transaction) is a unit of work performed against a database and treated in a coherent and reliable way, independent of other transactions. A transaction generally represents any change in a database.
+یک [Transaction پایگاه‌داده](https://en.wikipedia.org/wiki/Database_transaction) واحد کاری است که روی پایگاه‌داده اجرا می‌شود و به‌صورت یکپارچه، قابل‌اطمینان و مستقل از سایر Transactionها در نظر گرفته می‌شود. Transaction به‌طور کلی بیانگر هرگونه تغییر در پایگاه‌داده است.
 
-There are several strategies for handling [TypeORM transactions](https://typeorm.io/docs/advanced-topics/transactions/). We recommend the `QueryRunner` class, because it gives you full control over the transaction.
+چند راهبرد برای مدیریت [Transactionهای TypeORM](https://typeorm.io/docs/advanced-topics/transactions/) وجود دارد. ما کلاس `QueryRunner` را توصیه می‌کنیم، زیرا کنترل کامل روی Transaction در اختیار شما قرار می‌دهد.
 
-First, inject the `DataSource` object into a class as usual:
+ابتدا، شیء `DataSource` را مانند معمول در یک کلاس تزریق کنید:
 
 ```typescript
 @Injectable()
@@ -398,9 +398,9 @@ export class UsersService {
 }
 ```
 
-> info **Hint** The `DataSource` class is imported from the `typeorm` package.
+> info **نکته** کلاس `DataSource` از پکیج `typeorm` Import می‌شود.
 
-Then use it to create a transaction:
+سپس از آن برای ایجاد یک Transaction استفاده کنید:
 
 ```typescript
 async createMany(users: User[]) {
@@ -423,11 +423,11 @@ async createMany(users: User[]) {
 }
 ```
 
-> info **Hint** The `dataSource` is used only to create the `QueryRunner`. However, testing this class would require mocking the entire `DataSource` object, which exposes many methods. Instead, we recommend a helper factory class (e.g., `QueryRunnerFactory`) that implements an interface with only the methods needed to manage transactions. This makes those methods straightforward to mock.
+> info **نکته** از `dataSource` تنها برای ساخت `QueryRunner` استفاده می‌شود. با این حال، تست کردن این کلاس مستلزم Mock کردن کل شیء `DataSource` است که متد‌های زیادی دارد. در عوض، یک Factory کلاس کمکی (برای نمونه `QueryRunnerFactory`) توصیه می‌کنیم که یک Interface شامل تنها متد‌های مورد نیاز برای مدیریت Transactionها پیاده‌سازی کند. این کار Mock کردن آن متد‌ها را ساده می‌کند.
 
 <app-banner-observe></app-banner-observe>
 
-Alternatively, you can use the callback-style `transaction()` method of the `DataSource` object (see [Creating and using transactions](https://typeorm.io/docs/advanced-topics/transactions/#creating-and-using-transactions) in the TypeORM documentation):
+به‌عنوان جایگزین، می‌توانید از متد `transaction()` مبتنی بر Callback روی شیء `DataSource` استفاده کنید (بخش [ساخت و استفاده از Transactionها](https://typeorm.io/docs/advanced-topics/transactions/#creating-and-using-transactions) را در مستندات TypeORM ببینید):
 
 ```typescript
 async createMany(users: User[]) {
@@ -438,9 +438,9 @@ async createMany(users: User[]) {
 }
 ```
 
-#### Subscribers
+#### Subscriberها
 
-With TypeORM [subscribers](https://typeorm.io/docs/advanced-topics/listeners-and-subscribers#what-is-a-subscriber), you can listen to specific entity events.
+با [Subscriberهای](https://typeorm.io/docs/advanced-topics/listeners-and-subscribers#what-is-a-subscriber) TypeORM می‌توانید به Eventهای مشخصی از Entityها گوش دهید.
 
 ```typescript
 import {
@@ -467,9 +467,9 @@ export class UserSubscriber implements EntitySubscriberInterface<User> {
 }
 ```
 
-> error **Warning** Event subscribers cannot be [request-scoped](/fundamentals/injection-scopes).
+> error **هشدار** Event Subscriberها نمی‌توانند [Request-Scoped](/fundamentals/injection-scopes) باشند.
 
-Now, add the `UserSubscriber` class to the `providers` array:
+اکنون، کلاس `UserSubscriber` را به آرایهٔ `providers` اضافه کنید:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -487,11 +487,11 @@ import { UserSubscriber } from './user.subscriber.js';
 export class UsersModule {}
 ```
 
-#### Migrations
+#### Migrationها
 
-[Migrations](https://typeorm.io/docs/advanced-topics/migrations/) provide a way to incrementally update the database schema to keep it in sync with the application's data model while preserving existing data in the database. To generate, run, and revert migrations, TypeORM provides a dedicated [CLI](https://typeorm.io/docs/advanced-topics/migrations/#creating-a-new-migration).
+[Migrationها](https://typeorm.io/docs/advanced-topics/migrations/) روشی برای به‌روزرسانی گام‌به‌گام Schema پایگاه‌داده فراهم می‌کنند تا همگام با مدل دادهٔ برنامه باقی بماند و هم‌زمان داده‌های موجود در پایگاه‌داده حفظ شوند. برای تولید، اجرا و بازگردانی Migrationها، TypeORM یک [CLI](https://typeorm.io/docs/advanced-topics/migrations/#creating-a-new-migration) اختصاصی ارائه می‌دهد.
 
-To apply pending migrations when the application starts, point `migrations` at the compiled migration files and set `migrationsRun`, with `synchronize` off:
+برای اعمال Migrationهای در انتظار هنگام راه‌اندازی برنامه، مقدار `migrations` را روی مسیر فایل‌های Migration تولیدشده پس از Compile تنظیم کنید و `migrationsRun` را در حالی که `synchronize` خاموش است فعال کنید:
 
 ```typescript
 TypeOrmModule.forRoot({
@@ -503,15 +503,15 @@ TypeOrmModule.forRoot({
 }),
 ```
 
-Alternatively, run them with the TypeORM CLI (`typeorm migration:run`) as a deployment step before the new version starts.
+به‌عنوان جایگزین، آن‌ها را با TypeORM CLI (`typeorm migration:run`) به‌عنوان یک مرحلهٔ Deployment پیش از شروع نسخهٔ جدید اجرا کنید.
 
-Migration classes are separate from the Nest application source code, and TypeORM manages their lifecycle. Therefore, you can't use dependency injection or other Nest-specific features in migrations. To learn more, see the [migrations guide](https://typeorm.io/docs/advanced-topics/migrations/) in the TypeORM documentation.
+Migration کلاس‌ها از کد منبع برنامهٔ Nest جدا هستند و TypeORM چرخهٔ حیات آن‌ها را مدیریت می‌کند. بنابراین، نمی‌توانید در Migrationها از Dependency Injection یا سایر قابلیت‌های اختصاصی Nest استفاده کنید. برای آشنایی بیشتر، [راهنمای Migrationها](https://typeorm.io/docs/advanced-topics/migrations/) را در مستندات TypeORM ببینید.
 
-#### Multiple databases
+#### چند پایگاه‌داده
 
-Some projects require multiple database connections, which this module also supports. To work with multiple connections, first create them. In this case, every data source other than the default one must have a unique **name**.
+برخی پروژه‌ها به چند Connection پایگاه‌داده نیاز دارند و این Module از آن نیز پشتیبانی می‌کند. برای کار با چند Connection، ابتدا آن‌ها را ایجاد کنید. در این حالت، هر DataSource به‌جز DataSource پیش‌فرض باید یک **نام** یکتا داشته باشد.
 
-Suppose you have an `Album` entity stored in its own database.
+فرض کنید یک Entity به نام `Album` دارید که در پایگاه‌دادهٔ اختصاصی خود ذخیره شده است.
 
 ```typescript
 const defaultOptions = {
@@ -541,9 +541,9 @@ const defaultOptions = {
 export class AppModule {}
 ```
 
-> warning **Notice** If you don't set a `name` for a data source, its name is `default`. Don't register multiple data sources without a name, or with the same name; otherwise, they override each other.
+> warning **توجه** اگر مقدار `name` را برای یک DataSource تنظیم نکنید، نام آن برابر `default` خواهد بود. چند DataSource را بدون نام یا با نام یکسان ثبت نکنید؛ در غیر این صورت یکدیگر را بازنویسی می‌کنند.
 
-> warning **Notice** If you use `TypeOrmModule.forRootAsync()`, you must **also** set the data source name outside `useFactory`. For example:
+> warning **توجه** اگر از `TypeOrmModule.forRootAsync()` استفاده می‌کنید، **همچنین** باید نام DataSource را بیرون از `useFactory` تنظیم کنید. برای نمونه:
 >
 > ```typescript
 > TypeOrmModule.forRootAsync({
@@ -553,9 +553,9 @@ export class AppModule {}
 > }),
 > ```
 >
-> For more details, see [nestjs/typeorm issue #86](https://github.com/nestjs/typeorm/issues/86).
+> برای جزئیات بیشتر، [مسئلهٔ #86 در nestjs/typeorm](https://github.com/nestjs/typeorm/issues/86) را ببینید.
 
-At this point, the `User` and `Album` entities are each registered with their own data source. With this setup, you have to tell the `TypeOrmModule.forFeature()` method and the `@InjectRepository()` decorator which data source to use. If you don't pass a data source name, the `default` data source is used.
+در این مرحله، Entityهای `User` و `Album` هرکدام با DataSource اختصاصی خود ثبت شده‌اند. با این پیکربندی، باید برای متد `TypeOrmModule.forFeature()` و Decorator `@InjectRepository()` مشخص کنید از کدام DataSource استفاده شود. اگر نام DataSource را ارسال نکنید، از DataSource `default` استفاده می‌شود.
 
 ```typescript
 @Module({
@@ -567,7 +567,7 @@ At this point, the `User` and `Album` entities are each registered with their ow
 export class AppModule {}
 ```
 
-You can also inject the `DataSource` or `EntityManager` for a given data source:
+همچنین می‌توانید `DataSource` یا `EntityManager` مربوط به یک DataSource مشخص را تزریق کنید:
 
 ```typescript
 @Injectable()
@@ -581,7 +581,7 @@ export class AlbumsService {
 }
 ```
 
-You can also inject any `DataSource` into a factory provider by using the `getDataSourceToken()` function:
+همچنین می‌توانید هر `DataSource` را با استفاده از تابع `getDataSourceToken()` در یک Factory Provider تزریق کنید:
 
 ```typescript
 @Module({
@@ -598,11 +598,11 @@ You can also inject any `DataSource` into a factory provider by using the `getDa
 export class AlbumsModule {}
 ```
 
-#### Testing
+#### تست
 
-When unit testing an application, you usually want to avoid connecting to a database, to keep test suites independent and as fast as possible. However, your classes might depend on repositories obtained from the data source instance. The solution is to create mock repositories using [custom providers](/fundamentals/custom-providers). Each registered repository is automatically represented by an `<EntityName>Repository` token, where `EntityName` is the name of your entity class.
+در زمان اجرای Unit Test برای یک برنامه، معمولاً می‌خواهید از اتصال به پایگاه‌داده پرهیز کنید تا مجموعهٔ تست‌ها مستقل و تا حد امکان سریع بماند. با این حال، کلاس‌های شما ممکن است به Repositoryهایی وابسته باشند که از Instance مربوط به DataSource دریافت می‌شوند. راهکار، ساخت Repositoryهای Mock با استفاده از [Providerهای سفارشی](/fundamentals/custom-providers) است. هر Repository ثبت‌شده به‌صورت خودکار با یک Token به شکل `<EntityName>Repository` شناخته می‌شود که در آن `EntityName` نام Entity کلاس شما است.
 
-The `@nestjs/typeorm` package exports the `getRepositoryToken()` function, which returns this token for a given entity. For a named data source, pass the data source name as the second argument.
+پکیج `@nestjs/typeorm` تابع `getRepositoryToken()` را Export می‌کند که این Token را برای یک Entity مشخص برمی‌گرداند. برای یک DataSource نام‌گذاری‌شده، نام DataSource را به‌عنوان آرگومان دوم ارسال کنید.
 
 ```typescript
 @Module({
@@ -617,13 +617,13 @@ The `@nestjs/typeorm` package exports the `getRepositoryToken()` function, which
 export class UsersModule {}
 ```
 
-Now `mockRepository` is used as the `User` repository. Whenever a class injects it with `@InjectRepository(User)`, Nest provides the registered `mockRepository` object.
+اکنون `mockRepository` به‌عنوان Repository مربوط به `User` استفاده می‌شود. هرگاه یک کلاس آن را با `@InjectRepository(User)` تزریق کند، Nest شیء ثبت‌شدهٔ `mockRepository` را ارائه می‌دهد.
 
-#### Async configuration
+#### پیکربندی ناهمزمان
 
-You may want to pass the module options asynchronously instead of statically. In this case, use the `forRootAsync()` method, which supports several ways to provide async configuration.
+ممکن است بخواهید گزینه‌های Module را به‌جای حالت ایستا، به‌صورت ناهمزمان ارسال کنید. در این حالت، از متد `forRootAsync()` استفاده کنید که از چند روش برای ارائهٔ پیکربندی ناهمزمان پشتیبانی می‌کند.
 
-One approach is to use a factory function:
+یک روش، استفاده از تابع Factory است:
 
 ```typescript
 TypeOrmModule.forRootAsync({
@@ -640,7 +640,7 @@ TypeOrmModule.forRootAsync({
 });
 ```
 
-The factory behaves like any other [asynchronous provider](/fundamentals/async-providers) (e.g., it can be `async`, and it can inject dependencies through `inject`).
+این Factory مانند هر [Provider ناهمزمان](/fundamentals/async-providers) دیگری رفتار می‌کند (برای نمونه می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند).
 
 ```typescript
 TypeOrmModule.forRootAsync({
@@ -659,7 +659,7 @@ TypeOrmModule.forRootAsync({
 });
 ```
 
-Alternatively, you can use the `useClass` syntax:
+به‌عنوان جایگزین، می‌توانید از ساختار `useClass` استفاده کنید:
 
 ```typescript
 TypeOrmModule.forRootAsync({
@@ -667,7 +667,7 @@ TypeOrmModule.forRootAsync({
 });
 ```
 
-The construction above instantiates `TypeOrmConfigService` inside `TypeOrmModule` and uses it to create the options object by calling `createTypeOrmOptions()`. This means that `TypeOrmConfigService` has to implement the `TypeOrmOptionsFactory` interface:
+ساختار بالا `TypeOrmConfigService` را درون `TypeOrmModule` نمونه‌سازی می‌کند و با فراخوانی `createTypeOrmOptions()` از آن برای ساخت شیء گزینه‌ها استفاده می‌کند. این به معنای آن است که `TypeOrmConfigService` باید Interface `TypeOrmOptionsFactory` را پیاده‌سازی کند:
 
 ```typescript
 @Injectable()
@@ -687,7 +687,7 @@ export class TypeOrmConfigService implements TypeOrmOptionsFactory {
 }
 ```
 
-To reuse a provider imported from a different module instead of creating `TypeOrmConfigService` inside `TypeOrmModule`, use the `useExisting` syntax:
+برای استفادهٔ مجدد از یک Provider Import شده از Module دیگر به‌جای ساخت `TypeOrmConfigService` درون `TypeOrmModule`، از ساختار `useExisting` استفاده کنید:
 
 ```typescript
 TypeOrmModule.forRootAsync({
@@ -696,15 +696,15 @@ TypeOrmModule.forRootAsync({
 });
 ```
 
-This works the same as `useClass`, with one critical difference: `TypeOrmModule` looks up imported modules to reuse an existing `ConfigService` instead of instantiating a new one.
+این روش مانند `useClass` عمل می‌کند، با یک تفاوت کلیدی: `TypeOrmModule` در Moduleهای Import شده جست‌وجو می‌کند تا به‌جای ساخت Instance جدید، از یک `ConfigService` موجود دوباره استفاده کند.
 
-> info **Hint** Define the `name` property at the same level as the `useFactory`, `useClass`, or `useExisting` property. This lets Nest register the data source under the appropriate injection token.
+> info **نکته** Property `name` را در همان سطح Propertyهای `useFactory`، `useClass` یا `useExisting` تعریف کنید. این کار به Nest امکان می‌دهد DataSource را با Injection Token مناسب ثبت کند.
 
-#### Custom DataSource Factory
+#### Factory سفارشی برای DataSource
 
-Together with async configuration (`useFactory`, `useClass`, or `useExisting`), you can optionally specify a `dataSourceFactory` function to provide your own TypeORM data source instead of letting `TypeOrmModule` create it.
+همراه با پیکربندی ناهمزمان (`useFactory`، `useClass` یا `useExisting`)، می‌توانید به‌صورت اختیاری یک تابع `dataSourceFactory` مشخص کنید تا به‌جای اینکه `TypeOrmModule` آن را بسازد، خودتان DataSource مربوط به TypeORM را ارائه دهید.
 
-`dataSourceFactory` receives the TypeORM `DataSourceOptions` resolved by the async configuration and returns a `Promise` that resolves to a TypeORM `DataSource`. If the returned data source isn't initialized yet, `TypeOrmModule` initializes it (unless `manualInitialization` is set).
+`dataSourceFactory` شیء `DataSourceOptions` مربوط به TypeORM را که توسط پیکربندی ناهمزمان Resolve شده است دریافت می‌کند و یک `Promise` برمی‌گرداند که به یک `DataSource` در TypeORM Resolve می‌شود. اگر DataSource بازگشتی هنوز مقداردهی اولیه نشده باشد، `TypeOrmModule` آن را مقداردهی اولیه می‌کند (مگر اینکه `manualInitialization` تنظیم شده باشد).
 
 ```typescript
 TypeOrmModule.forRootAsync({
@@ -731,10 +731,10 @@ TypeOrmModule.forRootAsync({
 });
 ```
 
-> info **Hint** The `DataSource` class is imported from the `typeorm` package.
+> info **نکته** کلاس `DataSource` از پکیج `typeorm` Import می‌شود.
 
-#### Example
+#### مثال
 
-A working example is available in the [TypeORM sample application](https://github.com/nestjs/nest/tree/master/sample/05-sql-typeorm) in the NestJS repository.
+یک مثال اجرایی در [برنامهٔ نمونهٔ TypeORM](https://github.com/nestjs/nest/tree/master/sample/05-sql-typeorm) در مخزن NestJS در دسترس است.
 
 <app-banner-enterprise></app-banner-enterprise>

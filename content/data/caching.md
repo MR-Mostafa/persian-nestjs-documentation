@@ -1,20 +1,20 @@
 ### Caching
 
-Caching is a straightforward and effective **technique** for improving your application's performance. A cache acts as a temporary storage layer that provides quick access to frequently used data, so you don't have to fetch or compute the same information repeatedly. The result is faster response times and better overall efficiency.
+Caching یک **تکنیک** ساده و کارآمد برای بهبود عملکرد برنامه است. Cache به‌عنوان یک لایهٔ ذخیره‌سازی موقت عمل می‌کند که دسترسی سریع به داده‌های پرکاربرد را فراهم می‌آورد تا نیازی به واکشی یا محاسبهٔ مکرر اطلاعات یکسان نباشد. در نتیجه، برنامه سریع‌تر پاسخ می‌دهد و کارایی کلی آن افزایش می‌یابد.
 
-#### Installation
+#### نصب
 
-To get started with caching in Nest, install the `@nestjs/cache-manager` package along with the `cache-manager` package:
+برای شروع کار با Caching در Nest، پکیج `@nestjs/cache-manager` را به‌همراه پکیج `cache-manager` نصب کنید:
 
 ```bash
 $ npm install @nestjs/cache-manager cache-manager
 ```
 
-By default, everything is stored in memory. Because `cache-manager` uses [Keyv](https://keyv.org/docs/) under the hood, you can switch to a different storage solution, such as Redis, by installing the appropriate package. See [Using alternative Cache stores](/data/caching#using-alternative-cache-stores) below.
+به‌صورت پیش‌فرض، همه‌چیز در حافظه ذخیره می‌شود. از آنجا که `cache-manager` در زیرساخت خود از [Keyv](https://keyv.org/docs/) استفاده می‌کند، می‌توانید با نصب پکیج مناسب از یک راهکار ذخیره‌سازی دیگر مانند Redis استفاده کنید. بخش [استفاده از Cache Storeهای جایگزین](/data/caching#استفاده-از-cache-storeهای-جایگزین) را در ادامه ببینید.
 
-#### In-memory cache
+#### Cache درون‌حافظه‌ای
 
-To enable caching in your application, import the `CacheModule` and configure it using the `register()` method:
+برای فعال‌سازی Caching در برنامه، `CacheModule` را Import کرده و با متد `register()` پیکربندی کنید:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -28,63 +28,63 @@ import { AppController } from './app.controller.js';
 export class AppModule {}
 ```
 
-This setup initializes in-memory caching with the default settings, so you can start caching data immediately.
+این پیکربندی، Caching درون‌حافظه‌ای را با تنظیمات پیش‌فرض راه‌اندازی می‌کند تا بتوانید بلافاصله ذخیرهٔ داده‌ها در Cache را آغاز کنید.
 
-#### Interacting with the Cache store
+#### تعامل با Cache Store
 
-To interact with the cache manager instance, inject it into your class using the `CACHE_MANAGER` token, as follows:
+برای تعامل با Instance مربوط به Cache Manager، آن را با استفاده از Token `CACHE_MANAGER` به شکل زیر به کلاس خود تزریق کنید:
 
 ```typescript
 constructor(@Inject(CACHE_MANAGER) private cacheManager: Cache) {}
 ```
 
-> info **Hint** The `Cache` class and the `CACHE_MANAGER` token are both imported from the `@nestjs/cache-manager` package.
+> info **نکته** کلاس `Cache` و Token `CACHE_MANAGER` هر دو از پکیج `@nestjs/cache-manager` Import می‌شوند.
 
-Use the `get()` method of the `Cache` instance (from the `cache-manager` package) to retrieve items from the cache. If the item doesn't exist in the cache, `get()` returns `undefined` (`cache-manager` v6 returned `null` instead). Treat both as a cache miss when migrating.
+برای بازیابی داده‌ها از Cache، متد `get()` را روی Instance مربوط به `Cache` (از پکیج `cache-manager`) فراخوانی کنید. اگر مورد درخواستی در Cache وجود نداشته باشد، `get()` مقدار `undefined` برمی‌گرداند (پکیج `cache-manager` در نسخهٔ v6 به‌جای آن `null` برمی‌گرداند). هنگام مهاجرت، هر دو را به‌عنوان Cache Miss در نظر بگیرید.
 
 ```typescript
 const value = await this.cacheManager.get('key');
 ```
 
-To add an item to the cache, use the `set()` method:
+برای افزودن یک مورد به Cache، از متد `set()` استفاده کنید:
 
 ```typescript
 await this.cacheManager.set('key', 'value');
 ```
 
-> warning **Note** The default in-memory store keeps a reference to the value instead of a copy: `get()` returns the same object that was passed to `set()`, so changing that object afterwards also changes the cached entry. Treat cached values as read-only, or copy a value before changing it. The Keyv stores in [Using alternative Cache stores](/data/caching#using-alternative-cache-stores) serialize values to JSON instead, so class instances come back as plain objects and `Date` objects come back as strings.
+> warning **توجه** Cache Store درون‌حافظه‌ای پیش‌فرض، به‌جای کپی کردن مقدار، ارجاعی به آن را نگه می‌دارد. متد `get()` همان شیئی را برمی‌گرداند که به `set()` ارسال شده است. اگر بعداً آن شیء را تغییر دهید، مقدار ذخیره‌شده در Cache نیز تغییر می‌کند. مقادیر ذخیره‌شده در Cache را فقط بخوانید یا پیش از تغییر از آن‌ها کپی بگیرید. در مقابل، Storeهای Keyv در بخش [استفاده از Cache Storeهای جایگزین](/data/caching#استفاده-از-cache-storeهای-جایگزین) مقادیر را به JSON Serialize می‌کنند. در نتیجه، Instanceهای کلاس‌ها به‌صورت اشیای ساده و اشیای `Date` به‌صورت رشته بازمی‌گردند.
 
-You can specify a TTL (expiration time in milliseconds) for a specific key, as follows:
+می‌توانید برای یک کلید مشخص، مقدار TTL (زمان انقضا به میلی‌ثانیه) را به شکل زیر تعیین کنید:
 
 ```typescript
 await this.cacheManager.set('key', 'value', 1000);
 ```
 
-Here, the cache item expires after one second.
+در اینجا، مورد ذخیره‌شده در Cache پس از یک ثانیه منقضی می‌شود.
 
-To store an item that never expires, pass a TTL of `0`:
+برای ذخیرهٔ موردی که هرگز منقضی نشود، برای TTL مقدار `0` را ارسال کنید:
 
 ```typescript
 await this.cacheManager.set('key', 'value', 0);
 ```
 
-To remove an item from the cache, use the `del()` method:
+برای حذف یک مورد از Cache، از متد `del()` استفاده کنید:
 
 ```typescript
 await this.cacheManager.del('key');
 ```
 
-To clear the entire cache, use the `clear()` method:
+برای پاک کردن کل Cache، از متد `clear()` استفاده کنید:
 
 ```typescript
 await this.cacheManager.clear();
 ```
 
-#### Auto-caching responses
+#### Cache کردن خودکار Responseها
 
-> warning **Warning** In [GraphQL](/graphql/quick-start) applications, interceptors are executed separately for each field resolver. As a result, `CacheModule` (which uses interceptors to cache responses) doesn't work properly there.
+> warning **هشدار** در برنامه‌های [GraphQL](/graphql/quick-start)، Interceptorها برای هر Field Resolver به‌صورت جداگانه اجرا می‌شوند. در نتیجه، `CacheModule` (که از Interceptorها برای Cache کردن Responseها استفاده می‌کند) در آنجا به‌درستی کار نمی‌کند.
 
-To cache responses automatically, bind the `CacheInterceptor` where you want to cache data:
+برای Cache کردن خودکار Responseها، `CacheInterceptor` را در محلی که می‌خواهید داده‌ها Cache شوند متصل کنید:
 
 ```typescript
 @Controller()
@@ -97,9 +97,9 @@ export class AppController {
 }
 ```
 
-> warning **Warning** By default, only `GET` endpoints are cached (an explicit `@CacheKey()` on a route handler bypasses this check). Also, HTTP routes that inject the native response object (`@Res()`) can't use the `CacheInterceptor`. See [response mapping](/interceptors#response-mapping) for more details.
+> warning **هشدار** به‌صورت پیش‌فرض فقط Endpointهای `GET` در Cache ذخیره می‌شوند (قرار دادن صریح `@CacheKey()` روی یک Route Handler این بررسی را دور می‌زند). همچنین آن دسته از Routeهای HTTP که شیء Response بومی (`@Res()`) را تزریق می‌کنند، نمی‌توانند از `CacheInterceptor` استفاده کنند. برای جزئیات بیشتر بخش [نگاشت Response](/interceptors#نگاشت-response) را ببینید.
 
-To reduce boilerplate, you can bind `CacheInterceptor` to all endpoints globally:
+برای کاهش Boilerplate، می‌توانید `CacheInterceptor` را به‌صورت سراسری به تمام Endpointها متصل کنید:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -120,9 +120,9 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 export class AppModule {}
 ```
 
-#### Time-to-live (TTL)
+#### زمان ماندگاری (TTL)
 
-By default, `ttl` isn't set, so cache entries never expire (the same as setting it to `0`). To specify a custom [TTL](https://en.wikipedia.org/wiki/Time_to_live), pass the `ttl` option to the `register()` method:
+به‌صورت پیش‌فرض `ttl` تنظیم نشده است؛ بنابراین ورودی‌های Cache هرگز منقضی نمی‌شوند (مشابه تنظیم آن روی `0`). برای تعیین یک [TTL](https://en.wikipedia.org/wiki/Time_to_live) سفارشی، گزینهٔ `ttl` را به متد `register()` ارسال کنید:
 
 ```typescript
 CacheModule.register({
@@ -130,9 +130,9 @@ CacheModule.register({
 });
 ```
 
-#### Use module globally
+#### استفادهٔ سراسری از Module
 
-To use `CacheModule` in other modules, you need to import it (as with any Nest module). Alternatively, declare it as a [global module](/modules#global-modules) by setting the `isGlobal` property of the options object to `true`, as shown below. In that case, once `CacheModule` is loaded in the root module (e.g., `AppModule`), you don't need to import it in other modules.
+برای استفاده از `CacheModule` در سایر Moduleها، باید آن را Import کنید (مانند هر Nest Module دیگری). به‌عنوان جایگزین، با تنظیم Property `isGlobal` در شیء گزینه‌ها روی `true`، همان‌طور که در زیر نشان داده شده است، آن را به‌عنوان یک [Module سراسری](/modules#global-modules) تعریف کنید. در این حالت، پس از بارگذاری `CacheModule` در Module ریشه (برای نمونه `AppModule`)، نیازی به Import کردن آن در سایر Moduleها نیست.
 
 ```typescript
 CacheModule.register({
@@ -140,11 +140,11 @@ CacheModule.register({
 });
 ```
 
-#### Global cache overrides
+#### بازنویسی تنظیمات Cache سراسری
 
-When the `CacheInterceptor` is bound globally, cache entries are stored under a key that is generated automatically from the request URL. You can override certain cache settings (`@CacheKey()` and `@CacheTTL()`) on a per-method basis to customize the caching strategy for individual controller methods. This is most relevant when using [different cache stores](/data/caching#using-alternative-cache-stores).
+هنگامی که `CacheInterceptor` به‌صورت سراسری متصل است، ورودی‌های Cache با کلیدی ذخیره می‌شوند که به‌طور خودکار از URL مربوط به Request تولید می‌شود. می‌توانید برخی تنظیمات Cache (`@CacheKey()` و `@CacheTTL()`) را در سطح هر متد بازنویسی کنید تا راهبرد Caching را برای متد‌های خاص Controller سفارشی کنید. این کار بیش از همه هنگام استفاده از [Cache Storeهای مختلف](/data/caching#using-alternative-cache-stores) کاربرد دارد.
 
-You can also apply the `@CacheTTL()` decorator to a controller to set the TTL for all of its routes. When both controller-level and method-level TTL settings are defined, the method-level setting takes priority.
+همچنین می‌توانید Decorator `@CacheTTL()` را روی یک Controller اعمال کنید تا TTL تمام Routeهای آن را تنظیم کنید. هنگامی که هر دو تنظیم TTL در سطح Controller و سطح متد تعریف شده باشند، تنظیم سطح متد اولویت دارد.
 
 ```typescript
 @Controller()
@@ -158,13 +158,13 @@ export class AppController {
 }
 ```
 
-> info **Hint** The `@CacheKey()` and `@CacheTTL()` decorators are imported from the `@nestjs/cache-manager` package.
+> info **نکته** Decoratorهای `@CacheKey()` و `@CacheTTL()` از پکیج `@nestjs/cache-manager` Import می‌شوند.
 
-You can use the `@CacheKey()` decorator with or without a corresponding `@CacheTTL()` decorator, and vice versa, to override only the key or only the TTL. Settings that aren't overridden with a decorator use the defaults registered with the module (see [Time-to-live (TTL)](/data/caching#time-to-live-ttl)).
+می‌توانید از Decorator `@CacheKey()` با یا بدون `@CacheTTL()` متناظر و بالعکس استفاده کنید تا فقط کلید یا فقط TTL را بازنویسی کنید. تنظیماتی که با Decorator بازنویسی نشده باشند از مقادیر پیش‌فرض ثبت‌شده در Module استفاده می‌کنند (بخش [زمان ماندگاری (TTL)](/data/caching#زمان-ماندگاری-ttl) را ببینید).
 
-#### WebSockets and Microservices
+#### WebSocketها و Microserviceها
 
-You can also apply the `CacheInterceptor` to WebSocket subscribers and microservice patterns (regardless of the transport used).
+می‌توانید `CacheInterceptor` را روی Subscriberهای WebSocket و الگوهای Microservice نیز (صرف‌نظر از Transport مورد استفاده) اعمال کنید.
 
 ```typescript
 @@filename()
@@ -183,9 +183,9 @@ handleEvent(client, data) {
 }
 ```
 
-In these contexts, the `@CacheKey()` decorator is required: it specifies the key used to store and retrieve the cached data. Without it, responses aren't cached. Also, keep in mind that you **shouldn't cache everything**. Never cache actions that perform business operations rather than only querying data.
+در این موارد، استفاده از Decorator `@CacheKey()` الزامی است، زیرا کلید ذخیره و بازیابی داده‌ها در Cache را مشخص می‌کند. بدون آن، Responseها Cache نمی‌شوند. همچنین به یاد داشته باشید که **نباید همه‌چیز را Cache کنید**. اگر عملیاتی فراتر از خواندن داده‌ها می‌رود و منطق کسب‌وکار را اجرا می‌کند، هرگز آن را Cache نکنید.
 
-You can also specify a cache expiration time (TTL) with the `@CacheTTL()` decorator, which overrides the default TTL:
+همچنین می‌توانید زمان انقضای Cache (TTL) را با Decorator `@CacheTTL()` مشخص کنید که TTL پیش‌فرض را بازنویسی می‌کند:
 
 ```typescript
 @@filename()
@@ -206,13 +206,13 @@ handleEvent(client, data) {
 }
 ```
 
-> info **Hint** In HTTP applications, the `@CacheTTL()` decorator works with or without a corresponding `@CacheKey()` decorator. In WebSocket and microservice contexts, it has no effect without `@CacheKey()`, because nothing is cached without a key.
+> info **نکته** در برنامه‌های HTTP، Decorator `@CacheTTL()` با یا بدون `@CacheKey()` متناظر کار می‌کند. در بافت‌های WebSocket و Microservice، بدون `@CacheKey()` هیچ اثری ندارد، زیرا بدون کلید چیزی Cache نمی‌شود.
 
-#### Adjust tracking
+#### تنظیم ردیابی
 
-By default, Nest uses the request URL (in HTTP apps) or the cache key set through the `@CacheKey()` decorator (in WebSocket and microservice apps) to associate cache records with your endpoints. Sometimes you might want to track records based on other factors, for example, HTTP headers (e.g., `Authorization` to correctly identify `profile` endpoints).
+به‌صورت پیش‌فرض، Nest از URL مربوط به Request (در برنامه‌های HTTP) یا کلید Cache تنظیم‌شده از طریق Decorator `@CacheKey()` (در برنامه‌های WebSocket و Microservice) برای مرتبط کردن ورودی‌های Cache با Endpointهای شما استفاده می‌کند. گاهی ممکن است بخواهید ورودی‌ها را بر اساس عوامل دیگری مانند Headerهای HTTP (برای نمونه `Authorization` برای شناسایی دقیق Endpointهای `profile`) ردیابی کنید.
 
-To do that, create a subclass of `CacheInterceptor` and override the `trackBy()` method:
+برای این کار، یک Subclass از `CacheInterceptor` بسازید و متد `trackBy()` را بازنویسی کنید:
 
 ```typescript
 @Injectable()
@@ -223,15 +223,15 @@ class HttpCacheInterceptor extends CacheInterceptor {
 }
 ```
 
-#### Using alternative Cache stores
+#### استفاده از Cache Storeهای جایگزین
 
-To switch to a different cache store, first install the appropriate package. For example, to use Redis, install the `@keyv/redis` package. The example below also uses the in-memory store from the `cacheable` package:
+برای تغییر به یک Cache Store دیگر، ابتدا پکیج مناسب آن را نصب کنید. برای نمونه، برای استفاده از Redis، پکیج `@keyv/redis` را نصب کنید. مثال زیر همچنین از Store درون‌حافظه‌ای پکیج `cacheable` استفاده می‌کند:
 
 ```bash
 $ npm install @keyv/redis cacheable
 ```
 
-With this in place, you can register the `CacheModule` with multiple stores, as shown below:
+پس از نصب، می‌توانید `CacheModule` را به شکل زیر با چند Store ثبت کنید:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -264,17 +264,17 @@ import { KeyvCacheableMemory } from 'cacheable';
 export class AppModule {}
 ```
 
-This example registers two stores: `CacheableMemory` and a Redis store. `CacheableMemory` is an in-memory store created with the `KeyvCacheableMemory` storage adapter, while the Redis store is created with the `createKeyv()` helper from `@keyv/redis`. The `stores` array specifies the stores you want to use. The first store in the array is the default store, and the rest are fallback stores.
+این مثال دو Store ثبت می‌کند: `CacheableMemory` و یک Store مبتنی بر Redis. `CacheableMemory` یک Store درون‌حافظه‌ای است که با Adapter ذخیره‌سازی `KeyvCacheableMemory` ساخته می‌شود، در حالی که Store مربوط به Redis با تابع کمکی `createKeyv()` از `@keyv/redis` ساخته می‌شود. آرایهٔ `stores` مشخص می‌کند از کدام Storeها می‌خواهید استفاده کنید. نخستین Store در آرایه، Store پیش‌فرض است و بقیه Fallback Store هستند.
 
-> warning **Warning** Always attach an `'error'` listener to the Redis store, as shown above. When the Redis connection drops, the store emits an `'error'` event, and Keyv throws if nothing listens for it, which can crash your application.
+> warning **هشدار** همواره یک Listener برای Event `'error'` به Store مربوط به Redis متصل کنید، همان‌طور که در بالا نشان داده شده است. هنگامی که اتصال Redis قطع شود، Store یک Event `'error'` منتشر می‌کند و اگر هیچ Listenerی برای این Event ثبت نشده باشد، Keyv خطایی پرتاب می‌کند که می‌تواند باعث Crash شدن برنامه شود.
 
-See the [Keyv documentation](https://keyv.org/docs/) for more information on the available stores.
+برای اطلاعات بیشتر دربارهٔ Storeهای موجود، [مستندات Keyv](https://keyv.org/docs/) را ببینید.
 
-#### Async configuration
+#### پیکربندی ناهمزمان
 
-You may want to pass module options asynchronously instead of statically at compile time. In this case, use the `registerAsync()` method, which provides several ways to handle async configuration.
+ممکن است بخواهید گزینه‌های Module را به‌جای حالت ایستا در Compile Time، به‌صورت ناهمزمان ارسال کنید. در این حالت از متد `registerAsync()` استفاده کنید که چند روش برای مدیریت پیکربندی ناهمزمان فراهم می‌کند.
 
-One approach is to use a factory function:
+یک روش، استفاده از تابع Factory است:
 
 ```typescript
 CacheModule.registerAsync({
@@ -284,7 +284,7 @@ CacheModule.registerAsync({
 });
 ```
 
-The factory behaves like all other asynchronous module factories: it can be `async` and can inject dependencies through `inject`.
+این Factory مانند سایر Factoryهای ناهمزمان Module رفتار می‌کند: می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند.
 
 ```typescript
 CacheModule.registerAsync({
@@ -296,7 +296,7 @@ CacheModule.registerAsync({
 });
 ```
 
-Alternatively, you can use the `useClass` syntax:
+به‌عنوان جایگزین، می‌توانید از ساختار `useClass` استفاده کنید:
 
 ```typescript
 CacheModule.registerAsync({
@@ -304,7 +304,7 @@ CacheModule.registerAsync({
 });
 ```
 
-This construction instantiates `CacheConfigService` inside `CacheModule` and uses it to get the options object. `CacheConfigService` has to implement the `CacheOptionsFactory` interface to provide the configuration options:
+این ساختار، `CacheConfigService` را درون `CacheModule` نمونه‌سازی می‌کند و از آن برای دریافت شیء گزینه‌ها استفاده می‌کند. `CacheConfigService` باید Interface `CacheOptionsFactory` را برای ارائهٔ گزینه‌های پیکربندی پیاده‌سازی کند:
 
 ```typescript
 @Injectable()
@@ -317,7 +317,7 @@ class CacheConfigService implements CacheOptionsFactory {
 }
 ```
 
-To use an existing configuration provider imported from a different module, use the `useExisting` syntax:
+برای استفاده از یک Provider پیکربندی موجود که از Module دیگری Import شده است، از ساختار `useExisting` استفاده کنید:
 
 ```typescript
 CacheModule.registerAsync({
@@ -326,11 +326,11 @@ CacheModule.registerAsync({
 });
 ```
 
-This works the same as `useClass`, with one critical difference: `CacheModule` looks up imported modules to reuse an already-created `ConfigService` instead of instantiating its own.
+این روش همانند `useClass` عمل می‌کند، با یک تفاوت کلیدی: `CacheModule` در Moduleهای Import شده جست‌وجو می‌کند تا به‌جای ساخت Instance اختصاصی خود، از همان `ConfigService` ساخته‌شدهٔ قبلی دوباره استفاده کند.
 
-> info **Hint** `CacheModule#register`, `CacheModule#registerAsync`, and `CacheOptionsFactory` accept an optional generic (type argument) that narrows down store-specific configuration options, making them type-safe.
+> info **نکته** `CacheModule#register`، `CacheModule#registerAsync` و `CacheOptionsFactory` یک Generic (آرگومان نوع) اختیاری می‌پذیرند که گزینه‌های پیکربندی مخصوص هر Store را محدود و Type-Safe می‌کند.
 
-You can also pass `extraProviders` to the `registerAsync()` method. These providers are merged with the module's providers:
+همچنین می‌توانید `extraProviders` را به متد `registerAsync()` ارسال کنید. این Providerها با Providerهای Module ادغام می‌شوند:
 
 ```typescript
 CacheModule.registerAsync({
@@ -340,8 +340,8 @@ CacheModule.registerAsync({
 });
 ```
 
-This is useful when you want to provide additional dependencies to the factory function or the class constructor.
+این ویژگی زمانی مفید است که می‌خواهید وابستگی‌های اضافی را در اختیار تابع Factory یا Constructor کلاس قرار دهید.
 
-#### Example
+#### مثال
 
-A working example is available in the [cache sample](https://github.com/nestjs/nest/tree/master/sample/20-cache).
+یک مثال اجرایی در [نمونهٔ Cache](https://github.com/nestjs/nest/tree/master/sample/20-cache) در دسترس است.

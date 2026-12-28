@@ -1,15 +1,15 @@
 ### Sequelize
 
-The `@nestjs/sequelize` package integrates the [Sequelize](https://sequelize.org/) ORM with Nest. It also uses the [sequelize-typescript](https://github.com/RobinBuschmann/sequelize-typescript) package, which provides decorators to define models declaratively.
+پکیج `@nestjs/sequelize` ابزار ORM [Sequelize](https://sequelize.org/) را با Nest یکپارچه می‌کند. همچنین از پکیج [sequelize-typescript](https://github.com/RobinBuschmann/sequelize-typescript) استفاده می‌کند که Decoratorهایی برای تعریف اعلانی Modelها ارائه می‌دهد.
 
-To begin using it, we first install the required dependencies. In this chapter, we'll demonstrate using the popular [MySQL](https://www.mysql.com/) Relational DBMS, but Sequelize provides support for many relational databases, such as PostgreSQL, MySQL, Microsoft SQL Server, SQLite, and MariaDB. The procedure we walk through in this chapter will be the same for any database supported by Sequelize. You'll simply need to install the associated client API libraries for your selected database.
+برای شروع استفاده از آن، ابتدا وابستگی‌های مورد نیاز را نصب کنید. در این فصل از Relational DBMS محبوب [MySQL](https://www.mysql.com/) استفاده می‌کنیم، اما Sequelize از بسیاری از پایگاه‌داده‌های رابطه‌ای مانند PostgreSQL، MySQL، Microsoft SQL Server، SQLite و MariaDB پشتیبانی می‌کند. روندی که در این فصل طی می‌کنیم برای هر پایگاه‌دادهٔ تحت پشتیبانی Sequelize یکسان است؛ کافی است کتابخانه‌های Client API مرتبط با پایگاه‌دادهٔ انتخابی خود را نصب کنید.
 
 ```bash
 $ npm install --save @nestjs/sequelize sequelize sequelize-typescript mysql2
 $ npm install --save-dev @types/sequelize
 ```
 
-Once the installation process is complete, we can import the `SequelizeModule` into the root `AppModule`.
+پس از تکمیل نصب، می‌توانید `SequelizeModule` را در `AppModule` ریشه Import کنید.
 
 ```typescript
 @@filename(app.module)
@@ -32,32 +32,32 @@ import { SequelizeModule } from '@nestjs/sequelize';
 export class AppModule {}
 ```
 
-The `forRoot()` method supports all the configuration properties exposed by the Sequelize constructor ([read more](https://sequelize.org/docs/v6/getting-started/#connecting-to-a-database)). In addition, there are several extra configuration properties described below.
+متد `forRoot()` از تمام Propertyهای پیکربندی ارائه‌شده توسط Constructor Sequelize پشتیبانی می‌کند ([بیشتر بخوانید](https://sequelize.org/docs/v6/getting-started/#connecting-to-a-database)). علاوه بر این، چند Property پیکربندی اضافی نیز وجود دارد که در ادامه توضیح داده می‌شوند.
 
 <table>
   <tr>
     <td><code>retryAttempts</code></td>
-    <td>Number of attempts to connect to the database (default: <code>10</code>)</td>
+    <td>تعداد تلاش‌ها برای اتصال به پایگاه‌داده (پیش‌فرض: <code>10</code>)</td>
   </tr>
   <tr>
     <td><code>retryDelay</code></td>
-    <td>Delay between connection retry attempts (ms) (default: <code>3000</code>)</td>
+    <td>فاصلهٔ زمانی بین تلاش‌های مجدد برای برقراری Connection (ms) (پیش‌فرض: <code>3000</code>)</td>
   </tr>
   <tr>
     <td><code>autoLoadModels</code></td>
-    <td>If <code>true</code>, models will be loaded automatically (default: <code>false</code>)</td>
+    <td>در صورت <code>true</code> بودن، Modelها به‌صورت خودکار بارگذاری می‌شوند (پیش‌فرض: <code>false</code>)</td>
   </tr>
   <tr>
     <td><code>autoCloseConnection</code></td>
-    <td>If <code>true</code>, the connection is closed when the application shuts down (default: <code>true</code>)</td>
+    <td>در صورت <code>true</code> بودن، Connection هنگام خاموش شدن برنامه بسته می‌شود (پیش‌فرض: <code>true</code>)</td>
   </tr>
   <tr>
     <td><code>synchronize</code></td>
-    <td>If <code>true</code>, automatically loaded models will be synchronized (default: <code>true</code>)</td>
+    <td>در صورت <code>true</code> بودن، Modelهایی که به‌صورت خودکار بارگذاری شده‌اند همگام‌سازی می‌شوند (پیش‌فرض: <code>true</code>)</td>
   </tr>
 </table>
 
-Once this is done, the `Sequelize` object will be available to inject across the entire project (without needing to import any modules), for example:
+پس از انجام این مرحله، شیء `Sequelize` بدون نیاز به Import کردن هیچ‌گونه Module دیگری در سراسر پروژه برای تزریق در دسترس خواهد بود؛ برای نمونه:
 
 ```typescript
 @@filename(app.service)
@@ -81,9 +81,9 @@ export class AppService {
 }
 ```
 
-#### Models
+#### Modelها
 
-Sequelize implements the Active Record pattern. With this pattern, you use model classes directly to interact with the database. To continue the example, we need at least one model. Let's define the `User` model.
+Sequelize الگوی Active Record را پیاده‌سازی می‌کند. با این الگو، مستقیماً از Model کلاس‌ها برای تعامل با پایگاه‌داده استفاده می‌کنید. برای ادامهٔ مثال، دست‌کم به یک Model نیاز داریم. بیایید Model `User` را تعریف کنیم.
 
 ```typescript
 @@filename(user.model)
@@ -102,11 +102,11 @@ export class User extends Model {
 }
 ```
 
-> info **Hint** Learn more about the available decorators [here](https://github.com/RobinBuschmann/sequelize-typescript#column).
+> info **نکته** دربارهٔ Decoratorهای موجود [اینجا](https://github.com/RobinBuschmann/sequelize-typescript#column) بیشتر بخوانید.
 
-The `User` model file sits in the `users` directory. This directory contains all files related to the `UsersModule`. You can decide where to keep your model files, however, we recommend creating them near their **domain**, in the corresponding module directory.
+فایل Model `User` در پوشهٔ `users` قرار دارد. این پوشه شامل تمام فایل‌های مرتبط با `UsersModule` است. خودتان می‌توانید تصمیم بگیرید فایل‌های Model را کجا نگه دارید، اما توصیه می‌کنیم آن‌ها را نزدیک **Domain** مربوط به آن‌ها و در پوشهٔ Module متناظر ایجاد کنید.
 
-To begin using the `User` model, we need to let Sequelize know about it by inserting it into the `models` array in the module `forRoot()` method options:
+برای شروع استفاده از Model `User`، باید آن را با درج در آرایهٔ `models` در گزینه‌های متد `forRoot()` به Sequelize معرفی کنید:
 
 ```typescript
 @@filename(app.module)
@@ -130,7 +130,7 @@ import { User } from './users/user.model.js';
 export class AppModule {}
 ```
 
-Next, let's look at the `UsersModule`:
+در ادامه، بیایید به `UsersModule` نگاهی بیندازیم:
 
 ```typescript
 @@filename(users.module)
@@ -148,7 +148,7 @@ import { UsersService } from './users.service.js';
 export class UsersModule {}
 ```
 
-This module uses the `forFeature()` method to define which models are registered in the current scope. With that in place, we can inject the `UserModel` into the `UsersService` using the `@InjectModel()` decorator:
+این Module از متد `forFeature()` برای تعیین اینکه کدام Modelها در Scope فعلی ثبت می‌شوند استفاده می‌کند. با این تنظیم، می‌توانید `UserModel` را با استفاده از Decorator `@InjectModel()` در `UsersService` تزریق کنید:
 
 ```typescript
 @@filename(users.service)
@@ -211,10 +211,10 @@ export class UsersService {
 }
 ```
 
-> warning **Notice** Don't forget to import the `UsersModule` into the root `AppModule`.
+> warning **توجه** فراموش نکنید `UsersModule` را در `AppModule` ریشه Import کنید.
 
-If you want to use the model outside of the module which imports `SequelizeModule.forFeature`, you'll need to re-export the providers generated by it.
-You can do this by exporting the whole module, like this:
+اگر `SequelizeModule.forFeature` را در یک Module Import کرده‌اید و می‌خواهید از Model در خارج از آن Module استفاده کنید، باید Providerهایی را که این متد تولید می‌کند دوباره Export کنید.
+می‌توانید این کار را با Export کردن کل Module به شکل زیر انجام دهید:
 
 ```typescript
 @@filename(users.module)
@@ -229,7 +229,7 @@ import { User } from './user.entity.js';
 export class UsersModule {}
 ```
 
-Now if we import `UsersModule` in `UserHttpModule`, we can use `@InjectModel(User)` in the providers of the latter module.
+اکنون اگر `UsersModule` را در `UserHttpModule` Import کنید، می‌توانید از `@InjectModel(User)` در Providerهای Module دوم استفاده کنید.
 
 ```typescript
 @@filename(users-http.module)
@@ -246,28 +246,28 @@ import { UsersController } from './users.controller.js';
 export class UserHttpModule {}
 ```
 
-#### Relations
+#### Relationها
 
-Relations are associations established between two or more tables. Relations are based on common fields from each table, often involving primary and foreign keys.
+Relationها ارتباط‌هایی میان دو یا چند جدول‌اند که بر اساس فیلدهای مشترک میان آن‌ها شکل می‌گیرند. این فیلدها اغلب شامل Primary Key و Foreign Key هستند.
 
-There are three types of relations:
+سه نوع Relation وجود دارد:
 
 <table>
   <tr>
     <td><code>One-to-one</code></td>
-    <td>Every row in the primary table has one and only one associated row in the foreign table</td>
+    <td>هر سطر در جدول اصلی دقیقاً یک سطر مرتبط در جدول خارجی دارد</td>
   </tr>
   <tr>
     <td><code>One-to-many / Many-to-one</code></td>
-    <td>Every row in the primary table has one or more related rows in the foreign table</td>
+    <td>هر سطر در جدول اصلی یک یا چند سطر مرتبط در جدول خارجی دارد</td>
   </tr>
   <tr>
     <td><code>Many-to-many</code></td>
-    <td>Every row in the primary table has many related rows in the foreign table, and every record in the foreign table has many related rows in the primary table</td>
+    <td>هر سطر در جدول اصلی چند سطر مرتبط در جدول خارجی دارد و هر سطر در جدول خارجی نیز چند سطر مرتبط در جدول اصلی دارد</td>
   </tr>
 </table>
 
-To define relations in models, use the corresponding **decorators**. For example, to define that each `User` can have multiple photos, use the `@HasMany()` decorator.
+برای تعریف Relationها در Modelها، از **Decoratorهای** متناظر استفاده کنید. برای نمونه، برای تعریف اینکه هر `User` می‌تواند چند عکس داشته باشد، از Decorator `@HasMany()` استفاده کنید.
 
 ```typescript
 @@filename(user.model)
@@ -290,11 +290,11 @@ export class User extends Model {
 }
 ```
 
-> info **Hint** To learn more about associations in Sequelize, read [this](https://github.com/RobinBuschmann/sequelize-typescript#model-association) chapter.
+> info **نکته** برای آشنایی بیشتر با Associationها در Sequelize، [این فصل](https://github.com/RobinBuschmann/sequelize-typescript#model-association) را بخوانید.
 
-#### Auto-load models
+#### بارگذاری خودکار Modelها
 
-Manually adding models to the `models` array of the connection options can be tedious. In addition, referencing models from the root module breaks application domain boundaries and causes leaking implementation details to other parts of the application. To solve this issue, automatically load models by setting both `autoLoadModels` and `synchronize` properties of the configuration object (passed into the `forRoot()` method) to `true`, as shown below:
+افزودن دستی Modelها به آرایهٔ `models` در گزینه‌های Connection می‌تواند خسته‌کننده باشد. علاوه بر این، ارجاع به Modelها از Module ریشه، مرزهای Domain برنامه را می‌شکند و باعث نشت جزئیات پیاده‌سازی به سایر بخش‌های برنامه می‌شود. برای حل این مشکل، همان‌طور که در زیر نشان داده شده است، با تنظیم هر دو Property `autoLoadModels` و `synchronize` روی `true` در شیء پیکربندی (ارسالی به متد `forRoot()`)، Modelها را به‌صورت خودکار بارگذاری کنید:
 
 ```typescript
 @@filename(app.module)
@@ -313,17 +313,17 @@ import { SequelizeModule } from '@nestjs/sequelize';
 export class AppModule {}
 ```
 
-With that option specified, every model registered through the `forFeature()` method will be automatically added to the `models` array of the configuration object.
+با تعیین این گزینه، هر Model ثبت‌شده از طریق متد `forFeature()` به‌صورت خودکار به آرایهٔ `models` در شیء پیکربندی اضافه می‌شود.
 
-> warning **Warning** Note that models that aren't registered through the `forFeature()` method, but are only referenced from the model (via an association), won't be included.
+> warning **هشدار** توجه داشته باشید که اگر یک Model را از طریق متد `forFeature()` ثبت نکرده باشید و فقط از طریق یک Association در Model دیگری به آن ارجاع داده باشید، آن Model به این فهرست اضافه نمی‌شود.
 
-#### Sequelize Transactions
+#### Transactionهای Sequelize
 
-A database transaction symbolizes a unit of work performed within a database management system against a database, and treated in a coherent and reliable way independent of other transactions. A transaction generally represents any change in a database ([learn more](https://en.wikipedia.org/wiki/Database_transaction)).
+یک Transaction پایگاه‌داده نمایانگر یک واحد کار است که درون یک سامانهٔ مدیریت پایگاه‌داده روی پایگاه‌داده اجرا می‌شود و به‌صورت یکپارچه، قابل‌اطمینان و مستقل از سایر Transactionها در نظر گرفته می‌شود. Transaction به‌طور کلی بیانگر هرگونه تغییر در پایگاه‌داده است ([بیشتر بخوانید](https://en.wikipedia.org/wiki/Database_transaction)).
 
-There are many different strategies to handle [Sequelize transactions](https://sequelize.org/docs/v6/other-topics/transactions/). Below is a sample implementation of a managed transaction (auto-callback).
+راهبردهای متفاوتی برای مدیریت [Transactionهای Sequelize](https://sequelize.org/docs/v6/other-topics/transactions/) وجود دارد. در ادامه نمونه‌ای از پیاده‌سازی یک Managed Transaction (با Auto-Callback) آمده است.
 
-First, we need to inject the `Sequelize` object into a class in the normal way:
+ابتدا باید شیء `Sequelize` را به روش معمول در یک کلاس تزریق کنید:
 
 ```typescript
 @Injectable()
@@ -332,9 +332,9 @@ export class UsersService {
 }
 ```
 
-> info **Hint** The `Sequelize` class is imported from the `sequelize-typescript` package.
+> info **نکته** کلاس `Sequelize` از پکیج `sequelize-typescript` Import می‌شود.
 
-Now, we can use this object to create a transaction.
+اکنون می‌توانید از این شیء برای ایجاد یک Transaction استفاده کنید.
 
 ```typescript
 async createMany() {
@@ -358,21 +358,21 @@ async createMany() {
 }
 ```
 
-> info **Hint** Note that the `Sequelize` instance is used only to start the transaction. However, to test this class would require mocking the entire `Sequelize` object (which exposes several methods). Thus, we recommend using a helper factory class (e.g., `TransactionRunner`) and defining an interface with a limited set of methods required to maintain transactions. This technique makes mocking these methods pretty straightforward.
+> info **نکته** توجه داشته باشید که Instance مربوط به `Sequelize` تنها برای شروع Transaction استفاده می‌شود. با این حال، تست کردن این کلاس مستلزم Mock کردن کل شیء `Sequelize` (که چندین متد دارد) خواهد بود. بنابراین، توصیه می‌کنیم از یک Factory کلاس کمکی (برای نمونه `TransactionRunner`) استفاده کنید و یک Interface با مجموعهٔ محدودی از متد‌های مورد نیاز برای مدیریت Transactionها تعریف کنید. این روش Mock کردن این متد‌ها را بسیار ساده می‌کند.
 
-#### Migrations
+#### Migrationها
 
-[Migrations](https://sequelize.org/docs/v6/other-topics/migrations/) provide a way to incrementally update the database schema to keep it in sync with the application's data model while preserving existing data in the database. To generate, run, and revert migrations, Sequelize provides a dedicated [CLI](https://sequelize.org/docs/v6/other-topics/migrations/#installing-the-cli).
+[Migrationها](https://sequelize.org/docs/v6/other-topics/migrations/) روشی برای به‌روزرسانی گام‌به‌گام Schema پایگاه‌داده فراهم می‌کنند تا همگام با مدل دادهٔ برنامه باقی بماند و هم‌زمان داده‌های موجود در پایگاه‌داده حفظ شوند. برای تولید، اجرا و بازگردانی Migrationها، Sequelize یک [CLI](https://sequelize.org/docs/v6/other-topics/migrations/#installing-the-cli) اختصاصی ارائه می‌دهد.
 
-Migration classes are separate from the Nest application source code. Their lifecycle is maintained by the Sequelize CLI. Therefore, you are not able to leverage dependency injection and other Nest specific features with migrations. To learn more about migrations, follow the guide in the [Sequelize documentation](https://sequelize.org/docs/v6/other-topics/migrations/#installing-the-cli).
+Migration کلاس‌ها از کد منبع برنامهٔ Nest جدا هستند و چرخهٔ حیات آن‌ها توسط Sequelize CLI مدیریت می‌شود. بنابراین، نمی‌توانید در Migrationها از Dependency Injection و سایر قابلیت‌های اختصاصی Nest استفاده کنید. برای آشنایی بیشتر با Migrationها، راهنمای موجود در [مستندات Sequelize](https://sequelize.org/docs/v6/other-topics/migrations/#installing-the-cli) را دنبال کنید.
 
 <app-banner-courses></app-banner-courses>
 
-#### Multiple databases
+#### چند پایگاه‌داده
 
-Some projects require multiple database connections. This can also be achieved with this module. To work with multiple connections, first create the connections. In this case, connection naming becomes **mandatory**.
+برخی پروژه‌ها به چند Connection پایگاه‌داده نیاز دارند. این کار با این Module نیز امکان‌پذیر است. برای کار با چند Connection، ابتدا Connectionها را ایجاد کنید. در این حالت، نام‌گذاری Connectionها **الزامی** است.
 
-Suppose you have an `Album` entity stored in its own database.
+فرض کنید یک Entity به نام `Album` دارید که در پایگاه‌دادهٔ اختصاصی خود ذخیره شده است.
 
 ```typescript
 const defaultOptions = {
@@ -402,9 +402,9 @@ const defaultOptions = {
 export class AppModule {}
 ```
 
-> warning **Notice** If you don't set the `name` for a connection, its name is set to `default`. Please note that you shouldn't have multiple connections without a name, or with the same name, otherwise they will get overridden.
+> warning **توجه** اگر مقدار `name` را برای یک Connection تنظیم نکنید، نام آن برابر `default` قرار می‌گیرد. توجه داشته باشید که نباید چند Connection بدون نام یا با نام یکسان داشته باشید؛ در غیر این صورت یکدیگر را بازنویسی می‌کنند.
 
-At this point, you have `User` and `Album` models registered with their own connection. With this setup, you have to tell the `SequelizeModule.forFeature()` method and the `@InjectModel()` decorator which connection should be used. If you do not pass any connection name, the `default` connection is used.
+در این مرحله، Modelهای `User` و `Album` هرکدام با Connection اختصاصی خود ثبت شده‌اند. با این پیکربندی، باید برای متد `SequelizeModule.forFeature()` و Decorator `@InjectModel()` مشخص کنید از کدام Connection استفاده شود. اگر نام Connection را ارسال نکنید، از Connection `default` استفاده می‌شود.
 
 ```typescript
 @Module({
@@ -416,7 +416,7 @@ At this point, you have `User` and `Album` models registered with their own conn
 export class AppModule {}
 ```
 
-You can also inject the `Sequelize` instance for a given connection:
+همچنین می‌توانید برای یک Connection مشخص، Instance مربوط به `Sequelize` را تزریق کنید:
 
 ```typescript
 @Injectable()
@@ -428,7 +428,7 @@ export class AlbumsService {
 }
 ```
 
-It's also possible to inject any `Sequelize` instance to the providers:
+همچنین امکان تزریق هر Instance مربوط به `Sequelize` در Providerها وجود دارد:
 
 ```typescript
 @Module({
@@ -445,11 +445,11 @@ It's also possible to inject any `Sequelize` instance to the providers:
 export class AlbumsModule {}
 ```
 
-#### Testing
+#### تست
 
-When it comes to unit testing an application, we usually want to avoid making a database connection, keeping our test suites independent and their execution process as fast as possible. But our classes might depend on models that are pulled from the connection instance. How do we handle that? The solution is to create mock models. In order to achieve that, we set up [custom providers](/fundamentals/custom-providers). Each registered model is automatically represented by a `<ModelName>Model` token, where `ModelName` is the name of your model class.
+در زمان اجرای Unit Test برای یک برنامه، معمولاً می‌خواهید از برقراری Connection به پایگاه‌داده پرهیز کنید تا مجموعهٔ تست‌ها مستقل بماند و اجرای آن‌ها تا حد امکان سریع باشد. اما کلاس‌های شما ممکن است به Modelهایی وابسته باشند که از Instance مربوط به Connection دریافت می‌شوند. چگونه باید این موضوع را مدیریت کنید؟ راهکار، ساخت Modelهای Mock است. برای این منظور، [Providerهای سفارشی](/fundamentals/custom-providers) تعریف کنید. هر Model ثبت‌شده به‌صورت خودکار با یک Token به شکل `<ModelName>Model` شناخته می‌شود که در آن `ModelName` نام Model کلاس شما است.
 
-The `@nestjs/sequelize` package exposes the `getModelToken()` function which returns a prepared token based on a given model.
+پکیج `@nestjs/sequelize` تابع `getModelToken()` را ارائه می‌دهد که بر اساس Model داده‌شده یک Token آماده برمی‌گرداند.
 
 ```typescript
 @Module({
@@ -464,13 +464,13 @@ The `@nestjs/sequelize` package exposes the `getModelToken()` function which ret
 export class UsersModule {}
 ```
 
-Now a substitute `mockModel` will be used as the `UserModel`. Whenever any class asks for `UserModel` using an `@InjectModel()` decorator, Nest will use the registered `mockModel` object.
+اکنون شیء جایگزین `mockModel` به‌عنوان `UserModel` استفاده می‌شود. هرگاه یک کلاس با استفاده از Decorator `@InjectModel()` درخواست `UserModel` کند، Nest از شیء ثبت‌شدهٔ `mockModel` استفاده خواهد کرد.
 
-#### Async configuration
+#### پیکربندی ناهمزمان
 
-You may want to pass your `SequelizeModule` options asynchronously instead of statically. In this case, use the `forRootAsync()` method, which provides several ways to deal with async configuration.
+ممکن است بخواهید گزینه‌های `SequelizeModule` را به‌جای حالت ایستا، به‌صورت ناهمزمان ارسال کنید. در این حالت، از متد `forRootAsync()` استفاده کنید که چند روش برای مدیریت پیکربندی ناهمزمان فراهم می‌کند.
 
-One approach is to use a factory function:
+یک روش، استفاده از تابع Factory است:
 
 ```typescript
 SequelizeModule.forRootAsync({
@@ -486,7 +486,7 @@ SequelizeModule.forRootAsync({
 });
 ```
 
-Our factory behaves like any other [asynchronous provider](https://docs.nestjs.com/fundamentals/async-providers) (e.g., it can be `async` and it's able to inject dependencies through `inject`).
+این Factory مانند هر [Provider ناهمزمان](https://docs.nestjs.com/fundamentals/async-providers) دیگری رفتار می‌کند (برای نمونه می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند).
 
 ```typescript
 SequelizeModule.forRootAsync({
@@ -504,7 +504,7 @@ SequelizeModule.forRootAsync({
 });
 ```
 
-Alternatively, you can use the `useClass` syntax:
+به‌عنوان جایگزین، می‌توانید از ساختار `useClass` استفاده کنید:
 
 ```typescript
 SequelizeModule.forRootAsync({
@@ -512,7 +512,7 @@ SequelizeModule.forRootAsync({
 });
 ```
 
-The construction above will instantiate `SequelizeConfigService` inside `SequelizeModule` and use it to provide an options object by calling `createSequelizeOptions()`. Note that this means that the `SequelizeConfigService` has to implement the `SequelizeOptionsFactory` interface, as shown below:
+ساختار بالا `SequelizeConfigService` را درون `SequelizeModule` نمونه‌سازی می‌کند و با فراخوانی `createSequelizeOptions()` از آن برای ارائهٔ شیء گزینه‌ها استفاده می‌کند. توجه داشته باشید که این کار به معنای آن است که `SequelizeConfigService` باید Interface `SequelizeOptionsFactory` را پیاده‌سازی کند، همان‌طور که در زیر نشان داده شده است:
 
 ```typescript
 @Injectable()
@@ -531,7 +531,7 @@ class SequelizeConfigService implements SequelizeOptionsFactory {
 }
 ```
 
-In order to prevent the creation of `SequelizeConfigService` inside `SequelizeModule` and use a provider imported from a different module, you can use the `useExisting` syntax.
+برای جلوگیری از ساخت `SequelizeConfigService` درون `SequelizeModule` و استفاده از یک Provider Import شده از Module دیگر، می‌توانید از ساختار `useExisting` استفاده کنید.
 
 ```typescript
 SequelizeModule.forRootAsync({
@@ -540,14 +540,14 @@ SequelizeModule.forRootAsync({
 });
 ```
 
-This construction works the same as `useClass` with one critical difference - `SequelizeModule` will lookup imported modules to reuse an existing `ConfigService` instead of instantiating a new one.
+این ساختار مانند `useClass` عمل می‌کند، با یک تفاوت کلیدی: `SequelizeModule` در Moduleهای Import شده جست‌وجو می‌کند تا به‌جای ساخت Instance جدید، از یک `ConfigService` موجود دوباره استفاده کند.
 
 #### Observability
 
-[NestJS Observe](https://www.observe.nestjs.com/?ref=docs-sequelize 'NestJS Observe'), our official observability platform, records Sequelize queries with no configuration. On PostgreSQL and MySQL, the SDK instruments the driver underneath (`pg` or `mysql2`), so every statement is a span under the provider method that ran it, with its values removed, and a slow request shows which query it was waiting on. The MariaDB, SQLite, and SQL Server dialects run on drivers that aren't instrumented yet (`mariadb`, `sqlite3`, and `tedious`). See [Database queries and outbound HTTP](/observability/sdk#database-queries-and-outbound-http).
+[NestJS Observe](https://www.observe.nestjs.com/?ref=docs-sequelize 'NestJS Observe')، پلتفرم رسمی Observability ما، Queryهای Sequelize را بدون نیاز به پیکربندی ثبت می‌کند. در PostgreSQL و MySQL، SDK روی Driver زیربنایی (`pg` یا `mysql2`) Instrumentation انجام می‌دهد؛ بنابراین هر دستور بدون مقادیر پارامترها به‌صورت یک Span زیر متد اجراکنندهٔ آن در Provider ثبت می‌شود و یک Request کند نشان می‌دهد در انتظار کدام Query بوده است. Dialectهای MariaDB، SQLite و SQL Server روی Driverهایی اجرا می‌شوند که هنوز Instrumentation روی آن‌ها انجام نشده است (`mariadb`، `sqlite3` و `tedious`). بخش [Queryهای پایگاه‌داده و HTTP خروجی](/observability/sdk#queryهای-پایگاهداده-و-http-خروجی) را ببینید.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/sql.webp" alt="A query opened in the waterfall" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/sql.webp" alt="یک Query بازشده در نمای Waterfall" /></figure>
 
-#### Example
+#### مثال
 
-A working example is available [here](https://github.com/nestjs/nest/tree/master/sample/07-sequelize).
+یک مثال اجرایی [اینجا](https://github.com/nestjs/nest/tree/master/sample/07-sequelize) در دسترس است.

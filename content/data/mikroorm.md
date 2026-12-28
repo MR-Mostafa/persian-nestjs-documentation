@@ -1,26 +1,26 @@
 ### MikroORM
 
-[MikroORM](https://mikro-orm.io) is a TypeScript ORM for Node.js based on the Data Mapper, Unit of Work, and Identity Map patterns. It supports MongoDB, MySQL, MariaDB, PostgreSQL, SQLite, Microsoft SQL Server, and Oracle. The `@mikro-orm/nestjs` package integrates it with Nest: it registers the ORM and its `EntityManager` as providers, provides repository injection, creates a request context for every HTTP request, and closes the database connection when the application shuts down.
+[MikroORM](https://mikro-orm.io) یک TypeScript ORM برای Node.js مبتنی بر الگوهای Data Mapper، Unit of Work و Identity Map است. این کتابخانه از MongoDB، MySQL، MariaDB، PostgreSQL، SQLite، Microsoft SQL Server و Oracle پشتیبانی می‌کند. پکیج `@mikro-orm/nestjs` آن را با Nest یکپارچه می‌کند: ORM و `EntityManager` آن را به‌عنوان Provider ثبت می‌کند، تزریق Repository را فراهم می‌آورد، برای هر HTTP Request یک Request Context می‌سازد و هنگام خاموش شدن برنامه، Connection پایگاه‌داده را می‌بندد.
 
-This chapter covers the Nest-specific parts of the integration. See the [MikroORM documentation](https://mikro-orm.io/docs) for complete coverage of the ORM itself.
+این فصل بخش‌های اختصاصی Nest در این یکپارچه‌سازی را پوشش می‌دهد. برای پوشش کامل خود ORM، [مستندات MikroORM](https://mikro-orm.io/docs) را ببینید.
 
-> info **Note** `@mikro-orm/nestjs` is a third-party package and is not managed by the NestJS core team. Report any issues with the library in the [mikro-orm/nestjs repository](https://github.com/mikro-orm/nestjs).
+> info **توجه** `@mikro-orm/nestjs` یک پکیج شخص ثالث است و توسط تیم هستهٔ NestJS مدیریت نمی‌شود. هرگونه مشکل مربوط به این کتابخانه را در [مخزن mikro-orm/nestjs](https://github.com/mikro-orm/nestjs) گزارش دهید.
 
-> info **Hint** This chapter targets MikroORM v7 and `@mikro-orm/nestjs` v7. If you're upgrading from MikroORM v6, see the [MikroORM v6 to v7 upgrading guide](https://mikro-orm.io/docs/upgrading-v6-to-v7).
+> info **نکته** این فصل نسخهٔ 7 MikroORM و نسخهٔ 7 `@mikro-orm/nestjs` را هدف قرار داده است. اگر از نسخهٔ 6 MikroORM ارتقا می‌دهید، [راهنمای ارتقای MikroORM نسخهٔ 6 به 7](https://mikro-orm.io/docs/upgrading-v6-to-v7) را ببینید.
 
-#### Installation
+#### نصب
 
-Install the Nest module together with MikroORM, its decorators package, and the driver for your database. This chapter uses SQLite:
+Nest Module را به‌همراه MikroORM، پکیج مربوط به Decoratorهای آن و Driver پایگاه‌دادهٔ خود نصب کنید. در این فصل از SQLite استفاده می‌شود:
 
 ```bash
 $ npm i @mikro-orm/nestjs @mikro-orm/core @mikro-orm/decorators @mikro-orm/sqlite
 ```
 
-MikroORM provides a driver package for each supported database, such as `@mikro-orm/postgresql`, `@mikro-orm/mysql`, and `@mikro-orm/mongodb`. See the [MikroORM quick start guide](https://mikro-orm.io/docs/quick-start#installation) for the full list.
+MikroORM برای هر پایگاه‌دادهٔ تحت پشتیبانی یک Driver پکیج ارائه می‌دهد، مانند `@mikro-orm/postgresql`، `@mikro-orm/mysql` و `@mikro-orm/mongodb`. برای فهرست کامل، [راهنمای شروع سریع MikroORM](https://mikro-orm.io/docs/quick-start#installation) را ببینید.
 
-> info **Hint** Since MikroORM v7, decorators are no longer exported from `@mikro-orm/core`. Nest projects use legacy (experimental) decorators, so import decorators such as `@Entity()` and `@Property()` from `@mikro-orm/decorators/legacy`. Import `EntityManager`, `EntityRepository`, and `MikroORM` from your driver package (e.g., `@mikro-orm/sqlite`), and other types (e.g., the `EntityRepositoryType` symbol) from `@mikro-orm/core`. The snippets in this chapter include the relevant import statements.
+> info **نکته** از نسخهٔ 7 MikroORM به بعد، Decoratorها دیگر از `@mikro-orm/core` Export نمی‌شوند. پروژه‌های Nest از Decoratorهای قدیمی (آزمایشی) استفاده می‌کنند؛ بنابراین Decoratorهایی مانند `@Entity()` و `@Property()` را از `@mikro-orm/decorators/legacy` Import کنید. `EntityManager`، `EntityRepository` و `MikroORM` را از Driver پکیج خود (برای نمونه `@mikro-orm/sqlite`) و سایر Typeها (برای نمونه Symbol `EntityRepositoryType`) را از `@mikro-orm/core` Import کنید. قطعات کد این فصل شامل دستورهای import مرتبط هستند.
 
-Once the installation is complete, import the `MikroOrmModule` into the root `AppModule`:
+پس از تکمیل نصب، `MikroOrmModule` را در `AppModule` ریشه Import کنید:
 
 ```typescript
 // app.module.ts
@@ -43,36 +43,36 @@ import { SqliteDriver } from '@mikro-orm/sqlite';
 export class AppModule {}
 ```
 
-The `forRoot()` method accepts the same configuration object as `MikroORM.init()`. See the [MikroORM configuration documentation](https://mikro-orm.io/docs/configuration) for the complete list of options. The `entities` and `entitiesTs` glob patterns tell MikroORM where to find your entity files: it uses `entitiesTs` when it runs from TypeScript sources and `entities` when it runs from compiled JavaScript (see [folder-based discovery](https://mikro-orm.io/docs/folder-based-discovery)).
+متد `forRoot()` همان شیء پیکربندی `MikroORM.init()` را می‌پذیرد. برای فهرست کامل گزینه‌ها، [مستندات پیکربندی MikroORM](https://mikro-orm.io/docs/configuration) را ببینید. الگوهای Glob مربوط به `entities` و `entitiesTs` به MikroORM می‌گویند فایل‌های Entity شما را کجا پیدا کند: هنگام اجرا از روی فایل‌های منبع TypeScript از `entitiesTs` و هنگام اجرا از روی فایل‌های JavaScript تولیدشده پس از Compile از `entities` استفاده می‌کند (بخش [کشف مبتنی بر پوشه](https://mikro-orm.io/docs/folder-based-discovery) را ببینید).
 
-> info **Hint** Since MikroORM v7, `ReflectMetadataProvider` is no longer the default metadata provider. Set it explicitly, as shown above, to let MikroORM infer property types from the metadata that TypeScript emits for legacy decorators.
+> info **نکته** از نسخهٔ 7 MikroORM به بعد، `ReflectMetadataProvider` دیگر Metadata Provider پیش‌فرض نیست. آن را همان‌طور که در بالا نشان داده شده است به‌صراحت تنظیم کنید تا MikroORM بتواند نوع Propertyها را از Metadata تولیدشده توسط TypeScript برای Decoratorهای قدیمی استنتاج کند.
 
-In addition, `forRoot()` supports the following Nest-specific options, all described later in this chapter:
+افزون بر این، `forRoot()` از گزینه‌های اختصاصی Nest زیر پشتیبانی می‌کند که همگی در ادامهٔ این فصل توضیح داده می‌شوند:
 
 <table>
   <tr>
     <td><code>autoLoadEntities</code></td>
-    <td>If <code>true</code>, entities registered through <code>forFeature()</code> are added to the configuration automatically (default: <code>false</code>)</td>
+    <td>در صورت <code>true</code> بودن، Entityهای ثبت‌شده از طریق <code>forFeature()</code> به‌صورت خودکار به پیکربندی اضافه می‌شوند (پیش‌فرض: <code>false</code>)</td>
   </tr>
   <tr>
     <td><code>registerRequestContext</code></td>
-    <td>If <code>true</code>, registers a middleware that creates a request context for every HTTP request (default: <code>true</code>)</td>
+    <td>در صورت <code>true</code> بودن، یک Middleware ثبت می‌کند که برای هر HTTP Request یک Request Context می‌سازد (پیش‌فرض: <code>true</code>)</td>
   </tr>
   <tr>
     <td><code>forRoutesPath</code></td>
-    <td>The route path that the request context middleware applies to (default: all routes)</td>
+    <td>مسیر Routeهایی که Middleware مربوط به Request Context روی آن‌ها اعمال می‌شود (پیش‌فرض: تمام Routeها)</td>
   </tr>
   <tr>
     <td><code>scope</code></td>
-    <td>The <a href="/fundamentals/injection-scopes">injection scope</a> of the <code>EntityManager</code> provider (default: <code>Scope.DEFAULT</code>)</td>
+    <td><a href="/fundamentals/injection-scopes">Injection Scope</a> مربوط به Provider <code>EntityManager</code> (پیش‌فرض: <code>Scope.DEFAULT</code>)</td>
   </tr>
   <tr>
     <td><code>contextName</code></td>
-    <td>The name of the connection, required when you connect to <a href="/data/mikroorm#multiple-databases">multiple databases</a></td>
+    <td>نام Connection، که هنگام اتصال به <a href="/data/mikroorm#چند-پایگاهداده">چند پایگاه‌داده</a> الزامی است</td>
   </tr>
 </table>
 
-Alternatively, you can keep your configuration in a separate `mikro-orm.config.ts` file, which the [MikroORM CLI](https://mikro-orm.io/docs/quick-start#setting-up-the-commandline-tool) uses as well. The `defineConfig()` helper exported by your driver package sets the `driver` option for you:
+به‌عنوان جایگزین، می‌توانید پیکربندی خود را در یک فایل جداگانه به نام `mikro-orm.config.ts` نگه دارید که [CLI مربوط به MikroORM](https://mikro-orm.io/docs/quick-start#setting-up-the-commandline-tool) نیز از آن استفاده می‌کند. تابع کمکی `defineConfig()` که از Driver پکیج شما Export می‌شود، گزینهٔ `driver` را به‌صورت خودکار برایتان تنظیم می‌کند:
 
 ```typescript
 // mikro-orm.config.ts
@@ -87,7 +87,7 @@ export default defineConfig({
 });
 ```
 
-Then pass the configuration to `forRoot()`. Since MikroORM v7, `forRoot()` no longer accepts an empty argument list, so you must pass the configuration explicitly:
+سپس پیکربندی را به `forRoot()` ارسال کنید. از نسخهٔ 7 MikroORM به بعد، `forRoot()` دیگر فهرست آرگومان خالی نمی‌پذیرد؛ بنابراین باید پیکربندی را به‌صراحت ارسال کنید:
 
 ```typescript
 // app.module.ts
@@ -101,7 +101,7 @@ import config from './mikro-orm.config.js';
 export class AppModule {}
 ```
 
-Afterward, the `MikroORM` and `EntityManager` objects are available for injection across the entire project, without importing any module elsewhere:
+پس از آن، اشیای `MikroORM` و `EntityManager` بدون نیاز به Import کردن هیچ‌گونه Module در جای دیگر، در سراسر پروژه برای تزریق در دسترس هستند:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -116,11 +116,11 @@ export class AppService {
 }
 ```
 
-> info **Note** Import `EntityManager` and `MikroORM` from the `@mikro-orm/<driver>` package, where `<driver>` is `sqlite`, `postgresql`, `mysql`, or whichever driver you use, to get the driver-specific API. If you have `@mikro-orm/sql` installed as a dependency, you can also import the `EntityManager` from there. The generic classes exported by `@mikro-orm/core` are registered as injection tokens as well.
+> info **توجه** برای دریافت API اختصاصی Driver، کلاس‌های `EntityManager` و `MikroORM` را از پکیج `@mikro-orm/<driver>` Import کنید که در آن `<driver>` برابر با `sqlite`، `postgresql`، `mysql` یا هر Driver مورد استفادهٔ شما است. اگر `@mikro-orm/sql` را به‌عنوان وابستگی نصب کرده باشید، می‌توانید `EntityManager` را از آنجا نیز Import کنید. کلاس‌های Generic که از `@mikro-orm/core` Export شده‌اند نیز به‌عنوان Injection Token ثبت می‌شوند.
 
-#### Repositories
+#### Repositoryها
 
-MikroORM supports the repository design pattern, so each entity has its own repository. See the [MikroORM repositories documentation](https://mikro-orm.io/docs/repositories) for details. To continue the example, define a `Photo` entity:
+MikroORM از الگوی طراحی Repository پشتیبانی می‌کند؛ بنابراین هر Entity دارای Repository اختصاصی خود است. برای جزئیات، [مستندات Repositoryهای MikroORM](https://mikro-orm.io/docs/repositories) را ببینید. برای ادامهٔ مثال، یک Entity به نام `Photo` تعریف کنید:
 
 ```typescript
 // photo/photo.entity.ts
@@ -136,9 +136,9 @@ export class Photo {
 }
 ```
 
-> info **Hint** Besides decorators, MikroORM can define entities with the `defineEntity()` helper or the `EntitySchema` class. Learn more in the [MikroORM defining entities guide](https://mikro-orm.io/docs/defining-entities).
+> info **نکته** علاوه بر Decoratorها، MikroORM می‌تواند Entityها را با تابع کمکی `defineEntity()` یا کلاس `EntitySchema` تعریف کند. اطلاعات بیشتر را در [راهنمای تعریف Entity در MikroORM](https://mikro-orm.io/docs/defining-entities) بخوانید.
 
-To define which repositories are registered in the current scope, use the `forFeature()` method:
+برای تعیین اینکه کدام Repositoryها در Scope فعلی ثبت شوند، از متد `forFeature()` استفاده کنید:
 
 ```typescript
 // photo/photo.module.ts
@@ -156,9 +156,9 @@ import { PhotoController } from './photo.controller.js';
 export class PhotoModule {}
 ```
 
-> info **Note** Don't register your base entities via `forFeature()`, as there are no repositories for them. Base entities do, however, need to be part of the ORM configuration (e.g., the `entities` option of `forRoot()`).
+> info **توجه** Entityهای پایه را از طریق `forFeature()` ثبت نکنید، زیرا برای آن‌ها Repository وجود ندارد. با این حال، Entityهای پایه باید بخشی از پیکربندی ORM باشند (برای نمونه در گزینهٔ `entities` در `forRoot()`).
 
-Then import the `PhotoModule` into the root `AppModule`:
+سپس `PhotoModule` را در `AppModule` ریشه Import کنید:
 
 ```typescript
 // app.module.ts
@@ -173,7 +173,7 @@ import { PhotoModule } from './photo/photo.module.js';
 export class AppModule {}
 ```
 
-You can now inject the `Photo` repository into the `PhotoService` using the `@InjectRepository()` decorator:
+اکنون می‌توانید Repository مربوط به `Photo` را با استفاده از Decorator `@InjectRepository()` در `PhotoService` تزریق کنید:
 
 ```typescript
 // photo/photo.service.ts
@@ -211,11 +211,11 @@ export class PhotoService {
 }
 ```
 
-Repositories don't have `persist()` or `flush()` methods, so write operations go through the `EntityManager`, which implements the [Unit of Work](https://mikro-orm.io/docs/unit-of-work) pattern. The repository's `create()` method marks the new entity for persistence, and `em.flush()` writes all pending changes to the database in a single transaction.
+Repositoryها متد‌های `persist()` یا `flush()` ندارند؛ بنابراین عملیات نوشتن از طریق `EntityManager` انجام می‌شوند که الگوی [Unit of Work](https://mikro-orm.io/docs/unit-of-work) را پیاده‌سازی می‌کند. متد `create()` در Repository، Entity جدید را برای ذخیره‌سازی نشانه‌گذاری می‌کند و `em.flush()` تمام تغییرات در انتظار را در یک Transaction واحد روی پایگاه‌داده می‌نویسد.
 
-#### Using custom repositories
+#### استفاده از Repositoryهای سفارشی
 
-To add your own query methods, extend `EntityRepository` and point the entity to your class through the `repository` option:
+برای افزودن متد‌های Query اختصاصی خود، از `EntityRepository` ارث‌بری کنید و Entity را از طریق گزینهٔ `repository` به کلاس خود متصل کنید:
 
 ```typescript
 // author/author.entity.ts
@@ -248,7 +248,7 @@ export class AuthorRepository extends EntityRepository<Author> {
 }
 ```
 
-When you pass the `Author` entity to `forFeature()`, the module also registers the custom repository class itself as a provider. You can therefore inject it by its class, without the `@InjectRepository()` decorator:
+هنگامی که Entity `Author` را به `forFeature()` ارسال می‌کنید، خود کلاس مربوط به Repository سفارشی نیز در Module به‌عنوان Provider ثبت می‌شود. بنابراین می‌توانید Repository را مستقیماً با استفاده از کلاس آن و بدون Decorator `@InjectRepository()` تزریق کنید:
 
 ```typescript
 @Injectable()
@@ -257,11 +257,11 @@ export class AuthorService {
 }
 ```
 
-#### Load entities automatically
+#### بارگذاری خودکار Entityها
 
-Manually adding entities to the `entities` array of the configuration can be tedious. In addition, referencing entities from the root module breaks application domain boundaries and leaks implementation details to other parts of the application. Glob paths solve this issue, but they don't work when you bundle your application (e.g., in a [monorepo](/cli/monorepo)): MikroORM looks up the matching files at runtime, and a bundle doesn't contain them as separate files.
+افزودن دستی Entityها به آرایهٔ `entities` در پیکربندی می‌تواند خسته‌کننده باشد. علاوه بر این، ارجاع به Entityها از Module ریشه، مرزهای Domain برنامه را می‌شکند و باعث نشت جزئیات پیاده‌سازی به سایر بخش‌های برنامه می‌شود. مسیرهای Glob این مشکل را حل می‌کنند، اما هنگام Bundle کردن برنامه (برای نمونه در یک [Monorepo](/cli/monorepo)) کار نمی‌کنند: MikroORM فایل‌های منطبق را در Runtime جست‌وجو می‌کند و یک Bundle آن‌ها را به‌صورت فایل‌های جداگانه در بر ندارد.
 
-As an alternative, you can load entities automatically by setting the `autoLoadEntities` property of the configuration object (passed into the `forRoot()` method) to `true`, as shown below:
+به‌عنوان جایگزین، می‌توانید با تنظیم Property `autoLoadEntities` در شیء پیکربندی (ارسالی به متد `forRoot()`) روی `true`، همان‌طور که در زیر نشان داده شده است، Entityها را به‌صورت خودکار بارگذاری کنید:
 
 ```typescript
 // app.module.ts
@@ -283,19 +283,19 @@ import { SqliteDriver } from '@mikro-orm/sqlite';
 export class AppModule {}
 ```
 
-With this option enabled, every entity registered through the `forFeature()` method is automatically added to the `entities` array of the configuration object.
+با فعال بودن این گزینه، هر Entity ثبت‌شده از طریق متد `forFeature()` به‌صورت خودکار به آرایهٔ `entities` در شیء پیکربندی اضافه می‌شود.
 
-> info **Note** Entities that aren't registered through the `forFeature()` method, but are only referenced from an entity (via a relationship), won't be included by the `autoLoadEntities` setting.
+> info **توجه** اگر یک Entity را از طریق متد `forFeature()` ثبت نکرده باشید و فقط از طریق یک Relation در Entity دیگری به آن ارجاع داده باشید، `autoLoadEntities` آن را به پیکربندی اضافه نمی‌کند.
 
-> info **Note** `autoLoadEntities` has no effect on the MikroORM CLI, which still needs a CLI config with the full list of entities. You can use globs there, however, as the CLI doesn't run your bundle.
+> info **توجه** `autoLoadEntities` هیچ اثری روی MikroORM CLI ندارد. پیکربندی CLI همچنان باید فهرست کامل Entityها را در بر بگیرد. با این حال، می‌توانید در این پیکربندی از Glob استفاده کنید، زیرا CLI، Bundle برنامه را اجرا نمی‌کند.
 
-#### Request context
+#### Request Context
 
-MikroORM keeps loaded entities in an [identity map](https://mikro-orm.io/docs/identity-map), which must not be shared between concurrent requests. Each request needs its own fork of the `EntityManager`, with a clean identity map. The `MikroOrmModule` handles this for you: it registers a middleware for all routes that runs each HTTP request inside a `RequestContext`. Within that context, the global `EntityManager` that you inject (and every repository that depends on it) transparently delegates to the request's fork.
+MikroORM تمام Entityهای بارگذاری‌شده را در یک [Identity Map](https://mikro-orm.io/docs/identity-map) نگه می‌دارد که نباید میان Requestهای هم‌زمان به اشتراک گذاشته شود. هر Request به Fork اختصاصی خود از `EntityManager` با یک Identity Map تازه نیاز دارد. `MikroOrmModule` این کار را برای شما انجام می‌دهد: یک Middleware برای تمام Routeها ثبت می‌کند که هر HTTP Request را درون یک `RequestContext` اجرا می‌کند. در آن Context، `EntityManager` سراسری تزریق‌شده (و هر Repository وابسته به آن) اجرای عملیات را به‌طور خودکار به Fork همان Request واگذار می‌کند.
 
-Outside of a request context, MikroORM refuses to use the global `EntityManager` for operations that depend on the identity map, such as `find()` or `flush()`, and throws a `ValidationError`. The [next section](/data/mikroorm#request-scoped-handlers-in-queues) shows how to create a context for code that doesn't run as part of an HTTP request.
+خارج از یک Request Context، MikroORM از استفاده از `EntityManager` سراسری برای عملیاتی که به Identity Map وابسته‌اند، مانند `find()` یا `flush()`، خودداری می‌کند و خطای `ValidationError` پرتاب می‌کند. [بخش بعدی](/data/mikroorm#request-scoped-handlers-in-queues) نشان می‌دهد چگونه برای کدی که بخشی از یک HTTP Request نیست، Context بسازید.
 
-To apply the middleware to a subset of routes only, set the `forRoutesPath` option. To disable it, set `registerRequestContext` to `false`. For example, instead of using the middleware, you can let Nest create an `EntityManager` fork for every request by making the `EntityManager` provider [request-scoped](/fundamentals/injection-scopes):
+برای اعمال Middleware تنها روی زیرمجموعه‌ای از Routeها، گزینهٔ `forRoutesPath` را تنظیم کنید. برای غیرفعال کردن آن، `registerRequestContext` را روی `false` قرار دهید. برای نمونه، به‌جای استفاده از Middleware، می‌توانید با تبدیل Provider `EntityManager` به [Request-Scoped](/fundamentals/injection-scopes) اجازه دهید Nest برای هر Request یک Fork از `EntityManager` بسازد:
 
 ```typescript
 // app.module.ts
@@ -315,13 +315,13 @@ import config from './mikro-orm.config.js';
 export class AppModule {}
 ```
 
-> warning **Warning** With `scope: Scope.REQUEST`, every provider that depends on the `EntityManager` (including repositories) becomes request-scoped as well. This affects performance, as described in the [injection scopes chapter](/fundamentals/injection-scopes#performance).
+> warning **هشدار** با `scope: Scope.REQUEST`، هر Provider وابسته به `EntityManager` (از جمله Repositoryها) نیز Request-Scoped می‌شود. این موضوع بر کارایی اثر می‌گذارد، همان‌طور که در [فصل Injection Scopeها](/fundamentals/injection-scopes#performance) توضیح داده شده است.
 
-#### Request scoped handlers in queues
+#### Handlerهای Request-Scoped در Queueها
 
-Middleware only runs for HTTP requests. Code outside of that flow, such as [queue](/application/queues) consumers and [scheduled tasks](/application/task-scheduling), has no request context, so you need to create one yourself.
+Middleware تنها برای Requestهای HTTP اجرا می‌شود. کدی که خارج از آن جریان اجرا می‌شود، مانند Consumerهای [Queue](/application/queues) و [وظایف زمان‌بندی‌شده](/application/task-scheduling)، فاقد Request Context است؛ بنابراین باید خودتان آن را بسازید.
 
-For these methods, use the `@CreateRequestContext()` decorator. It forks the `EntityManager` and runs the decorated `async` method inside a new context. The decorator looks up the `EntityManager` through the `orm` property (a `MikroORM` instance) or the `em` property (an `EntityManager`) of the class, so inject one of them under that name:
+برای این متد‌ها، از Decorator `@CreateRequestContext()` استفاده کنید. این Decorator یک Fork از `EntityManager` می‌سازد و متد `async` را که روی آن اعمال شده است، درون یک Context جدید اجرا می‌کند. این Decorator برای یافتن `EntityManager` به سراغ Property `orm` (یک Instance از `MikroORM`) یا Property `em` (یک Instance از `EntityManager`) در کلاس می‌رود؛ بنابراین یکی از آن‌ها را با همین نام تزریق کنید:
 
 ```typescript
 import { Injectable, Logger } from '@nestjs/common';
@@ -346,13 +346,13 @@ export class PhotoStatsService {
 }
 ```
 
-> warning **Warning** Place `@CreateRequestContext()` directly above the method, below other method decorators such as `@Cron()`. The decorator replaces the method with a wrapper. Decorators listed above it attach their metadata to that wrapper, but decorators listed below it attach their metadata to the original method, which Nest never sees (in this example, the cron job wouldn't be registered).
+> warning **هشدار** `@CreateRequestContext()` را مستقیماً بالای متد و زیر سایر Decoratorهای متد مانند `@Cron()` قرار دهید. این Decorator متد را با یک Wrapper جایگزین می‌کند. Decoratorهایی که بالای آن نوشته می‌شوند Metadata خود را به آن Wrapper متصل می‌کنند، اما Decoratorهایی که زیر آن قرار می‌گیرند Metadata خود را به متد اصلی متصل می‌کنند که Nest هرگز آن را نمی‌بیند (در این مثال، Cron Job ثبت نمی‌شود).
 
-> info **Note** As the name suggests, this decorator always creates a new context, as opposed to its alternative `@EnsureRequestContext()`, which creates one only if the method isn't already running inside another context. Before MikroORM v6, `@CreateRequestContext()` was called `@UseRequestContext()`, and before v7, it was exported from `@mikro-orm/core`.
+> info **توجه** همان‌طور که از نامش پیدا است، این Decorator همیشه یک Context جدید می‌سازد؛ برخلاف جایگزین آن `@EnsureRequestContext()` که تنها در صورتی Context می‌سازد که متد از قبل درون Context دیگری در حال اجرا نباشد. پیش از نسخهٔ 6 MikroORM، `@CreateRequestContext()` با نام `@UseRequestContext()` شناخته می‌شد و پیش از نسخهٔ 7 از `@mikro-orm/core` Export می‌شد.
 
-#### Transactions
+#### Transactionها
 
-MikroORM queues all write operations until you call `em.flush()`, which then wraps them in a single transaction. To control the transaction boundaries yourself, for example, to flush several times or to combine the changes with other queries, use the `em.transactional()` method:
+MikroORM تمام عملیات نوشتن را تا زمان فراخوانی `em.flush()` در صف نگه می‌دارد و سپس همهٔ آن‌ها را در یک Transaction واحد قرار می‌دهد. برای کنترل دستی مرزهای Transaction، برای نمونه برای چند بار Flush کردن یا ترکیب تغییرات با Queryهای دیگر، از متد `em.transactional()` استفاده کنید:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -373,9 +373,9 @@ export class PhotoService {
 }
 ```
 
-The callback receives a forked `EntityManager` that runs inside the transaction. When the callback completes, MikroORM flushes the fork and commits the transaction. If the callback throws, MikroORM rolls the transaction back and rethrows the error.
+Callback یک Fork از `EntityManager` دریافت می‌کند که درون Transaction اجرا می‌شود. پس از اتمام Callback، MikroORM آن Fork را Flush می‌کند و Transaction را Commit می‌کند. اگر Callback خطایی پرتاب کند، MikroORM عملیات Rollback را روی Transaction انجام می‌دهد و خطا را دوباره پرتاب می‌کند.
 
-Alternatively, use the `@Transactional()` decorator, which wraps the decorated `async` method in `em.transactional()`:
+به‌عنوان جایگزین، از Decorator `@Transactional()` استفاده کنید تا متد `async` که این Decorator روی آن اعمال شده است، در `em.transactional()` اجرا شود:
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -396,15 +396,15 @@ export class PhotoService {
 }
 ```
 
-Like `@CreateRequestContext()`, the decorator finds the `EntityManager` through the `em` or `orm` property of the class, and falls back to the current context if the class has neither. When called inside another transaction, `em.transactional()` starts a nested transaction (a savepoint), while `@Transactional()` joins the existing transaction by default. See the [MikroORM transactions documentation](https://mikro-orm.io/docs/transactions) for propagation options, isolation levels, and locking.
+مانند `@CreateRequestContext()`، این Decorator شیء `EntityManager` را از طریق Property `em` یا `orm` در کلاس پیدا می‌کند و اگر کلاس هیچ‌یک را نداشته باشد از Context فعلی استفاده می‌کند. هنگام فراخوانی درون یک Transaction دیگر، `em.transactional()` یک Transaction تودرتو (یک Savepoint) آغاز می‌کند، در حالی که `@Transactional()` به‌صورت پیش‌فرض به Transaction موجود می‌پیوندد. برای گزینه‌های Propagation، سطوح Isolation و Locking، [مستندات Transactionهای MikroORM](https://mikro-orm.io/docs/transactions) را ببینید.
 
 #### Serialization
 
-MikroORM entities have a `toJSON()` method that applies MikroORM's [serialization rules](https://mikro-orm.io/docs/serializing): it omits hidden properties, applies custom property serializers, and serializes populated relations as nested objects and unpopulated relations as their primary keys. When a route handler returns an entity, Nest converts it to JSON, so these rules apply automatically.
+Entityهای MikroORM دارای متد `toJSON()` هستند که [قواعد Serialization](https://mikro-orm.io/docs/serializing) در MikroORM را اعمال می‌کند: Propertyهای پنهان را حذف می‌کند، Serializerهای سفارشی Propertyها را اعمال می‌کند، Relationهای بارگذاری‌شده را به‌صورت اشیای تودرتو و Relationهای بارگذاری‌نشده را به‌صورت Primary Key آن‌ها Serialize می‌کند. هنگامی که یک Route Handler یک Entity برمی‌گرداند، Nest آن را به JSON تبدیل می‌کند؛ بنابراین این قواعد به‌صورت خودکار اعمال می‌شوند.
 
-> warning **Warning** Don't use [Nest's built-in serializer](/application/serialization) (the `ClassSerializerInterceptor`) with MikroORM entities. It relies on `class-transformer`, which doesn't understand the wrappers that MikroORM uses for relations: it serializes the internal structure of a `Reference`, and traversing a `Collection` leads to infinite recursion (a "Maximum call stack size exceeded" error).
+> warning **هشدار** از [Serializer داخلی Nest](/application/serialization) (`ClassSerializerInterceptor`) برای Entityهای MikroORM استفاده نکنید. این ابزار به `class-transformer` متکی است که Wrapperهای مورد استفادهٔ MikroORM برای Relationها را نمی‌شناسد: ساختار داخلی یک `Reference` را Serialize می‌کند و پیمایش یک `Collection` به فراخوانی بازگشتی بی‌پایان (خطای «Maximum call stack size exceeded») منجر می‌شود.
 
-Instead, configure serialization on the entity with MikroORM's options:
+در عوض، Serialization را روی خود Entity با گزینه‌های MikroORM پیکربندی کنید:
 
 ```typescript
 // book/book.entity.ts
@@ -434,9 +434,9 @@ export class Book {
 }
 ```
 
-> info **Hint** When entities reference each other, wrap the relation's type in `Rel<T>` (or use `Ref<T>`) from `@mikro-orm/core`, and pass the target entity to the relation decorator, as shown above. Otherwise, TypeScript emits decorator metadata that references the related class directly. In ESM projects, the circular imports between entity files then fail at startup with a `ReferenceError` (e.g., "Cannot access 'Author' before initialization").
+> info **نکته** هنگامی که Entityها به یکدیگر ارجاع می‌دهند، نوع Relation را با استفاده از `Rel<T>` (یا `Ref<T>`) از `@mikro-orm/core` مشخص کنید و Entity مقصد را همان‌طور که در بالا نشان داده شده است به Decorator مربوط به Relation ارسال کنید. در غیر این صورت، TypeScript مقدار Decorator Metadata را طوری تولید می‌کند که مستقیماً به کلاس مرتبط ارجاع دهد. در پروژه‌های ESM، Importهای چرخه‌ای میان فایل‌های Entity در زمان راه‌اندازی با خطای `ReferenceError` (مانند «Cannot access 'Author' before initialization») شکست می‌خورند.
 
-To control serialization for a single route handler, convert the entity explicitly with the `serialize()` function, which is exported by your driver package and by `@mikro-orm/core`. It accepts options such as `populate`, `exclude`, `fields`, and `groups`:
+برای کنترل Serialization در یک Route Handler مشخص، Entity را به‌صراحت با تابع `serialize()` تبدیل کنید که توسط Driver پکیج شما و همچنین `@mikro-orm/core` Export شده است. این تابع گزینه‌هایی مانند `populate`، `exclude`، `fields` و `groups` را می‌پذیرد:
 
 ```typescript
 @Get(':id')
@@ -446,11 +446,11 @@ async findOne(@Param('id', ParseIntPipe) id: number) {
 }
 ```
 
-To get a plain object with the default rules applied, call `wrap(entity).toObject()`.
+برای دریافت یک شیء ساده با قواعد پیش‌فرض اعمال‌شده، `wrap(entity).toObject()` را فراخوانی کنید.
 
-#### Multiple databases
+#### چند پایگاه‌داده
 
-To connect to multiple databases, call `MikroOrmModule.forRoot()` once per database, and give each connection a unique `contextName`. In this setup, set `registerRequestContext` to `false` on every connection, because the default middleware only works with a single, unnamed connection. Instead, import `MikroOrmModule.forMiddleware()` once. Its middleware creates a request context that covers all connections:
+برای اتصال به چند پایگاه‌داده، `MikroOrmModule.forRoot()` را یک بار به‌ازای هر پایگاه‌داده فراخوانی کنید و به هر Connection یک `contextName` یکتا بدهید. در این پیکربندی، `registerRequestContext` را روی تمام Connectionها برابر `false` قرار دهید، زیرا Middleware پیش‌فرض تنها با یک Connection بدون نام کار می‌کند. در عوض، `MikroOrmModule.forMiddleware()` را یک بار Import کنید. Middleware آن یک Request Context می‌سازد که تمام Connectionها را پوشش می‌دهد:
 
 ```typescript
 // app.module.ts
@@ -485,9 +485,9 @@ import { Photo } from './photo/photo.entity.js';
 export class AppModule {}
 ```
 
-> warning **Notice** If you use `MikroOrmModule.forRootAsync()`, set the `contextName` next to `useFactory`, not inside the options object that the factory returns.
+> warning **توجه** اگر از `MikroOrmModule.forRootAsync()` استفاده می‌کنید، `contextName` را کنار `useFactory` تنظیم کنید، نه درون شیء گزینه‌هایی که Factory برمی‌گرداند.
 
-With this setup, pass the context name to the `forFeature()` method and the `@InjectRepository()` decorator:
+با این پیکربندی، نام Context را به متد `forFeature()` و Decorator `@InjectRepository()` ارسال کنید:
 
 ```typescript
 // album/album.module.ts
@@ -498,7 +498,7 @@ With this setup, pass the context name to the `forFeature()` method and the `@In
 export class AlbumModule {}
 ```
 
-To inject the `MikroORM` or `EntityManager` of a specific connection, use the `@InjectMikroORM()` and `@InjectEntityManager()` decorators:
+برای تزریق `MikroORM` یا `EntityManager` یک Connection مشخص، از Decoratorهای `@InjectMikroORM()` و `@InjectEntityManager()` استفاده کنید:
 
 ```typescript
 // album/album.service.ts
@@ -520,13 +520,13 @@ export class AlbumService {
 }
 ```
 
-To inject all registered `MikroORM` instances as an array, use the `@InjectMikroORMs()` decorator.
+برای تزریق تمام Instanceهای ثبت‌شدهٔ `MikroORM` به‌صورت یک آرایه، از Decorator `@InjectMikroORMs()` استفاده کنید.
 
-#### Testing
+#### تست
 
-When unit testing an application, you usually want to avoid a database connection, which keeps test suites independent and fast. However, your classes might depend on repositories and the `EntityManager`. To resolve these classes, provide mock implementations using [custom providers](/fundamentals/custom-providers).
+در زمان اجرای Unit Test برای یک برنامه، معمولاً می‌خواهید از اتصال به پایگاه‌داده پرهیز کنید تا مجموعهٔ تست‌ها مستقل و سریع بماند. با این حال، کلاس‌های شما ممکن است به Repositoryها و `EntityManager` وابسته باشند. برای Resolve کردن این کلاس‌ها، پیاده‌سازی‌های Mock را با استفاده از [Providerهای سفارشی](/fundamentals/custom-providers) ارائه دهید.
 
-The `@mikro-orm/nestjs` package exposes a `getRepositoryToken()` function that returns a prepared injection token based on a given entity (e.g., `'PhotoRepository'` for the `Photo` entity), allowing you to mock the repository. For a custom repository, use its class as the token:
+پکیج `@mikro-orm/nestjs` تابع `getRepositoryToken()` را ارائه می‌دهد که بر اساس Entity داده‌شده یک Injection Token آماده برمی‌گرداند (برای نمونه `'PhotoRepository'` برای Entity `Photo`) و به شما امکان می‌دهد Repository را Mock کنید. برای یک Repository سفارشی، از خود کلاس آن به‌عنوان Token استفاده کنید:
 
 ```typescript
 import { Module } from '@nestjs/common';
@@ -552,13 +552,13 @@ import { PhotoService } from './photo.service.js';
 export class PhotoModule {}
 ```
 
-Now the `mockedRepository` object is injected wherever a class in this module asks for the `Photo` repository using the `@InjectRepository(Photo)` decorator. For [multiple databases](/data/mikroorm#multiple-databases), pass the context name as the second argument, e.g., `getRepositoryToken(Album, 'albums')`.
+اکنون هرجا یک کلاس در این Module با استفاده از Decorator `@InjectRepository(Photo)` درخواست Repository مربوط به `Photo` را داشته باشد، شیء `mockedRepository` تزریق می‌شود. برای [چند پایگاه‌داده](/data/mikroorm#چند-پایگاهداده)، نام Context را به‌عنوان آرگومان دوم ارسال کنید، برای نمونه `getRepositoryToken(Album, 'albums')`.
 
-#### Async configuration
+#### پیکربندی ناهمزمان
 
-When you need to pass module options asynchronously instead of statically, use the `forRootAsync()` method. As with most dynamic modules, Nest provides several techniques for async configuration.
+هنگامی که نیاز دارید گزینه‌های Module را به‌جای حالت ایستا، به‌صورت ناهمزمان ارسال کنید، از متد `forRootAsync()` استفاده کنید. مانند بیشتر Dynamic Moduleها، Nest چند روش برای پیکربندی ناهمزمان ارائه می‌دهد.
 
-One technique is to use a factory function. Like other [factory providers](/fundamentals/custom-providers#factory-providers-usefactory), the factory function can be `async` and can inject dependencies through `inject`:
+یک روش، استفاده از تابع Factory است. مانند سایر [Factory Providerها](/fundamentals/custom-providers#factory-providers-usefactory)، تابع Factory می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند:
 
 ```typescript
 MikroOrmModule.forRootAsync({
@@ -573,9 +573,9 @@ MikroOrmModule.forRootAsync({
 });
 ```
 
-> warning **Warning** Set the `driver` option next to `useFactory`, as shown above. The module needs to know the driver before it calls the factory, to register the driver-specific `EntityManager` and `MikroORM` classes as injection tokens. Without it, injecting the `EntityManager` from your driver package fails with a dependency resolution error.
+> warning **هشدار** گزینهٔ `driver` را همان‌طور که در بالا نشان داده شده است، کنار `useFactory` تنظیم کنید. Module باید پیش از فراخوانی Factory از Driver مطلع باشد تا کلاس‌های `EntityManager` و `MikroORM` مخصوص آن Driver را به‌عنوان Injection Token ثبت کند. اگر این گزینه را تنظیم نکنید، Nest هنگام تزریق `EntityManager` از Driver پکیج شما نمی‌تواند وابستگی را Resolve کند و خطا می‌دهد.
 
-Alternatively, you can configure the `MikroOrmModule` using a class instead of a factory, as shown below:
+به‌عنوان جایگزین، می‌توانید `MikroOrmModule` را به‌جای Factory، با یک کلاس به شکل زیر پیکربندی کنید:
 
 ```typescript
 MikroOrmModule.forRootAsync({
@@ -584,7 +584,7 @@ MikroOrmModule.forRootAsync({
 });
 ```
 
-The construction above instantiates `MikroOrmConfigService` inside `MikroOrmModule`, using it to create the required options object. In this example, the `MikroOrmConfigService` has to implement the `MikroOrmOptionsFactory` interface, as shown below. The `MikroOrmModule` calls the `createMikroOrmOptions()` method on the instantiated object of the supplied class.
+ساختار بالا `MikroOrmConfigService` را درون `MikroOrmModule` نمونه‌سازی می‌کند و از آن برای ساخت شیء گزینه‌های مورد نیاز استفاده می‌کند. در این مثال، `MikroOrmConfigService` باید Interface `MikroOrmOptionsFactory` را همان‌طور که در زیر نشان داده شده است پیاده‌سازی کند. `MikroOrmModule` متد `createMikroOrmOptions()` را روی Instance ساخته‌شده از کلاس ارائه‌شده فراخوانی می‌کند.
 
 ```typescript
 import { Injectable } from '@nestjs/common';
@@ -603,7 +603,7 @@ export class MikroOrmConfigService implements MikroOrmOptionsFactory {
 }
 ```
 
-To reuse an existing options provider instead of creating a private copy inside the `MikroOrmModule`, use the `useExisting` syntax. The provider must implement the `MikroOrmOptionsFactory` interface, and a module listed in `imports` must export it:
+برای استفادهٔ مجدد از یک Provider موجود برای گزینه‌ها به‌جای ساخت یک Instance اختصاصی درون `MikroOrmModule`، از ساختار `useExisting` استفاده کنید. این Provider باید Interface `MikroOrmOptionsFactory` را پیاده‌سازی کند و یک Module موجود در `imports` باید آن را Export کرده باشد:
 
 ```typescript
 MikroOrmModule.forRootAsync({
@@ -613,9 +613,9 @@ MikroOrmModule.forRootAsync({
 });
 ```
 
-#### Application shutdown
+#### خاموش شدن برنامه
 
-The `MikroOrmModule` closes the ORM and its database connection in the `onApplicationShutdown()` lifecycle hook, which Nest calls when you call `app.close()`. By default, however, Nest doesn't listen for process termination signals such as `SIGTERM`, so the connection isn't closed when the process is terminated. To close it in that case too, enable [shutdown hooks](/fundamentals/lifecycle-events#application-shutdown):
+`MikroOrmModule` در Lifecycle Hook `onApplicationShutdown()`، که Nest هنگام فراخوانی `app.close()` اجرا می‌کند، ORM و Connection پایگاه‌دادهٔ آن را می‌بندد. با این حال، Nest به‌صورت پیش‌فرض به Signalهای خاتمهٔ فرایند مانند `SIGTERM` گوش نمی‌دهد؛ بنابراین هنگام خاتمه یافتن فرایند، Connection بسته نمی‌شود. برای بستن آن در این حالت نیز، [Shutdown Hookها](/fundamentals/lifecycle-events#application-shutdown) را فعال کنید:
 
 ```typescript
 // main.ts
@@ -632,10 +632,10 @@ await bootstrap();
 
 #### Observability
 
-[NestJS Observe](https://www.observe.nestjs.com/?ref=docs-mikroorm 'NestJS Observe'), our official observability platform, records MikroORM queries with no configuration. On PostgreSQL, MySQL, and MongoDB, the SDK instruments the driver underneath (`pg`, `mysql2`, or `mongodb`, including a nested copy MikroORM installs when versions disagree), so every statement is a span under the provider method that ran it, with its values removed, and a slow request shows which query it was waiting on. MariaDB, SQLite, and SQL Server aren't covered yet. See [Database queries and outbound HTTP](/observability/sdk#database-queries-and-outbound-http).
+[NestJS Observe](https://www.observe.nestjs.com/?ref=docs-mikroorm 'NestJS Observe')، پلتفرم رسمی Observability ما، Queryهای MikroORM را بدون هیچ پیکربندی ثبت می‌کند. در PostgreSQL، MySQL و MongoDB، SDK روی Driver زیربنایی (`pg`، `mysql2` یا `mongodb`، از جمله نسخهٔ تودرتویی که MikroORM هنگام ناسازگاری نسخه‌ها نصب می‌کند) Instrumentation انجام می‌دهد؛ بنابراین هر دستور بدون مقادیر پارامترها به‌صورت یک Span زیر متد اجراکنندهٔ آن در Provider ثبت می‌شود، و یک Request کند نشان می‌دهد در انتظار کدام Query بوده است. MariaDB، SQLite و SQL Server هنوز پوشش داده نشده‌اند. بخش [Queryهای پایگاه‌داده و HTTP خروجی](/observability/sdk#queryهای-پایگاهداده-و-http-خروجی) را ببینید.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/sql.webp" alt="A query opened in the waterfall" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/sql.webp" alt="یک Query بازشده در نمای Waterfall" /></figure>
 
-#### Example
+#### مثال
 
-For complete applications that use NestJS with MikroORM, see the [nestjs-realworld-example-app](https://github.com/mikro-orm/nestjs-realworld-example-app) and [nestjs-example-app](https://github.com/mikro-orm/nestjs-example-app) repositories.
+برای مشاهدهٔ برنامه‌های کاملی که از NestJS با MikroORM استفاده می‌کنند، مخازن [nestjs-realworld-example-app](https://github.com/mikro-orm/nestjs-realworld-example-app) و [nestjs-example-app](https://github.com/mikro-orm/nestjs-example-app) را ببینید.
