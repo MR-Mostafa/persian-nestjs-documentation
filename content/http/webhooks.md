@@ -1,84 +1,84 @@
-### Webhooks
+### Webhookها
 
-`@nestjs/webhooks` sends signed, retried webhooks to your partners after the transaction commits, and verifies the webhooks you receive on their raw body.
+پکیج `@nestjs/webhooks` پس از Commit شدن Transaction، Webhookهای امضاشده را برای شرکای شما می‌فرستد و در صورت شکست، برای ارسال دوباره تلاش می‌کند. این پکیج Webhookهای دریافتی را هم بر اساس Body خام آن‌ها اعتبارسنجی می‌کند.
 
-> info **Hint** For a payment provider's webhooks in a complete shop, follow [Accept payments with webhooks in Node.js](/tutorials/payments-webhooks).
+> info **نکته** برای مشاهدهٔ کاربرد Webhookهای یک ارائه‌دهندهٔ پرداخت در یک فروشگاه کامل، راهنمای [پذیرش پرداخت با Webhookها در Node.js](/tutorials/payments-webhooks) را دنبال کنید.
 
-An online store for cat food and supplies sells to cat shelters and resellers that buy in bulk, through its API. Northside Pet Supplies, a reseller, places an order and wants to know when it ships and when it's cancelled, without polling: a webhook to its warehouse system. The store receives webhooks too: the payment provider reports payments, and the carrier reports shipments. Both directions look simple, and both go wrong in the same ways:
+یک فروشگاه آنلاین غذای گربه و ملزومات حیوانات، محصولات خود را از طریق API به پناهگاه‌های گربه و فروشندگان واسطه‌ای می‌فروشد که به‌صورت عمده خرید می‌کنند. Northside Pet Supplies که یک فروشندهٔ واسطه است، سفارشی ثبت می‌کند و می‌خواهد بدون Polling متوجه شود سفارش چه زمانی ارسال و چه زمانی لغو می‌شود: برای این کار، سامانهٔ انبارش باید یک Webhook دریافت کند. فروشگاه نیز Webhook دریافت می‌کند: ارائه‌دهندهٔ پرداخت، پرداخت‌ها را گزارش می‌دهد و شرکت حمل‌ونقل، ارسال‌ها را اعلام می‌کند. هر دو مسیر در ظاهر ساده به نظر می‌رسند و هر دو به شکل‌های مشابهی دچار خطا می‌شوند:
 
-- **Sending.** A `fetch()` after the order commits is lost when the process dies in between, and sent for a transaction that then rolls back. A retry sends the same event twice without telling the partner so. Every partner writes its own verifier for a homemade signature. A partner that is down for an hour is hammered, a dead endpoint is never turned off, and nobody can answer "did you send it?". And the URL the partner typed is a server-side request forgery waiting to happen: `https://169.254.169.254/` answers with the cloud credentials.
-- **Receiving.** The signature is checked on a body the framework parsed and serialized again (a stray space breaks it, and a tampered body can pass), compared with `===` instead of in constant time, with no timestamp window, and a redelivered event runs the handler twice: an order marked paid twice, or shipped twice.
+- **ارسال.** یک `fetch()` پس از Commit شدن سفارش، اگر Process در این میان متوقف شود از دست می‌رود و برای یک Transaction که پس از آن Rollback می‌شود نیز ارسال می‌شود. تلاش مجدد، همان Event را دو بار بدون اطلاع به شریک ارسال می‌کند. هر شریک برای روش امضای اختصاصی، Verifier خودش را می‌نویسد. شریکی که یک ساعت از دسترس خارج باشد زیر بار Requestها می‌رود، یک Endpoint ازکارافتاده هرگز غیرفعال نمی‌شود و هیچ‌کس نمی‌تواند به پرسش «آیا آن را ارسال کردید؟» پاسخ دهد. علاوه‌بر این، URL واردشده توسط شریک می‌تواند به یک حملهٔ Server-Side Request Forgery منجر شود: نشانی `https://169.254.169.254/` با Credentialهای ابری پاسخ می‌دهد.
+- **دریافت.** امضا روی Body پس از تجزیه و Serialize مجدد توسط Framework بررسی می‌شود (یک فاصلهٔ اضافی آن را خراب می‌کند و یک Body دست‌کاری‌شده ممکن است عبور کند)، به‌جای مقایسه در زمان ثابت با `===` مقایسه می‌شود، پنجرهٔ Timestamp ندارد و ارسال مجدد یک Event باعث می‌شود Handler دو بار اجرا شود: سفارشی که دو بار پرداخت‌شده ثبت می‌شود یا دو بار ارسال می‌شود.
 
-`@nestjs/webhooks` makes both directions one thing to configure. Outgoing webhooks travel through the [outbox](/reliability/outbox): `webhooks.dispatch()` adds the message in the same transaction as the order, and after the commit a worker fans it out to the partner's endpoints, signs each request the way [Standard Webhooks](https://www.standardwebhooks.com) specifies, retries with backoff for about two days, keeps a log of every attempt, and replays on request. Incoming webhooks are one decorator, `@VerifyWebhook()`, which checks the signature on the raw body and skips redeliveries.
+`@nestjs/webhooks` امکان پیکربندی هر دو مسیر را یکجا فراهم می‌کند. Webhookهای خروجی از طریق [Outbox](/reliability/outbox) منتقل می‌شوند: `webhooks.dispatch()` پیام را در همان Transaction سفارش اضافه می‌کند و پس از Commit، یک Worker آن را میان Endpointهای شریک Fan-out می‌کند، هر Request را مطابق استاندارد [Standard Webhooks](https://www.standardwebhooks.com) امضا می‌کند، حدود دو روز با Backoff تلاش مجدد انجام می‌دهد، Log تمام تلاش‌ها را نگه می‌دارد و در صورت درخواست، ارسال مجدد انجام می‌دهد. برای دریافت Webhookها تنها به یک Decorator یعنی `@VerifyWebhook()` نیاز دارید که امضا را روی Body خام بررسی می‌کند و ارسال‌های تکراری را نادیده می‌گیرد.
 
-In this tutorial, you'll add webhooks to the store's order API, on PostgreSQL with Drizzle:
+در این آموزش، Webhookها را به API سفارش‌های فروشگاه، روی PostgreSQL و با Drizzle اضافه می‌کنید:
 
-- Partners subscribe to `order.shipped` and `order.cancelled` through the API, and see their secret once.
-- The API sends the webhooks after the commit, signed, and retries them while a partner is down.
-- Partners read their delivery log, and ask for a replay.
-- The API receives the payment provider's payment webhooks (Standard Webhooks) and the carrier's shipment webhooks (Stripe's scheme), verified on the raw body and processed exactly once.
-- Secrets rotate without a gap, and a URL that points inside the store's network is refused.
+- شرکا از طریق API در `order.shipped` و `order.cancelled` مشترک می‌شوند و Secret خود را تنها یک بار می‌بینند.
+- API پس از Commit، Webhookها را به‌صورت امضاشده ارسال می‌کند و هنگام از دسترس خارج بودن شریک، آن‌ها را دوباره امتحان می‌کند.
+- شرکا Log تحویل خود را می‌خوانند و درخواست Replay می‌دهند.
+- API، Webhookهای پرداخت ارائه‌دهندهٔ پرداخت (Standard Webhooks) و Webhookهای ارسال شرکت حمل‌ونقل (طرح Stripe) را دریافت کرده، روی Body خام اعتبارسنجی می‌کند و دقیقاً یک بار پردازش می‌کند.
+- چرخش Secretها بدون وقفه انجام می‌شود و هر URL که به درون شبکهٔ فروشگاه اشاره کند رد می‌شود.
 
-#### Installation
+#### نصب
 
-To get started, install the required dependency:
+برای شروع، وابستگی مورد نیاز را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/webhooks
 ```
 
-The tutorial runs on PostgreSQL, through [Drizzle ORM](https://orm.drizzle.team) and [`@nestjs/drizzle`](/data/drizzle) with the `pg` driver: the endpoints and the delivery log live in the database the orders live in, on a database server that outlives any instance of the application. Using TypeORM, or MySQL? Follow the tutorial, and see "With TypeORM" and "With MySQL" in [Keep webhooks in your database](/http/webhooks#keep-webhooks-in-your-database) for what changes.
+این آموزش روی PostgreSQL و از طریق [Drizzle ORM](https://orm.drizzle.team) و [`@nestjs/drizzle`](/data/drizzle) با Driver `pg` اجرا می‌شود: Endpointها و Log تحویل در همان پایگاه‌داده‌ای نگهداری می‌شوند که سفارش‌ها در آن قرار دارند، روی یک Server پایگاه‌داده که فراتر از عمر هر نمونه از برنامه باقی می‌ماند. از TypeORM یا MySQL استفاده می‌کنید؟ این آموزش را دنبال کنید و بخش‌های «با TypeORM» و «با MySQL» را در [نگهداری Webhookها در پایگاه‌داده](/http/webhooks#نگهداری-webhookها-در-پایگاهداده) برای اطلاع از تفاوت‌ها ببینید.
 
-Outgoing webhooks are outbox messages, and incoming ones are deduplicated with the outbox's inbox, so the application runs the outbox too (`@nestjs/outbox`, installed and set up in [the outbox tutorial](/reliability/outbox)).
+Webhookهای خروجی در واقع پیام‌های Outbox هستند و Inbox مربوط به Outbox از پردازش دوبارهٔ Webhookهای ورودی جلوگیری می‌کند؛ بنابراین برنامه Outbox را نیز اجرا می‌کند (`@nestjs/outbox` که در [آموزش Outbox](/reliability/outbox) نصب و راه‌اندازی شده است).
 
-The example application, the online store's order API, keeps its catalog, the partners that call it, and their orders in three tables of its own, which the later sections read and write. They're the example's data, not something webhooks need: the webhooks' and the outbox's tables belong to their stores, which create them, as [Keep webhooks in your database](/http/webhooks#keep-webhooks-in-your-database) shows.
+برنامهٔ نمونه، یعنی API سفارش‌های فروشگاه آنلاین، فهرست محصولات، شرکایی که API را فراخوانی می‌کنند و سفارش‌های آن‌ها را در سه جدول اختصاصی نگه می‌دارد. در بخش‌های بعدی داده‌ها را از این جدول‌ها می‌خوانیم و در آن‌ها می‌نویسیم. این داده‌ها مختص مثال‌اند و Webhookها به آن‌ها نیازی ندارند: جدول‌های Webhook و Outbox متعلق به Storeهای خودشان هستند و همان Storeها آن‌ها را ایجاد می‌کنند، همان‌طور که در [نگهداری Webhookها در پایگاه‌داده](/http/webhooks#نگهداری-webhookها-در-پایگاهداده) نشان داده شده است.
 
-`products` is the catalog:
+جدول `products` فهرست محصولات است:
 
-| Column | Type | Notes |
+| ستون | نوع | توضیحات |
 | --- | --- | --- |
-| `id` | `text` | Primary key, such as `salmon-kibble-2kg` |
-| `name` | `text` | The display name, such as `Salmon kibble, 2 kg` |
-| `price` | `integer` | In cents |
+| `id` | `text` | کلید اصلی، مانند `salmon-kibble-2kg` |
+| `name` | `text` | نام نمایشی، مانند `Salmon kibble, 2 kg` |
+| `price` | `integer` | به سنت |
 
-`partners` holds the cat shelters and resellers that buy in bulk over the API, and receive its webhooks:
+جدول `partners` اطلاعات پناهگاه‌های گربه و فروشندگان واسطه‌ای را نگه می‌دارد که به‌صورت عمده از طریق API خرید می‌کنند و Webhookهای آن را دریافت می‌کنند:
 
-| Column | Type | Notes |
+| ستون | نوع | توضیحات |
 | --- | --- | --- |
-| `id` | `text` | Primary key, such as `northside` |
-| `name` | `text` | The display name, such as `Northside Pet Supplies` |
-| `api_key_hash` | `text` | The SHA-256 of the partner's API key, in hex. Unique |
+| `id` | `text` | کلید اصلی، مانند `northside` |
+| `name` | `text` | نام نمایشی، مانند `Northside Pet Supplies` |
+| `api_key_hash` | `text` | مقدار SHA-256 کلید API شریک، در قالب Hex. یکتا |
 
-`orders` holds the partners' orders, whose `status` goes from `placed` to `paid` and `shipped`, or to `cancelled`:
+جدول `orders` سفارش‌های شرکا را نگه می‌دارد. مقدار `status` هر سفارش از `placed` به `paid` و `shipped`، یا به `cancelled` تغییر می‌کند:
 
-| Column | Type | Notes |
+| ستون | نوع | توضیحات |
 | --- | --- | --- |
-| `id` | `text` | Primary key |
-| `partner_id` | `text` | References `partners.id` |
-| `items` | `jsonb` | The order's lines, as a JSON array: each line's `productId`, `quantity` and unit `price` (in cents) |
-| `total` | `integer` | In cents |
-| `status` | `text` | `placed`, `paid`, `shipped` or `cancelled` |
-| `payment_id` | `text` | Nullable: set when the order is paid |
-| `tracking_number` | `text` | Nullable: set when the order is shipped |
+| `id` | `text` | کلید اصلی |
+| `partner_id` | `text` | ارجاع به `partners.id` |
+| `items` | `jsonb` | اقلام سفارش به‌صورت آرایهٔ JSON: مقادیر `productId`، `quantity` و `price` واحد (به سنت) برای هر قلم |
+| `total` | `integer` | به سنت |
+| `status` | `text` | `placed`، `paid`، `shipped` یا `cancelled` |
+| `payment_id` | `text` | Nullable: هنگام پرداخت سفارش مقداردهی می‌شود |
+| `tracking_number` | `text` | Nullable: هنگام ارسال سفارش مقداردهی می‌شود |
 
-The other columns aren't nullable.
+سایر ستون‌ها Nullable نیستند.
 
-The catalog has two products, `salmon-kibble-2kg` at 2499 cents and `clumping-litter-10l` at 1599 cents, and the two partners have sample API keys (issue real ones from your partner onboarding):
+فهرست محصولات دو کالا دارد: `salmon-kibble-2kg` با قیمت 2499 سنت و `clumping-litter-10l` با قیمت 1599 سنت، و دو شریک نیز کلیدهای API نمونه دارند (در محیط واقعی هنگام ثبت‌نام شرکا کلیدهای واقعی صادر کنید):
 
-| Partner | `id` | API key |
+| شریک | `id` | کلید API |
 | --- | --- | --- |
-| Northside Pet Supplies, a reseller | `northside` | `partner_northside_7c1d2e` |
+| Northside Pet Supplies، یک فروشندهٔ واسطه | `northside` | `partner_northside_7c1d2e` |
 | Riverside Cat Shelter | `riverside` | `partner_riverside_91ab44` |
 
-#### Keep webhooks in your database
+#### نگهداری Webhookها در پایگاه‌داده
 
-There's nothing to create for webhooks, or for the outbox they travel through: no tables, entities or Prisma models. Register their two stores, and each creates its own schema, `nest_webhooks` and `nest_outbox`, and migrates it: at startup in development and in tests, and in production with `npx @nestjs/webhooks migrate` and `npx @nestjs/outbox migrate`, or with their `migrationSql()` in your own migrations.
+برای Webhookها یا Outbox محل عبور آن‌ها نیازی نیست چیزی بسازید: نه جدولی، نه Entity و نه Prisma Model. کافی است دو Store آن‌ها را ثبت کنید تا هر کدام Schema اختصاصی خود یعنی `nest_webhooks` و `nest_outbox` را بسازد و Migration آن را اعمال کند: در محیط توسعه و Testها هنگام راه‌اندازی، و در محیط Production با `npx @nestjs/webhooks migrate` و `npx @nestjs/outbox migrate` یا با استفاده از `migrationSql()` آن‌ها در Migrationهای خودتان.
 
-The package keeps the endpoints, with their secrets, the messages it dispatched, their deliveries and the log of every attempt in a **store**, which it reads through two contracts, `WebhookEndpointStore` and `WebhookDeliveryStore`. Until you register one, the module keeps them in memory: fine for a first run, but a restart loses every pending delivery, and two instances don't share them.
+این پکیج، Endpointها و Secretهای آن‌ها، پیام‌های Dispatchشده، تحویل‌ها و Log هر تلاش را در یک **Store** نگه می‌دارد و از طریق دو قرارداد `WebhookEndpointStore` و `WebhookDeliveryStore` به آن‌ها دسترسی دارد. تا زمانی که Store ثبت نکنید، Module آن‌ها را در حافظه نگه می‌دارد: برای اولین اجرا مناسب است، اما با راه‌اندازی مجدد تمام تحویل‌های در انتظار از دست می‌روند و دو نمونهٔ هم‌زمان آن‌ها را به اشتراک نمی‌گذارند.
 
-> warning **Warning** With `NODE_ENV=production` and no store registered, startup fails, unless you set `allowInMemoryStorage: true`.
+> warning **هشدار** در حالت `NODE_ENV=production` و بدون ثبت Store، راه‌اندازی برنامه با خطا متوقف می‌شود، مگر اینکه `allowInMemoryStorage: true` را تنظیم کنید.
 
-On PostgreSQL, register the package's store, `PostgresWebhookStore` from `@nestjs/webhooks/postgres`. The outbox needs one too, for the messages that carry dispatched webhooks out of your transaction and for the inbox that deduplicates incoming ones: `PostgresOutboxStore` from `@nestjs/outbox/postgres`, as in [the outbox tutorial](/reliability/outbox#keep-messages-in-your-database). Both run their SQL through the database client your application already has, and keep their tables in schemas of their own. They're ordinary providers, registered once, in the root module, next to `WebhooksModule` and `OutboxModule`: all four are application-wide. `AppModule` creates each with a factory that injects the Drizzle database and its package's storage registry, which the store registers itself with:
+در PostgreSQL، Store اختصاصی پکیج یعنی `PostgresWebhookStore` را از `@nestjs/webhooks/postgres` ثبت کنید. Outbox نیز برای نگهداری پیام‌هایی که Webhookهای Dispatchشده را از Transaction شما خارج می‌کنند و برای Inbox که از پردازش مجدد Webhookهای ورودی جلوگیری می‌کند، به یک Store نیاز دارد: `PostgresOutboxStore` از `@nestjs/outbox/postgres`، مطابق [آموزش Outbox](/reliability/outbox#keep-messages-in-your-database). هر دو، دستورات SQL خود را از طریق Client پایگاه‌داده‌ای که برنامه از پیش دارد اجرا می‌کنند و جدول‌هایشان را در Schemaهای اختصاصی خود نگه می‌دارند. این‌ها Providerهای معمولی هستند که یک بار در Root Module، در کنار `WebhooksModule` و `OutboxModule` ثبت می‌شوند: هر چهار مورد در سطح کل برنامه در دسترس‌اند. `AppModule` هر کدام را با یک Factory می‌سازد که پایگاه‌دادهٔ Drizzle و Registry ذخیره‌سازی پکیج متناظر را تزریق می‌کند تا Store خودش را در آن ثبت کند:
 
 ```typescript
 @@filename(app.module)
@@ -98,29 +98,29 @@ On PostgreSQL, register the package's store, `PostgresWebhookStore` from `@nestj
 },
 ```
 
-`fromDrizzle(db)` is the stores' **executor**: it runs their statements through your Drizzle database, whichever driver it uses, such as `pg` or PGlite. `fromPg(pool)`, `fromTypeOrm(dataSource)`, `fromPrisma(prisma)` and `fromKysely(db)` do the same for a node-postgres pool, TypeORM, Prisma and Kysely. `@nestjs/webhooks/postgres` and `@nestjs/outbox/postgres` both export them, so `AppModule` imports `fromDrizzle` once, for both stores. At startup, each module logs the store it uses.
+تابع `fromDrizzle(db)` نقش **Executor** را برای Storeها دارد: دستورات آن‌ها را از طریق پایگاه‌دادهٔ Drizzle شما، صرف‌نظر از Driver مورد استفاده (مانند `pg` یا PGlite)، اجرا می‌کند. توابع `fromPg(pool)`، `fromTypeOrm(dataSource)`، `fromPrisma(prisma)` و `fromKysely(db)` همین کار را برای Pool مربوط به node-postgres، TypeORM، Prisma و Kysely انجام می‌دهند. هر دو پکیج `@nestjs/webhooks/postgres` و `@nestjs/outbox/postgres` آن‌ها را Export می‌کنند، بنابراین `AppModule` تابع `fromDrizzle` را یک بار برای هر دو Store Import می‌کند. هنگام راه‌اندازی، هر Module نام Store مورد استفادهٔ خود را Log می‌کند.
 
-**The schema.** The webhook store keeps its tables in a schema of its own, `nest_webhooks` (the `schema` option names another). On MySQL, which has no schemas, they're tables of the connection's database, with the schema's name as their prefix: `nest_webhooks_endpoints` and so on.
+**ساختار Schema.** Store مربوط به Webhook جدول‌های خود را در Schema اختصاصی خود یعنی `nest_webhooks` نگه می‌دارد (گزینهٔ `schema` نام دیگری تعیین می‌کند). در MySQL که Schema ندارد، این‌ها جدول‌هایی در پایگاه‌دادهٔ اتصال هستند که نام Schema به‌عنوان پیشوند آن‌ها قرار می‌گیرد: `nest_webhooks_endpoints` و به همین ترتیب.
 
-| Table | What it holds |
+| جدول | محتوا |
 | --- | --- |
-| `nest_webhooks.endpoints` | The partners' endpoints: URL, event types, tenant, and secrets |
-| `nest_webhooks.messages` | What was dispatched, byte for byte |
-| `nest_webhooks.deliveries` | One per message and endpoint, with its status, attempts and lease |
-| `nest_webhooks.delivery_attempts` | The log: every attempt, with the status code, the response and how long it took |
-| `nest_webhooks.migrations` | The versions of the store's schema applied |
+| `nest_webhooks.endpoints` | Endpointهای شرکا: URL، انواع Event، Tenant و Secretها |
+| `nest_webhooks.messages` | دقیقاً همان چیزی که Dispatch شده است، بایت‌به‌بایت |
+| `nest_webhooks.deliveries` | یک ردیف به‌ازای هر پیام و Endpoint، به‌همراه وضعیت، تعداد تلاش‌ها و Lease آن |
+| `nest_webhooks.delivery_attempts` | Log: هر تلاش به‌همراه Status Code، Response و مدت‌زمان آن |
+| `nest_webhooks.migrations` | نسخه‌های اعمال‌شده از Schema مربوط به Store |
 
-The outbox's store keeps its messages, dead letters and inbox in `nest_outbox` (`nest_outbox_messages` and so on, on MySQL), as in [the outbox tutorial](/reliability/outbox#keep-messages-in-your-database). They belong to the stores: your migrations don't create them, and your own tables can't collide with them. A few choices in there matter to the package:
+Store مربوط به Outbox پیام‌ها، Dead Letterها و Inbox خود را در `nest_outbox` (در MySQL به‌شکل `nest_outbox_messages` و نظایر آن) نگه می‌دارد، مطابق [آموزش Outbox](/reliability/outbox#keep-messages-in-your-database). این جدول‌ها متعلق به Storeها هستند: Migrationهای شما آن‌ها را ایجاد نمی‌کنند و جدول‌های خودتان نیز با آن‌ها تداخل پیدا نمی‌کنند. چند تصمیم طراحی در این بخش برای پکیج اهمیت دارد:
 
-- An endpoint's secrets are a JSON array, newest first: during a rotation, the old secret stays for the overlap, with an expiry. With `encryption` configured (see [Register the modules](/http/webhooks#register-the-modules)), what is stored is sealed.
-- A message's `body` is `text`, not `jsonb`. It is the exact JSON that was signed and sent, and `jsonb` would reformat it: a partner storing the request and its signature could no longer verify a replay.
-- A delivery is unique per message and endpoint. The fan-out that creates deliveries runs after the commit, inside the outbox, so it can run twice; the unique key makes the second run insert nothing.
-- No foreign key from a delivery to its endpoint: a deleted endpoint's log stays. Attempts go with their delivery.
-- Times are epoch milliseconds (`bigint`), from the package's clock, never the database's.
+- Secretهای یک Endpoint به‌صورت یک آرایهٔ JSON ذخیره می‌شوند که جدیدترین آن‌ها در ابتدا قرار دارد: هنگام چرخش، Secret قدیمی برای دورهٔ هم‌پوشانی همراه با زمان انقضا باقی می‌ماند. در صورت پیکربندی `encryption` (بخش [ثبت Moduleها](/http/webhooks#ثبت-moduleها) را ببینید)، داده‌ها هنگام ذخیره‌سازی رمزگذاری می‌شوند.
+- ستون `body` پیام از نوع `text` است، نه `jsonb`. این دقیقاً همان JSON است که امضا و ارسال شده و `jsonb` قالب‌بندی آن را تغییر می‌دهد: در آن صورت شریکی که Request و امضای آن را ذخیره کرده دیگر نمی‌تواند یک Replay را اعتبارسنجی کند.
+- هر Delivery به‌ازای هر ترکیب پیام و Endpoint یکتا است. فرایند Fan-out که Deliveryها را می‌سازد پس از Commit و درون Outbox اجرا می‌شود، بنابراین ممکن است دو بار اجرا شود؛ کلید یکتا باعث می‌شود در اجرای دوم چیزی درج نشود.
+- هیچ Foreign Key از Delivery به Endpoint آن وجود ندارد: Log یک Endpoint حذف‌شده باقی می‌ماند. تلاش‌ها همراه با Delivery خود حذف می‌شوند.
+- زمان‌ها بر حسب میلی‌ثانیه از مبدأ Epoch (`bigint`) و از ساعت خود پکیج ثبت می‌شوند، نه ساعت پایگاه‌داده.
 
-**Migrations.** The packages ship their schemas as versioned migrations, and the stores apply them themselves. With the `migrate` option, each applies the ones its schema hasn't had yet at startup, before the relay and the worker run, in one transaction that holds an advisory lock: of several instances that start together, one migrates, and the others find nothing left to do. `migrate` defaults to `true`, except with `NODE_ENV=production`. So in development and in tests, the stores create their schemas on the first start, and your migrations only create your own tables.
+**Migrationها.** این پکیج‌ها Schemaهای خود را به‌صورت Migrationهای نسخه‌بندی‌شده عرضه می‌کنند و خود Storeها آن‌ها را اعمال می‌کنند. با گزینهٔ `migrate`، هر Store هنگام راه‌اندازی و پیش از شروع Relay و Worker، Migrationهایی را که هنوز روی Schema آن اعمال نشده‌اند در یک Transaction واحد با Advisory Lock اجرا می‌کند: اگر چند نمونه هم‌زمان راه‌اندازی شوند، یکی Migration را انجام می‌دهد و بقیه می‌بینند کاری باقی نمانده است. مقدار پیش‌فرض `migrate` برابر با `true` است، مگر در حالت `NODE_ENV=production`. بنابراین در محیط توسعه و Testها، Storeها در نخستین اجرا Schemaهای خود را می‌سازند و Migrationهای شما تنها جدول‌های خودتان را ایجاد می‌کنند.
 
-In production, apply the migrations before the new version of your application starts, as you apply your own, so that no instance changes a schema while it boots: in the middle of a rolling deploy, that would lock busy tables, and a least-privilege database user can't do it anyway. The packages' command lines do it from your deploy step, next to `npx drizzle-kit migrate`. They read the database from `DATABASE_URL`, or from `--url`, and need `pg` installed:
+در محیط Production، Migrationها را پیش از شروع نسخهٔ جدید برنامه اعمال کنید، همان‌طور که Migrationهای خودتان را اعمال می‌کنید، تا هیچ نمونه‌ای هنگام بالا آمدن، Schema را تغییر ندهد: در میانهٔ یک Rolling Deploy این کار جدول‌های شلوغ را قفل می‌کند و یک کاربر پایگاه‌داده با کمترین سطح دسترسی نیز به هر حال اجازهٔ آن را ندارد. ابزار خط فرمان این پکیج‌ها این کار را در مرحلهٔ Deploy شما، در کنار `npx drizzle-kit migrate` انجام می‌دهد. این ابزارها نشانی پایگاه‌داده را از `DATABASE_URL` یا از `--url` می‌خوانند و به نصب بودن `pg` نیاز دارند:
 
 ```bash
 $ npx @nestjs/webhooks status
@@ -131,7 +131,7 @@ $ npx @nestjs/outbox migrate
 Migrated schema "nest_outbox" to version 1 (applied 1).
 ```
 
-`status` exits with 1 while the schema is behind, which makes it a check for CI. To apply the migrations with your own migration tool instead, take their SQL from `npx @nestjs/webhooks sql` and `npx @nestjs/outbox sql`, or from `PostgresWebhookStore.migrationSql()` and `PostgresOutboxStore.migrationSql()` in code: the statements of every migration, with the bookkeeping that records the version. Run each in one transaction, as TypeORM's and Drizzle's migrators do. With TypeORM, that's a migration of your own, next to the ones it generates for your entities:
+دستور `status` تا زمانی که Schema عقب باشد با کد 1 خارج می‌شود که آن را برای بررسی در CI مناسب می‌سازد. اگر می‌خواهید به‌جای آن Migrationها را با ابزار Migration خودتان اعمال کنید، SQL آن‌ها را از `npx @nestjs/webhooks sql` و `npx @nestjs/outbox sql` یا در کد از `PostgresWebhookStore.migrationSql()` و `PostgresOutboxStore.migrationSql()` بگیرید: دستورات تمام Migrationها به‌همراه ثبت نسخه. هر کدام را مانند Migratorهای TypeORM و Drizzle در یک Transaction واحد اجرا کنید. در TypeORM، این کار به شکل یک Migration اختصاصی در کنار Migrationهایی است که برای Entityهای شما تولید می‌شود:
 
 ```typescript
 @@filename(typeorm/migrations/1790801311590-WebhookStores)
@@ -151,7 +151,7 @@ export class WebhookStores1790801311590 implements MigrationInterface {
 }
 ```
 
-With drizzle-kit, create a custom migration per store, and fill the file each creates with its SQL, a `--> statement-breakpoint` line between the statements: Drizzle's migrator then runs them one at a time, which PGlite requires. In code, `migrationSql()` with `statementBreakpoints: true` returns the same.
+در drizzle-kit، به‌ازای هر Store یک Migration سفارشی بسازید و فایل تولیدشده را با SQL آن پر کنید، به‌طوری که یک خط `--> statement-breakpoint` میان دستورات باشد: در این حالت Migrator مربوط به Drizzle آن‌ها را یکی‌یکی اجرا می‌کند که PGlite به آن نیاز دارد. در کد نیز `migrationSql()` با گزینهٔ `statementBreakpoints: true` همین خروجی را برمی‌گرداند.
 
 ```bash
 $ npx drizzle-kit generate --custom --name=outbox
@@ -160,7 +160,7 @@ $ npx drizzle-kit generate --custom --name=webhooks
 $ npx @nestjs/webhooks sql --statement-breakpoints > drizzle/20261103120100_webhooks/migration.sql
 ```
 
-On MySQL, the stores' `migrationStatements()` return the statements one per string, and a TypeORM migration runs them one per call:
+در MySQL، متد `migrationStatements()` در Storeها هر دستور را در رشته‌ای جداگانه برمی‌گرداند و یک Migration در TypeORM در هر فراخوانی فقط یک دستور را اجرا می‌کند:
 
 ```typescript
 @@filename(typeorm/mysql-migrations/1790801311590-WebhookStores)
@@ -169,13 +169,13 @@ for (const statement of [...MySqlOutboxStore.migrationStatements(), ...MySqlWebh
 }
 ```
 
-With `migrate` off, a store whose schema is behind fails the startup with a `WebhookSchemaError` (the outbox's store, with an `OutboxSchemaError`) that names these three ways, and fails every call the same way until the schema catches up, which it notices without a restart. During a rolling deploy, the previous version of your application keeps running on a schema that the new one migrated. There are no down migrations.
+هنگامی که `migrate` خاموش باشد، اگر Schema یک Store عقب مانده باشد، راه‌اندازی را با خطای `WebhookSchemaError` (و Store مربوط به Outbox با `OutboxSchemaError`) متوقف می‌کند که هر سه روش بالا را نام می‌برد و تمام فراخوانی‌ها را نیز به همین شکل رد می‌کند تا زمانی که Schema به‌روز شود؛ این به‌روزرسانی بدون نیاز به راه‌اندازی مجدد تشخیص داده می‌شود. در طول یک Rolling Deploy، نسخهٔ قبلی برنامه همچنان روی Schema به‌روزرسانی‌شده توسط نسخهٔ جدید به کار خود ادامه می‌دهد. هیچ Down Migration وجود ندارد.
 
-**Transactions.** No method of the webhook store takes your transaction. `webhooks.dispatch(tx, ...)` adds the message to the outbox in your transaction, through the outbox's store, and `webhook.processInTransaction(tx, ...)` records an incoming webhook in the outbox's inbox the same way; the fan-out after the commit, the worker and everything else run on the stores' own connections. With Drizzle, `tx` is what `db.transaction()` hands its callback, as the next sections show. The outbox's store refuses the database itself, whose statements would commit on their own, with an `OutboxTransactionRequiredError` that says what to pass. With the other executors, pass a node-postgres client after `BEGIN` (not the pool), TypeORM's `EntityManager` from `dataSource.transaction()`, Prisma's interactive transaction client, or a Kysely transaction.
+**Transactionها.** هیچ متدی از Webhook Store، Transaction شما را دریافت نمی‌کند. `webhooks.dispatch(tx, ...)` پیام را از طریق Outbox Store درون Transaction شما به Outbox اضافه می‌کند و `webhook.processInTransaction(tx, ...)` نیز یک Webhook ورودی را به همین شکل در Inbox مربوط به Outbox ثبت می‌کند؛ Fan-out پس از Commit، Worker و سایر بخش‌ها روی اتصال‌های اختصاصی خود Storeها اجرا می‌شوند. در Drizzle، `tx` همان چیزی است که `db.transaction()` به Callback خود می‌دهد، مطابق بخش‌های بعدی. Outbox Store خود شیء پایگاه‌داده را که دستوراتش به‌صورت مستقل Commit می‌شوند، با خطای `OutboxTransactionRequiredError` رد می‌کند و توضیح می‌دهد چه چیزی باید ارسال شود. در سایر Executorها، یک Client از node-postgres پس از `BEGIN` (نه Pool)، شیء `EntityManager` مربوط به TypeORM از `dataSource.transaction()`، Transaction Client تعاملی Prisma یا یک Transaction در Kysely را ارسال کنید.
 
-**Isolation.** The stores rely on READ COMMITTED, PostgreSQL's default isolation level: their statements race each other, and under a stricter level they would fail with serialization errors. At startup, each checks the database's `default_transaction_isolation`, and fails if it's stricter. Your own transactions may run at any level. Under REPEATABLE READ or SERIALIZABLE, though, a copy of an incoming webhook that `processInTransaction()` handles in your transaction, racing the first one's commit, fails with PostgreSQL's serialization error instead of being skipped as a duplicate: the sender gets an error, and its retry finds the webhook recorded.
+**سطح Isolation.** Storeها به سطح READ COMMITTED یعنی سطح Isolation پیش‌فرض PostgreSQL متکی هستند: دستورات آن‌ها هم‌زمان با هم رقابت می‌کنند و در سطح سخت‌گیرانه‌تر دچار خطاهای Serialization می‌شوند. هنگام راه‌اندازی، هر کدام `default_transaction_isolation` پایگاه‌داده را بررسی می‌کند و اگر سخت‌گیرانه‌تر باشد متوقف می‌شود. Transactionهای خود شما می‌توانند در هر سطحی اجرا شوند. با این حال، در REPEATABLE READ یا SERIALIZABLE، نسخهٔ تکراری یک Webhook ورودی که `processInTransaction()` در Transaction شما مدیریت می‌کند و با Commit نسخهٔ اول رقابت دارد، به‌جای اینکه به‌عنوان تکراری نادیده گرفته شود با خطای Serialization در PostgreSQL شکست می‌خورد: فرستنده خطا دریافت می‌کند و در تلاش بعدی متوجه می‌شود که Webhook ثبت شده است.
 
-**With TypeORM.** `TypeOrmModule` takes the place of `DrizzleModule` in `AppModule`, and both stores run on the `DataSource` it provides, through `fromTypeOrm()`:
+**با TypeORM.** `TypeOrmModule` در `AppModule` جایگزین `DrizzleModule` می‌شود و هر دو Store روی `DataSource` ارائه‌شده توسط آن و از طریق `fromTypeOrm()` اجرا می‌شوند:
 
 ```typescript
 @@filename(typeorm/app.module)
@@ -195,7 +195,7 @@ With `migrate` off, a store whose schema is behind fails the startup with a `Web
 },
 ```
 
-Where the tutorial passes Drizzle's `tx` to `dispatch()` and `processInTransaction()`, pass the `EntityManager` that `dataSource.transaction()` hands its callback, and inject `Webhooks<EntityManager>`. The outbox's store refuses `dataSource.manager`, whose writes would commit on their own. This is the order service's `cancelOrder()`, from [Send order.shipped and order.cancelled after the commit](/http/webhooks#send-ordershipped-and-ordercancelled-after-the-commit), with TypeORM:
+در جاهایی که آموزش، `tx` مربوط به Drizzle را به `dispatch()` و `processInTransaction()` ارسال می‌کند، `EntityManager` داده‌شده به Callback در `dataSource.transaction()` را ارسال کنید و `Webhooks<EntityManager>` را تزریق کنید. Outbox Store شیء `dataSource.manager` را رد می‌کند، زیرا نوشتن‌های آن به‌طور مستقل Commit می‌شوند. کد زیر `cancelOrder()` از Service سفارش‌ها در بخش [ارسال order.shipped و order.cancelled پس از Commit](/http/webhooks#ارسال-ordershipped-و-ordercancelled-پس-از-commit) را با TypeORM نشان می‌دهد:
 
 ```typescript
 @@filename(typeorm/orders.service)
@@ -216,9 +216,9 @@ const order = await this.dataSource.transaction(async (manager) => {
 });
 ```
 
-Your entities and their migrations stay as they are: `migration:generate` compares only your entities with the database, and leaves the stores' schemas alone.
+Entityها و Migrationهای خود شما بدون تغییر باقی می‌مانند: دستور `migration:generate` تنها Entityهای شما را با پایگاه‌داده مقایسه می‌کند و به Schemaهای Storeها دست نمی‌زند.
 
-**With MySQL.** On MySQL 8.4 or 9.x, import the stores and the executor from `@nestjs/outbox/mysql` and `@nestjs/webhooks/mysql` instead. The providers are the same, with `MySqlOutboxStore` and `MySqlWebhookStore`, on a Drizzle database of `drizzle-orm/mysql2`:
+**با MySQL.** در MySQL 8.4 یا 9.x، Storeها و Executor را به‌جای PostgreSQL از `@nestjs/outbox/mysql` و `@nestjs/webhooks/mysql` Import کنید. Providerها یکسان هستند، با `MySqlOutboxStore` و `MySqlWebhookStore` روی یک پایگاه‌دادهٔ Drizzle از `drizzle-orm/mysql2`:
 
 ```typescript
 @@filename(mysql/app.module)
@@ -247,19 +247,19 @@ DrizzleModule.forRootAsync({
 },
 ```
 
-With the other clients, the executor is `fromMysql2(pool)` for a `mysql2/promise` pool, `fromTypeOrm(dataSource)` for a `DataSource` of type `mysql`, `fromPrisma(prisma)` for Prisma through `@prisma/adapter-mariadb`, or `fromKysely(db)` for Kysely's `MysqlDialect`. What differs from PostgreSQL:
+برای سایر Clientها، Executor عبارت است از `fromMysql2(pool)` برای Pool در `mysql2/promise`، `fromTypeOrm(dataSource)` برای یک `DataSource` با نوع `mysql`، `fromPrisma(prisma)` برای Prisma از طریق `@prisma/adapter-mariadb` یا `fromKysely(db)` برای `MysqlDialect` در Kysely. تفاوت‌های آن با PostgreSQL:
 
-- **Tables, not a schema.** MySQL has no schemas inside a database, so the stores keep their tables in the connection's database, the one in the URL's path, next to yours, and `schema` becomes their prefix: `nest_webhooks_endpoints`, `nest_webhooks_deliveries` and so on, and `nest_outbox_messages` for the outbox. It takes lowercase letters, digits and underscores, at most 40 characters.
-- **Your transactions.** `dispatch()` and `processInTransaction()` work at REPEATABLE READ, MySQL's default, as at READ COMMITTED: there's nothing to configure, and the stores don't check the database's default. When MySQL breaks a deadlock in your transaction (error 1213), it rolls the whole transaction back, and the client's error reaches your code: run the transaction again. The stores run their own transactions again themselves. With `processInTransaction()`, that can happen when copies of one webhook arrive at once and the first one's transaction rolls back: the sender gets an error, and its retry goes through.
-- **Keys are bounded.** Ids and tenants are indexed columns: at most 255 characters, 256 for a tenant, which the package's own ids and its limit on `tenant` stay within. An incoming webhook's id goes into the inbox's key, of at most 255 characters too, and the verifier refuses a longer id on every database, with a 401, before the handler runs.
-- **Migrations aren't one transaction.** MySQL commits each DDL statement on its own, so `migrate` applies the statements one at a time, under a lock (`GET_LOCK()`), and a run that failed resumes at the statement it stopped at. Your own tool must send one statement per call too, as the TypeORM migration in **Migrations** above does. The command lines take a `mysql://` URL, and `sql --dialect mysql` prints MySQL's SQL: add `--statement-breakpoints` for a drizzle-kit custom migration, since its MySQL migrator sends one statement per breakpoint.
-- **The server.** The stores check it at startup, and refuse MariaDB, a connection without a database, and a `sql_mode` that isn't strict (MySQL's default is). Keep `NO_BACKSLASH_ESCAPES` out of it too.
+- **جدول‌ها به‌جای Schema.** MySQL درون یک پایگاه‌داده Schema ندارد؛ بنابراین Storeها جدول‌های خود را در پایگاه‌دادهٔ اتصال (همان که در مسیر URL آمده است) در کنار جدول‌های شما نگه می‌دارند و `schema` به پیشوند آن‌ها تبدیل می‌شود: `nest_webhooks_endpoints`، `nest_webhooks_deliveries` و نظایر آن، و `nest_outbox_messages` برای Outbox. این پیشوند حروف کوچک انگلیسی، ارقام و زیرخط را تا حداکثر 40 کاراکتر می‌پذیرد.
+- **Transactionهای شما.** `dispatch()` و `processInTransaction()` هم در REPEATABLE READ (پیش‌فرض MySQL) و هم در READ COMMITTED کار می‌کنند: نیازی به پیکربندی نیست و Storeها پیش‌فرض پایگاه‌داده را بررسی نمی‌کنند. هنگامی که MySQL یک Deadlock را در Transaction شما می‌شکند (خطای 1213)، کل Transaction را Rollback می‌کند و خطای Client به کد شما می‌رسد: Transaction را دوباره اجرا کنید. خود Storeها Transactionهای اختصاصی خودشان را به‌طور خودکار دوباره اجرا می‌کنند. در `processInTransaction()`، این اتفاق ممکن است زمانی بیفتد که نسخه‌های تکراری یک Webhook هم‌زمان برسند و Transaction نسخهٔ اول Rollback شود: فرستنده خطا می‌گیرد و تلاش مجدد آن با موفقیت انجام می‌شود.
+- **کلیدها محدود هستند.** شناسه‌ها و Tenantها ستون‌های دارای Index هستند: حداکثر طول شناسه 255 کاراکتر و حداکثر طول Tenant برابر 256 کاراکتر است. شناسه‌های خود پکیج و محدودیتی که برای `tenant` تعیین می‌کند با این سقف‌ها سازگارند. شناسهٔ یک Webhook ورودی نیز در کلید Inbox با حداکثر 255 کاراکتر قرار می‌گیرد و Verifier روی تمام پایگاه‌داده‌ها پیش از اجرای Handler، شناسه‌های طولانی‌تر را با کد 401 رد می‌کند.
+- **Migrationها یک Transaction واحد نیستند.** MySQL هر دستور DDL را به‌طور مستقل Commit می‌کند؛ بنابراین `migrate` دستورات را یکی‌یکی و تحت یک قفل (`GET_LOCK()`) اعمال می‌کند و اجرای شکست‌خورده از همان دستوری که متوقف شده ادامه می‌یابد. ابزار خود شما نیز باید در هر فراخوانی یک دستور ارسال کند، همان‌طور که در Migration مربوط به TypeORM در بخش **Migrationها** در بالا نشان داده شد. ابزارهای خط فرمان نشانی `mysql://` را می‌پذیرند و `sql --dialect mysql` دستورات SQL مربوط به MySQL را چاپ می‌کند: برای Migration سفارشی در drizzle-kit گزینهٔ `--statement-breakpoints` را اضافه کنید، زیرا Migrator مربوط به MySQL در آن به‌ازای هر Breakpoint یک دستور می‌فرستد.
+- **Server پایگاه‌داده.** Storeها هنگام راه‌اندازی آن را بررسی می‌کنند و MariaDB، اتصال بدون پایگاه‌داده و `sql_mode` غیر سخت‌گیرانه (پیش‌فرض MySQL سخت‌گیرانه است) را رد می‌کنند. همچنین `NO_BACKSLASH_ESCAPES` را نیز در آن قرار ندهید.
 
-For another database, write a store of your own: [The store contract](/http/webhooks#the-store-contract) says what it must do.
+برای پایگاه‌داده‌ای دیگر، Store سفارشی خود را بنویسید: بخش [قرارداد Store](/http/webhooks#قرارداد-store) توضیح می‌دهد چه وظایفی دارد.
 
-#### Register the modules
+#### ثبت Moduleها
 
-Register `OutboxModule` and `WebhooksModule` in the root module, next to `DrizzleModule`, which registers the Drizzle database, with both stores in its `providers`. The feature modules are built in the next sections:
+`OutboxModule` و `WebhooksModule` را در Root Module، در کنار `DrizzleModule` (که پایگاه‌دادهٔ Drizzle را ثبت می‌کند) ثبت کنید. هر دو Store را در `providers` همان Root Module قرار دهید. Feature Moduleها در بخش‌های بعدی ساخته می‌شوند:
 
 ```typescript
 @@filename(app.module)
@@ -334,18 +334,18 @@ import { PartnerWebhooksModule } from './partner-webhooks/partner-webhooks.modul
 export class AppModule {}
 ```
 
-`WebhooksModule` needs the outbox: `dispatch()` is an `Outbox.add()`, and the fan-out that turns a committed message into deliveries is an outbox handler. Without `OutboxModule`, startup fails and says so. The outbox's `relay` hands committed messages to the fan-out, polling every second, and `OUTBOX_RELAY=off` turns it off. The rest of the options, resolved when the application starts:
+`WebhooksModule` به Outbox نیاز دارد: `dispatch()` در واقع یک `Outbox.add()` است و Fan-out که پیام Commitشده را به Deliveryها تبدیل می‌کند یک Handler مربوط به Outbox است. بدون `OutboxModule`، راه‌اندازی با خطا متوقف می‌شود و دلیل آن را اعلام می‌کند. بخش `relay` در Outbox هر ثانیه با Polling وجود پیام‌های Commitشده را بررسی می‌کند و آن‌ها را به Fan-out تحویل می‌دهد. با `OUTBOX_RELAY=off` می‌توانید آن را غیرفعال کنید. سایر گزینه‌ها که هنگام شروع برنامه مقداردهی می‌شوند:
 
-- `eventTypes`: the message types this application sends. `dispatch()` refuses any other, and so does an endpoint that tries to subscribe to one, with the known types in the message.
-- `retry`: the vocabulary shared with the outbox, the HTTP client and resilience. Ten attempts, and a backoff that starts at 5 seconds, grows fourfold and is capped at a day, with jitter: what the Standard Webhooks spec recommends, "a retry schedule spanning multiple days".
-- `disableEndpointAfter`: an endpoint that has failed every attempt for five days without a single success is switched off, and its owner is told (see [Retries, the delivery log and replay](/http/webhooks#retries-the-delivery-log-and-replay)).
-- `delivery`: one attempt has 15 seconds for DNS, the connection, TLS, the request and the response. `allowHttp` and `allowPrivateNetworks` are off by default: only public `https://` endpoints are accepted. `WEBHOOKS_ALLOW_LOCAL=1` turns them on in development, where the partner's receiver runs on this machine. Cloud metadata addresses stay blocked even then.
-- `worker`: the background deliverer, one per process. `WEBHOOKS_WORKER=off` turns it off in instances that only serve the API.
-- `encryption`: endpoint secrets sealed at rest, with the family's shape: the first key encrypts, every key decrypts. Optional, from `WEBHOOKS_ENCRYPTION_KEYS`.
+- `eventTypes`: انواع پیام‌هایی که این برنامه ارسال می‌کند. `dispatch()` هر نوع دیگری را رد می‌کند و Endpointهایی که بخواهند در نوع دیگری مشترک شوند نیز با خطایی شامل انواع شناخته‌شده رد می‌شوند.
+- `retry`: همان ساختار مشترک با Outbox، HTTP Client و Resilience. ده تلاش و یک Backoff که از 5 ثانیه شروع می‌شود، چهار برابر می‌شود و با Jitter تا حداکثر یک روز محدود می‌شود: دقیقاً همان چیزی که استاندارد Standard Webhooks توصیه می‌کند، یعنی «برنامهٔ تلاش مجدد در بازهٔ چند روز».
+- `disableEndpointAfter`: هر Endpoint که به مدت پنج روز در تمام تلاش‌ها بدون حتی یک موفقیت شکست بخورد خاموش می‌شود و به مالک آن اطلاع داده می‌شود (بخش [تلاش مجدد، Log تحویل و Replay](/http/webhooks#تلاش-مجدد،-log-تحویل-و-replay) را ببینید).
+- `delivery`: هر تلاش 15 ثانیه برای DNS، اتصال، TLS، Request و Response فرصت دارد. `allowHttp` و `allowPrivateNetworks` به‌صورت پیش‌فرض خاموش‌اند: تنها Endpointهای عمومی `https://` پذیرفته می‌شوند. `WEBHOOKS_ALLOW_LOCAL=1` آن‌ها را در محیط توسعه، جایی که گیرندهٔ شریک روی همین دستگاه اجرا می‌شود، روشن می‌کند. نشانی‌های Metadata ابری حتی در آن حالت نیز مسدود می‌مانند.
+- `worker`: تحویل‌دهندهٔ پس‌زمینه، یک عدد به‌ازای هر Process. مقدار `WEBHOOKS_WORKER=off` آن را در نمونه‌هایی که فقط API را ارائه می‌دهند خاموش می‌کند.
+- `encryption`: Secretهای Endpoint را هنگام ذخیره‌سازی رمزگذاری می‌کند. مانند سایر پکیج‌های این مجموعه، برای رمزگذاری از کلید نخست و برای رمزگشایی از همهٔ کلیدها استفاده می‌شود. اختیاری، از طریق `WEBHOOKS_ENCRYPTION_KEYS`.
 
-> info **Hint** The tutorial reads `process.env` directly, to stay short. In an application, load the environment through [`@nestjs/config`](/application/configuration) with a validation schema, so a missing variable stops the application at startup rather than at the first request, and read the values from `ConfigService` (`inject: [ConfigService]` in the factories).
+> info **نکته** این آموزش برای کوتاه ماندن، `process.env` را مستقیماً می‌خواند. در یک برنامهٔ واقعی، متغیرهای محیطی را از طریق [`@nestjs/config`](/application/configuration) با یک Schema اعتبارسنجی بارگذاری کنید تا نبود یک متغیر، برنامه را هنگام راه‌اندازی متوقف کند نه در اولین Request، و مقادیر را از `ConfigService` بخوانید (`inject: [ConfigService]` در Factoryها).
 
-Durations are milliseconds or strings such as `'15s'` and `'5d'`. Both modules are global: `Webhooks`, `WebhookEndpoints`, `WebhookDeliveries`, `WebhooksEvents` and `WebhooksStorage` can be injected anywhere. `main.ts` binds the validation pipe for the partner API's DTOs (see the next section), and enables the shutdown hooks, so a deploy lets the relay and the worker finish their in-flight work:
+مدت‌زمان‌ها به میلی‌ثانیه یا به‌صورت رشته‌هایی مانند `'15s'` و `'5d'` هستند. هر دو Module سراسری هستند: `Webhooks`، `WebhookEndpoints`، `WebhookDeliveries`، `WebhooksEvents` و `WebhooksStorage` در هر جایی قابل تزریق‌اند. فایل `main.ts` یک Validation Pipe برای DTOهای API شرکا متصل می‌کند (بخش بعدی را ببینید) و Shutdown Hookها را فعال می‌کند تا هنگام Deploy، Relay و Worker کارهای در حال اجرا را به پایان برسانند:
 
 ```typescript
 @@filename(main)
@@ -364,7 +364,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-At startup, both modules log the store they use, and on the first start, the stores log the schemas they created:
+هنگام راه‌اندازی، هر دو Module نام Store مورد استفادهٔ خود را Log می‌کنند و در اولین اجرا، Storeها Schemaهایی را که ساخته‌اند Log می‌کنند:
 
 ```bash
 [Nest] 55905  - 09/30/2026, 6:52:36 PM     LOG [OutboxModule] OutboxStorage: PostgresOutboxStore
@@ -373,9 +373,9 @@ At startup, both modules log the store they use, and on the first start, the sto
 [Nest] 55905  - 09/30/2026, 6:52:36 PM     LOG [WebhooksModule] PostgresWebhookStore: migrated schema "nest_webhooks" to version 1.
 ```
 
-#### Let partners subscribe
+#### امکان اشتراک شرکا
 
-Shelters and resellers call the partner API with an API key: the example's two partners, Northside Pet Supplies (a reseller) and Riverside Cat Shelter, have the sample keys in [Installation](/http/webhooks#installation). `PartnerGuard` looks the key's hash up and sets the partner on the request, and `@CurrentPartner()` reads it:
+پناهگاه‌ها و فروشندگان واسطه، API شرکا را با یک کلید API فراخوانی می‌کنند: دو شریک این مثال، یعنی Northside Pet Supplies (فروشندهٔ واسطه) و Riverside Cat Shelter، کلیدهای نمونهٔ خود را در بخش [نصب](/http/webhooks#نصب) دارند. `PartnerGuard` مقدار Hash کلید را جست‌وجو می‌کند و شریک را روی Request تنظیم می‌کند، و `@CurrentPartner()` آن را می‌خواند:
 
 ```typescript
 @@filename(partners/partner.guard)
@@ -427,7 +427,7 @@ export const CurrentPartner = createParamDecorator(
 );
 ```
 
-A subscription is a URL, the event types to receive, and a description; an update sends only what changes. The DTOs check the shape, and leave the URL and the types to the package, which knows what it accepts. Request bodies are validated with whatever the application already uses: every DTO on this page comes twice, as a class with `class-validator` decorators and as a Zod schema, so pick the style you have and skip the other listing:
+یک اشتراک شامل یک URL، انواع Event مورد نظر برای دریافت و یک توضیح است؛ در به‌روزرسانی تنها موارد تغییریافته ارسال می‌شوند. DTOها ساختار داده را بررسی می‌کنند و بررسی URL و انواع Event را به خود پکیج می‌سپارند که می‌داند چه چیزهایی قابل قبول است. Bodyهای Request با هر ابزاری که برنامه از پیش استفاده می‌کند اعتبارسنجی می‌شوند: هر DTO در این صفحه به دو شکل آمده است، هم به‌صورت یک کلاس با Decoratorهای `class-validator` و هم به‌صورت یک Zod Schema؛ بنابراین سبکی را که استفاده می‌کنید انتخاب کنید و نمونه‌کد دیگر را نادیده بگیرید:
 
 ```typescript
 @@filename(partner-webhooks/webhook-endpoints.dto)
@@ -469,7 +469,7 @@ export class UpdateEndpointDto {
 }
 ```
 
-The same rules as Zod schemas, whose inferred types replace the classes. Nest 12.1 validates any [Standard Schema](https://standardschema.dev/) object, from Zod, Valibot or ArkType, through `StandardSchemaValidationPipe`:
+در ادامه، همین قواعد را در قالب Zod Schemaها می‌بینید. Typeهای استنتاج‌شده از این Schemaها جایگزین کلاس‌ها می‌شوند. Nest 12.1 هر شیء [Standard Schema](https://standardschema.dev/) از Zod، Valibot یا ArkType را از طریق `StandardSchemaValidationPipe` اعتبارسنجی می‌کند:
 
 ```typescript
 @@filename(partner-webhooks/webhook-endpoints.schemas)
@@ -494,7 +494,7 @@ export const updateEndpointSchema = z.object({
 export type UpdateEndpointDto = z.infer<typeof updateEndpointSchema>;
 ```
 
-The subscription API is a controller over `WebhookEndpoints`. Every call passes the partner's id as the **tenant**: an endpoint is created for that tenant, listed for that tenant, and another partner's endpoint id behaves as if it didn't exist:
+API اشتراک یک Controller روی `WebhookEndpoints` است. هر فراخوانی، شناسهٔ شریک را به‌عنوان **Tenant** ارسال می‌کند: هر Endpoint برای آن Tenant ایجاد و برای همان Tenant فهرست می‌شود. اگر شناسهٔ Endpoint متعلق به شریک دیگری را بدهید، API طوری پاسخ می‌دهد که گویی آن Endpoint وجود ندارد:
 
 ```typescript
 @@filename(partner-webhooks/webhook-endpoints.controller)
@@ -566,7 +566,7 @@ export class WebhookEndpointsController {
 }
 ```
 
-With the Zod schemas, the body parameters declare their schema instead of a class:
+هنگام استفاده از Zod، برای هر پارامتر Body به‌جای کلاس، Schema آن را مشخص می‌کنید:
 
 ```typescript
 @@filename(partner-webhooks/webhook-endpoints.controller)
@@ -583,9 +583,9 @@ update(@CurrentPartner() partner: Partner, @Param('id') id: string, @Body({ sche
 }
 ```
 
-> info **Hint** The DTOs are enforced only by a validation pipe: bind `ValidationPipe` globally, with `useGlobalPipes()` in `main.ts` as [Register the modules](/http/webhooks#register-the-modules) does (`whitelist` drops properties without a decorator), or as an `APP_PIPE` provider. With the Zod schemas, bind `StandardSchemaValidationPipe` the same way instead: an application uses one or the other. The [validation](/application/validation) page has the options of each.
+> info **نکته** DTOها تنها توسط یک Validation Pipe اعمال می‌شوند: `ValidationPipe` را به‌صورت سراسری با `useGlobalPipes()` در `main.ts` مطابق بخش [ثبت Moduleها](/http/webhooks#ثبت-moduleها) (`whitelist`، Propertyهای بدون Decorator را حذف می‌کند) یا به‌صورت یک Provider از نوع `APP_PIPE` متصل کنید. با Zod Schemaها، به‌جای آن `StandardSchemaValidationPipe` را به همین روش متصل کنید: هر برنامه از یکی از این دو استفاده می‌کند. صفحهٔ [اعتبارسنجی](/application/validation) گزینه‌های هر کدام را شرح می‌دهد.
 
-`create()` returns the endpoint with its `secret`, a Standard Webhooks `whsec_…` of 32 random bytes, generated here. This API shows it this once: `list()` and `get()` never include it, and a partner that lost it rotates. The package keeps the secret, sealed when `encryption` is set, because it signs with it, and `getSecret()` reads the current one back, for a "reveal" button behind a fresh sign-in if your API offers one. Endpoints moved from Svix or another Standard Webhooks sender keep their secrets: a migration script passes the partner's existing `whsec_…` as the `secret` of `create()`, so the partner's verifier keeps working, and `rotateSecret()` takes a given `secret` the same way. The package checks what the partner submits and throws an `InvalidWebhookEndpointError` with a 400 status: a URL that isn't `https://` (or `http://` with `allowHttp`), that carries credentials, or whose host is a blocked address, such as `https://169.254.169.254/latest/meta-data/` or `https://localhost/`; an event type that isn't in `eventTypes`. A partner's mistakes come back as 400s, and another partner's ids as 404s, through one filter:
+متد `create()`، Endpoint را همراه با `secret` آن یعنی یک رشتهٔ `whsec_…` مطابق Standard Webhooks متشکل از 32 بایت تصادفی تولیدشده در همین جا برمی‌گرداند. این API آن را تنها همین یک بار نمایش می‌دهد: `list()` و `get()` هرگز آن را شامل نمی‌شوند و شریکی که آن را گم کند باید Secret را تعویض کند. پکیج این Secret را (در صورت تنظیم `encryption` به‌صورت رمزگذاری‌شده) نگه می‌دارد، زیرا با آن امضا می‌کند، و `getSecret()` مقدار فعلی را برمی‌گرداند؛ این متد برای دکمهٔ «نمایش» پس از ورود مجدد، در صورت وجود چنین قابلیتی در API شما، کاربرد دارد. Endpointهایی که از Svix یا هر فرستندهٔ Standard Webhooks دیگری منتقل می‌شوند، Secretهای خود را حفظ می‌کنند: یک Script انتقال، `whsec_…` موجود شریک را به‌عنوان `secret` به `create()` می‌دهد تا Verifier شریک بدون وقفه به کار خود ادامه دهد، و `rotateSecret()` نیز به همین شکل یک `secret` مشخص را می‌پذیرد. پکیج ورودی شریک را بررسی می‌کند و در صورت نامعتبر بودن، یک `InvalidWebhookEndpointError` با Status Code 400 پرتاب می‌کند: هر URL که با `https://` (یا در صورت فعال بودن `allowHttp`، با `http://`) شروع نشود، حاوی Credential باشد یا میزبان آن یک نشانی مسدودشده مانند `https://169.254.169.254/latest/meta-data/` یا `https://localhost/` باشد؛ یا هر نوع Event که در `eventTypes` نباشد. خطاهای شریک با 400 و شناسه‌های متعلق به شرکای دیگر با 404 از طریق یک Filter واحد برگردانده می‌شوند:
 
 ```typescript
 @@filename(partner-webhooks/webhooks-error.filter)
@@ -622,11 +622,11 @@ import { WebhooksErrorFilter } from './webhooks-error.filter.js';
 export class PartnerWebhooksModule {}
 ```
 
-The delivery log's controller, added to this module [later](/http/webhooks#retries-the-delivery-log-and-replay), gives the partner the other half: what was sent to their endpoints.
+Controller مربوط به Log تحویل که [در ادامه](/http/webhooks#retries-the-delivery-log-and-replay) به این Module اضافه می‌شود، بخش دیگر ماجرا را به شریک نشان می‌دهد، یعنی اینکه چه چیزهایی به Endpointهای همان شریک ارسال شده است.
 
-#### Send order.shipped and order.cancelled after the commit
+#### ارسال order.shipped و order.cancelled پس از Commit
 
-`Webhooks.dispatch()` takes your transaction handle first, like `Outbox.add()`: with Drizzle, the `tx` that `db.transaction()` passes its callback, whose type the service gives `Webhooks<Transaction>`. Cancelling an order updates it and dispatches `order.cancelled` on the same `tx`; shipping it (which the carrier triggers, in [Receive the carrier's Stripe-like webhooks](/http/webhooks#receive-the-carriers-stripe-like-webhooks)) updates it and dispatches `order.shipped`. `tenant` is the partner that placed the order, so only that partner's endpoints receive it:
+`Webhooks.dispatch()` مانند `Outbox.add()` ابتدا Transaction Handle شما را دریافت می‌کند: در Drizzle، همان `tx` که `db.transaction()` به Callback خود می‌دهد و Service نوع آن را به `Webhooks<Transaction>` می‌دهد. لغو سفارش، آن را به‌روزرسانی کرده و `order.cancelled` را روی همان `tx` Dispatch می‌کند؛ ارسال سفارش (که شرکت حمل‌ونقل آن را در بخش [دریافت Webhookهای مشابه Stripe از شرکت حمل‌ونقل](/http/webhooks#دریافت-webhookهای-مشابه-stripe-از-شرکت-حملونقل) آغاز می‌کند) آن را به‌روزرسانی کرده و `order.shipped` را Dispatch می‌کند. مقدار `tenant` همان شریکی است که سفارش را ثبت کرده، بنابراین تنها Endpointهای آن شریک این پیام را دریافت می‌کنند:
 
 ```typescript
 @@filename(orders/orders.service)
@@ -686,7 +686,7 @@ export class OrdersService {
 }
 ```
 
-Nothing leaves the process inside the transaction. If it rolls back, the message never existed. If it commits, the outbox relay picks the message up (`notify()` asks it to do so now instead of at its next poll) and hands it to the package's fan-out, which creates one delivery per enabled endpoint of the tenant that subscribed to the type. The worker then signs and sends each. This is what Northside's server receives, on every attempt of the delivery, with the same `webhook-id` and the exact body that was serialized at `dispatch()`:
+درون Transaction هیچ چیزی از Process خارج نمی‌شود. اگر Transaction با Rollback پایان یابد، انگار پیام هرگز وجود نداشته است. اگر Commit شود، Outbox Relay پیام را برمی‌دارد (`notify()` از آن می‌خواهد همین حالا به‌جای Poll بعدی این کار را انجام دهد) و آن را به Fan-out مربوط به پکیج می‌دهد تا به‌ازای هر Endpoint فعال آن Tenant که در این نوع Event مشترک است، یک Delivery بسازد. سپس Worker هر کدام را امضا و ارسال می‌کند. این همان چیزی است که Server مربوط به Northside در هر تلاش تحویل، با `webhook-id` یکسان و دقیقاً همان Body که در `dispatch()` Serialize شده بود دریافت می‌کند:
 
 ```http
 POST /store/webhooks HTTP/1.1
@@ -699,7 +699,7 @@ webhook-signature: v1,<base64 HMAC-SHA256 of "msg_01a0f33b898e7341950339801ec331
 {"type":"order.shipped","timestamp":"2026-09-30T16:52:40.462Z","data":{"orderId":"1067d04c-0617-44ac-9a29-67297867329e","trackingNumber":"TRK-4471-0001"}}
 ```
 
-The signature is keyed with the endpoint's secret, so the partner can verify it with any Standard Webhooks library. Or with this package: Northside's receiver is a Nest application of its own, with its own root module, that only receives, with `outgoing: false`, and `@VerifyWebhook('store')` on its route. `STORE_WEBHOOK_SECRET` takes a comma-separated list, because the store's [rotation](/http/webhooks#rotate-secrets) signs with two secrets for a day:
+برای تولید امضا از Secret همان Endpoint به‌عنوان کلید استفاده می‌شود؛ بنابراین شریک می‌تواند آن را با هر کتابخانهٔ Standard Webhooks یا با همین پکیج اعتبارسنجی کند. گیرندهٔ Northside یک برنامهٔ Nest مستقل با Root Module اختصاصی خودش است که فقط Webhook دریافت می‌کند. در این برنامه `outgoing: false` تنظیم شده و `@VerifyWebhook('store')` روی Route قرار دارد. متغیر `STORE_WEBHOOK_SECRET` فهرستی جداشده با کاما می‌پذیرد، زیرا فروشگاه هنگام [چرخش Secretها](/http/webhooks#چرخش-secretها) به‌مدت یک روز هر Request را با دو Secret امضا می‌کند:
 
 ```typescript
 @@filename(partner-service/app.module)
@@ -780,15 +780,15 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-The partner's `OutboxModule` provides the inbox that `@VerifyWebhook()` deduplicates with. It runs in memory here; a real partner registers the outbox's store on its own database, `PostgresOutboxStore` on PostgreSQL, as the analytics service does in [the outbox tutorial](/reliability/outbox#publish-to-the-analytics-microservice).
+`OutboxModule` در برنامهٔ شریک، Inbox مورد نیاز `@VerifyWebhook()` برای تشخیص Webhookهای تکراری را فراهم می‌کند. اینجا در حافظه اجرا می‌شود؛ یک شریک واقعی، Outbox Store را روی پایگاه‌دادهٔ خودش ثبت می‌کند، مانند `PostgresOutboxStore` روی PostgreSQL، همان‌طور که Service تحلیل در [آموزش Outbox](/reliability/outbox#publish-to-the-analytics-microservice) انجام می‌دهد.
 
-#### Retries, the delivery log and replay
+#### تلاش مجدد، Log تحویل و Replay
 
-A 2xx from the partner is a success. Anything else is a failed attempt: a 5xx, a 4xx, a 3xx (redirects are never followed), a timeout, a refused connection. The worker retries after the backoff, honors a `Retry-After` header in seconds or as an HTTP date (up to the backoff's cap, a day; any other value is ignored), and on a 429, 502, 503 or 504 pauses that endpoint until then, five seconds without a header: its other deliveries wait without an attempt, so a partner asking for a breather gets one probe, not one per batch, while the other partners' deliveries go on. Three answers end a delivery early: a 410 Gone, which also disables the endpoint (`gone`); a destination the transport refuses (the subscription checks, run again at every send, because DNS changes); and `retry.retryIf` saying no. After the last attempt, the delivery is `failed` with the reason `exhausted`.
+پاسخ 2xx از شریک به معنای موفقیت است. هر چیز دیگری یک تلاش ناموفق محسوب می‌شود: 5xx، 4xx، 3xx (Redirectها هرگز دنبال نمی‌شوند)، Timeout یا اتصال ردشده. Worker پس از Backoff دوباره تلاش می‌کند، Header `Retry-After` را به ثانیه یا به شکل تاریخ HTTP رعایت می‌کند (تا سقف Backoff یعنی یک روز؛ هر مقدار دیگری نادیده گرفته می‌شود) و در پاسخ‌های 429، 502، 503 یا 504 آن Endpoint را تا همان زمان، و بدون Header به مدت پنج ثانیه، متوقف می‌کند: سایر Deliveryهای آن بدون تلاش منتظر می‌مانند تا شریکی که درخواست توقف کوتاه کرده تنها یک Probe دریافت کند نه یک Probe به‌ازای هر Batch، درحالی‌که Deliveryهای سایر شرکا ادامه می‌یابند. سه پاسخ باعث پایان زودهنگام یک Delivery می‌شوند: 410 Gone که Endpoint را نیز غیرفعال می‌کند (`gone`)؛ مقصدی که Transport آن را رد کند (بررسی‌های اشتراک در هر ارسال دوباره اجرا می‌شوند، زیرا DNS تغییر می‌کند)؛ و پاسخ منفی از `retry.retryIf`. پس از آخرین تلاش، وضعیت Delivery برابر با `failed` با دلیل `exhausted` می‌شود.
 
-An endpoint that fails every attempt for `disableEndpointAfter` is disabled with the reason `failing`, and `WebhooksEvents` emits `endpoint-disabled`: tell the partner. A success at any point resets the clock. A disabled endpoint, whether by the worker or by the partner (`enabled: false` in the subscription `update()`), gets no delivery for anything dispatched while it stays disabled: the fan-out skips it, and nothing creates those deliveries later. A replay doesn't either, because it re-sends deliveries that exist. What does exist are the deliveries that were pending when the endpoint was disabled: they fail with the reason `endpoint-disabled` when their turn comes, and after re-enabling, the partner can ask for those again, as the failed deliveries they are. Re-enabling forgets the failures, and the endpoint receives what is dispatched from then on.
+هر Endpoint که به مدت `disableEndpointAfter` در تمام تلاش‌ها شکست بخورد با دلیل `failing` غیرفعال می‌شود و `WebhooksEvents`، Event `endpoint-disabled` را منتشر می‌کند: به شریک اطلاع دهید. با هر تلاش موفق، شمارش زمان از نو آغاز می‌شود. یک Endpoint غیرفعال، چه توسط Worker و چه توسط خود شریک (`enabled: false` در `update()` اشتراک)، برای پیام‌هایی که در زمان غیرفعال بودن آن Dispatch می‌شوند هیچ Delivery دریافت نمی‌کند: Fan-out از آن می‌گذرد و این Deliveryها بعداً هم ایجاد نمی‌شوند. Replay نیز چنین کاری نمی‌کند، زیرا تنها Deliveryهای موجود را دوباره ارسال می‌کند. آنچه وجود دارد، Deliveryهایی هستند که هنگام غیرفعال شدن Endpoint در صف انتظار بودند: وقتی نوبتشان برسد با دلیل `endpoint-disabled` شکست می‌خورند و پس از فعال‌سازی مجدد، شریک می‌تواند آن‌ها را به‌عنوان Deliveryهای شکست‌خورده دوباره درخواست کند. پس از فعال‌سازی مجدد، شکست‌های قبلی دیگر در محاسبهٔ این بازه لحاظ نمی‌شوند و Endpoint پیام‌هایی را که از آن پس Dispatch می‌شوند دریافت می‌کند.
 
-Every attempt is logged: the status code, the duration, the first 4 KB of the response body, the error. The partner reads its own log, and asks for a delivery to be sent again, one or every failed one since an outage began. The bulk retry takes an endpoint and the start of the outage, both optional:
+هر تلاش در Log ثبت می‌شود: Status Code، مدت‌زمان، 4 KB ابتدایی Body پاسخ و خطا. شریک Log خود را می‌خواند و درخواست ارسال مجدد یک Delivery یا تمام Deliveryهای شکست‌خورده از زمان شروع یک قطعی را می‌دهد. تلاش مجدد گروهی یک Endpoint و زمان شروع قطعی را می‌گیرد که هر دو اختیاری هستند:
 
 ```typescript
 @@filename(partner-webhooks/webhook-deliveries.dto)
@@ -888,7 +888,7 @@ export class WebhookDeliveriesController {
 }
 ```
 
-With the Zod schema:
+با Zod Schema:
 
 ```typescript
 @@filename(partner-webhooks/webhook-deliveries.controller)
@@ -901,13 +901,13 @@ async retryFailed(@CurrentPartner() partner: Partner, @Body({ schema: retryDeliv
 }
 ```
 
-A retry starts a new round: `attempts` back to 0, sent now, with the same `webhook-id` and the same body. The log of the earlier rounds stays. Because the id is the same, a partner whose inbox kept it answers 2xx without running its handler, so a replay is safe for a delivered webhook too: Northside can ask for the last hour again after losing its own database, and get only what it hasn't processed.
+یک تلاش مجدد، دور جدیدی را آغاز می‌کند: مقدار `attempts` به 0 برمی‌گردد و Webhook بلافاصله با همان `webhook-id` و همان Body ارسال می‌شود. Log دورهای قبلی حفظ می‌شود. چون شناسه یکسان است، شریکی که Inbox آن این شناسه را نگه داشته است بدون اجرای Handler خود با 2xx پاسخ می‌دهد؛ بنابراین Replay برای یک Webhook تحویل‌شده نیز ایمن است: Northside پس از از دست دادن پایگاه‌دادهٔ خودش می‌تواند ارسال دوبارهٔ Webhookهای یک ساعت گذشته را درخواست کند و تنها مواردی را دریافت کند که هنوز پردازش نکرده است.
 
-Operators get the same through `WebhookDeliveries` without a tenant: `stats()` (pending, due, leased and failed counts, and `lagMs`, how long the most overdue delivery has waited, the number to alert on), `retry()` across tenants, and `prune('30d')`, which nothing calls for you. `WebhooksEvents.events$` emits `delivered`, `retry-scheduled`, `delivery-failed`, `endpoint-disabled` and `destination-blocked`, each also on a `node:diagnostics_channel` channel named `nestjs:webhooks:<event>`.
+اپراتورها نیز از طریق `WebhookDeliveries` بدون Tenant به همین امکانات دسترسی دارند: `stats()` (تعداد pending، due، leased و failed به‌همراه `lagMs` یعنی مدت انتظاری که عقب‌افتاده‌ترین Delivery داشته و معیار اصلی هشداردهی است)، `retry()` در میان تمام Tenantها و `prune('30d')` که هیچ بخشی آن را به‌صورت خودکار برای شما فراخوانی نمی‌کند. جریان `WebhooksEvents.events$`، Eventهای `delivered`، `retry-scheduled`، `delivery-failed`، `endpoint-disabled` و `destination-blocked` را منتشر می‌کند که هر کدام روی یک کانال `node:diagnostics_channel` با نام `nestjs:webhooks:<event>` نیز منتشر می‌شوند.
 
-#### Receive the payment provider's webhooks
+#### دریافت Webhookهای ارائه‌دهندهٔ پرداخت
 
-The payment provider tells the store that a payment went through with a Standard Webhooks request. Verifying it needs the body exactly as the provider signed it, so the application is created with `rawBody: true`. That works on Express and on Fastify:
+ارائه‌دهندهٔ پرداخت از طریق یک Request مطابق Standard Webhooks به فروشگاه اطلاع می‌دهد که پرداختی انجام شده است. اعتبارسنجی آن به Body دقیقاً همان‌گونه که ارائه‌دهنده امضا کرده نیاز دارد؛ بنابراین برنامه با `rawBody: true` ساخته می‌شود. این گزینه هم روی Express و هم روی Fastify کار می‌کند:
 
 ```typescript
 @@filename(main)
@@ -927,7 +927,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-The sender goes into the module's `receivers`, by the name the route will use. The payment provider's secret is the one it shows in its dashboard:
+فرستنده در گزینهٔ `receivers` مربوط به Module، با همان نامی که Route استفاده خواهد کرد، قرار می‌گیرد. Secret ارائه‌دهندهٔ پرداخت همان مقداری است که در داشبورد آن نمایش داده می‌شود:
 
 ```typescript
 @@filename(app.module)
@@ -940,7 +940,7 @@ receivers: {
 },
 ```
 
-`@VerifyWebhook('payments')` on the route verifies the request before the handler runs, and `@IncomingWebhook()` gives what was verified: the sender's `id` for the webhook, the signed `timestamp`, the `payload` parsed from the signed bytes, and `processInTransaction()`:
+Decorator `@VerifyWebhook('payments')` روی Route پیش از اجرای Handler، Request را اعتبارسنجی می‌کند و `@IncomingWebhook()` دادهٔ اعتبارسنجی‌شده را می‌دهد: مقدار `id` که فرستنده به Webhook اختصاص داده است، مقدار امضاشدهٔ `timestamp`، دادهٔ `payload` تجزیه‌شده از بایت‌های امضاشده و `processInTransaction()`:
 
 ```typescript
 @@filename(provider-webhooks/payment-provider-webhooks.controller)
@@ -1021,13 +1021,13 @@ import { PaymentProviderWebhooksController } from './payment-provider-webhooks.c
 export class ProviderWebhooksModule {}
 ```
 
-What the decorator checks, in order: the three `webhook-` headers are present and well formed, with a `webhook-id` of at most 255 characters, counted in code points; one `v1,` signature in `webhook-signature` matches the HMAC of `id.timestamp.body` with one of the configured secrets (compared in constant time; several secrets can be listed while the payment provider rotates); the signed timestamp is within 5 minutes of now, in either direction; the body is JSON. A request that fails gets a 401 with a generic message. The reason never goes to the sender; it goes to the `verification-failed` event, with the receiver's name. A signed body that isn't JSON gets a 400 from the framework's body parser before the decorator sees it, so no event is emitted for it. The same holds for a body over the body parser's size limit (100 kB on Express and 1 MiB on Fastify by default): it gets a 413 before the decorator runs, and no event is emitted. If the payment provider sends larger bodies, raise the limit with `useBodyParser()`, as described in [Raw body](/faq/raw-body#body-parser-size-limit).
+مواردی که Decorator به‌ترتیب بررسی می‌کند: هر سه Header دارای پیشوند `webhook-` وجود دارند و ساختار درستی دارند، به‌طوری که طول `webhook-id` حداکثر 255 کاراکتر (بر حسب Code Point) است؛ یکی از امضاهای `v1,` در `webhook-signature` با HMAC حاصل از `id.timestamp.body` با یکی از Secretهای پیکربندی‌شده مطابقت دارد (مقایسه در زمان ثابت؛ هنگام چرخش Secret توسط ارائه‌دهندهٔ پرداخت می‌توان چندین Secret فهرست کرد)؛ Timestamp امضاشده حداکثر 5 دقیقه جلوتر یا عقب‌تر از زمان فعلی است؛ و Body از نوع JSON است. یک Request ناموفق با Status Code 401 و پیامی عمومی پاسخ داده می‌شود. دلیل شکست هرگز به فرستنده اعلام نمی‌شود؛ بلکه در Event `verification-failed` به‌همراه نام گیرنده منتشر می‌شود. Body امضاشده‌ای که JSON نباشد، پیش از آنکه Decorator آن را ببیند از Body Parser موجود در Framework کد 400 می‌گیرد و بنابراین هیچ Event برای آن منتشر نمی‌شود. همین موضوع برای Body بزرگ‌تر از محدودیت اندازهٔ Body Parser (به‌صورت پیش‌فرض 100 kB در Express و 1 MiB در Fastify) نیز صادق است: پیش از اجرای Decorator کد 413 دریافت می‌کند و Event منتشر نمی‌شود. اگر ارائه‌دهندهٔ پرداخت Bodyهای بزرگ‌تری می‌فرستد، محدودیت را با `useBodyParser()` افزایش دهید، مطابق توضیح [Body خام](/faq/raw-body#body-parser-size-limit).
 
-Then comes deduplication. The payment provider retries until it gets a 2xx, so a timeout after the handler succeeded makes it send the same `webhook-id` again. The receiver keeps an inbox of the ids it processed (the outbox's inbox, consumer `webhooks:payments`): a known id is answered with an empty 200 without running the handler, and an id is recorded only after the handler succeeded, so a handler that threw is run again on the payment provider's retry. Two copies arriving together at one instance run the handler once; two instances receiving them at the same moment could both run it, which is what the next paragraph is for.
+پس از آن نوبت به تشخیص Webhookهای تکراری می‌رسد. ارائه‌دهندهٔ پرداخت تا زمانی که 2xx دریافت نکند دوباره تلاش می‌کند؛ بنابراین یک Timeout پس از موفقیت Handler باعث می‌شود همان `webhook-id` را دوباره ارسال کند. گیرنده یک Inbox از شناسه‌های پردازش‌شده نگه می‌دارد (Inbox مربوط به Outbox با Consumer `webhooks:payments`): برای شناسه‌های تکراری، گیرنده بدون اجرای Handler یک Response با وضعیت 200 و بدنهٔ خالی می‌فرستد و شناسه تنها پس از موفقیت Handler ثبت می‌شود؛ بنابراین اگر Handler خطا پرتاب کند، در تلاش مجدد ارائه‌دهندهٔ پرداخت دوباره اجرا می‌شود. اگر دو نسخه از یک Webhook هم‌زمان به یک نمونه از برنامه برسند، Handler فقط یک بار اجرا می‌شود. اگر این دو نسخه هم‌زمان به دو نمونهٔ جداگانه برسند، ممکن است هر دو نمونه Handler را اجرا کنند. در بند بعدی به همین مسئله می‌پردازیم.
 
-`markPaid()` moves money-related state, so the controller goes one step further with `processInTransaction()`: the webhook's id is recorded *through the order's transaction*, and `markPaid()` runs only if it is new. The record and the new status commit together. A redelivery after a crash between the handler and the inbox write, or one racing this request on another instance, finds the id and changes nothing; it resolves with `duplicate` set, which the controller uses to log only once. And when `markPaid()` throws, a payment for the wrong amount, say, the transaction rolls back, the record with it, the sender gets the 409, and its retry gets another chance once the order is fixed.
+`markPaid()` وضعیت مالی سفارش را تغییر می‌دهد؛ بنابراین Controller یک گام فراتر می‌رود و از `processInTransaction()` استفاده می‌کند: شناسهٔ Webhook *از طریق Transaction خود سفارش* ثبت می‌شود و `markPaid()` تنها زمانی اجرا می‌شود که شناسه جدید باشد. این ثبت و وضعیت جدید با هم Commit می‌شوند. ارسال مجدد پس از توقف ناگهانی بین Handler و نوشتن در Inbox، یا نسخه‌ای که روی نمونهٔ دیگری با این Request رقابت می‌کند، شناسه را پیدا می‌کند و چیزی را تغییر نمی‌دهد؛ در این حالت، `duplicate` در نتیجه تنظیم می‌شود و Controller به کمک آن فقط یک بار Log ثبت می‌کند. هنگامی که `markPaid()` خطا پرتاب کند (مثلاً برای پرداختی با مبلغ اشتباه)، Transaction و در نتیجه ثبت شناسه نیز Rollback می‌شوند. فرستنده کد 409 دریافت می‌کند و پس از اصلاح سفارش، در تلاش بعدی فرصت پردازش دوبارهٔ Webhook فراهم می‌شود.
 
-For development, a small script signs a request the way the payment provider (and, in the next section, the carrier) would, with `signWebhook()` from `@nestjs/webhooks/testing`:
+برای محیط توسعه، یک Script کوچک با استفاده از `signWebhook()` از `@nestjs/webhooks/testing` یک Request را دقیقاً به شیوهٔ ارائه‌دهندهٔ پرداخت (و در بخش بعدی، شرکت حمل‌ونقل) امضا می‌کند:
 
 ```typescript
 @@filename(scripts/send-webhook)
@@ -1084,11 +1084,11 @@ const response = await fetch(`${process.env.API_URL ?? 'http://localhost:3000'}/
 console.log(`${response.status} ${await response.text()}`);
 ```
 
-#### Receive the carrier's Stripe-like webhooks
+#### دریافت Webhookهای مشابه Stripe از شرکت حمل‌ونقل
 
-The carrier copied Stripe's scheme: a `Carrier-Signature: t=…,v1=…` header, the hex HMAC-SHA256 of `t.body` keyed with the secret's text, and the event's id inside the payload. The receiver in the [`receivers` option](/http/webhooks#receive-the-payment-providers-webhooks) says so: `scheme: 'stripe'` with the `header` name. Stripe's own webhooks are the same receiver without `header`. GitHub's, and senders with a scheme of their own, are in [Other senders](/http/webhooks#other-senders).
+شرکت حمل‌ونقل از طرح Stripe الگوبرداری کرده است: یک Header به شکل `Carrier-Signature: t=…,v1=…`، مقدار Hex مربوط به HMAC-SHA256 از `t.body` با کلید متن Secret و شناسهٔ Event درون Payload. گیرنده در [گزینهٔ `receivers`](/http/webhooks#receive-the-payment-providers-webhooks) همین را اعلام می‌کند: `scheme: 'stripe'` همراه با نام `header`. برای Webhookهای خود Stripe نیز از همین گیرنده بدون `header` استفاده می‌شود. Webhookهای GitHub و فرستندگانی با طرح سفارشی خود در بخش [سایر فرستنده‌ها](/http/webhooks#سایر-فرستندهها) آمده‌اند.
 
-The handler is the interesting part. Marking the order shipped and telling the partner happen in one transaction: the order's new status, the partner's `order.shipped` message (through the outbox) and this webhook's inbox record commit together, or none of them does:
+بخش جالب، خود Handler است. علامت‌گذاری سفارش به‌عنوان ارسال‌شده و اطلاع‌رسانی به شریک در یک Transaction واحد انجام می‌شوند: وضعیت جدید سفارش، پیام `order.shipped` شریک (از طریق Outbox) و ثبت Inbox این Webhook یا همه با هم Commit می‌شوند یا هیچ‌کدام:
 
 ```typescript
 @@filename(provider-webhooks/carrier-webhooks.controller)
@@ -1138,15 +1138,15 @@ export class CarrierWebhooksController {
 }
 ```
 
-`markShipped()` is the method from [Send order.shipped and order.cancelled after the commit](/http/webhooks#send-ordershipped-and-ordercancelled-after-the-commit). The deduplication id is the event's `id` from the signed payload, not a header, because that is what Stripe's scheme signs. A `shipment.shipped` event for an order that isn't paid yet is refused with a 409, and nothing is recorded: when the carrier retries it after the payment arrived, the same event id is processed.
+`markShipped()` همان متدی است که در بخش [ارسال order.shipped و order.cancelled پس از Commit](/http/webhooks#ارسال-ordershipped-و-ordercancelled-پس-از-commit) تعریف شد. شناسهٔ تشخیص موارد تکراری همان `id` مربوط به Event از Payload امضاشده است، نه یک Header، زیرا طرح Stripe همین را امضا می‌کند. Event `shipment.shipped` برای سفارشی که هنوز پرداخت نشده با کد 409 رد می‌شود و چیزی ثبت نمی‌شود: وقتی شرکت حمل‌ونقل پس از رسیدن پرداخت دوباره آن را امتحان کند، همان شناسهٔ Event پردازش می‌شود.
 
-#### Other senders
+#### سایر فرستنده‌ها
 
-GitHub's webhooks take `scheme: 'github'`: `X-Hub-Signature-256`, the hex HMAC-SHA256 of the body keyed with the secret's text. Set the hook's **Content type** to `application/json` in GitHub: its default, `application/x-www-form-urlencoded`, sends the payload as a form field, and the receiver answers every delivery with a 400 because the body isn't JSON.
+Webhookهای GitHub از `scheme: 'github'` استفاده می‌کنند: `X-Hub-Signature-256` که مقدار Hex مربوط به HMAC-SHA256 از Body با کلید متن Secret است. در GitHub مقدار **Content type** مربوط به Hook را روی `application/json` تنظیم کنید: مقدار پیش‌فرض آن یعنی `application/x-www-form-urlencoded`، Payload را به‌عنوان یک Field فرم ارسال می‌کند و گیرنده به تمام تحویل‌ها با کد 400 پاسخ می‌دهد زیرا Body از نوع JSON نیست.
 
-> warning **Warning** GitHub signs neither a timestamp nor an id. A captured request verifies forever, and deduplication keys by default on the `X-GitHub-Delivery` header, which isn't signed: the same request replayed with a new value in that header runs the handler again.
+> warning **هشدار** GitHub نه Timestamp و نه شناسه را امضا می‌کند. یک Request ضبط‌شده تا ابد معتبر می‌ماند و تشخیص موارد تکراری به‌صورت پیش‌فرض بر اساس Header `X-GitHub-Delivery` انجام می‌شود که امضا نشده است: همان Request اگر با مقدار جدیدی در آن Header دوباره ارسال شود، Handler را دوباره اجرا می‌کند.
 
-Key the deduplication on the signed body instead, with the receiver's `id` option. The payload is parsed from the bytes that were signed, so a replay has the same id as the original, and the inbox skips it:
+به‌جای آن، با گزینهٔ `id` در گیرنده، Body امضاشده را مبنای تشخیص Webhookهای تکراری قرار دهید. Payload از روی بایت‌های امضاشده تجزیه می‌شود؛ بنابراین یک Replay همان شناسهٔ اصلی را دارد و Inbox آن را نادیده می‌گیرد:
 
 ```typescript
 receivers: {
@@ -1159,9 +1159,9 @@ receivers: {
 },
 ```
 
-The inbox remembers an id until `OutboxInbox.prune()` removes it, so for GitHub its window is also how long a replay is caught: keep it long. Replayed after that, a request verifies and runs; accepting GitHub's webhooks only from the addresses it publishes (`hooks` in `https://api.github.com/meta`) narrows who can send one.
+Inbox هر شناسه را تا زمانی که `OutboxInbox.prune()` آن را پاک کند به خاطر می‌سپارد؛ بنابراین برای GitHub این پنجرهٔ زمانی تعیین می‌کند یک Replay تا چه مدت شناسایی می‌شود: آن را طولانی نگه دارید. اگر پس از آن دوباره ارسال شود، Request تأیید و اجرا می‌شود؛ پذیرش Webhookهای GitHub تنها از نشانی‌هایی که خودش منتشر می‌کند (`hooks` در `https://api.github.com/meta`) دامنهٔ فرستنده‌های مجاز را محدود می‌کند.
 
-A sender with a scheme of its own is a class extending `WebhookSignatureScheme`. Say the store also sells through a marketplace, which signs the URL it posts to followed by the body, and puts the event's id in the body:
+برای فرستنده‌ای با طرح امضای اختصاصی، کلاسی تعریف کنید که از `WebhookSignatureScheme` ارث می‌برد. فرض کنید فروشگاه محصولاتش را از طریق یک Marketplace هم می‌فروشد. این Marketplace ابتدا URL مقصد و سپس Body را کنار هم قرار می‌دهد، حاصل را امضا می‌کند و شناسهٔ Event را در Body قرار می‌دهد:
 
 ```typescript
 @@filename(provider-webhooks/marketplace.scheme)
@@ -1207,12 +1207,12 @@ export class MarketplaceScheme extends WebhookSignatureScheme {
 }
 ```
 
-- `verify(request, keys)` gets the request's `headers` (lower-case names) and its `rawBody`, as received, and one key per configured secret. It returns `valid: true`, with the sender's `id` when a header carries one and the signed `timestamp` in epoch seconds when the scheme signs one (the receiver's `tolerance` then applies), or `valid: false` with a `reason` for the `verification-failed` event and a `detail`. It runs synchronously, before the body is parsed as JSON.
-- `WebhookSignatureScheme.matches(expected, candidates)` compares in constant time. Never compare signatures with `===`.
-- `idFromPayload(payload, headers)` gives the deduplication id when no header carries one, from the parsed body, as the built-in Stripe scheme does with the event's `id`. An id longer than 255 characters, from either, is refused with `malformed-header`.
-- `key(secret)` turns each configured secret into the key `verify()` receives, once, at startup, where a malformed secret stops the application. The default takes the secret's text and refuses an empty one or one with surrounding whitespace. Override it for an encoded secret, as the `standard` scheme does for `whsec_…`.
+- متد `verify(request, keys)`، `headers` (با نام‌هایی به حروف کوچک) و `rawBody` مربوط به Request را بدون تغییر، به‌همراه یک کلید به‌ازای هر Secret پیکربندی‌شده دریافت می‌کند. در صورت موفقیت، `valid: true` را برمی‌گرداند. اگر فرستنده شناسهٔ Webhook را در Header فرستاده باشد، نتیجه شامل `id` نیز می‌شود. اگر طرح امضا زمان را هم پوشش دهد، `timestamp` امضاشده بر حسب ثانیه از مبدأ Epoch در نتیجه می‌آید و در این صورت `tolerance` گیرنده اعمال می‌شود. در صورت شکست، متد `valid: false` را همراه با `reason` برای Event `verification-failed` و یک `detail` برمی‌گرداند. این متد به‌صورت همگام و پیش از تجزیهٔ Body به JSON اجرا می‌شود.
+- متد `WebhookSignatureScheme.matches(expected, candidates)` مقایسه را در زمان ثابت انجام می‌دهد. هرگز امضاها را با `===` مقایسه نکنید.
+- متد `idFromPayload(payload, headers)` زمانی که هیچ‌یک از Headerها حاوی شناسه نباشد، شناسهٔ لازم برای تشخیص موارد تکراری را از Body تجزیه‌شده استخراج می‌کند، همان‌طور که طرح داخلی Stripe با `id` مربوط به Event انجام می‌دهد. شناسهٔ طولانی‌تر از 255 کاراکتر، چه از Header به دست آید و چه از Payload، با `malformed-header` رد می‌شود.
+- متد `key(secret)` هر Secret پیکربندی‌شده را یک بار هنگام راه‌اندازی به کلیدی که `verify()` دریافت می‌کند تبدیل می‌کند. اگر Secret نامعتبر باشد، راه‌اندازی برنامه متوقف می‌شود. پیاده‌سازی پیش‌فرض متن Secret را می‌گیرد و مقدار خالی یا مقداری با نویسهٔ فاصلهٔ سفید در ابتدا یا انتها را رد می‌کند. برای Secretهای کدگذاری‌شده آن را بازنویسی کنید، همان‌طور که طرح `standard` برای `whsec_…` انجام می‌دهد.
 
-The receiver takes an instance:
+گیرنده یک نمونه از این کلاس را می‌پذیرد:
 
 ```typescript
 receivers: {
@@ -1223,21 +1223,21 @@ receivers: {
 },
 ```
 
-#### Rotate secrets
+#### چرخش Secretها
 
-A secret leaks, or a partner's policy says a year is enough. `POST /partner/webhook-endpoints/:id/rotate-secret` (see [Let partners subscribe](/http/webhooks#let-partners-subscribe)) returns a new secret, and the old one keeps signing next to it for `secretRotationOverlap`, 24 hours: every delivery carries two `v1,` signatures, and a Standard Webhooks verifier accepts any one that matches. The partner adds the new secret to its list, deploys, removes the old one, on its own schedule. After the overlap, only the new secret signs. `rotateSecret()` with `overlap: 0` retires the old one at once, for a leaked secret.
+ممکن است یک Secret نشت کند، یا سیاست یک شریک تعیین کند که یک سال کافی است. Endpoint `POST /partner/webhook-endpoints/:id/rotate-secret` (بخش [امکان اشتراک شرکا](/http/webhooks#امکان-اشتراک-شرکا) را ببینید) یک Secret جدید برمی‌گرداند و Secret قدیمی به مدت `secretRotationOverlap` یعنی 24 ساعت در کنار آن به امضا کردن ادامه می‌دهد: هر Delivery دو امضای `v1,` حمل می‌کند و یک Verifier مطابق Standard Webhooks هر کدام را که مطابقت داشته باشد می‌پذیرد. شریک Secret جدید را به فهرست خود اضافه می‌کند، Deploy می‌کند و مطابق زمان‌بندی خودش Secret قدیمی را حذف می‌کند. پس از دورهٔ هم‌پوشانی، تنها Secret جدید امضا می‌کند. فراخوانی `rotateSecret()` با `overlap: 0` Secret قدیمی را بلافاصله برای حالت نشت Secret از رده خارج می‌کند.
 
-Set `WEBHOOKS_ENCRYPTION_KEYS` to seal the secrets at rest, `openssl rand -base64 32` for each key, newest first. Endpoints created before are still read (their secrets are plaintext) and sealed at their next rotation.
+برای رمزگذاری Secretها هنگام ذخیره‌سازی، `WEBHOOKS_ENCRYPTION_KEYS` را تنظیم کنید. هر کلید را با `openssl rand -base64 32` بسازید و جدیدترین کلید را در ابتدای فهرست قرار دهید. Endpointهای قبلی همچنان قابل خواندن‌اند. Secretهای آن‌ها که به‌صورت متن ساده ذخیره شده‌اند، در چرخش بعدی رمزگذاری می‌شوند.
 
-#### Try it
+#### آزمایش کنید
 
-Create the database, and apply your migrations to it, which create the order API's tables and rows from [Installation](/http/webhooks#installation):
+پایگاه‌داده را ایجاد کنید و Migrationهای خود را روی آن اعمال کنید تا جدول‌ها و ردیف‌های API سفارش‌ها از بخش [نصب](/http/webhooks#نصب) ساخته شوند:
 
 ```bash
 $ psql postgres://localhost:5432/postgres -c 'CREATE DATABASE store'
 ```
 
-Export the secrets the payment provider and the carrier share with the store (invented here), allow deliveries to this machine, and start the API on port 3000:
+Secretهایی را که ارائه‌دهندهٔ پرداخت و شرکت حمل‌ونقل با فروشگاه به اشتراک می‌گذارند (که در اینجا فرضی هستند) Export کنید، تحویل به همین دستگاه را مجاز کنید و API را روی پورت 3000 اجرا کنید:
 
 ```bash
 $ export PAYMENTS_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32)
@@ -1253,7 +1253,7 @@ $ export WEBHOOKS_ALLOW_LOCAL=1
 [Nest] 55905  - 09/30/2026, 6:52:36 PM     LOG [NestApplication] Nest application successfully started +2ms
 ```
 
-Your migrations created the order API's tables, and the stores their schemas, next to them. Northside subscribes, with its API key, to both events at a receiver it will run on port 4100. The response carries the secret, this once:
+Migrationهای شما جدول‌های API سفارش‌ها را ساختند و Storeها نیز Schemaهای خود را در کنار آن‌ها ایجاد کردند. Northside با کلید API خود در هر دو Event روی گیرنده‌ای که قرار است روی پورت 4100 اجرا کند مشترک می‌شود. پاسخ همین یک بار Secret را در بر دارد:
 
 ```bash
 $ curl -s -X POST localhost:3000/partner/webhook-endpoints \
@@ -1264,9 +1264,9 @@ $ curl -s localhost:3000/partner/webhook-endpoints -H 'Authorization: Bearer par
 [{"id":"ep_01a0f33b79e27154b8fd089a10f3e48e","tenant":"northside","url":"http://127.0.0.1:4100/store/webhooks","eventTypes":["order.shipped","order.cancelled"],"description":"Warehouse system","enabled":true,"disabledReason":null,"failingSince":null,"createdAt":1790787156450,"updatedAt":1790787156450}]
 ```
 
-> info **Hint** `--json` needs curl 7.82 or later.
+> info **نکته** گزینهٔ `--json` به curl نسخهٔ 7.82 یا بالاتر نیاز دارد.
 
-The URL of a cloud metadata service is refused before anything is stored, and so is an event type the API doesn't send. Riverside Cat Shelter, the other partner, gets a 404 for Northside's endpoint:
+URL یک Service مربوط به Metadata ابری پیش از ذخیره شدن هر چیزی رد می‌شود، و هر نوع Event که API ارسال نمی‌کند نیز رد می‌شود. Riverside Cat Shelter (شریک دیگر) برای Endpoint متعلق به Northside کد 404 دریافت می‌کند:
 
 ```bash
 $ curl -s -X POST localhost:3000/partner/webhook-endpoints \
@@ -1282,13 +1282,13 @@ $ curl -s -o /dev/null -w '%{http_code}' localhost:3000/partner/webhook-endpoint
 404
 ```
 
-Start Northside's receiver, `partner-service/main.ts`, on port 4100, with the secret it was given in its environment:
+گیرندهٔ Northside یعنی `partner-service/main.ts` را روی پورت 4100 با Secret داده‌شده در متغیرهای محیطی آن اجرا کنید:
 
 ```bash
 STORE_WEBHOOK_SECRET=whsec_yKaIEKkc0ZpOWofM8Fx1Wc5yxdffKSsP1jolLCynqug=
 ```
 
-Now place an order, and let the payment provider pay for it and the carrier ship it. The script signs the requests they would send, with the secrets exported above:
+اکنون یک سفارش ثبت کنید و بگذارید ارائه‌دهندهٔ پرداخت آن را پرداخت کند و شرکت حمل‌ونقل آن را ارسال کند. Script زیر Requestهایی را که آن‌ها ارسال می‌کردند با Secretهای Export شده در بالا امضا می‌کند:
 
 ```bash
 $ curl -s -X POST localhost:3000/orders \
@@ -1305,7 +1305,7 @@ $ curl -s localhost:3000/orders/1067d04c-0617-44ac-9a29-67297867329e -H 'Authori
 {"id":"1067d04c-0617-44ac-9a29-67297867329e","partnerId":"northside","items":[{"price":2499,"quantity":2,"productId":"salmon-kibble-2kg"}],"total":4998,"status":"shipped","paymentId":"pay_8f21c","trackingNumber":"TRK-4471-0001"}
 ```
 
-The API's log shows both webhooks processed, and Northside's log shows `order.shipped` arriving right after the carrier's, with its `webhook-id`:
+Log مربوط به API نشان می‌دهد هر دو Webhook پردازش شده‌اند و Log مربوط به Northside نشان می‌دهد `order.shipped` بلافاصله پس از Webhook شرکت حمل‌ونقل، با `webhook-id` خود رسیده است:
 
 ```bash
 [Nest] 55905  - 09/30/2026, 6:52:39 PM     LOG [PaymentProviderWebhooksController] Order 1067d04c-0617-44ac-9a29-67297867329e paid: pay_8f21c, 4998 cents
@@ -1316,7 +1316,7 @@ The API's log shows both webhooks processed, and Northside's log shows `order.sh
 [Nest] 56040  - 09/30/2026, 6:52:40 PM     LOG [StoreWebhooksController] Order 1067d04c-0617-44ac-9a29-67297867329e shipped, tracking TRK-4471-0001 (msg_01a0f33b898e7341950339801ec3319a)
 ```
 
-Northside's delivery log has the delivery, and its details have the message and the one attempt, with the partner's status code and how long it took:
+Log تحویل Northside این Delivery را در بر دارد و جزئیات آن شامل پیام و همان یک تلاش، به‌همراه Status Code شریک و مدت‌زمان آن است:
 
 ```bash
 $ curl -s localhost:3000/partner/webhook-deliveries -H 'Authorization: Bearer partner_northside_7c1d2e'
@@ -1353,7 +1353,7 @@ $ curl -s localhost:3000/partner/webhook-deliveries/dlv_01a0f33b89ac720aa76e2c3d
 }
 ```
 
-Stop Northside's receiver with `Ctrl+C`, then place an order and cancel it. The delivery fails to connect, the API logs the wait before the next attempt, and the partner's log shows the delivery pending with its error:
+گیرندهٔ Northside را با `Ctrl+C` متوقف کنید، سپس یک سفارش ثبت کرده و آن را لغو کنید. Delivery در برقراری اتصال شکست می‌خورد، API زمان انتظار تا تلاش بعدی را Log می‌کند و Log شریک نشان می‌دهد Delivery با خطای خود در وضعیت Pending است:
 
 ```bash
 $ curl -s -X POST localhost:3000/orders \
@@ -1372,7 +1372,7 @@ $ curl -s 'localhost:3000/partner/webhook-deliveries?status=pending' -H 'Authori
 [Nest] 55905  - 09/30/2026, 6:52:42 PM    WARN [WebhookWorker] Retrying webhook delivery dlv_01a0f33b8f51724da606406a85418fab (order.cancelled) in 2609ms (attempt 1 of 10 failed): Error: connect ECONNREFUSED 127.0.0.1:4100
 ```
 
-Start the receiver again. The retry goes through, and the log keeps both attempts:
+گیرنده را دوباره اجرا کنید. تلاش مجدد با موفقیت انجام می‌شود و Log هر دو تلاش را نگه می‌دارد:
 
 ```bash
 [Nest] 56304  - 09/30/2026, 6:52:45 PM     LOG [StoreWebhooksController] Order d6a36832-6b83-40f6-960b-0c6aa905ae18 cancelled: out of stock (msg_01a0f33b8f367090b44d3de36eed8f13)
@@ -1396,7 +1396,7 @@ $ curl -s localhost:3000/partner/webhook-deliveries/dlv_01a0f33b8f51724da606406a
 }
 ```
 
-Northside asks for that delivery again. It is sent with the same `webhook-id`, the receiver's inbox recognizes it and answers 204 without running the handler (nothing new in its log), and the delivery log shows a new round:
+Northside همان Delivery را دوباره درخواست می‌کند. با همان `webhook-id` ارسال می‌شود، Inbox گیرنده آن را می‌شناسد و بدون اجرای Handler با 204 پاسخ می‌دهد (چیز جدیدی در Log آن ثبت نمی‌شود)، و Log تحویل یک دور جدید را نشان می‌دهد:
 
 ```bash
 $ curl -s -X POST localhost:3000/partner/webhook-deliveries/dlv_01a0f33b8f51724da606406a85418fab/retry \
@@ -1417,7 +1417,7 @@ $ curl -s localhost:3000/partner/webhook-deliveries/dlv_01a0f33b8f51724da606406a
 }
 ```
 
-Now the payment provider's side. A redelivery with the same `webhook-id` (a lost 200, so the provider retried) is answered but not processed again: the API logs one payment. A tampered body and a wrong secret are refused, without a reason:
+اکنون سمت ارائه‌دهندهٔ پرداخت. یک ارسال مجدد با همان `webhook-id` (یک 200 گم‌شده که باعث تلاش مجدد ارائه‌دهنده شده) پاسخ داده می‌شود اما دوباره پردازش نمی‌شود: API تنها یک پرداخت Log می‌کند. یک Body دست‌کاری‌شده و یک Secret اشتباه بدون اعلام دلیل رد می‌شوند:
 
 ```bash
 $ curl -s -X POST localhost:3000/orders \
@@ -1442,7 +1442,7 @@ $ PAYMENTS_WEBHOOK_SECRET=whsec_$(openssl rand -base64 32) npx tsx scripts/send-
 [Nest] 55905  - 09/30/2026, 6:52:48 PM     LOG [PaymentProviderWebhooksController] Order d7dbe1ab-c408-4688-9e9e-2925ed2025a3 paid: pay_9d0a2, 2499 cents
 ```
 
-Finally, rotate the endpoint's secret. The receiver still runs with the old one, and the next delivery verifies anyway: it carries both signatures. Then restart the receiver with the new secret listed first and the old one behind it, as a partner would deploy it, and place and cancel another order: that delivery verifies too:
+در نهایت، Secret مربوط به Endpoint را تعویض کنید. گیرنده همچنان با Secret قدیمی اجرا می‌شود و با این حال، Delivery بعدی تأیید می‌شود، زیرا هر دو امضا را حمل می‌کند. سپس گیرنده را با قرار دادن Secret جدید در ابتدا و Secret قدیمی پس از آن (همان‌گونه که یک شریک آن را Deploy می‌کند) دوباره راه‌اندازی کنید و سفارش دیگری ثبت و لغو کنید: آن Delivery نیز تأیید می‌شود:
 
 ```bash
 $ curl -s -X POST localhost:3000/partner/webhook-endpoints/ep_01a0f33b79e27154b8fd089a10f3e48e/rotate-secret \
@@ -1477,7 +1477,7 @@ $ curl -s -X POST localhost:3000/orders/d203fd6f-7396-489b-9d20-775cd8a6ca4e/can
 [Nest] 56624  - 09/30/2026, 6:52:52 PM     LOG [StoreWebhooksController] Order d203fd6f-7396-489b-9d20-775cd8a6ca4e cancelled: ordered twice (msg_01a0f33bb8ad7249a0fa069361100c49)
 ```
 
-The deliveries are rows in your database, in the store's schema:
+Deliveryها ردیف‌هایی در پایگاه‌دادهٔ شما، درون Schema مربوط به Store هستند:
 
 ```bash
 $ psql "$DATABASE_URL" -c "SELECT type, status, attempts, last_status_code FROM nest_webhooks.deliveries ORDER BY created_at"
@@ -1490,9 +1490,9 @@ $ psql "$DATABASE_URL" -c "SELECT type, status, attempts, last_status_code FROM 
 (4 rows)
 ```
 
-#### Testing
+#### تست‌نویسی
 
-In an e2e test, run PostgreSQL in-process with [PGlite](https://pglite.dev) and your real migrations, turn the relay and the worker off, replace the transport with the one that records requests, and sign the providers' requests with `signWebhook()`. Override the database `DrizzleModule` registers (`getDrizzleToken()` returns its token) with one on PGlite: the stores follow, because their factories inject it, and create their schemas there when the application starts:
+در یک E2E Test، PostgreSQL را به‌صورت درون‌پردازشی با [PGlite](https://pglite.dev) و Migrationهای واقعی خود اجرا کنید، Relay و Worker را خاموش کنید، Transport را با نمونه‌ای جایگزین کنید که Requestها را ضبط می‌کند و Requestهای ارائه‌دهندگان را با `signWebhook()` امضا کنید. نمونهٔ پایگاه‌داده‌ای را که `DrizzleModule` ثبت می‌کند (`getDrizzleToken()` Token آن را برمی‌گرداند) با نمونه‌ای مبتنی بر PGlite جایگزین کنید. چون همین نمونه به Factoryهای Storeها تزریق می‌شود، Storeها نیز از آن استفاده می‌کنند و هنگام شروع برنامه Schemaهای خود را در آن می‌سازند:
 
 ```typescript
 @@filename(test/webhooks.e2e-spec)
@@ -1602,82 +1602,82 @@ describe('Order webhooks', () => {
 });
 ```
 
-- The outbox, both stores, the migrations, the fan-out, the signing and the verification are real. Only the network is replaced: `InMemoryWebhookTransport` answers 200 and keeps every request, and `respondWith(503)` or a function simulates a partner that is down, slow or picky.
-- `deliver()` is the whole pipeline after the commit: `relay.runOnce()` publishes the committed messages (the fan-out creates the deliveries), `worker.runOnce()` claims one batch and sends it.
-- `SentWebhook.isSignedWith(secret)` verifies the `v1` signature with an endpoint's secret, and `data` is the body's `data`, so a test asserts on what the partner would have verified and read.
-- `signWebhook()` produces the body and headers the payment provider, Stripe or GitHub would send. Reuse its `id` for a redelivery, move `timestamp` to test the tolerance, change a byte of the body for a tampered request.
-- For behavior that depends on time, such as backoff, leases and the rotation overlap, move `Date.now()` forward with `vi.spyOn(Date, 'now')`. The worker and the stores take the time from it, and real timers keep running for sockets.
-- The example's `tutorial.e2e-spec.ts` runs every section of this page over real HTTP, on PGlite and on a PostgreSQL server: the API delivers to the partner's receiver through the default transport, with the outage, the replay, the redeliveries and the rotation. Its `zod.e2e-spec.ts` boots the same app with the Zod variants of the DTOs and `StandardSchemaValidationPipe`. Its store tests run the stores through Drizzle on PGlite, PostgreSQL and MySQL, and through TypeORM on PostgreSQL: the contract suites, a dispatch that commits and rolls back with the order, and the schemas in production.
+- Outbox، هر دو Store، Migrationها، Fan-out، امضا کردن و اعتبارسنجی واقعی هستند. تنها شبکه جایگزین شده است: `InMemoryWebhookTransport` با 200 پاسخ می‌دهد و هر Request را نگه می‌دارد، و `respondWith(503)` یا یک تابع، شریکی را شبیه‌سازی می‌کند که از دسترس خارج، کند یا سخت‌گیر است.
+- `deliver()` کل Pipeline پس از Commit است: `relay.runOnce()` پیام‌های Commit شده را منتشر می‌کند (Fan-out، Deliveryها را می‌سازد)، و `worker.runOnce()` یک Batch را Claim کرده و ارسال می‌کند.
+- `SentWebhook.isSignedWith(secret)` امضای `v1` را با Secret یک Endpoint بررسی می‌کند و `data` همان `data` درون Body است؛ بنابراین Test دقیقاً روی همان چیزی Assert می‌کند که شریک اعتبارسنجی کرده و می‌خواند.
+- `signWebhook()` همان Body و Headerهایی را تولید می‌کند که ارائه‌دهندهٔ پرداخت، Stripe یا GitHub ارسال می‌کردند. برای ارسال مجدد از همان `id` دوباره استفاده کنید، برای تست Tolerance مقدار `timestamp` را جابه‌جا کنید و برای یک Request دست‌کاری‌شده یک بایت از Body را تغییر دهید.
+- برای رفتارهایی که به زمان وابسته‌اند، مانند Backoff، Leaseها و هم‌پوشانی چرخش، `Date.now()` را با `vi.spyOn(Date, 'now')` جلو ببرید. Worker و Storeها زمان را از آن می‌گیرند و Timerهای واقعی برای Socketها به کار خود ادامه می‌دهند.
+- فایل `tutorial.e2e-spec.ts` این مثال تمام بخش‌های این صفحه را روی HTTP واقعی، روی PGlite و روی یک Server PostgreSQL اجرا می‌کند: API از طریق Transport پیش‌فرض به گیرندهٔ شریک تحویل می‌دهد، همراه با قطعی، Replay، ارسال‌های مجدد و چرخش. فایل `zod.e2e-spec.ts` همان برنامه را با نسخه‌های Zod مربوط به DTOها و `StandardSchemaValidationPipe` بالا می‌آورد. Testهای Store آن، Storeها را از طریق Drizzle روی PGlite، PostgreSQL و MySQL، و از طریق TypeORM روی PostgreSQL اجرا می‌کنند: مجموعه‌های Contract، یک Dispatch که همراه با سفارش Commit و Rollback می‌شود، و Schemaها در محیط Production.
 
-See [End-to-end testing](/fundamentals/testing#end-to-end-testing) for more about the testing setup.
+برای اطلاعات بیشتر دربارهٔ راه‌اندازی تست‌ها، بخش [تست‌های End-to-end](/fundamentals/testing#end-to-end-testing) را ببینید.
 
-#### Delivery guarantees
+#### تضمین‌های تحویل
 
-Outgoing webhooks are delivered **at least once**; the receiver deduplicates by `webhook-id`.
+Webhookهای خروجی **دست‌کم یک بار** تحویل داده می‌شوند؛ گیرنده بر اساس `webhook-id` از پردازش مجدد آن‌ها جلوگیری می‌کند.
 
-| Situation | Outcome |
+| وضعیت | نتیجه |
 | --- | --- |
-| The order's transaction rolls back | The message never existed and nothing is sent |
-| The order's transaction commits | One delivery per subscribed endpoint of the tenant, eventually delivered or failed with its attempt log |
-| The outbox redelivers the message (a relay crashed after the fan-out) | The fan-out is idempotent: one delivery per message and endpoint |
-| The endpoint was created after the message, or is disabled | It doesn't receive it, and a replay doesn't bring it back |
-| A worker dies after claiming | Sent by another worker once the lease expires (`worker.lease`, 1 minute) |
-| A worker dies after sending, before recording | **Sent twice**, with the same `webhook-id`, once the lease expires |
-| Two workers, same delivery | A claim is exclusive for the lease, and every later write is fenced by it |
-| The partner answers 2xx | Delivered |
-| It answers anything else, or nothing | Retried with backoff, `Retry-After` honored; 429, 502, 503 and 504 pace the endpoint |
-| It answers 410 Gone | Failed (`rejected`), and the endpoint is disabled (`gone`) |
-| Every attempt fails for `disableEndpointAfter` | The endpoint is disabled (`failing`), once |
-| A partner asks for a replay | A new round with the same `webhook-id`, so its inbox skips it |
+| Transaction سفارش Rollback شود | پیام هرگز وجود نداشته و چیزی ارسال نمی‌شود |
+| Transaction سفارش Commit شود | یک Delivery به‌ازای هر Endpoint مشترک‌شدهٔ آن Tenant، که در نهایت تحویل داده می‌شود یا همراه با Log تلاش‌هایش شکست می‌خورد |
+| Outbox پیام را دوباره تحویل دهد (یک Relay پس از Fan-out متوقف شده باشد) | Fan-out به‌صورت Idempotent عمل می‌کند: یک Delivery به‌ازای هر پیام و Endpoint |
+| Endpoint پس از پیام ساخته شده باشد یا غیرفعال باشد | آن را دریافت نمی‌کند و Replay نیز آن را برنمی‌گرداند |
+| یک Worker پس از Claim کردن متوقف شود | پس از انقضای Lease (`worker.lease`، 1 دقیقه) توسط Worker دیگری ارسال می‌شود |
+| یک Worker پس از ارسال و پیش از ثبت متوقف شود | Webhook در مجموع **دو بار ارسال می‌شود**، بار دوم پس از انقضای Lease و با همان `webhook-id` |
+| دو Worker، یک Delivery مشترک | Claim برای مدت Lease انحصاری است و هر نوشتن بعدی با آن Fence می‌شود |
+| شریک با 2xx پاسخ دهد | تحویل داده شده است |
+| پاسخ دیگری بدهد یا اصلاً پاسخ ندهد | با Backoff دوباره تلاش می‌شود، `Retry-After` رعایت می‌شود؛ کدهای 429، 502، 503 و 504 سرعت ارسال به Endpoint را کنترل می‌کنند |
+| با 410 Gone پاسخ دهد | شکست می‌خورد (`rejected`) و Endpoint غیرفعال می‌شود (`gone`) |
+| تمام تلاش‌ها به مدت `disableEndpointAfter` شکست بخورند | Endpoint یک بار غیرفعال می‌شود (`failing`) |
+| شریک درخواست Replay بدهد | یک دور جدید با همان `webhook-id`، بنابراین Inbox آن را نادیده می‌گیرد |
 
-Deliveries have **no order**. A worker sends one endpoint's deliveries one at a time, most overdue first, but a failed attempt waits out its backoff while later messages go out, several workers send to the same endpoint at once, and a replay sends an old message now. Two updates of one order can reach the partner in either order. Receivers cope as they do with duplicates: the body's `timestamp` is when the message was dispatched (`webhook-timestamp` is when this attempt was signed), so a handler can ignore an event older than the state it already holds, or treat the webhook as a signal and read the current state from the API.
+تحویل‌ها **ترتیب تضمینی ندارند**. یک Worker تحویل‌های یک Endpoint را یکی‌یکی و از عقب‌افتاده‌ترین مورد ارسال می‌کند، اما یک تلاش ناموفق منتظر Backoff خود می‌ماند درحالی‌که پیام‌های بعدی ارسال می‌شوند، چند Worker هم‌زمان به یک Endpoint ارسال می‌کنند و یک Replay پیامی قدیمی را همین حالا می‌فرستد. دو به‌روزرسانی از یک سفارش می‌توانند به هر ترتیبی به شریک برسند. گیرنده‌ها مانند موارد تکراری با آن برخورد می‌کنند: `timestamp` درون Body زمان Dispatch شدن پیام است (`webhook-timestamp` زمان امضا شدن این تلاش است)، بنابراین یک Handler می‌تواند Event قدیمی‌تر از وضعیتی را که از پیش دارد نادیده بگیرد یا Webhook را به‌عنوان یک Signal در نظر بگیرد و وضعیت فعلی را از API بخواند.
 
-Incoming webhooks run their handler **once per webhook id and receiver in the common case** with the default inbox (again after a crash between the handler and the inbox write, or when two copies race on two instances), and their `processInTransaction()` work **exactly once**.
+Webhookهای ورودی با Inbox پیش‌فرض **در حالت عادی یک بار به‌ازای هر شناسهٔ Webhook و گیرنده** Handler خود را اجرا می‌کنند (پس از توقف ناگهانی میان Handler و نوشتن Inbox، یا هنگام رقابت دو نسخه روی دو نمونه دوباره اجرا می‌شوند) و کار درون `processInTransaction()` آن‌ها **دقیقاً یک بار** انجام می‌شود.
 
-#### Production checklist
+#### چک‌لیست Production
 
-- Keep the endpoints and the deliveries in your application's database, on a database server: register `PostgresWebhookStore`, or `MySqlWebhookStore`, and the outbox's store next to it ([Keep webhooks in your database](/http/webhooks#keep-webhooks-in-your-database)). The production guard refuses to start in memory; `allowInMemoryStorage` is for a process whose pending deliveries you can afford to lose.
-- Apply both stores' migrations before a new version starts, with `npx @nestjs/webhooks migrate` and `npx @nestjs/outbox migrate` or your migration tool, and check them in CI with `status`. With `NODE_ENV=production`, the stores don't migrate at startup: a schema that's behind fails it instead.
-- On PostgreSQL, keep the database's default isolation at READ COMMITTED: the stores refuse a stricter one. On MySQL, run a transaction again when MySQL breaks a deadlock in it (error 1213): it rolled back, with the messages it dispatched and the webhooks it recorded.
-- Leave `delivery.allowHttp` and `delivery.allowPrivateNetworks` off. A partner's URL is untrusted input, and the transport resolves it itself and pins the address it checked. Use `allowedAddresses` for the one private range you really deliver to, and alert on `destination-blocked` events: a customer pointing a webhook at your metadata service is worth a look.
-- Run the worker in a few instances (`WEBHOOKS_WORKER`), not in every API pod: each claim is a short transaction, and the leases keep them from sending the same delivery twice.
-- Alert on `lagMs` and `failed` from `deliveries.stats()`, and on `endpoint-disabled`: tell the partner, by email, that their endpoint was switched off and why.
-- Version the payloads. A partner keeps its handler for years, and `retry()` re-sends the body as it was dispatched. Add fields to a type's `data`, never rename or remove one. For a breaking change, add a new type, `order.shipped.v2` in `eventTypes`, and dispatch both in the same transaction (`dispatch()` takes an array) while partners move their subscriptions over; an endpoint subscribed to `*` gets both. Then stop dispatching the old type. Replays of older messages still carry the old shape until the log is pruned.
-- Give partners the delivery log and the replay. It answers "did you send it?" before they open a ticket.
-- Rotate secrets with the overlap, never with `overlap: 0` unless a secret leaked, and seal them at rest with `WEBHOOKS_ENCRYPTION_KEYS`. Keep the keys in a secret manager.
-- Prune the log. `deliveries.prune('30d')` from a [cron job](/application/task-scheduling#declarative-cron-jobs); nothing schedules it for you.
-- For incoming webhooks, keep `rawBody: true`, and keep the receivers' secrets in the environment. List the old and the new secret while a provider rotates.
-- Keep provider handlers short and idempotent in their own right (a status check inside the transaction), even with `processInTransaction()`: the inbox protects against a redelivery, the check against a provider that sends two different events for one fact.
-- Prune the inbox with `OutboxInbox.prune()` on a window longer than any provider's retry schedule (Stripe retries for three days, GitHub doesn't retry at all). For GitHub, that window is also how long a replayed request is caught, with the deduplication keyed on the body ([Other senders](/http/webhooks#other-senders)).
-- Call `app.enableShutdownHooks()`, so a deploy lets attempts in flight finish and releases the rest.
-- For a store of your own, run the contract suites with `concurrent: true` in CI, against the database version you run in production.
+- Endpointها و Deliveryها را در پایگاه‌دادهٔ برنامهٔ خود و روی یک Server پایگاه‌داده نگه دارید: `PostgresWebhookStore` یا `MySqlWebhookStore` و Outbox Store را در کنار آن ثبت کنید ([نگهداری Webhookها در پایگاه‌داده](/http/webhooks#نگهداری-webhookها-در-پایگاهداده)). Guard محیط Production اجازهٔ شروع در حافظه را نمی‌دهد؛ گزینهٔ `allowInMemoryStorage` برای Processهایی است که از دست رفتن Deliveryهای در انتظار آن‌ها برایتان قابل قبول است.
+- Migrationهای هر دو Store را پیش از شروع نسخهٔ جدید، با `npx @nestjs/webhooks migrate` و `npx @nestjs/outbox migrate` یا ابزار Migration خودتان اعمال کنید و آن‌ها را در CI با `status` بررسی کنید. با `NODE_ENV=production`، Storeها هنگام راه‌اندازی Migration انجام نمی‌دهند و Schema عقب‌مانده باعث شکست راه‌اندازی می‌شود.
+- در PostgreSQL، سطح Isolation پیش‌فرض پایگاه‌داده را روی READ COMMITTED نگه دارید: Storeها سطح سخت‌گیرانه‌تر را رد می‌کنند. در MySQL، هنگامی که MySQL یک Deadlock را در Transaction شما می‌شکند (خطای 1213)، Transaction را دوباره اجرا کنید: آن Transaction همراه با پیام‌هایی که Dispatch کرده و Webhookهایی که ثبت کرده Rollback شده است.
+- گزینه‌های `delivery.allowHttp` و `delivery.allowPrivateNetworks` را خاموش بگذارید. URL شریک ورودی غیرقابل‌اعتماد است و خود Transport آن را Resolve کرده و نشانی بررسی‌شده را Pin می‌کند. برای تنها بازهٔ خصوصی که واقعاً به آن تحویل می‌دهید از `allowedAddresses` استفاده کنید و روی Eventهای `destination-blocked` هشدار تنظیم کنید: مشتری که Webhook خود را به Service مربوط به Metadata شما نشانه گرفته ارزش بررسی دارد.
+- Worker را تنها در چند نمونه (`WEBHOOKS_WORKER`) اجرا کنید، نه در تمام Podهای API: هر Claim یک Transaction کوتاه است و Leaseها مانع ارسال دوگانهٔ یک Delivery می‌شوند.
+- روی `lagMs` و `failed` از `deliveries.stats()` و روی `endpoint-disabled` هشدار تنظیم کنید: از طریق ایمیل به شریک اطلاع دهید که Endpoint او خاموش شده و دلیل آن چیست.
+- Payloadها را نسخه‌بندی کنید. یک شریک Handler خود را سال‌ها نگه می‌دارد و `retry()` دقیقاً همان Body را که Dispatch شده بود دوباره ارسال می‌کند. به `data` یک نوع، Field جدید اضافه کنید، اما هرگز Field موجود را تغییر نام ندهید یا حذف نکنید. برای یک تغییر ناسازگار، نوع جدیدی مانند `order.shipped.v2` را به `eventTypes` اضافه کنید و تا زمانی که شرکا اشتراک خود را منتقل کنند هر دو را در یک Transaction Dispatch کنید (`dispatch()` آرایه نیز می‌پذیرد)؛ هر Endpoint مشترک‌شده روی `*` هر دو را می‌گیرد. سپس Dispatch کردن نوع قدیمی را متوقف کنید. Replay پیام‌های قدیمی‌تر تا زمان پاک‌سازی Log همچنان شکل قدیمی را دارند.
+- Log تحویل و قابلیت Replay را در اختیار شرکا بگذارید. این کار پیش از آنکه درخواست پشتیبانی ثبت کنند به پرسش «آیا آن را ارسال کردید؟» پاسخ می‌دهد.
+- هنگام تعویض Secretها دورهٔ هم‌پوشانی را رعایت کنید. هرگز از `overlap: 0` استفاده نکنید، مگر در صورت نشت Secret. با `WEBHOOKS_ENCRYPTION_KEYS`، Secretها را هنگام ذخیره‌سازی رمزگذاری کنید. کلیدها را در یک Secret Manager نگه دارید.
+- Log را پاک‌سازی کنید. `deliveries.prune('30d')` را از یک [Cron Job](/application/task-scheduling#cron-jobهای-declarative) اجرا کنید؛ هیچ بخشی آن را به‌صورت خودکار برای شما زمان‌بندی نمی‌کند.
+- برای Webhookهای ورودی، `rawBody: true` را فعال نگه دارید و Secretهای گیرنده‌ها را در متغیرهای محیطی نگه دارید. هنگام چرخش Secret توسط یک ارائه‌دهنده، هم Secret قدیمی و هم جدید را فهرست کنید.
+- Handlerهای ارائه‌دهندگان را کوتاه و به‌خودی‌خود Idempotent (مثلاً یک بررسی وضعیت درون Transaction) نگه دارید، حتی با وجود `processInTransaction()`: Inbox در برابر ارسال مجدد محافظت می‌کند و آن بررسی در برابر ارائه‌دهنده‌ای که برای یک واقعهٔ واحد دو Event متفاوت می‌فرستد.
+- هنگام پاک‌سازی Inbox با `OutboxInbox.prune()`، مدت نگهداری شناسه‌ها را طولانی‌تر از دورهٔ تلاش مجدد همهٔ ارائه‌دهندگان در نظر بگیرید (Stripe سه روز تلاش مجدد می‌کند، GitHub اصلاً تلاش مجدد نمی‌کند). برای GitHub، این بازه همچنین تعیین می‌کند تا چه زمانی می‌توان تکراری بودن یک Request را بر اساس Body آن تشخیص داد ([سایر فرستنده‌ها](/http/webhooks#سایر-فرستندهها)).
+- متد `app.enableShutdownHooks()` را فراخوانی کنید تا هنگام Deploy، تلاش‌های در حال اجرا تمام شوند و بقیه آزاد شوند.
+- برای یک Store سفارشی، مجموعه‌های Contract را با `concurrent: true` در CI و در برابر همان نسخهٔ پایگاه‌داده‌ای که در Production دارید اجرا کنید.
 
-#### The store contract
+#### قرارداد Store
 
-`PostgresWebhookStore` and `MySqlWebhookStore` implement both of the package's contracts, `WebhookEndpointStore` and `WebhookDeliveryStore`. For another database, implement them in a provider of your own. The JSDoc of each method in the two interfaces states its rule, and the race it prevents.
+`PostgresWebhookStore` و `MySqlWebhookStore` هر دو قرارداد پکیج یعنی `WebhookEndpointStore` و `WebhookDeliveryStore` را پیاده‌سازی می‌کنند. برای پایگاه‌داده‌ای دیگر، آن‌ها را در یک Provider سفارشی پیاده‌سازی کنید. JSDoc هر متد در این دو Interface قواعد آن و Race Conditionهایی را که از آن‌ها جلوگیری می‌کند بیان کرده است.
 
-**Registration.** The store is an ordinary singleton provider that calls `registerSource()` on the injectable `WebhooksStorage` in its constructor, naming the contracts it implements: `endpoints`, `deliveries`, or both from one class. The registry checks the shape at once, refuses a second registration unless it passes `replace: true`, and locks when `WebhooksModule` initializes, logging the store in use. With nothing registered, the module uses `InMemoryWebhookStore`, which loses the endpoints and the pending deliveries on restart and can't share them between instances. With `NODE_ENV=production`, startup fails instead, unless `allowInMemoryStorage: true` accepts that.
+**ثبت کردن.** Store یک Provider معمولی از نوع Singleton است که در سازندهٔ خود متد `registerSource()` را روی `WebhooksStorage` تزریق‌پذیر فراخوانی می‌کند و قراردادهایی را که پیاده‌سازی کرده نام می‌برد: `endpoints`، `deliveries` یا هر دو از یک کلاس. Registry بلافاصله ساختار را بررسی می‌کند، ثبت دوم را مگر با ارسال `replace: true` رد می‌کند و هنگام مقداردهی اولیهٔ `WebhooksModule` قفل می‌شود و نام Store مورد استفاده را Log می‌کند. اگر چیزی ثبت نشود، Module از `InMemoryWebhookStore` استفاده می‌کند که با راه‌اندازی مجدد، Endpointها و Deliveryهای در انتظار را از دست می‌دهد و نمی‌تواند آن‌ها را میان نمونه‌ها به اشتراک بگذارد. در حالت `NODE_ENV=production`، راه‌اندازی با خطا متوقف می‌شود، مگر اینکه با تنظیم `allowInMemoryStorage: true` این وضعیت را مجاز کنید.
 
-**No transaction handle.** Unlike the outbox's `add()`, no method here takes your transaction: the outbox carries the message out of your transaction, and the webhook store runs on its own connections.
+**بدون Transaction Handle.** برخلاف `add()` در Outbox، هیچ متدی در اینجا Transaction شما را دریافت نمی‌کند: Outbox پیام را از Transaction شما خارج می‌کند و Webhook Store روی اتصال‌های اختصاصی خودش اجرا می‌شود.
 
-**The methods.** The ones marked atomic are one conditional statement or one transaction with a row lock, never a read followed by a write; they are the ones the contract suites race.
+**متد‌ها.** متدهایی که Atomic علامت‌گذاری شده‌اند، یک دستور شرطی واحد یا یک Transaction واحد با Row Lock هستند، نه خواندن و سپس نوشتن؛ مجموعه‌های Contract دقیقاً روی همین‌ها رقابت ایجاد می‌کنند.
 
-| Method | What it does | Atomic |
+| متد | وظیفه | Atomic |
 | --- | --- | --- |
-| `createEndpoint`, `getEndpoint`, `listEndpoints`, `updateEndpoint`, `deleteEndpoint` | An endpoint's lifecycle; `list` newest first, by tenant | No |
-| `findSubscribedEndpoints(tenant, type)` | The enabled endpoints of exactly this tenant subscribed to the type (or `*`): the fan-out's query | No, but the suite checks it never returns another tenant's |
-| `addEndpointSecret(id, secret, expireOthersAt, now)` | The rotation: the new secret first, the others expiring | Yes: the row is locked, so two rotations both land |
-| `recordEndpointFailure(id, failure)` | Sets `failingSince` on the first failure; disables the endpoint once it has been failing long enough, and says so once | Yes: the row is locked |
-| `recordEndpointSuccess(id)` | Clears `failingSince` | No |
-| `createDeliveries(message, deliveries)` | The fan-out: the message unless it exists, each delivery unless its `(messageId, endpointId)` exists | Yes: a unique key on the pair, such as PostgreSQL's `ON CONFLICT DO NOTHING` on it |
-| `claimDeliveries(request)` | Leases due deliveries, most overdue first, with their message | Yes: `FOR UPDATE SKIP LOCKED`, then the lease |
-| `recordDeliveryAttempt(id, owner, update)` | The attempt's outcome and log row, if `owner` still holds the lease | Yes: fenced by the lease owner |
-| `releaseDeliveries(ids, owner, nextAttemptAt)` | Gives leases back, postponing when asked | Yes: fenced |
-| `getDelivery`, `getMessage`, `listDeliveries`, `listDeliveryAttempts`, `deliveryStats` | Reads; `list` newest first, by tenant, endpoint, message, status and type | No |
-| `retryDeliveries(filter, now)` | A new round for the matches that aren't leased | Yes: one `UPDATE` with the lease in its `WHERE` |
-| `pruneDeliveries(before)` | Finished deliveries older than `before`, their logs, and the messages left without deliveries | No, but never a pending delivery |
+| `createEndpoint`، `getEndpoint`، `listEndpoints`، `updateEndpoint`، `deleteEndpoint` | چرخهٔ حیات یک Endpoint؛ `list` جدیدترین را ابتدا می‌آورد، بر اساس Tenant | خیر |
+| `findSubscribedEndpoints(tenant, type)` | Endpointهای فعال دقیقاً همین Tenant که در این نوع (یا `*`) مشترک‌اند: Query مربوط به Fan-out | خیر، اما مجموعهٔ تست بررسی می‌کند که این متد هرگز Endpoint متعلق به Tenant دیگری را برنگرداند |
+| `addEndpointSecret(id, secret, expireOthersAt, now)` | چرخش: Secret جدید در ابتدا، بقیه دارای زمان انقضا | بله: ردیف قفل می‌شود، بنابراین دو چرخش هم‌زمان هر دو اعمال می‌شوند |
+| `recordEndpointFailure(id, failure)` | در اولین شکست `failingSince` را تنظیم می‌کند؛ پس از شکست به مدت کافی Endpoint را غیرفعال می‌کند و یک بار آن را اعلام می‌کند | بله: ردیف قفل می‌شود |
+| `recordEndpointSuccess(id)` | مقدار `failingSince` را پاک می‌کند | خیر |
+| `createDeliveries(message, deliveries)` | Fan-out: درج پیام اگر وجود نداشته باشد، و درج هر Delivery اگر جفت `(messageId, endpointId)` آن وجود نداشته باشد | بله: کلید یکتا روی این جفت، مانند `ON CONFLICT DO NOTHING` در PostgreSQL |
+| `claimDeliveries(request)` | تحویل‌های سررسیدشده را از عقب‌افتاده‌ترین مورد به‌همراه پیامشان Lease می‌کند | بله: `FOR UPDATE SKIP LOCKED` و سپس Lease |
+| `recordDeliveryAttempt(id, owner, update)` | نتیجهٔ تلاش و ردیف Log را ثبت می‌کند، در صورتی که `owner` همچنان دارندهٔ Lease باشد | بله: با دارندهٔ Lease Fence می‌شود |
+| `releaseDeliveries(ids, owner, nextAttemptAt)` | Leaseها را پس می‌دهد و در صورت درخواست به تعویق می‌اندازد | بله: Fence می‌شود |
+| `getDelivery`، `getMessage`، `listDeliveries`، `listDeliveryAttempts`، `deliveryStats` | عملیات خواندن؛ `list` جدیدترین را ابتدا می‌آورد، بر اساس Tenant، Endpoint، پیام، وضعیت و نوع | خیر |
+| `retryDeliveries(filter, now)` | یک دور جدید برای موارد منطبق که Lease نشده‌اند | بله: یک `UPDATE` با شرط Lease در `WHERE` آن |
+| `pruneDeliveries(before)` | تحویل‌های پایان‌یافتهٔ قدیمی‌تر از `before`، Logهای آن‌ها و پیام‌های بدون Delivery باقی‌مانده | خیر، اما هرگز یک Delivery در انتظار را حذف نمی‌کند |
 
-**Test it** with `webhookEndpointStoreContract()` and `webhookDeliveryStoreContract()` from `@nestjs/webhooks/testing`. Each case gets a store on empty tables from the function you pass. The tutorial's tests run both suites against `PostgresWebhookStore` through Drizzle, as you would against yours:
+**آن را تست کنید** با `webhookEndpointStoreContract()` و `webhookDeliveryStoreContract()` از `@nestjs/webhooks/testing`. هر مورد تست از تابعی که ارسال می‌کنید یک Store روی جدول‌های خالی دریافت می‌کند. تست‌های این آموزش هر دو مجموعه را روی `PostgresWebhookStore` از طریق Drizzle اجرا می‌کنند، همان‌گونه که شما روی Store خودتان اجرا می‌کنید:
 
 ```typescript
 @@filename(test/drizzle-webhook.store.e2e-spec)
@@ -1702,103 +1702,103 @@ describe('the delivery contract', () => {
 });
 ```
 
-With `concurrent: true`, the suites race rotations and failures on one endpoint, workers claiming side by side, fan-outs of one message, a stale worker against a takeover, and a retry against a claim. On PGlite, with one connection, they pass serialized: run them on a server too, through a pool of several connections, where a store without the right locks fails them. The package's own tests run the suites against a hand-written Drizzle store, as the proof that a store written against the interfaces passes them.
+با `concurrent: true`، این مجموعه‌ها چرخش‌ها و شکست‌ها را روی یک Endpoint، Workerهای در حال Claim هم‌زمان، Fan-out یک پیام، یک Worker قدیمی در برابر Takeover، و یک تلاش مجدد در برابر Claim را به رقابت می‌گذارند. روی PGlite با یک اتصال، به‌صورت ترتیبی با موفقیت اجرا می‌شوند: آن‌ها را روی یک Server واقعی نیز، از طریق Pool متشکل از چندین اتصال اجرا کنید، جایی که Store بدون قفل‌های درست شکست می‌خورد. تست‌های خود پکیج این مجموعه‌ها را روی یک Store دست‌نویس با Drizzle اجرا می‌کنند تا ثابت شود Store نوشته‌شده مطابق Interfaceها آن‌ها را با موفقیت پشت سر می‌گذارد.
 
-#### Reference
+#### مرجع
 
-##### Module options
+##### گزینه‌های Module
 
-`WebhooksModule.forRoot()` takes these options. `forRootAsync()` takes `outgoing`, `transport` (as a class), `imports` and `isGlobal` at the top level, next to `useFactory`, `useClass` or `useExisting`, and the factory returns the rest. See [Register the modules](/http/webhooks#register-the-modules).
+`WebhooksModule.forRoot()` گزینه‌های زیر را می‌پذیرد. `forRootAsync()` گزینه‌های `outgoing`، `transport` (به‌صورت کلاس)، `imports` و `isGlobal` را در سطح بالا، کنار `useFactory`، `useClass` یا `useExisting` می‌پذیرد و Factory بقیه را برمی‌گرداند. بخش [ثبت Moduleها](/http/webhooks#ثبت-moduleها) را ببینید.
 
-| Option | Default | Description |
+| گزینه | پیش‌فرض | توضیح |
 | --- | --- | --- |
-| `eventTypes` | any type | The message types this application sends. `dispatch()` and new endpoints accept only these (endpoints also accept `*`). |
-| `retry` | 10 attempts | `attempts` (including the first), `backoff` and `retryIf(error, attempt, delivery)`. A number sets `attempts`, and `false` means a single attempt. |
-| `retry.backoff` | see description | `delay` (`'5s'`), `factor` (4), `maxDelay` (`'1d'`, also the cap for `Retry-After`), `jitter`: `'equal'`, `'full'` or `'none'` (`'equal'`). Or a function of the attempt, the error and the delivery that returns a duration. |
-| `disableEndpointAfter` | `'5d'` | Disables an endpoint that has failed every attempt for this long without a success. `false` never disables one. |
-| `secretRotationOverlap` | `'24h'` | How long a rotated-out secret keeps signing next to the new one. |
-| `delivery.timeout` | `'15s'` | One attempt: DNS, connection, TLS, request and response. Shorter than `worker.lease`. |
-| `delivery.allowHttp` | `false` | Accepts `http://` endpoint URLs. For development. |
-| `delivery.allowPrivateNetworks` | `false` | Delivers to loopback, private, shared-address and unique-local ranges. For development. Link-local and cloud metadata addresses stay blocked. |
-| `delivery.allowedAddresses` | none | CIDR ranges, such as `10.20.0.0/16`, delivered to although they'd be blocked. |
-| `delivery.maxResponseSize` | 4096 | Bytes of the response body read and kept in the log. |
-| `delivery.userAgent` | `NestJS-Webhooks/1.0` | The `User-Agent` header. |
-| `worker.enabled` | `true` | Delivers in this process. `false` in instances that only dispatch. |
-| `worker.pollInterval` | `'1s'` | The wait between polls when idle. `notify()` polls at once. |
-| `worker.batchSize` | 50 | Deliveries claimed per poll. |
-| `worker.concurrency` | 10 | Endpoints delivered to in parallel. One endpoint's deliveries go one at a time. |
-| `worker.lease` | `'1m'` | How long a claim is exclusive. Longer than `delivery.timeout`. |
-| `encryption` | off | Seals endpoint secrets at rest. `keys` lists 32-byte `Buffer`s or strings of at least 32 characters, newest first: the first key encrypts, every key decrypts. |
-| `receivers` | none | The senders whose webhooks this application accepts, by the name `@VerifyWebhook()` uses (see the next table). |
-| `transport` | `HttpWebhookTransport` | A `WebhookTransport` class at the top level, or an instance from the async factory. |
-| `allowInMemoryStorage` | `false` | Lets a production application start without registered stores. |
-| `outgoing` | `true` | Top level only. `false` in a service that only receives webhooks: no endpoints, deliveries, worker or stores. |
-| `imports` | none | Top level only. Modules whose exports a transport class injects. |
-| `isGlobal` | `true` | Top level only. Registers the module globally. |
+| `eventTypes` | هر نوعی | انواع پیام‌هایی که این برنامه ارسال می‌کند. `dispatch()` و Endpointهای جدید تنها این موارد را می‌پذیرند (Endpointها `*` را نیز می‌پذیرند). |
+| `retry` | 10 تلاش | شامل `attempts` (با احتساب تلاش اول)، `backoff` و `retryIf(error, attempt, delivery)`. یک عدد مقدار `attempts` را تنظیم می‌کند و `false` به معنای تنها یک تلاش است. |
+| `retry.backoff` | توضیحات را ببینید | شامل `delay` (`'5s'`)، `factor` (4)، `maxDelay` (`'1d'` که سقف `Retry-After` نیز هست)، `jitter`: مقادیر `'equal'`، `'full'` یا `'none'` (پیش‌فرض `'equal'`). یا تابعی از شمارهٔ تلاش، خطا و Delivery که یک مدت‌زمان برمی‌گرداند. |
+| `disableEndpointAfter` | `'5d'` | هر Endpoint را که به این مدت در تمام تلاش‌ها بدون هیچ موفقیتی شکست خورده غیرفعال می‌کند. مقدار `false` هیچ Endpoint را غیرفعال نمی‌کند. |
+| `secretRotationOverlap` | `'24h'` | مدت‌زمانی که یک Secret قدیمی پس از چرخش در کنار Secret جدید به امضا ادامه می‌دهد. |
+| `delivery.timeout` | `'15s'` | یک تلاش: DNS، اتصال، TLS، Request و Response. کوتاه‌تر از `worker.lease`. |
+| `delivery.allowHttp` | `false` | نشانی‌های `http://` را برای Endpoint می‌پذیرد. برای محیط توسعه. |
+| `delivery.allowPrivateNetworks` | `false` | تحویل به بازه‌های Loopback، خصوصی، Shared-Address و Unique-Local را مجاز می‌کند. برای محیط توسعه. نشانی‌های Link-Local و Metadata ابری همچنان مسدود می‌مانند. |
+| `delivery.allowedAddresses` | هیچ | بازه‌های CIDR مانند `10.20.0.0/16` که در حالت عادی مسدود می‌شدند، اما تحویل به آن‌ها انجام می‌شود. |
+| `delivery.maxResponseSize` | 4096 | تعداد بایت‌هایی از Body پاسخ که خوانده شده و در Log نگهداری می‌شود. |
+| `delivery.userAgent` | `NestJS-Webhooks/1.0` | مقدار Header `User-Agent`. |
+| `worker.enabled` | `true` | تحویل را در این Process انجام می‌دهد. در نمونه‌هایی که تنها Dispatch می‌کنند، روی `false` تنظیم کنید. |
+| `worker.pollInterval` | `'1s'` | فاصلهٔ انتظار میان Pollها در حالت بی‌کاری. `notify()` بلافاصله Poll می‌کند. |
+| `worker.batchSize` | 50 | تعداد Deliveryهایی که در هر Poll Claim می‌شوند. |
+| `worker.concurrency` | 10 | تعداد Endpointهایی که به‌طور هم‌زمان به آن‌ها تحویل انجام می‌شود. تحویل‌های یک Endpoint به‌صورت یکی‌یکی ارسال می‌شوند. |
+| `worker.lease` | `'1m'` | مدت‌زمان انحصاری بودن یک Claim. طولانی‌تر از `delivery.timeout`. |
+| `encryption` | خاموش | Secretهای Endpoint را هنگام ذخیره‌سازی رمزگذاری می‌کند. `keys` فهرستی از `Buffer`های 32 بایتی یا رشته‌های دست‌کم 32 کاراکتری است که جدیدترین کلید در ابتدای آن قرار دارد. برای رمزگذاری از کلید نخست و برای رمزگشایی از همهٔ کلیدها استفاده می‌شود. |
+| `receivers` | هیچ | فرستندگانی که این برنامه Webhookهای آن‌ها را می‌پذیرد، بر اساس نامی که `@VerifyWebhook()` استفاده می‌کند (جدول بعدی را ببینید). |
+| `transport` | `HttpWebhookTransport` | یک کلاس از نوع `WebhookTransport` در سطح بالا، یا یک نمونه از Factory ناهمزمان. |
+| `allowInMemoryStorage` | `false` | به یک برنامهٔ Production اجازه می‌دهد بدون Storeهای ثبت‌شده شروع شود. |
+| `outgoing` | `true` | فقط در سطح بالا. در یک Service که فقط Webhook دریافت می‌کند، روی `false` تنظیم کنید: بدون Endpoint، Delivery، Worker یا Store. |
+| `imports` | هیچ | فقط در سطح بالا. Moduleهایی که Exportهایشان به کلاس Transport تزریق می‌شوند. |
+| `isGlobal` | `true` | فقط در سطح بالا. Module را به‌صورت سراسری ثبت می‌کند. |
 
-Durations are milliseconds or strings such as `'15s'`, `'24h'` or `'5d'`. The options' injection token is `WEBHOOKS_MODULE_OPTIONS`.
+مدت‌زمان‌ها به میلی‌ثانیه یا رشته‌هایی مانند `'15s'`، `'24h'` یا `'5d'` هستند. Injection Token این گزینه‌ها `WEBHOOKS_MODULE_OPTIONS` است.
 
-Each entry of `receivers` takes these options (see [Receive the payment provider's webhooks](/http/webhooks#receive-the-payment-providers-webhooks) and [Receive the carrier's Stripe-like webhooks](/http/webhooks#receive-the-carriers-stripe-like-webhooks)):
+هر ورودی از `receivers` گزینه‌های زیر را می‌پذیرد (بخش‌های [دریافت Webhookهای ارائه‌دهندهٔ پرداخت](/http/webhooks#دریافت-webhookهای-ارائهدهندهٔ-پرداخت) و [دریافت Webhookهای مشابه Stripe از شرکت حمل‌ونقل](/http/webhooks#دریافت-webhookهای-مشابه-stripe-از-شرکت-حملونقل) را ببینید):
 
-| Option | Applies to | Default | Description |
+| گزینه | قابل اعمال برای | پیش‌فرض | توضیح |
 | --- | --- | --- | --- |
-| `scheme` | all | required | `'standard'`, `'stripe'`, `'github'`, or an instance of a class extending `WebhookSignatureScheme` |
-| `secret` | all | required | One secret, or an array while the sender rotates. Every one is tried. |
-| `tolerance` | `standard`, `stripe`, custom | `'5m'` | The largest accepted distance between the signed timestamp and now, in either direction |
-| `header` | `stripe` | `'stripe-signature'` | The signature header, for senders that copied Stripe's scheme |
-| `id` | `stripe`, `github` | the payload's `id`; the `X-GitHub-Delivery` header, which isn't signed (see [Other senders](/http/webhooks#other-senders)) | A function of the payload and the headers that returns the deduplication id, of at most 255 characters |
-| `dedupe` | all | `true` | Skips a webhook id this receiver already processed |
-| `consumer` | all | `webhooks:<name>` | The inbox consumer name. Keep it stable. At most 255 characters, the default included: a longer one fails the startup with a `TypeError` |
+| `scheme` | همه | الزامی | `'standard'`، `'stripe'`، `'github'` یا نمونه‌ای از کلاسی که از `WebhookSignatureScheme` ارث می‌برد |
+| `secret` | همه | الزامی | یک Secret یا آرایه‌ای از Secretها هنگام چرخش توسط فرستنده. همه امتحان می‌شوند. |
+| `tolerance` | `standard`، `stripe`، سفارشی | `'5m'` | بیشترین فاصلهٔ قابل قبول میان Timestamp امضاشده و زمان فعلی، در هر دو جهت |
+| `header` | `stripe` | `'stripe-signature'` | Header امضا، برای فرستندگانی که از طرح Stripe الگوبرداری کرده‌اند |
+| `id` | `stripe`، `github` | `id` درون Payload؛ Header `X-GitHub-Delivery` که امضا نشده است (بخش [سایر فرستنده‌ها](/http/webhooks#سایر-فرستندهها) را ببینید) | تابعی از Payload و Headerها که شناسهٔ تشخیص موارد تکراری با حداکثر 255 کاراکتر را برمی‌گرداند |
+| `dedupe` | همه | `true` | هر شناسهٔ Webhook را که این گیرنده پیش‌تر پردازش کرده نادیده می‌گیرد |
+| `consumer` | همه | `webhooks:<name>` | نام Consumer در Inbox. آن را ثابت نگه دارید. حداکثر 255 کاراکتر (با احتساب مقدار پیش‌فرض): مقدار طولانی‌تر راه‌اندازی را با `TypeError` متوقف می‌کند |
 
-##### PostgreSQL and MySQL stores
+##### Storeهای PostgreSQL و MySQL
 
-`new PostgresWebhookStore(options, webhooksStorage)`, from `@nestjs/webhooks/postgres`, and `new MySqlWebhookStore(options, webhooksStorage)`, from `@nestjs/webhooks/mysql`, take these options. The outbox's `PostgresOutboxStore` and `MySqlOutboxStore` take the same, with `'nest_outbox'` as the default `schema`:
+`new PostgresWebhookStore(options, webhooksStorage)` از `@nestjs/webhooks/postgres` و `new MySqlWebhookStore(options, webhooksStorage)` از `@nestjs/webhooks/mysql` گزینه‌های زیر را می‌پذیرند. `PostgresOutboxStore` و `MySqlOutboxStore` مربوط به Outbox نیز همین گزینه‌ها را با مقدار پیش‌فرض `'nest_outbox'` برای `schema` می‌پذیرند:
 
-| Option | Default | Meaning |
+| گزینه | پیش‌فرض | معنا |
 | --- | --- | --- |
-| `executor` | Required | How the store reaches the database: `fromDrizzle(db)`, `fromTypeOrm(dataSource)`, `fromPrisma(prisma, options)`, `fromKysely(db)`, and `fromPg(pool)` on PostgreSQL or `fromMysql2(pool)` on MySQL, imported from the store's own subpath: the other dialect's executor doesn't compile |
-| `schema` | `'nest_webhooks'` | On PostgreSQL, the schema of its tables, which its first migration creates: letters, digits and underscores, not starting with a digit, at most 63 characters. On MySQL, the prefix of its tables in the connection's database (`nest_webhooks_endpoints`...): lowercase letters, digits and underscores, not starting with a digit, at most 40 characters |
-| `migrate` | `true`, except with `NODE_ENV=production` | Apply the pending migrations when the application starts. With `false`, startup fails with a `WebhookSchemaError` while the schema is behind |
+| `executor` | الزامی | روش دسترسی Store به پایگاه‌داده: `fromDrizzle(db)`، `fromTypeOrm(dataSource)`، `fromPrisma(prisma, options)`، `fromKysely(db)` و همچنین `fromPg(pool)` در PostgreSQL یا `fromMysql2(pool)` در MySQL که از زیرمسیر خود Store Import می‌شوند: Executor گویش دیگر Compile نمی‌شود |
+| `schema` | `'nest_webhooks'` | در PostgreSQL، نام Schema جدول‌های آن که نخستین Migration می‌سازد: حروف، ارقام و زیرخط، بدون شروع با رقم، حداکثر 63 کاراکتر. در MySQL، پیشوند جدول‌های آن در پایگاه‌دادهٔ اتصال (`nest_webhooks_endpoints`...): حروف کوچک، ارقام و زیرخط، بدون شروع با رقم، حداکثر 40 کاراکتر |
+| `migrate` | `true`، مگر با `NODE_ENV=production` | اعمال Migrationهای در انتظار هنگام شروع برنامه. با `false`، تا زمانی که Schema عقب باشد راه‌اندازی با `WebhookSchemaError` شکست می‌خورد |
 
-Each executor takes your database client, and its own kind of transaction object, which `dispatch()` and `processInTransaction()` then take:
+هر Executor، Client پایگاه‌دادهٔ شما و نوع اختصاصی شیء Transaction خود را می‌پذیرد که `dispatch()` و `processInTransaction()` سپس آن را دریافت می‌کنند:
 
-| Executor | Takes | Transaction object |
+| Executor | ورودی | شیء Transaction |
 | --- | --- | --- |
-| `fromDrizzle(db)` | A Drizzle database: on PostgreSQL, whichever its driver; on MySQL, `drizzle-orm/mysql2`'s | The `tx` that `db.transaction()` hands its callback |
-| `fromTypeOrm(dataSource)` | A `DataSource` of type `postgres` or `mysql` | The `EntityManager` that `dataSource.transaction()` hands its callback, or a `QueryRunner` after `startTransaction()` |
-| `fromPg(pool)` | A node-postgres `Pool`, on PostgreSQL | A client from `pool.connect()`, after `BEGIN` |
-| `fromMysql2(pool)` | A `mysql2/promise` pool, on MySQL | A connection from `pool.getConnection()`, after `beginTransaction()` |
-| `fromPrisma(prisma, options)` | A Prisma client, through a driver adapter such as `@prisma/adapter-pg`, or `@prisma/adapter-mariadb` on MySQL. `maxWait` (default `'10s'`) and `timeout` (default `'1m'`) limit the stores' own transactions | The transaction client that `prisma.$transaction()` hands its callback |
-| `fromKysely(db)` | A `Kysely` instance with a PostgreSQL or MySQL dialect | The transaction that `db.transaction().execute()` hands its callback |
+| `fromDrizzle(db)` | یک پایگاه‌دادهٔ Drizzle: در PostgreSQL با هر Driver؛ در MySQL از `drizzle-orm/mysql2` | همان `tx` که `db.transaction()` به Callback خود می‌دهد |
+| `fromTypeOrm(dataSource)` | یک `DataSource` با نوع `postgres` یا `mysql` | همان `EntityManager` که `dataSource.transaction()` به Callback خود می‌دهد، یا یک `QueryRunner` پس از `startTransaction()` |
+| `fromPg(pool)` | یک `Pool` از node-postgres در PostgreSQL | یک Client از `pool.connect()` پس از `BEGIN` |
+| `fromMysql2(pool)` | یک Pool از `mysql2/promise` در MySQL | یک اتصال از `pool.getConnection()` پس از `beginTransaction()` |
+| `fromPrisma(prisma, options)` | یک Prisma Client از طریق Driver Adapter مانند `@prisma/adapter-pg` یا `@prisma/adapter-mariadb` در MySQL. گزینه‌های `maxWait` (پیش‌فرض `'10s'`) و `timeout` (پیش‌فرض `'1m'`) Transactionهای خود Storeها را محدود می‌کنند | همان Transaction Client که `prisma.$transaction()` به Callback خود می‌دهد |
+| `fromKysely(db)` | یک نمونهٔ `Kysely` با گویش PostgreSQL یا MySQL | همان Transaction که `db.transaction().execute()` به Callback خود می‌دهد |
 
-The store's `migrate()` method applies the pending migrations at once, whatever the `migrate` option says, and resolves with the versions it applied. `PostgresWebhookStore.migrationSql()` and `MySqlWebhookStore.migrationSql()` return their SQL, with the bookkeeping. Their options are the `schema`, the versions to go `from` (default `0`, a new database) and `to` (default: the one the package needs), and `statementBreakpoints`, which puts drizzle-kit's `--> statement-breakpoint` between the statements. On PostgreSQL, from version 0, the SQL starts with `CREATE SCHEMA IF NOT EXISTS`, which needs the CREATE privilege on the database: leave it out if someone created the schema for you. `MySqlWebhookStore.migrationStatements()` returns MySQL's statements one per string, to run in order, each once. `schemaVersion` is the version the package needs. A schema's own version is the highest applied in its `migrations` table.
+متد `migrate()` در Store بدون توجه به گزینهٔ `migrate`، Migrationهای در انتظار را بلافاصله اعمال می‌کند و با نسخه‌های اعمال‌شده Resolve می‌شود. `PostgresWebhookStore.migrationSql()` و `MySqlWebhookStore.migrationSql()` دستورات SQL خود را به‌همراه ثبت نسخه برمی‌گردانند. گزینه‌های آن‌ها عبارت‌اند از `schema`، نسخه‌های `from` (پیش‌فرض `0` برای یک پایگاه‌دادهٔ جدید) و `to` (پیش‌فرض: نسخه‌ای که پکیج به آن نیاز دارد)، و `statementBreakpoints` که `--> statement-breakpoint` مربوط به drizzle-kit را میان دستورات قرار می‌دهد. در PostgreSQL، از نسخهٔ 0، SQL با `CREATE SCHEMA IF NOT EXISTS` شروع می‌شود که به دسترسی CREATE روی پایگاه‌داده نیاز دارد: اگر Schema را از قبل برایتان ساخته‌اند، این دستور را از SQL کنار بگذارید. `MySqlWebhookStore.migrationStatements()` دستورات MySQL را هر کدام در یک رشتهٔ مجزا برمی‌گرداند تا به ترتیب و هر کدام یک بار اجرا شوند. `schemaVersion` نسخه‌ای است که پکیج به آن نیاز دارد. نسخهٔ خود Schema بالاترین نسخهٔ اعمال‌شده در جدول `migrations` آن است.
 
-The command line, `npx @nestjs/webhooks`, takes `--url` (default `DATABASE_URL`), whose scheme picks the store: `postgres://` or `postgresql://` for `PostgresWebhookStore`'s schema, `mysql://` for `MySqlWebhookStore`'s tables. It takes `--schema` too (default `nest_webhooks`). `npx @nestjs/outbox` does the same for the outbox's stores:
+ابزار خط فرمان `npx @nestjs/webhooks` گزینهٔ `--url` (پیش‌فرض `DATABASE_URL`) را می‌پذیرد که Scheme آن Store را انتخاب می‌کند: `postgres://` یا `postgresql://` برای Schema مربوط به `PostgresWebhookStore`، و `mysql://` برای جدول‌های `MySqlWebhookStore`. همچنین `--schema` (پیش‌فرض `nest_webhooks`) را نیز می‌پذیرد. ابزار `npx @nestjs/outbox` همین کار را برای Storeهای Outbox انجام می‌دهد:
 
-| Command | What it does |
+| دستور | وظیفه |
 | --- | --- |
-| `migrate` | Applies the pending migrations, as `migrate: true` does at startup. Needs `pg` or `mysql2` installed |
-| `status` | Prints the schema's version and the one the package needs, and exits with 1 while the schema is behind |
-| `sql` | Prints the SQL of `migrationSql()`, from `--from` to `--to`, without a database: PostgreSQL's, or MySQL's with `--dialect mysql`. `--statement-breakpoints` separates the statements for drizzle-kit |
+| `migrate` | Migrationهای در انتظار را همانند `migrate: true` هنگام راه‌اندازی اعمال می‌کند. به نصب بودن `pg` یا `mysql2` نیاز دارد |
+| `status` | نسخهٔ Schema و نسخهٔ مورد نیاز پکیج را چاپ می‌کند و تا زمانی که Schema عقب باشد با کد 1 خارج می‌شود |
+| `sql` | دستورات SQL خروجی `migrationSql()` را از `--from` تا `--to` بدون نیاز به پایگاه‌داده چاپ می‌کند: برای PostgreSQL یا با `--dialect mysql` برای MySQL. گزینهٔ `--statement-breakpoints` دستورات را برای drizzle-kit جدا می‌کند |
 
-##### Services and decorators
+##### Serviceها و Decoratorها
 
-- `Webhooks`: `dispatch(tx, message)` takes one message or an array, with `type`, `data`, `tenant` and an optional `id`, and throws a `TypeError` for an unknown type, data that isn't JSON-serializable or an invalid id. `notify()` runs the relay now.
-- `WebhookEndpoints`: `create(input)`, `list(query)`, `get(id, scope)`, `update(id, changes, scope)`, `delete(id, scope)`, `getSecret(id, scope)` and `rotateSecret(id, options)`, where `options` takes `tenant`, `overlap` and `secret`. `create()` takes a `secret` too, an existing `whsec_…` used instead of a generated one. See [Let partners subscribe](/http/webhooks#let-partners-subscribe).
-- `WebhookDeliveries`: `list(query)`, `get(id, scope)`, `retry(idOrFilter, scope)`, `stats()` and `prune(olderThan)`. See [Retries, the delivery log and replay](/http/webhooks#retries-the-delivery-log-and-replay).
-- `WebhookWorker`: the deliverer, started when the application boots unless `worker.enabled` is `false`. `start()`; `stop()`, which stops claiming, waits for the attempts in flight and releases the deliveries it hasn't started; `running`; `notify()`, which polls now instead of at the next tick; `runOnce()`, which claims one batch and delivers it, resolving to how many it `claimed`, `delivered`, `retried`, `failed` and `released`, and on how many it lost the lease (`leaseLost`), and which works with the worker stopped, as the tests drive it; `stats()`, the same as `WebhookDeliveries.stats()`.
-- `WEBHOOKS_OUTBOX_TOPIC`: the outbox topic that dispatched messages travel on, `'nestjs.webhooks.message'`, to the package's `@OnOutboxMessage()` handler, the fan-out. An outbox whose `route` picks among several transports sends this topic to `local`.
-- `WebhookVerifier`: `verify(receiver, request)` checks a request that didn't arrive on an HTTP route, such as one stored in a queue, from its `headers` and `rawBody`.
-- `@VerifyWebhook(receiver)` verifies and deduplicates, on a method or a controller. `@IncomingWebhook()` injects the verified webhook: `receiver`, `id`, `timestamp`, `payload`, `rawBody` and `processInTransaction()`. `@WebhookPayload()` injects the payload alone, and takes pipes like `@Body()`.
+- `Webhooks`: متد `dispatch(tx, message)` یک پیام یا آرایه‌ای از پیام‌ها با `type`، `data`، `tenant` و یک `id` اختیاری دریافت می‌کند و برای نوع ناشناخته، داده‌ای که JSON-serializable نباشد یا شناسهٔ نامعتبر یک `TypeError` پرتاب می‌کند. `notify()` Relay را همین حالا اجرا می‌کند.
+- `WebhookEndpoints`: متد‌های `create(input)`، `list(query)`، `get(id, scope)`، `update(id, changes, scope)`، `delete(id, scope)`، `getSecret(id, scope)` و `rotateSecret(id, options)` که در آن `options` مقادیر `tenant`، `overlap` و `secret` را می‌پذیرد. `create()` نیز یک `secret` (یک `whsec_…` موجود برای استفاده به‌جای تولید مقدار جدید) می‌پذیرد. بخش [امکان اشتراک شرکا](/http/webhooks#امکان-اشتراک-شرکا) را ببینید.
+- `WebhookDeliveries`: متد‌های `list(query)`، `get(id, scope)`، `retry(idOrFilter, scope)`، `stats()` و `prune(olderThan)`. بخش [تلاش مجدد، Log تحویل و Replay](/http/webhooks#تلاش-مجدد،-log-تحویل-و-replay) را ببینید.
+- `WebhookWorker`: تحویل‌دهنده که هنگام بالا آمدن برنامه شروع به کار می‌کند، مگر اینکه `worker.enabled` برابر با `false` باشد. `start()`؛ `stop()` که Claim کردن را متوقف می‌کند، منتظر پایان تلاش‌های در حال اجرا می‌ماند و Deliveryهایی را که شروع نکرده آزاد می‌کند؛ `running`؛ `notify()` که به‌جای نوبت بعدی همین حالا Poll می‌کند؛ `runOnce()` که یک Batch را Claim و تحویل می‌دهد و با تعداد `claimed`، `delivered`، `retried`، `failed`، `released` و تعداد مواردی که Lease را از دست داده (`leaseLost`) Resolve می‌شود و با Worker متوقف‌شده نیز کار می‌کند، همان‌گونه که Testها آن را هدایت می‌کنند؛ و `stats()` که همانند `WebhookDeliveries.stats()` است.
+- `WEBHOOKS_OUTBOX_TOPIC`: Topic مربوط به Outbox که پیام‌های Dispatch شده روی آن حرکت می‌کنند، یعنی `'nestjs.webhooks.message'`، به سمت Handler دارای `@OnOutboxMessage()` در پکیج (همان Fan-out). یک Outbox که `route` آن میان چند Transport انتخاب می‌کند، این Topic را به `local` می‌فرستد.
+- `WebhookVerifier`: متد `verify(receiver, request)` یک Request را که از طریق یک Route HTTP نرسیده (مانند یک Request ذخیره‌شده در یک Queue) بر اساس `headers` و `rawBody` آن بررسی می‌کند.
+- `@VerifyWebhook(receiver)` روی یک متد یا Controller Webhookها را اعتبارسنجی و از پردازش دوبارهٔ آن‌ها جلوگیری می‌کند. `@IncomingWebhook()` Webhook اعتبارسنجی‌شده را تزریق می‌کند: `receiver`، `id`، `timestamp`، `payload`، `rawBody` و `processInTransaction()`. `@WebhookPayload()` تنها Payload را تزریق می‌کند و مانند `@Body()` Pipe می‌پذیرد.
 
-##### Transports
+##### Transportها
 
-The worker sends through the `WebhookTransport` provider. The default, `HttpWebhookTransport`, is built from the `delivery` options: one `POST` per attempt over `node:http` and `node:https`, the host resolved once and every address it resolves to checked, the socket pinned to the checked address, redirects never followed, no proxy from the environment. Its constructor takes two options that `delivery` doesn't:
+Worker ارسال را از طریق Provider `WebhookTransport` انجام می‌دهد. پیاده‌سازی پیش‌فرض، یعنی `HttpWebhookTransport`، از روی گزینه‌های `delivery` ساخته می‌شود: یک `POST` به‌ازای هر تلاش روی `node:http` و `node:https`، Resolve کردن میزبان تنها یک بار و بررسی تمام نشانی‌هایی که به آن Resolve می‌شود، Pin کردن Socket به نشانی بررسی‌شده، دنبال نکردن Redirectها و استفاده نکردن از Proxy متغیرهای محیطی. سازندهٔ آن دو گزینه می‌پذیرد که `delivery` ندارد:
 
-- `ca`: certificate authorities to trust besides Node's own, for endpoints behind a private CA. They are added to Node's trust store, so public endpoints keep verifying.
-- `lookup`: resolves a host name to every address it has, each an `address` and its `family` (4 or 6), in place of the system resolver. Every address it returns is still checked, and the connection goes to the first.
+- `ca`: مراجع صدور گواهی برای اعتماد علاوه‌بر مراجع خود Node، برای Endpointهای پشت یک CA خصوصی. این موارد به Trust Store خود Node اضافه می‌شوند، بنابراین Endpointهای عمومی همچنان اعتبارسنجی می‌شوند.
+- `lookup`: نام میزبان را به‌جای Resolver سیستم، به تمام نشانی‌های آن (هر کدام شامل `address` و `family` برابر 4 یا 6) Resolve می‌کند. تمام نشانی‌های بازگشتی آن همچنان بررسی می‌شوند و اتصال به اولین نشانی برقرار می‌شود.
 
-To use them, pass an instance as `transport`, with the same `allowHttp`, `allowPrivateNetworks` and `allowedAddresses` as `delivery`: `delivery` still decides which URLs `WebhookEndpoints` accepts, and the transport what it connects to.
+برای استفاده از آن‌ها، یک نمونه را به‌عنوان `transport` با همان `allowHttp`، `allowPrivateNetworks` و `allowedAddresses` موجود در `delivery` ارسال کنید: `delivery` همچنان تعیین می‌کند `WebhookEndpoints` چه URLهایی را بپذیرد و Transport تعیین می‌کند به چه نشانی‌هایی متصل شود.
 
 ```typescript
 WebhooksModule.forRoot({
@@ -1810,45 +1810,45 @@ WebhooksModule.forRoot({
 }),
 ```
 
-A transport of your own extends `WebhookTransport` and implements `send(request, options)`, where `options` has the attempt's `signal` and its `attempt` number. The request carries the `url`, the signed `headers` and the `body`, and the ids of its endpoint, delivery and message. Resolve with the response's `statusCode`, `headers` and the start of its `body`, whatever the status, and throw only when there is no response; stop when `signal` aborts, after `delivery.timeout`. `NonRetryableWebhookError` and `WebhookDestinationBlockedError` fail the delivery without a retry; any other error is retried. Pass the class as `transport` at the top level of `forRoot()` or `forRootAsync()`, where Nest instantiates it (`imports` for the modules it injects from), or an instance. It replaces the SSRF guard with whatever it does itself: sending through an egress proxy that enforces one, such as Smokescreen, is a reason to write one; wrapping `HttpWebhookTransport` keeps the guard.
+یک Transport سفارشی از `WebhookTransport` ارث‌بری می‌کند و `send(request, options)` را پیاده‌سازی می‌کند، که در آن `options` شامل `signal` تلاش و شمارهٔ `attempt` آن است. Request حامل `url`، `headers` امضاشده و `body`، و همچنین شناسه‌های Endpoint، Delivery و پیام است. Promise را با `statusCode`، `headers` و ابتدای `body` پاسخ، صرف‌نظر از وضعیت، Resolve کنید و تنها زمانی خطا پرتاب کنید که هیچ پاسخی نباشد؛ هنگامی که `signal` پس از `delivery.timeout` Abort شد متوقف شوید. خطاهای `NonRetryableWebhookError` و `WebhookDestinationBlockedError` باعث شکست Delivery بدون تلاش مجدد می‌شوند؛ در صورت بروز هر خطای دیگری، ارسال دوباره امتحان می‌شود. کلاس را به‌عنوان `transport` در سطح بالای `forRoot()` یا `forRootAsync()` ارسال کنید تا Nest آن را بسازد (`imports` برای Moduleهایی که وابستگی‌های کلاس را فراهم می‌کنند)، یا یک نمونه ارسال کنید. این کار Guard ضد SSRF را با هر کاری که خود Transport انجام می‌دهد جایگزین می‌کند: ارسال از طریق یک Egress Proxy که خودش این محافظت را اعمال می‌کند (مانند Smokescreen) یکی از دلایل نوشتن Transport سفارشی است؛ Wrap کردن `HttpWebhookTransport` آن Guard را حفظ می‌کند.
 
-For tests, `InMemoryWebhookTransport` records instead of sending, without network or address checks (see [Testing](/http/webhooks#testing)):
+برای Testها، `InMemoryWebhookTransport` بدون استفاده از شبکه یا بررسی نشانی، Requestها را به‌جای ارسال ثبت می‌کند (بخش [تست‌نویسی](/http/webhooks#تستنویسی) را ببینید):
 
-- `sent`: every request, oldest first, as `SentWebhook`s. `clear()` empties it.
-- `respondWith(answer)`: how the endpoint answers from now on, 200 until then. A status (`503`), a response (`statusCode`, `headers` such as `retry-after`, `body`), or a function of the request and the attempt number that returns either and throws to simulate no response.
-- `filter(query)` and `single(query)`: the requests matching `type`, `url` (a string or a `RegExp`), `endpointId` and `messageId`, or a function of the `SentWebhook`. `single()` throws, listing what was sent, unless exactly one matches.
+- `sent`: تمام Requestها از قدیمی‌ترین به جدیدترین، به‌صورت `SentWebhook`ها. متد `clear()` آن را خالی می‌کند.
+- `respondWith(answer)`: نحوهٔ پاسخ‌دهی Endpoint از این لحظه به بعد، که تا پیش از آن 200 است. یک وضعیت (`503`)، یک پاسخ (`statusCode`، `headers` مانند `retry-after`، `body`)، یا تابعی از Request و شمارهٔ تلاش که یکی از این دو را برمی‌گرداند و برای شبیه‌سازی نبود پاسخ خطا پرتاب می‌کند.
+- `filter(query)` و `single(query)`: Requestهای منطبق با `type`، `url` (رشته یا `RegExp`)، `endpointId` و `messageId`، یا تابعی از `SentWebhook`. متد `single()` مگر در صورتی که دقیقاً یک مورد منطبق باشد، با فهرست کردن موارد ارسال‌شده خطا پرتاب می‌کند.
 
-A `SentWebhook` has the `request`, the `attempt` number within its round, `sentAt`, the request's `url`, `type`, `messageId`, `endpointId`, `deliveryId`, `headers` and `body`, `data` (the body's `data`, parsed), and `isSignedWith(secret)`, which checks a `v1` signature against an endpoint's secret.
+یک `SentWebhook` دارای `request`، شمارهٔ `attempt` در دور خودش، `sentAt`، مقادیر `url`، `type`، `messageId`، `endpointId`، `deliveryId`، `headers` و `body` مربوط به Request، مقدار `data` (بخش `data` از Body به‌صورت تجزیه‌شده) و `isSignedWith(secret)` است که امضای `v1` را در برابر Secret یک Endpoint بررسی می‌کند.
 
-##### Events
+##### Eventها
 
-`WebhooksEvents.events$` emits every event, and each is also published on the diagnostics channel `nestjs:webhooks:<type>`.
+`WebhooksEvents.events$` تمام Eventها را منتشر می‌کند و هر کدام روی کانال Diagnostics با نام `nestjs:webhooks:<type>` نیز منتشر می‌شود.
 
-| Type | Payload type | Fields besides `type` |
+| نوع | Type مربوط به Payload | Fieldها علاوه‌بر `type` |
 | --- | --- | --- |
-| `delivered` | `WebhooksDeliveredEvent` | `delivery`, `statusCode`, `attempt`, `durationMs` |
-| `retry-scheduled` | `WebhooksRetryScheduledEvent` | `delivery`, `error`, `statusCode` (`null` without a response), `attempt`, `delayMs` |
-| `delivery-failed` | `WebhooksDeliveryFailedEvent` | `delivery`, `error`, `statusCode`, `attempt`, `reason` |
-| `endpoint-disabled` | `WebhooksEndpointDisabledEvent` | `endpointId`, `tenant`, `reason` (`'failing'` or `'gone'`) |
-| `destination-blocked` | `WebhooksDestinationBlockedEvent` | `endpointId`, `tenant`, `reason`, `address` |
-| `verification-failed` | `WebhooksVerificationFailedEvent` | `receiver`, `reason` |
+| `delivered` | `WebhooksDeliveredEvent` | `delivery`، `statusCode`، `attempt`، `durationMs` |
+| `retry-scheduled` | `WebhooksRetryScheduledEvent` | `delivery`، `error`، `statusCode` (بدون پاسخ برابر `null`)، `attempt`، `delayMs` |
+| `delivery-failed` | `WebhooksDeliveryFailedEvent` | `delivery`، `error`، `statusCode`، `attempt`، `reason` |
+| `endpoint-disabled` | `WebhooksEndpointDisabledEvent` | `endpointId`، `tenant`، `reason` (`'failing'` یا `'gone'`) |
+| `destination-blocked` | `WebhooksDestinationBlockedEvent` | `endpointId`، `tenant`، `reason`، `address` |
+| `verification-failed` | `WebhooksVerificationFailedEvent` | `receiver`، `reason` |
 
-A failed delivery's `reason` is `exhausted`, `rejected` (410 Gone, a blocked destination, `NonRetryableWebhookError` or `retryIf`), `endpoint-disabled` or `endpoint-deleted`. A verification failure's `reason` is `missing-header`, `malformed-header` (a webhook id longer than 255 characters too), `invalid-signature`, `timestamp-out-of-tolerance` or `invalid-payload`. `WebhooksEvent` is the union of all payload types.
+مقدار `reason` یک Delivery شکست‌خورده می‌تواند `exhausted`، `rejected` (410 Gone، مقصد مسدودشده، `NonRetryableWebhookError` یا `retryIf`)، `endpoint-disabled` یا `endpoint-deleted` باشد. مقدار `reason` یک شکست اعتبارسنجی می‌تواند `missing-header`، `malformed-header` (شامل شناسهٔ Webhook طولانی‌تر از 255 کاراکتر نیز هست)، `invalid-signature`، `timestamp-out-of-tolerance` یا `invalid-payload` باشد. `WebhooksEvent` Union Type همهٔ Typeهای Payload است.
 
-##### Errors
+##### خطاها
 
-Every error except `NonRetryableWebhookError` extends `WebhooksError`. The ones with a `status` are meant for the partner API's exception filter, as in [Let partners subscribe](/http/webhooks#let-partners-subscribe).
+تمام خطاها به‌جز `NonRetryableWebhookError` از `WebhooksError` ارث‌بری می‌کنند. مواردی که `status` دارند برای Exception Filter مربوط به API شرکا در نظر گرفته شده‌اند، مطابق بخش [امکان اشتراک شرکا](/http/webhooks#امکان-اشتراک-شرکا).
 
-| Error | Status | Thrown when |
+| خطا | Status | زمان پرتاب |
 | --- | --- | --- |
-| `InvalidWebhookEndpointError` | 400 | An endpoint's URL, event types or secret are refused. `field` names which one. |
-| `WebhookEndpointNotFoundError` | 404 | The endpoint doesn't exist, or belongs to another tenant |
-| `WebhookDeliveryNotFoundError` | 404 | The delivery doesn't exist, or belongs to another tenant |
-| `WebhookVerificationError` | 401, or 400 for `invalid-payload` | `WebhookVerifier.verify()` refuses a request. It has the `receiver` and the `reason`. |
-| `WebhookDestinationBlockedError` | none | The endpoint's URL is, or resolves to, a blocked address. The delivery fails without a retry. |
-| `WebhookResponseError` | none | The endpoint answered outside 2xx. It has the `statusCode`, and `retryAfterMs` from a `Retry-After` header. |
-| `WebhookDeliveryTimeoutError` | none | No response within `delivery.timeout` |
-| `NonRetryableWebhookError` | none | A custom transport throws it to fail a delivery without a retry |
-| `WebhookSchemaError` | none | A store's schema is behind the package's migrations while `migrate` is off, or applying them failed (`cause`): startup and every call fail until it's fixed. It has the `schema`, its `version` and the `requiredVersion`. From `@nestjs/webhooks/postgres` and `@nestjs/webhooks/mysql` |
+| `InvalidWebhookEndpointError` | 400 | URL، انواع Event یا Secret یک Endpoint رد شده باشند. `field` نام مورد خطادار را مشخص می‌کند. |
+| `WebhookEndpointNotFoundError` | 404 | Endpoint وجود ندارد یا متعلق به Tenant دیگری است |
+| `WebhookDeliveryNotFoundError` | 404 | Delivery وجود ندارد یا متعلق به Tenant دیگری است |
+| `WebhookVerificationError` | 401، یا 400 برای `invalid-payload` | `WebhookVerifier.verify()` یک Request را رد کند. دارای `receiver` و `reason` است. |
+| `WebhookDestinationBlockedError` | ندارد | URL مربوط به Endpoint یک نشانی مسدودشده است یا به آن Resolve می‌شود. Delivery بدون تلاش مجدد شکست می‌خورد. |
+| `WebhookResponseError` | ندارد | Endpoint پاسخی خارج از 2xx داده است. دارای `statusCode` و همچنین `retryAfterMs` از Header `Retry-After` است. |
+| `WebhookDeliveryTimeoutError` | ندارد | در بازهٔ `delivery.timeout` پاسخی دریافت نشده است |
+| `NonRetryableWebhookError` | ندارد | یک Transport سفارشی آن را برای شکست دادن Delivery بدون تلاش مجدد پرتاب می‌کند |
+| `WebhookSchemaError` | ندارد | Schema یک Store درحالی‌که `migrate` خاموش است از Migrationهای پکیج عقب باشد، یا اعمال آن‌ها شکست خورده باشد (`cause`): راه‌اندازی و تمام فراخوانی‌ها تا رفع مشکل شکست می‌خورند. دارای `schema`، `version` و `requiredVersion` است. از `@nestjs/webhooks/postgres` و `@nestjs/webhooks/mysql` |
 
-`@VerifyWebhook()` answers a refused request with a 401 (a 400 for a signed body that isn't JSON) and a generic message, and the reason goes to the `verification-failed` event. A request whose body wasn't kept raw gets a 415 if it isn't JSON or a form, and a 500 that logs the missing `rawBody: true` otherwise.
+`@VerifyWebhook()` به یک Request ردشده با کد 401 (و برای Body امضاشده‌ای که JSON نباشد با 400) و پیامی عمومی پاسخ می‌دهد و دلیل آن به Event `verification-failed` می‌رود. یک Request که Body آن به‌صورت خام نگه داشته نشده باشد، اگر JSON یا فرم نباشد کد 415 دریافت می‌کند و در غیر این صورت کد 500 می‌گیرد و نبود `rawBody: true` را Log می‌کند.

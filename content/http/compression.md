@@ -1,21 +1,21 @@
 ### Compression
 
-Compression can significantly reduce the size of the response body, which makes a web app faster to load.
+Compression می‌تواند حجم Response Body را به‌طور چشمگیری کاهش دهد و در نتیجه بارگذاری برنامهٔ وب را سریع‌تر کند.
 
-For **high-traffic** websites in production, we strongly recommend offloading compression from the application server, typically to a reverse proxy (e.g., Nginx). In that case, don't use compression middleware.
+برای وب‌سایت‌های **پرترافیک** در محیط Production، قویاً توصیه می‌کنیم Compression را به مؤلفه‌ای خارج از Application Server، معمولاً یک Reverse Proxy (برای نمونه Nginx)، بسپارید. در آن حالت، از Compression Middleware استفاده نکنید.
 
-#### Use with Express (default)
+#### استفاده با Express (پیش‌فرض)
 
-Use the [compression](https://github.com/expressjs/compression) middleware package to enable response compression. It supports the gzip, deflate, and Brotli encodings, and picks one based on the request's `Accept-Encoding` header.
+برای فعال کردن فشرده‌سازی Response، از پکیج Middleware به نام [compression](https://github.com/expressjs/compression) استفاده کنید. این Middleware از کدگذاری‌های gzip، deflate و Brotli پشتیبانی می‌کند و بر اساس Header `Accept-Encoding` در Request یکی را انتخاب می‌کند.
 
-First, install the required packages:
+ابتدا پکیج‌های مورد نیاز را نصب کنید:
 
 ```bash
 $ npm i --save compression
 $ npm i --save-dev @types/compression
 ```
 
-Once the installation is complete, apply the compression middleware globally:
+پس از تکمیل نصب، Compression Middleware را به‌صورت سراسری اعمال کنید:
 
 ```typescript
 import compression from 'compression';
@@ -23,17 +23,17 @@ import compression from 'compression';
 app.use(compression());
 ```
 
-#### Use with Fastify
+#### استفاده با Fastify
 
-If you use the `FastifyAdapter`, use the [@fastify/compress](https://github.com/fastify/fastify-compress) plugin instead:
+اگر از `FastifyAdapter` استفاده می‌کنید، به‌جای آن از Plugin [@fastify/compress](https://github.com/fastify/fastify-compress) استفاده کنید:
 
 ```bash
 $ npm i --save @fastify/compress
 ```
 
-Once the installation is complete, register the `@fastify/compress` plugin. It compresses all eligible responses by default.
+پس از تکمیل نصب، Plugin `@fastify/compress` را ثبت کنید. این ابزار به‌صورت پیش‌فرض تمام Responseهای واجد شرایط را فشرده می‌کند.
 
-> warning **Warning** Make sure you pass the `NestFastifyApplication` type when creating the application. Otherwise, the `register()` method isn't available to apply the plugin.
+> warning **هشدار** مطمئن شوید هنگام ساخت برنامه، نوع `NestFastifyApplication` را ارسال می‌کنید. در غیر این صورت متد `register()` برای اعمال Plugin در دسترس نخواهد بود.
 
 ```typescript
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -45,7 +45,7 @@ const app = await NestFactory.create<NestFastifyApplication>(AppModule, new Fast
 await app.register(compression);
 ```
 
-By default, `@fastify/compress` uses the first encoding the client accepts, in this order of preference: `zstd` (on Node.js versions that support it), `br` (Brotli), `gzip`, and `deflate`. Brotli achieves a high compression ratio, but higher quality levels are slow. The plugin sets the Brotli quality (`BROTLI_PARAM_QUALITY`) to 4 by default instead of zlib's default of 11. You can set it anywhere from 0 (fastest) to 11 (smallest output), trading compression time against response size. Tune this value for your workload. The following example sets the quality explicitly:
+به‌صورت پیش‌فرض، `@fastify/compress` از فهرست زیر به‌ترتیب اولویت، نخستین کدگذاری را که Client می‌پذیرد انتخاب می‌کند: `zstd` (در نسخه‌های Node.js با پشتیبانی از آن)، `br` (Brotli)، `gzip` و `deflate`. الگوریتم Brotli نسبت فشرده‌سازی بالایی به دست می‌دهد، اما فشرده‌سازی در سطوح کیفیت بالاتر زمان بیشتری می‌برد. مقدار پیش‌فرض کیفیت Brotli (`BROTLI_PARAM_QUALITY`) در این Plugin برابر 4 و در zlib برابر 11 است. می‌توانید آن را روی هر مقداری از 0 (سریع‌ترین) تا 11 (کوچک‌ترین خروجی) تنظیم کنید و میان زمان فشرده‌سازی و حجم Response تعادل برقرار کنید. این مقدار را متناسب با بار کاری خود تنظیم کنید. مثال زیر کیفیت را به‌صراحت تنظیم می‌کند:
 
 ```typescript
 import { constants } from 'node:zlib';
@@ -53,12 +53,12 @@ import { constants } from 'node:zlib';
 await app.register(compression, { brotliOptions: { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } } });
 ```
 
-Alternatively, you can restrict `@fastify/compress` to gzip and deflate. Responses may be larger, but they are compressed faster.
+به‌عنوان جایگزین، می‌توانید `@fastify/compress` را به gzip و deflate محدود کنید. ممکن است Responseها بزرگ‌تر باشند، اما سریع‌تر فشرده می‌شوند.
 
-To specify the encodings, pass the `encodings` option in the second argument to `app.register()`:
+برای تعیین کدگذاری‌ها، گزینهٔ `encodings` را در آرگومان دوم `app.register()` ارسال کنید:
 
 ```typescript
 await app.register(compression, { encodings: ['gzip', 'deflate'] });
 ```
 
-This configuration tells `@fastify/compress` to use only the gzip and deflate encodings, preferring gzip when the client supports both.
+این پیکربندی به `@fastify/compress` می‌گوید تنها از کدگذاری‌های gzip و deflate استفاده کند و در صورتی که Client از هر دو پشتیبانی کند، gzip را ترجیح دهد.

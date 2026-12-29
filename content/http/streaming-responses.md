@@ -1,14 +1,14 @@
-### Streaming responses
+### پاسخ‌های Stream
 
-A route handler can return a web-standard `Response`, a `ReadableStream`, or an async iterable such as an async generator. Nest sends it as it is produced, with backpressure, and stops it when the client goes away. It works the same on the Express, Fastify, and Node adapters.
+یک Route Handler می‌تواند یک شیء `Response` استاندارد وب، یک `ReadableStream` یا یک Async Iterable مانند یک Async Generator بازگرداند. Nest این داده را به‌محض تولید، با رعایت Backpressure ارسال می‌کند و هنگام قطع اتصال Client آن را متوقف می‌کند. این قابلیت روی Adapterهای Express، Fastify و Node به یک شکل کار می‌کند.
 
-Use it for answers that take a while to produce or are too large to hold in memory: the tokens of an LLM, a request proxied to another API, a large export.
+از این قابلیت برای پاسخ‌هایی استفاده کنید که تولید آن‌ها زمان‌بر است یا برای نگهداری کامل در حافظه بیش از حد بزرگ هستند: Tokenهای یک LLM، Requestهایی که به API دیگری Proxy می‌شوند یا یک خروجی حجیم.
 
-> info **Hint** This needs `@nestjs/core` 12.4.0 or later. On older versions, most of these values are answered with an empty JSON object and a 200.
+> info **نکته** این قابلیت به `@nestjs/core` نسخهٔ 12.4.0 یا بالاتر نیاز دارد. در نسخه‌های قدیمی‌تر، Nest در پاسخ به بیشتر این مقادیر یک شیء JSON خالی با Status Code 200 می‌فرستد.
 
-#### Returning a stream
+#### بازگرداندن یک Stream
 
-The shortest way to stream is an async generator. Each value it yields is sent as soon as the client can take it:
+کوتاه‌ترین راه برای Stream کردن، استفاده از یک Async Generator است. هر مقداری که تولید کند، به‌محض اینکه Client آمادهٔ دریافت آن باشد ارسال می‌شود:
 
 ```typescript
 @Get('story')
@@ -19,7 +19,7 @@ async *story() {
 }
 ```
 
-If you already have a `Response`, return it. The AI SDK's `toTextStreamResponse()` returns one, and `fetch()` resolves to one, as a promise or an `Observable` of one works too. To stop the model call when the client leaves, see [Client disconnection](/http/streaming-responses#client-disconnection):
+اگر از پیش یک `Response` دارید، همان را بازگردانید. متد `toTextStreamResponse()` در AI SDK یک نمونه از آن را برمی‌گرداند و `fetch()` نیز به چنین شیئی Resolve می‌شود. همچنین می‌توانید یک Promise یا `Observable` حاوی چنین شیئی برگردانید. برای متوقف کردن فراخوانی Model هنگام خروج Client، بخش [قطع اتصال Client](/http/streaming-responses#قطع-اتصال-client) را ببینید:
 
 ```typescript
 @Post('chat')
@@ -33,7 +33,7 @@ quotes() {
 }
 ```
 
-A `ReadableStream` gives you the most control, as it knows at once when the client has left (see [Client disconnection](/http/streaming-responses#client-disconnection)):
+یک `ReadableStream` بیشترین کنترل را در اختیار شما می‌گذارد، زیرا بلافاصله متوجه خروج Client می‌شود (بخش [قطع اتصال Client](/http/streaming-responses#قطع-اتصال-client) را ببینید):
 
 ```typescript
 @Get('ticker')
@@ -50,21 +50,21 @@ ticker() {
 }
 ```
 
-> info **Hint** `Response` and `ReadableStream` are globals of Node.js, so there is nothing to import.
+> info **نکته** `Response` و `ReadableStream` در Node.js به‌صورت سراسری در دسترس هستند؛ بنابراین نیازی به Import کردن آن‌ها نیست.
 
-Any other object with a `Symbol.asyncIterator` method counts as well, a Node.js `Readable` among them. Arrays, `Set`s, and other sync iterables are still serialized as JSON. A thenable that also has that method, such as a Mongoose query, is awaited as usual.
+هر شیء دیگری که متد `Symbol.asyncIterator` داشته باشد نیز پذیرفته می‌شود؛ از جمله `Readable` در Node.js. آرایه‌ها، `Set`ها و سایر Sync Iterableها همچنان به‌صورت JSON Serialize می‌شوند. شیئی از نوع Thenable که این متد را نیز داشته باشد (مانند یک Mongoose Query)، طبق روال معمول Await می‌شود.
 
-#### What a stream can yield
+#### Stream چه مقادیری می‌تواند تولید کند؟
 
-Each chunk is sent according to its type:
+هر Chunk بر اساس نوع آن ارسال می‌شود:
 
-| Chunk                                       | Sent as                                      | Default `Content-Type`      |
+| Chunk                                       | نحوهٔ ارسال                                  | `Content-Type` پیش‌فرض      |
 | ------------------------------------------- | -------------------------------------------- | --------------------------- |
-| String                                      | UTF-8 text                                   | `text/plain; charset=utf-8` |
-| `Uint8Array`, `Buffer`, other binary data   | The bytes as they are                        | `application/octet-stream`  |
-| Anything else                               | A line of JSON ([NDJSON](https://github.com/ndjson/ndjson-spec)) | `application/x-ndjson`      |
+| رشته                                        | متن UTF-8                                    | `text/plain; charset=utf-8` |
+| `Uint8Array`، `Buffer` و سایر داده‌های Binary | بایت‌ها بدون تغییر                           | `application/octet-stream`  |
+| هر مقدار دیگر                               | یک خط JSON ([NDJSON](https://github.com/ndjson/ndjson-spec)) | `application/x-ndjson`      |
 
-The first chunk decides the default `Content-Type`. Set your own with `@Header()`, which takes precedence:
+نخستین Chunk مقدار پیش‌فرض `Content-Type` را تعیین می‌کند. برای تنظیم مقدار دلخواه خود از `@Header()` استفاده کنید که اولویت بالاتری دارد:
 
 ```typescript
 @Get('events')
@@ -74,13 +74,13 @@ async *events() {
 }
 ```
 
-An `undefined` chunk sends nothing, and a chunk that `JSON.stringify()` rejects, such as a `BigInt`, fails the stream.
+یک Chunk با مقدار `undefined` چیزی ارسال نمی‌کند، و Chunkهایی که `JSON.stringify()` آن‌ها را رد کند (مانند `BigInt`) باعث شکست Stream می‌شوند.
 
-#### Status and headers
+#### Status و Headerها
 
-With a generator or a `ReadableStream`, `@HttpCode()` and `@Header()` apply as on any other route. That includes the default status of `POST`, which is 201: add `@HttpCode(200)` if your clients expect a 200.
+در یک Generator یا `ReadableStream`، Decoratorهای `@HttpCode()` و `@Header()` همانند هر Route دیگری اعمال می‌شوند. این موضوع شامل Status Code پیش‌فرض `POST` یعنی 201 نیز می‌شود: اگر Clientهای شما انتظار 200 دارند، `@HttpCode(200)` را اضافه کنید.
 
-A `Response` is the whole answer, so its status and headers take precedence over those set before it, by `@HttpCode()`, `@Header()`, a guard, or a middleware. Headers it doesn't set stay in place, such as CORS headers, and its `Set-Cookie` values are added to the ones already there. A `Response` without a `Content-Type` is sent as `application/octet-stream`, unless a `@Header()` or a middleware has set another. A `Response` always has a status, 200 unless you set one, so `@HttpCode()` has no effect on it.
+یک `Response` کل پاسخ را تشکیل می‌دهد؛ بنابراین Status و Headerهای آن بر مقادیری که پیش‌تر از طریق `@HttpCode()`، `@Header()`، Guard یا Middleware تنظیم شده‌اند اولویت دارند. Headerهایی که خود آن تنظیم نکرده است (مانند Headerهای CORS) حفظ می‌شوند و مقادیر `Set-Cookie` آن به مقادیر موجود اضافه می‌شوند. یک `Response` بدون `Content-Type` به‌صورت `application/octet-stream` ارسال می‌شود، مگر اینکه `@Header()` یا یک Middleware مقدار دیگری تنظیم کرده باشد. یک `Response` همیشه دارای Status است (به‌صورت پیش‌فرض 200 مگر اینکه مقدار دیگری تنظیم کنید)؛ بنابراین `@HttpCode()` اثری روی آن ندارد.
 
 ```typescript
 @Post('jobs')
@@ -93,13 +93,13 @@ createJob() {
 }
 ```
 
-A `Response` with a `null` body, such as a 204 or what `Response.redirect()` makes, is sent with its status and headers and no body.
+یک `Response` با Body `null`، مانند پاسخ 204 یا خروجی `Response.redirect()`، با Status و Headerهای خود و بدون Body ارسال می‌شود.
 
-`fetch()` decodes the body of the response it returns, but leaves its `Content-Encoding` and `Content-Length` headers in place, along with those describing its connection, such as `Keep-Alive`. Nest drops these from a `Response` that comes from `fetch()`, so that you can return it as it is. A `Response` you build from one, as with `new Response(upstream.body, upstream)`, is sent with the headers you gave it, so leave those out yourself.
+تابع `fetch()` بدنهٔ Response بازگشتی را Decode می‌کند، اما Headerهای `Content-Encoding` و `Content-Length` و همچنین Headerهای مربوط به اتصال مانند `Keep-Alive` را دست‌نخورده باقی می‌گذارد. Nest این Headerها را از یک `Response` حاصل از `fetch()` حذف می‌کند تا بتوانید آن را بدون تغییر بازگردانید. اگر خودتان یک `Response` جدید از روی آن بسازید (مانند `new Response(upstream.body, upstream)`)، با همان Headerهایی که به آن داده‌اید ارسال می‌شود؛ بنابراین خودتان آن Headerها را حذف کنید.
 
-#### Errors
+#### خطاها
 
-The headers wait for the first chunk, because no exception filter can answer once they are sent. So an error before the first chunk is like any other error in a route handler: it goes through the [exception filters](/exception-filters), and the client gets a proper error response.
+ارسال Headerها تا آماده شدن نخستین Chunk به تعویق می‌افتد، زیرا پس از ارسال Headerها هیچ‌یک از Exception Filterها نمی‌توانند پاسخ دهند. بنابراین خطایی که پیش از نخستین Chunk رخ دهد مانند هر خطای دیگری در یک Route Handler است: از [Exception Filterها](/exception-filters) عبور می‌کند و Client یک Response خطای مناسب دریافت می‌کند.
 
 ```typescript
 @Get('story')
@@ -113,19 +113,19 @@ async *story() {
 }
 ```
 
-To send the headers before the first chunk is ready, for example so that a client knows the connection is open, yield an empty string first. From then on, errors can no longer reach the exception filters.
+برای ارسال Headerها پیش از آماده شدن نخستین Chunk (برای مثال، تا Client بداند اتصال باز شده است)، ابتدا یک رشتهٔ خالی Yield کنید. از آن لحظه به بعد، خطاها دیگر به Exception Filterها نمی‌رسند.
 
-Once the headers are sent, an error is logged, and the connection is closed abruptly rather than ended, so that a truncated answer cannot be mistaken for a complete one: `fetch()` rejects while reading the body, and `curl` reports an error. If your clients need to know what went wrong, make that part of what you stream, and catch the error yourself in the generator.
+پس از ارسال Headerها، هر خطایی ثبت می‌شود و اتصال به‌جای پایان عادی، به‌طور ناگهانی بسته می‌شود تا یک پاسخ ناقص با یک پاسخ کامل اشتباه گرفته نشود: `fetch()` هنگام خواندن Body با خطا Reject می‌شود و `curl` خطا گزارش می‌دهد. اگر Clientهای شما باید بدانند چه خطایی رخ داده است، خطا را خودتان در Generator بگیرید و اطلاعات آن را همراه با داده‌های Stream بفرستید.
 
-A body that has been read already (with `await response.text()`, for example) or that is locked can't be sent, so it fails with a 500 instead of sending nothing. An async generator can't tell: one that has run to its end simply sends nothing.
+بدنه‌ای که پیش‌تر خوانده شده است (برای مثال، با `await response.text()`) یا قفل شده است، قابل ارسال نیست؛ در این حالت Nest به‌جای ارسال پاسخ خالی، Status Code 500 برمی‌گرداند. در یک Async Generator امکان تشخیص چنین وضعیتی وجود ندارد: اگر یک Generator تا انتها اجرا شده باشد، به‌سادگی چیزی ارسال نمی‌کند.
 
-#### Client disconnection
+#### قطع اتصال Client
 
-When the client goes away, also before the first chunk, Nest stops the stream, so that a paid LLM call doesn't run on for nobody:
+هنگامی که Client اتصال را قطع می‌کند (حتی پیش از نخستین Chunk)، Nest Stream را متوقف می‌کند تا یک فراخوانی پولی LLM بی‌دلیل ادامه پیدا نکند:
 
-- a `ReadableStream`, or the body of a `Response`, is cancelled, which calls its `cancel()` at once;
-- a Node.js `Readable` is destroyed;
-- an async generator's `return()` is called, which runs its `finally` blocks.
+- یک `ReadableStream` یا Body یک `Response` لغو می‌شود که بلافاصله `cancel()` آن را فراخوانی می‌کند؛
+- یک `Readable` در Node.js Destroy می‌شود؛
+- متد `return()` یک Async Generator فراخوانی می‌شود که بلوک‌های `finally` آن را اجرا می‌کند.
 
 ```typescript
 @Get('story')
@@ -141,9 +141,9 @@ async *story() {
 }
 ```
 
-> warning **Warning** JavaScript queues `return()` until an async generator's next `yield`, so a generator waiting in an `await` stops only once that `await` settles. If an upstream can go quiet for a long time, use a `ReadableStream`, whose `cancel()` runs immediately.
+> warning **هشدار** JavaScript فراخوانی `return()` را تا `yield` بعدی یک Async Generator در صف نگه می‌دارد؛ بنابراین اگر یک Generator در انتظار نتیجهٔ یک `await` باشد، تنها پس از به نتیجه رسیدن آن `await` متوقف می‌شود. اگر ممکن است Upstream برای مدتی طولانی داده‌ای نفرستد، از `ReadableStream` استفاده کنید، زیرا `cancel()` آن بلافاصله اجرا می‌شود.
 
-Stopping a stream doesn't always stop what feeds it. Cancelling the `Response` of the AI SDK's `toTextStreamResponse()`, for one, leaves the model call running to its end, and to its bill, unless its `abortSignal` is aborted. To stop the call when the client leaves, abort it from `cancel()`:
+متوقف کردن Stream همیشه منبع دادهٔ آن را متوقف نمی‌کند. برای نمونه، اگر `Response` حاصل از `toTextStreamResponse()` در AI SDK را لغو کنید، فراخوانی Model تا پایان ادامه می‌یابد و هزینهٔ آن هم محاسبه می‌شود، مگر اینکه `abortSignal` آن Abort شود. برای توقف فراخوانی هنگام قطع اتصال Client، آن را از درون `cancel()` لغو کنید:
 
 ```typescript
 @Post('chat')
@@ -167,40 +167,40 @@ chat(@Body() { messages }: ChatDto) {
 }
 ```
 
-Check this for any `Response` a library gives you.
+این رفتار را برای تمام `Response`هایی که کتابخانه‌ها در اختیار شما می‌گذارند بررسی کنید.
 
-#### Slow clients
+#### Clientهای کند
 
-The next chunk is read only when the client can take it, so a client that reads slowly slows the producer down instead of filling the server's memory. An async generator simply stays paused at its `yield`, and a `ReadableStream`'s `pull()` isn't called.
+Chunk بعدی تنها زمانی خوانده می‌شود که Client توان دریافت آن را داشته باشد؛ بنابراین یک Client کند، به‌جای پر کردن حافظهٔ Server، سرعت تولیدکننده را کاهش می‌دهد. یک Async Generator به‌سادگی در `yield` خود متوقف می‌ماند و `pull()` در `ReadableStream` فراخوانی نمی‌شود.
 
-Something between Nest and the client can still hold chunks back. The [compression](/http/compression) middleware and proxies such as nginx buffer the response: for nginx, set the `X-Accel-Buffering: no` header.
+با این حال، واسطه‌های بین Nest و Client همچنان می‌توانند Chunkها را نگه دارند. Middleware مربوط به [Compression](/http/compression) و Proxyهایی مانند nginx، Response را Buffer می‌کنند: برای nginx، Header `X-Accel-Buffering: no` را تنظیم کنید.
 
-#### HEAD requests
+#### Requestهای HEAD
 
-A `HEAD` request doesn't send the stream: a generator doesn't even start, and a `ReadableStream` is cancelled. Starting with NestJS v12.7, a web stream is started before it is cancelled, so that a Node.js stream inside it is closed. A generator wrapped in a `Response` therefore runs up to its first chunk. Return the generator itself if starting it is expensive. The status and headers are sent as usual, but as the first chunk is never read, a route that relies on the default `Content-Type` answers `application/octet-stream`. Set it with `@Header()` if it matters.
+در پاسخ به Request از نوع `HEAD`، Stream ارسال نمی‌شود: یک Generator اصلاً شروع نمی‌شود و یک `ReadableStream` لغو می‌شود. از NestJS نسخهٔ 12.7 به بعد، یک Web Stream پیش از لغو شدن شروع می‌شود تا هر Node.js Stream درونی آن بسته شود. بنابراین اگر یک Generator درون `Response` قرار گرفته باشد، تا نخستین Chunk خود اجرا می‌شود. اگر شروع آن پرهزینه است، خود Generator را بازگردانید. Status و Headerها طبق معمول ارسال می‌شوند، اما ازآنجاکه نخستین Chunk هرگز خوانده نمی‌شود، Routeهایی که به `Content-Type` پیش‌فرض متکی هستند با `application/octet-stream` پاسخ می‌دهند. اگر این مقدار اهمیت دارد، آن را با `@Header()` تنظیم کنید.
 
-#### Interceptors
+#### Interceptorها
 
-An [interceptor](/interceptors) sees the stream as a single value, which reaches it before streaming starts. So its `finalize()` and `timeout()` are over before the stream is, and interceptors don't see the chunks.
+یک [Interceptor](/interceptors) Stream را به‌صورت یک مقدار واحد می‌بیند که پیش از شروع Stream به آن می‌رسد. بنابراین `finalize()` و `timeout()` آن پیش از پایان Stream به اتمام می‌رسند و Interceptorها Chunkها را نمی‌بینند.
 
-A stream can't be sent as part of something else. If an interceptor puts it in a plain object, as a global one that puts every result under a `data` key does, Nest sends the stream it finds there, and other routes keep their wrapper. Nest looks only one level deep: a stream nested deeper, or held by an instance of a class, is serialized like any other value. An interceptor can also:
+یک Stream را نمی‌توان به‌عنوان بخشی از یک ساختار دیگر ارسال کرد. اگر یک Interceptor آن را درون یک شیء ساده قرار دهد (مانند یک Interceptor سراسری که هر نتیجه‌ای را زیر کلید `data` می‌گذارد)، Nest همان Stream را ارسال می‌کند و سایر Routeها Wrapper خود را حفظ می‌کنند. Nest فقط سطح اول شیء را بررسی می‌کند: اگر یک Stream در عمق بیشتری تودرتو شده باشد یا درون نمونهٔ یک کلاس نگهداری شود، مانند هر مقدار دیگری Serialize می‌شود. یک Interceptor همچنین می‌تواند:
 
-- pass it on, as with `tap()`;
-- replace it with another stream, for example one that reads the first and changes each chunk;
-- return any other value, such as a notice or `null`, which Nest sends instead.
+- آن را بدون تغییر عبور دهد، مانند `tap()`؛
+- آن را با Stream دیگری جایگزین کند، برای مثال Stream دومی که اولی را می‌خواند و هر Chunk را تغییر می‌دهد؛
+- هر مقدار دیگری مانند یک اعلان یا `null` بازگرداند تا Nest به‌جای Stream آن را ارسال کند.
 
-A stream that an interceptor turns into a plain value, with a JSON round trip for example, is sent as that value: an empty JSON object for an async generator or a `ReadableStream`. A stream of the handler that isn't sent is stopped once the response is over, so an interceptor can't keep reading it after that.
+اگر Interceptor یک Stream را به یک مقدار ساده تبدیل کند (برای مثال، با تبدیل آن به JSON و سپس Parse کردن نتیجه)، Nest همان مقدار ساده را ارسال می‌کند: یک شیء JSON خالی برای یک Async Generator یا `ReadableStream`. اگر Stream متعلق به Handler ارسال نشود، پس از پایان Response متوقف می‌شود؛ بنابراین Interceptor نمی‌تواند پس از آن به خواندن آن ادامه دهد.
 
-The `ClassSerializerInterceptor` and the `StandardSchemaSerializerInterceptor` replace the stream with one that [serializes](/application/serialization) each object it yields, as it yields it, so that `@Exclude()`, `@Expose()` groups, `@Transform()`, and the schema apply to every line of JSON. Strings and binary chunks are sent as they are, as are a `Response` and a Node.js `Readable` that isn't in object mode, and the `StandardSchemaSerializerInterceptor` leaves the stream alone on a route without a schema.
+`ClassSerializerInterceptor` و `StandardSchemaSerializerInterceptor` Stream را با Stream دیگری جایگزین می‌کنند که هر شیء تولیدشده را هم‌زمان با تولید [Serialize](/application/serialization) می‌کند؛ به این ترتیب `@Exclude()`، گروه‌های `@Expose()`، `@Transform()` و Schema روی تک‌تک خطوط JSON اعمال می‌شوند. رشته‌ها و Chunkهای Binary بدون تغییر ارسال می‌شوند؛ همچنین `Response` و یک `Readable` در Node.js خارج از حالت Object نیز بدون تغییر می‌مانند و `StandardSchemaSerializerInterceptor` روی Route بدون Schema به Stream دست نمی‌زند.
 
-An interceptor bound outside them receives an async iterable in place of a `ReadableStream` or an object-mode `Readable`. The client going away and a `HEAD` request stop the handler's stream as they would without these interceptors. An object that fails to serialize, because a `@Transform()` throws or the object doesn't match the schema, fails the stream like any other [error](/http/streaming-responses#errors): with a 500 before the first chunk, and by closing the connection after it.
+اگر یک Interceptor بیرون از آن‌ها متصل شده باشد، به‌جای `ReadableStream` یا یک `Readable` در حالت Object، یک Async Iterable دریافت می‌کند. قطع اتصال Client و Request از نوع `HEAD` Stream مربوط به Handler را دقیقاً مانند حالت نبود این Interceptorها متوقف می‌کنند. شیئی که Serialize کردن آن شکست بخورد (به دلیل پرتاب خطا در `@Transform()` یا ناسازگاری شیء با Schema)، باعث شکست Stream مانند هر [خطای](/http/streaming-responses#errors) دیگری می‌شود: با Status Code 500 پیش از نخستین Chunk، و با بستن اتصال پس از آن.
 
-#### Handlers that use @Res()
+#### Handlerهایی که از @Res() استفاده می‌کنند
 
-A handler that injects the response with `@Res()` sends it itself, so Nest ignores what it returns, and a generator never starts. With the `passthrough` option of `@Res()`, the returned stream is sent as usual.
+اگر یک Handler شیء Response را با `@Res()` تزریق کند، Response را خودش ارسال می‌کند؛ بنابراین Nest مقدار بازگشتی آن را نادیده می‌گیرد و یک Generator هرگز شروع نمی‌شود. با فعال کردن گزینهٔ `passthrough` در `@Res()`، Stream بازگشتی طبق روال معمول ارسال می‌شود.
 
-#### Choosing how to stream
+#### انتخاب روش Stream کردن
 
-- **A stream**, as described here, for anything produced over time, in any format, read with `fetch()`.
-- [**`@Sse()`**](/http/server-sent-events) for events sent to an `EventSource` from an `Observable`, with event ids and the reconnection they allow.
-- [**`StreamableFile`**](/http/file-upload#streaming-files) for files, with their `Content-Disposition` and `Content-Length`.
+- **یک Stream**، مطابق توضیح این صفحه، برای هر داده‌ای که در طول زمان و در هر قالبی تولید می‌شود و با `fetch()` خوانده می‌شود.
+- [**`@Sse()`**](/http/server-sent-events) برای Eventهایی که از یک `Observable` به یک `EventSource` ارسال می‌شوند، همراه با شناسهٔ Eventها و قابلیت اتصال مجددی که فراهم می‌کنند.
+- [**`StreamableFile`**](/http/file-upload#streaming-files) برای فایل‌ها، همراه با `Content-Disposition` و `Content-Length` آن‌ها.

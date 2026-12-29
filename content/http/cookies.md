@@ -1,18 +1,18 @@
-### Cookies
+### Cookieها
 
-An **HTTP cookie** is a small piece of data that the user's browser stores. Cookies were designed as a reliable mechanism for websites to remember stateful information. When the user visits the website again, the browser automatically sends the cookie with the request.
+یک **HTTP Cookie** قطعهٔ کوچکی از داده است که مرورگر کاربر آن را ذخیره می‌کند. Cookieها به‌عنوان سازوکاری قابل‌اطمینان برای وب‌سایت‌ها طراحی شده‌اند تا اطلاعات مربوط به وضعیت را به خاطر بسپارند. هنگامی که کاربر دوباره از وب‌سایت بازدید می‌کند، مرورگر به‌صورت خودکار Cookie را همراه با Request ارسال می‌کند.
 
-Starting with NestJS v12.1, Nest supports cookies out of the box. The same API works on every HTTP adapter (Express, Fastify, or your own adapter extending `AbstractHttpAdapter`), and no extra package is needed:
+از NestJS نسخهٔ 12.1 به بعد، پشتیبانی از Cookieها در خود Nest وجود دارد. همان API روی تمام HTTP Adapterها (Express، Fastify یا Adapter سفارشی شما که از `AbstractHttpAdapter` ارث‌بری می‌کند) کار می‌کند و هیچ پکیج اضافه‌ای لازم نیست:
 
-- the `@Cookies()` and `@SignedCookies()` parameter decorators read the cookies sent with the request
-- the HTTP adapter's `setCookie()` and `clearCookie()` methods write `Set-Cookie` response headers
-- the `cookies` application option enables signed cookies, with support for rotating secrets
+- Parameter Decoratorهای `@Cookies()` و `@SignedCookies()`، Cookieهای ارسال‌شده همراه با Request را می‌خوانند
+- متد‌های `setCookie()` و `clearCookie()` در HTTP Adapter، Headerهای `Set-Cookie` را روی Response می‌نویسند
+- گزینهٔ `cookies` در سطح برنامه، Signed Cookieها را با پشتیبانی از چرخش Secretها فعال می‌کند
 
-Applications that already use `cookie-parser` or `@fastify/cookie` keep working unchanged. See [Using cookie-parser or @fastify/cookie](#using-cookie-parser-or-fastifycookie) to learn how the two approaches interact.
+برنامه‌هایی که از قبل از `cookie-parser` یا `@fastify/cookie` استفاده می‌کنند بدون تغییر به کار خود ادامه می‌دهند. برای آشنایی با نحوهٔ تعامل این دو رویکرد، بخش [استفاده از cookie-parser یا @fastify/cookie](#استفاده-از-cookie-parser-یا-fastifycookie) را ببینید.
 
-#### Reading cookies
+#### خواندن Cookieها
 
-Use the `@Cookies()` decorator to extract cookies from the incoming request. Pass a cookie name to extract a single cookie, or omit it to get all cookies as an object keyed by cookie name.
+برای استخراج Cookieها از Request ورودی، از Decorator `@Cookies()` استفاده کنید. برای استخراج یک Cookie خاص، نام آن را به Decorator بدهید. اگر نامی مشخص نکنید، همهٔ Cookieها را در قالب شیئی دریافت می‌کنید که کلیدهای آن نام Cookieها هستند.
 
 ```typescript
 import { Controller, Cookies, Get } from '@nestjs/common';
@@ -31,11 +31,11 @@ export class PreferencesController {
 }
 ```
 
-> info **Hint** Import the `@Cookies()` decorator from the `@nestjs/common` package.
+> info **نکته** Decorator `@Cookies()` را از پکیج `@nestjs/common` Import کنید.
 
-A named cookie that was not sent resolves to `undefined`. Nest parses the `Cookie` header only when a parameter asks for cookies, and at most once per request. Values are percent-decoded, and when the same name appears more than once, the first occurrence wins (browsers send the cookie with the most specific path first).
+اگر Cookie با نام مشخص‌شده ارسال نشده باشد، مقدار `undefined` را دریافت می‌کنید. Nest تنها زمانی Header `Cookie` را Parse می‌کند که پارامتری به Cookieها نیاز داشته باشد و این کار را حداکثر یک بار به‌ازای هر Request انجام می‌دهد. مقادیر Percent-Decode می‌شوند و هنگامی که یک نام بیش از یک بار ظاهر شود، نخستین مورد اولویت دارد (مرورگرها ابتدا Cookie با خاص‌ترین مسیر را ارسال می‌کنند).
 
-As with `@Query()` or `@Param()`, you can pass [pipes](/pipes) after the cookie name:
+مانند `@Query()` یا `@Param()`، می‌توانید پس از نام Cookie، [Pipeها](/pipes) را ارسال کنید:
 
 ```typescript
 @Get('cart')
@@ -44,20 +44,20 @@ findCart(@Cookies('cartSize', ParseIntPipe) cartSize: number) {
 }
 ```
 
-With this in place, a `cartSize=abc` cookie results in a `400 Bad Request` response, and so does a missing cookie, unless you enable the pipe's `optional` option.
+با این تنظیم، اگر مقدار Cookie به‌شکل `cartSize=abc` باشد، Response با وضعیت `400 Bad Request` برمی‌گردد. اگر Cookie ارسال نشود نیز همین Response برمی‌گردد، مگر اینکه گزینهٔ `optional` را در Pipe فعال کنید.
 
-> info **Hint** Pipes receive cookie parameters with the `type` property of `ArgumentMetadata` set to `'custom'`. As a result, a global `ValidationPipe` skips them unless you enable its `validateCustomDecorators` option.
+> info **نکته** Pipeها پارامترهای Cookie را با ویژگی `type` در `ArgumentMetadata` برابر `'custom'` دریافت می‌کنند. در نتیجه، یک `ValidationPipe` سراسری آن‌ها را نادیده می‌گیرد، مگر آنکه گزینهٔ `validateCustomDecorators` آن را فعال کنید.
 
-> warning **Warning** `@Cookies()` does not verify signatures. Its values come straight from the client and may have been tampered with, so read any value you need to trust with `@SignedCookies()` instead (see [Signing cookies](#signing-cookies)).
+> warning **هشدار** `@Cookies()`، Signatureها را تأیید نمی‌کند. مقادیر آن مستقیماً از Client می‌آیند و ممکن است دست‌کاری شده باشند؛ بنابراین هر مقداری را که باید به آن اعتماد کنید با `@SignedCookies()` بخوانید (بخش [امضای Cookieها](#امضای-cookieها) را ببینید).
 
-#### Setting and clearing cookies
+#### تنظیم و پاک کردن Cookieها
 
-Cookies are written through the HTTP adapter, which exposes two methods for this purpose:
+Cookieها از طریق HTTP Adapter نوشته می‌شوند که دو متد برای این منظور ارائه می‌دهد:
 
-- `setCookie(response, name, value, options?)` appends a `Set-Cookie` header to the response
-- `clearCookie(response, name, options?)` appends a `Set-Cookie` header that expires the cookie immediately
+- `setCookie(response, name, value, options?)` یک Header `Set-Cookie` به Response اضافه می‌کند
+- `clearCookie(response, name, options?)` یک Header `Set-Cookie` اضافه می‌کند که Cookie را بلافاصله منقضی می‌کند
 
-Both methods take the native response object as their first argument. In a route handler, inject the `HttpAdapterHost` (see [HTTP adapter](/faq/http-adapter)) and get hold of the response object with the `@Res()` decorator, with its `passthrough` option enabled:
+هر دو متد شیء Response بومی را به‌عنوان آرگومان اول می‌پذیرند. در یک Route Handler، `HttpAdapterHost` را تزریق کنید (بخش [HTTP Adapter](/faq/http-adapter) را ببینید) و شیء Response را با Decorator `@Res()` و فعال بودن گزینهٔ `passthrough` دریافت کنید:
 
 ```typescript
 import { Body, Controller, Delete, Put, Res } from '@nestjs/common';
@@ -85,38 +85,38 @@ export class PreferencesController {
 }
 ```
 
-> warning **Warning** To leave the response handling logic to the framework, set the `passthrough` option to `true`, as shown above. See the [library-specific approach](/controllers#library-specific-approach) section of the Controllers chapter for details.
+> warning **هشدار** برای واگذاری منطق مدیریت Response به Framework، گزینهٔ `passthrough` را همان‌طور که در بالا نشان داده شده است روی `true` تنظیم کنید. برای جزئیات، بخش [رویکرد اختصاصی کتابخانه](/controllers#رویکرد-اختصاصی-کتابخانه) در فصل Controllerها را ببینید.
 
-The controller never needs to know the type of the response object: `setCookie()` accepts whatever the underlying platform provides (an Express `Response`, a `FastifyReply`, and so on), which keeps the code platform-agnostic. Each call appends its own `Set-Cookie` header, so all the cookies set while handling a request are sent, on every platform. Because these methods only need the response object, you can also call them from a guard or an interceptor, using `context.switchToHttp().getResponse()`.
+Controller هرگز نیازی ندارد نوع شیء Response را بداند: `setCookie()` هر آنچه را که پلتفرم زیربنایی فراهم کند (یک `Response` در Express، یک `FastifyReply` و غیره) می‌پذیرد که کد را مستقل از پلتفرم نگه می‌دارد. هر فراخوانی Header `Set-Cookie` اختصاصی خود را اضافه می‌کند؛ بنابراین تمام Cookieهای تنظیم‌شده هنگام پردازش یک Request روی تمام پلتفرم‌ها ارسال می‌شوند. از آنجا که این متد‌ها تنها به شیء Response نیاز دارند، می‌توانید آن‌ها را از درون یک Guard یا Interceptor نیز با استفاده از `context.switchToHttp().getResponse()` فراخوانی کنید.
 
-> info **Hint** `setCookie()` and `clearCookie()` are optional members of the `HttpServer` interface. `AbstractHttpAdapter` implements them once, on top of its `appendHeader()` method, so every adapter that extends it (including `ExpressAdapter` and `FastifyAdapter`) supports them.
+> info **نکته** `setCookie()` و `clearCookie()` اعضای اختیاری Interface `HttpServer` هستند. `AbstractHttpAdapter` آن‌ها را یک بار بر پایهٔ متد `appendHeader()` خود پیاده‌سازی می‌کند؛ بنابراین هر Adapter که از آن ارث می‌برد (از جمله `ExpressAdapter` و `FastifyAdapter`) از آن‌ها پشتیبانی می‌کند.
 
-The cookie value must be a string. It is always percent-encoded with `encodeURIComponent()` (and decoded again by `@Cookies()`), so any string is safe to store. Convert other types yourself, for example with `JSON.stringify()`.
+مقدار Cookie باید یک رشته باشد. این مقدار همیشه با `encodeURIComponent()` Percent-Encode می‌شود (و `@Cookies()` آن را Percent-Decode می‌کند)؛ بنابراین ذخیرهٔ هر رشته‌ای بی‌خطر است. سایر نوع‌ها را خودتان تبدیل کنید، برای نمونه با `JSON.stringify()`.
 
-The `options` argument (the `CookieSerializeOptions` interface, exported from `@nestjs/common`) accepts the following attributes:
+آرگومان `options` (Interface `CookieSerializeOptions`، که از `@nestjs/common` Export شده است) ویژگی‌های زیر را می‌پذیرد:
 
-| Option        | Description                                                                                                                             | Default   |
+| گزینه | توضیح | پیش‌فرض |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `path`        | `Path` attribute.                                                                                                                       | `'/'`     |
-| `domain`      | `Domain` attribute. Must be a valid host name, optionally with a leading dot. When omitted, the cookie is host-only.                   | not set   |
-| `maxAge`      | `Max-Age` attribute, in **seconds**. Must be an integer.                                                                                | not set   |
-| `expires`     | `Expires` attribute, as a `Date`. Browsers give precedence to `maxAge` when both are set.                                              | not set   |
-| `httpOnly`    | `HttpOnly` attribute. Hides the cookie from client-side JavaScript.                                                                     | `false`   |
-| `secure`      | `Secure` attribute. The browser only sends the cookie over HTTPS.                                                                       | `false`   |
-| `sameSite`    | `SameSite` attribute: `'strict'`, `'lax'` or `'none'`. `'none'` requires `secure: true`.                                                | not set   |
-| `partitioned` | `Partitioned` attribute (CHIPS). Requires `secure: true`.                                                                               | `false`   |
-| `priority`    | `Priority` attribute (non-standard, honored by Chromium): `'low'`, `'medium'` or `'high'`.                                              | not set   |
-| `signed`      | Signs the value with the first configured secret. See [Signing cookies](#signing-cookies).                                             | `false`   |
+| `path` | ویژگی `Path`. | `'/'` |
+| `domain` | ویژگی `Domain`. باید نام Host معتبری باشد و می‌تواند با یک نقطه شروع شود. اگر آن را مشخص نکنید، Cookie تنها برای همان Host است. | تنظیم‌نشده |
+| `maxAge` | ویژگی `Max-Age` بر حسب **ثانیه**. باید عدد صحیح باشد. | تنظیم‌نشده |
+| `expires` | ویژگی `Expires` به‌صورت `Date`. مرورگرها هنگام تنظیم هر دو، به `maxAge` اولویت می‌دهند. | تنظیم‌نشده |
+| `httpOnly` | ویژگی `HttpOnly`. Cookie را از JavaScript سمت Client پنهان می‌کند. | `false` |
+| `secure` | ویژگی `Secure`. مرورگر Cookie را تنها روی HTTPS ارسال می‌کند. | `false` |
+| `sameSite` | ویژگی `SameSite`: یکی از `'strict'`، `'lax'` یا `'none'`. مقدار `'none'` نیازمند `secure: true` است. | تنظیم‌نشده |
+| `partitioned` | ویژگی `Partitioned` (CHIPS). نیازمند `secure: true` است. | `false` |
+| `priority` | ویژگی `Priority` (غیراستاندارد، پشتیبانی‌شده در Chromium): `'low'`، `'medium'` یا `'high'`. | تنظیم‌نشده |
+| `signed` | مقدار را با نخستین Secret پیکربندی‌شده امضا می‌کند. بخش [امضای Cookieها](#امضای-cookieها) را ببینید. | `false` |
 
-Apart from `path`, no attribute has a default value, `httpOnly` included, which matches the behavior of Express and `@fastify/cookie`. For cookies that carry credentials or session identifiers, set `httpOnly`, `secure` and `sameSite` explicitly.
+به‌جز `path`، هیچ ویژگی دیگری مقدار پیش‌فرض ندارد، از جمله `httpOnly`، که با رفتار Express و `@fastify/cookie` مطابقت دارد. برای Cookieهایی که حامل Credentials یا شناسه‌های Session هستند، مقادیر `httpOnly`، `secure` و `sameSite` را به‌صراحت تنظیم کنید.
 
-> warning **Warning** `maxAge` is expressed in **seconds**, as in RFC 6265 and `@fastify/cookie`. Express' `res.cookie()` method takes `maxAge` in **milliseconds**, so a value carried over from it unchanged makes the cookie live 1000 times longer. For one day, pass `60 * 60 * 24`.
+> warning **هشدار** `maxAge` همانند RFC 6265 و `@fastify/cookie` بر حسب **ثانیه** بیان می‌شود. متد `res.cookie()` در Express مقدار `maxAge` را بر حسب **میلی‌ثانیه** می‌پذیرد؛ بنابراین اگر همان مقدار را بدون تبدیل به کار ببرید، مدت اعتبار Cookie 1000 برابر می‌شود. برای یک روز، `60 * 60 * 24` ارسال کنید.
 
-`clearCookie()` writes an empty cookie with `Max-Age=0` and an `Expires` date in the past. Browsers only remove a cookie when the `path` and `domain` match the ones it was set with, so pass the same values to both methods. Since `path` defaults to `/` in both of them, `clearCookie(res, 'theme')` clears a cookie set with `setCookie(res, 'theme', value)`. The `maxAge`, `expires` and `signed` options are ignored by `clearCookie()`.
+`clearCookie()` یک Cookie خالی با `Max-Age=0` و تاریخ `Expires` در گذشته می‌نویسد. مرورگرها تنها زمانی یک Cookie را حذف می‌کنند که `path` و `domain` با مقادیر زمان تنظیم آن مطابقت داشته باشند؛ بنابراین همان مقادیر را به هر دو متد ارسال کنید. از آنجا که `path` در هر دو به‌صورت پیش‌فرض `/` است، `clearCookie(res, 'theme')` Cookie تنظیم‌شده با `setCookie(res, 'theme', value)` را پاک می‌کند. گزینه‌های `maxAge`، `expires` و `signed` توسط `clearCookie()` نادیده گرفته می‌شوند.
 
-#### Signing cookies
+#### امضای Cookieها
 
-A signed cookie carries an HMAC signature next to its value, which lets the server detect whether the client tampered with it. To enable signing, pass a secret through the `cookies` option of the `NestFactory.create()` method:
+در Signed Cookie، یک HMAC Signature در کنار مقدار Cookie قرار دارد تا Server بتواند تشخیص دهد که آیا Client مقدار را دست‌کاری کرده است یا خیر. برای فعال کردن امضا، یک Secret از طریق گزینهٔ `cookies` در متد `NestFactory.create()` ارسال کنید:
 
 ```typescript
 // main.ts
@@ -127,7 +127,7 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-Then, set cookies with the `signed` option and read them back with the `@SignedCookies()` decorator:
+سپس، Cookieها را با گزینهٔ `signed` تنظیم کنید و آن‌ها را با Decorator `@SignedCookies()` دوباره بخوانید:
 
 ```typescript
 import {
@@ -178,21 +178,21 @@ export class AuthController {
 }
 ```
 
-> info **Hint** Import the `@SignedCookies()` decorator from the `@nestjs/common` package.
+> info **نکته** Decorator `@SignedCookies()` را از پکیج `@nestjs/common` Import کنید.
 
-`@SignedCookies('uid')` resolves to the original, unsigned value when the signature verifies. When the cookie is missing, is not signed, was tampered with, or was signed with a secret that is not configured, it resolves to `undefined`. Called without a name, `@SignedCookies()` returns an object that contains only the cookies whose signature verifies. Like `@Cookies()`, it accepts pipes after the cookie name.
+`@SignedCookies('uid')` هنگامی که Signature تأیید شود، به مقدار اصلی و بدون امضا Resolve می‌شود. هنگامی که Cookie ناموجود باشد، امضا نشده باشد، دست‌کاری شده باشد یا با Secret پیکربندی‌نشده‌ای امضا شده باشد، به `undefined` Resolve می‌شود. در صورت فراخوانی بدون نام، `@SignedCookies()` شیئی برمی‌گرداند که تنها شامل Cookieهایی است که Signature آن‌ها تأیید شده است. مانند `@Cookies()`، پس از نام Cookie نیز Pipeها را می‌پذیرد.
 
-> warning **Warning** A signature never expires. The server accepts a signed value for as long as its secret is configured: `maxAge` and `clearCookie()` only affect the browser, so a copied `uid` cookie still works after the user signs out. To end sessions on the server, store a random session ID in the cookie and keep the session, and its expiry, on the server.
+> warning **هشدار** یک Signature هرگز منقضی نمی‌شود. Server تا زمانی که Secret آن پیکربندی شده باشد مقدار امضاشده را می‌پذیرد: `maxAge` و `clearCookie()` تنها روی مرورگر اثر می‌گذارند؛ بنابراین کپی Cookie با نام `uid` حتی پس از خروج کاربر همچنان معتبر است. برای پایان دادن به Sessionها روی Server، یک شناسهٔ تصادفی Session در Cookie ذخیره کنید و خود Session و زمان انقضای آن را روی Server نگه دارید.
 
-Signing fails loudly when no secret is configured: `setCookie()` with the `signed` option throws an error, and so does resolving a `@SignedCookies()` parameter (unless `cookie-parser` provides signed cookies, see [below](#using-cookie-parser-or-fastifycookie)), which results in a `500 Internal Server Error` response instead of every signed cookie silently reading as `undefined`. An empty secret (an empty string, an empty array, or an array with an empty entry) throws when the application is created.
+اگر Secret را پیکربندی نکرده باشید، `setCookie()` با گزینهٔ `signed` خطا پرتاب می‌کند. Resolve کردن پارامتر `@SignedCookies()` نیز خطا ایجاد می‌کند (مگر اینکه `cookie-parser`، Signed Cookieها را فراهم کند، [ادامه](#using-cookie-parser-or-fastifycookie) را ببینید). در نتیجه، به‌جای اینکه مقدار همهٔ Signed Cookieها بدون اعلام خطا `undefined` باشد، Response با وضعیت `500 Internal Server Error` برمی‌گردد. اگر Secret خالی باشد (رشتهٔ خالی، آرایهٔ خالی یا آرایه‌ای با عنصر خالی)، هنگام ایجاد برنامه خطا رخ می‌دهد.
 
-> warning **Warning** A `secret` that is `undefined`, for example because an environment variable is not set, counts as no secret at all. The application starts, and the error only surfaces when a request sets or reads a signed cookie. Validate your configuration at startup, for example as described in the [Configuration](/application/configuration#schema-validation) chapter.
+> warning **هشدار** یک `secret` برابر `undefined`، برای نمونه به دلیل تنظیم نشدن یک متغیر محیطی، به‌عنوان نبود Secret محسوب می‌شود. برنامه راه‌اندازی می‌شود و خطا تنها زمانی آشکار می‌شود که یک Request یک Signed Cookie را تنظیم کند یا بخواند. پیکربندی خود را هنگام راه‌اندازی اعتبارسنجی کنید، برای نمونه همان‌طور که در فصل [پیکربندی](/application/configuration#پیکربندی) توضیح داده شده است.
 
-> warning **Warning** Signing protects the integrity of a cookie, not its confidentiality: the value is stored in plain text, and the client can read it. Do not store sensitive data in a signed cookie. Also note that, as with the `cookie-signature` package, the cookie name is not part of the signed data, so a value signed for one cookie also verifies when the client sends it under another name. Because of this, don't sign values that the client chooses (such as a theme or a return URL) with the same secret as a cookie that identifies a user.
+> warning **هشدار** امضا از یکپارچگی Cookie محافظت می‌کند، نه از محرمانگی آن: مقدار به‌صورت متن ساده ذخیره می‌شود و Client می‌تواند آن را بخواند. داده‌های حساس را در یک Signed Cookie ذخیره نکنید. همچنین توجه داشته باشید که همانند پکیج `cookie-signature`، نام Cookie بخشی از دادهٔ امضاشده نیست؛ بنابراین مقداری که برای یک Cookie امضا شده، هنگام ارسال توسط Client با نام دیگری نیز تأیید می‌شود. به همین دلیل، مقادیری را که Client انتخاب می‌کند (مانند پوسته یا URL بازگشت) با همان Secret مربوط به Cookie شناسایی‌کنندهٔ کاربر امضا نکنید.
 
-##### Rotating secrets
+##### چرخش Secretها
 
-To replace a secret without invalidating the cookies signed with it, pass an array of secrets. Nest signs new cookies with the first secret and verifies incoming cookies against all of them:
+برای جایگزینی یک Secret بدون ابطال Cookieهای امضاشده با آن، آرایه‌ای از Secretها ارسال کنید. Nest، Cookieهای جدید را با نخستین Secret امضا می‌کند و Cookieهای ورودی را در برابر همهٔ آن‌ها تأیید می‌کند:
 
 ```typescript
 // main.ts
@@ -204,53 +204,53 @@ const app = await NestFactory.create(AppModule, {
 });
 ```
 
-To rotate, add the new secret at the beginning of the array, and remove the previous one once every cookie signed with it has expired. Signatures are compared in constant time, and against every secret, so the response time does not reveal which secret matched.
+برای چرخش Secretها، Secret جدید را به ابتدای آرایه اضافه کنید. Secret قبلی را زمانی حذف کنید که تمام Cookieهای امضاشده با آن منقضی شده باشند. Signatureها در زمان ثابت و در برابر تمام Secretها مقایسه می‌شوند تا زمان پاسخ‌دهی فاش نکند کدام Secret مطابقت داشته است.
 
-##### Signature format
+##### قالب Signature
 
-Nest signs cookies in the format of the `cookie-signature` package, which `cookie-parser` and `express-session` use as well: the `s:` prefix, followed by the value, a dot, and the HMAC-SHA256 digest of the value in base64, without padding. As a result:
+Nest، Cookieها را در قالب پکیج `cookie-signature` امضا می‌کند که `cookie-parser` و `express-session` نیز از آن استفاده می‌کنند: پیشوند `s:`، به‌دنبال آن مقدار، یک نقطه و چکیدهٔ HMAC-SHA256 مقدار در قالب base64 بدون Padding. در نتیجه:
 
-- cookies signed with the same secret by Express (the `signed` option of `res.cookie()`), `cookie-parser` or `express-session` keep verifying after you move to the built-in API, and `cookie-parser` can verify cookies signed by Nest
-- values signed by `@fastify/cookie`, which omits the `s:` prefix, verify as well. The opposite direction does not work: the `unsignCookie()` method of `@fastify/cookie` cannot verify cookies signed by Nest, because of the `s:` prefix
+- Cookieهایی که با همان Secret توسط Express (گزینهٔ `signed` در `res.cookie()`)، `cookie-parser` یا `express-session` امضا شده‌اند پس از مهاجرت به API داخلی همچنان تأیید می‌شوند و `cookie-parser` نیز می‌تواند Cookieهای امضاشده توسط Nest را تأیید کند
+- مقادیر امضاشده توسط `@fastify/cookie` (که پیشوند `s:` را حذف می‌کند) نیز تأیید می‌شوند. عکس این موضوع صادق نیست: متد `unsignCookie()` در `@fastify/cookie` به دلیل پیشوند `s:` نمی‌تواند Cookieهای امضاشده توسط Nest را تأیید کند
 
-#### Invalid names and attributes
+#### نام‌ها و ویژگی‌های نامعتبر
 
-`setCookie()` and `clearCookie()` reject invalid input instead of escaping it, so neither a cookie name nor an attribute can inject additional attributes or headers through `;`, CR or LF characters. They throw a `TypeError` when:
+`setCookie()` و `clearCookie()` ورودی نامعتبر را به‌جای Escape کردن رد می‌کنند تا هیچ نام Cookie یا ویژگی نتواند ویژگی‌ها یا Headerهای اضافی از طریق نویسه‌های `;`، CR یا LF تزریق کند. این متد‌ها در موارد زیر خطای `TypeError` پرتاب می‌کنند:
 
-- the name is not a valid RFC 7230 token (for example, it contains spaces, `;`, `=` or control characters)
-- `path` contains a `;`, or a character outside printable ASCII
-- `domain` is not a valid host name (a leading dot is allowed)
-- `maxAge` is not an integer, or `expires` is not a valid `Date`
-- `sameSite` or `priority` is not one of the allowed values
-- `sameSite` is `'none'`, or `partitioned` is `true`, while `secure` is not `true`. Browsers silently drop such cookies, so Nest reports the mistake instead
-- the value is not a string
+- نام، یک Token معتبر RFC 7230 نباشد (برای نمونه شامل فاصله، `;`، `=` یا نویسه‌های کنترلی باشد)
+- `path` شامل `;` یا نویسه‌ای خارج از ASCII قابل‌چاپ باشد
+- `domain` نام Host معتبری نباشد (نقطه در ابتدا مجاز است)
+- `maxAge` عدد صحیح نباشد یا `expires` یک `Date` معتبر نباشد
+- `sameSite` یا `priority` یکی از مقادیر مجاز نباشد
+- `sameSite` برابر `'none'` یا `partitioned` برابر `true` باشد در حالی که `secure` برابر `true` نباشد. مرورگرها چنین Cookieهایی را بدون اعلام خطا نادیده می‌گیرند؛ بنابراین Nest این اشتباه را گزارش می‌دهد
+- مقدار رشته نباشد
 
-The content of the value is never rejected: since it is percent-encoded, a `;`, CR or LF in a value becomes `%3B`, `%0D` or `%0A`.
+محتوای مقدار هرگز رد نمی‌شود: از آنجا که Percent-Encode می‌شود، نویسه‌های `;`، CR یا LF در مقدار به `%3B`، `%0D` یا `%0A` تبدیل می‌شوند.
 
-These errors are not HTTP exceptions, so when one is thrown from a route handler, the client receives a `500 Internal Server Error` response. If a cookie name or an attribute comes from user input, validate it before calling `setCookie()`.
+این خطاها HTTP Exception نیستند؛ بنابراین در صورت پرتاب از یک Route Handler، Client یک Response `500 Internal Server Error` دریافت می‌کند. اگر نام یک Cookie یا ویژگی آن از ورودی کاربر می‌آید، پیش از فراخوانی `setCookie()` آن را اعتبارسنجی کنید.
 
-> info **Hint** Nest does not enforce the rules of the `__Host-` and `__Secure-` cookie name prefixes. If you use them, set the attributes they require yourself: `secure: true` for both, plus `path: '/'` and no `domain` for `__Host-`.
+> info **نکته** Nest قواعد پیشوندهای نام Cookie یعنی `__Host-` و `__Secure-` را اعمال نمی‌کند. اگر از آن‌ها استفاده می‌کنید، ویژگی‌های مورد نیازشان را خودتان تنظیم کنید: `secure: true` برای هر دو، به‌علاوهٔ `path: '/'` و نبود `domain` برای `__Host-`.
 
-#### Using cookie-parser or @fastify/cookie
+#### استفاده از cookie-parser یا @fastify/cookie
 
-Before the built-in support was available, reading cookies required the `cookie-parser` middleware (Express) or the `@fastify/cookie` plugin (Fastify). Applications that use them keep working, and the built-in decorators cooperate with them:
+پیش از افزوده شدن پشتیبانی داخلی، خواندن Cookieها نیازمند Middleware `cookie-parser` (در Express) یا Plugin `@fastify/cookie` (در Fastify) بود. برنامه‌هایی که از آن‌ها استفاده می‌کنند همچنان کار می‌کنند و Decoratorهای داخلی با آن‌ها سازگارند:
 
-- `@Cookies()` returns `req.cookies` as is whenever a middleware or plugin has populated it, and only parses the `Cookie` header itself otherwise. The behavior of that package therefore carries over. For example, `cookie-parser` moves signed cookies from `req.cookies` to `req.signedCookies` when it is given a secret, and turns `j:`-prefixed JSON cookies into objects.
-- When the `cookies.secret` application option is set, `@SignedCookies()` always verifies the raw `Cookie` header against the Nest secrets, and ignores `req.signedCookies`. Configure the same secret (or secrets) as your middleware, so that the cookies it signed keep verifying.
-- Without the `cookies.secret` option, `@SignedCookies()` falls back to the `req.signedCookies` object populated by `cookie-parser` (when it is given a secret), and treats the cookies it marked as invalid as missing. `@fastify/cookie` does not populate `req.signedCookies`, so on Fastify, `@SignedCookies()` requires the `cookies.secret` option.
+- `@Cookies()` هر زمان که یک Middleware یا Plugin `req.cookies` را مقداردهی کرده باشد، آن را عیناً برمی‌گرداند و تنها در غیر این صورت خود Header `Cookie` را Parse می‌کند. بنابراین رفتار آن پکیج حفظ می‌شود. برای نمونه، `cookie-parser` هنگامی که Secret دریافت کند، Signed Cookieها را از `req.cookies` به `req.signedCookies` منتقل می‌کند و Cookieهای JSON با پیشوند `j:` را به شیء تبدیل می‌کند.
+- هنگامی که گزینهٔ `cookies.secret` در سطح برنامه تنظیم شده باشد، `@SignedCookies()` همیشه Header خام `Cookie` را در برابر Secretهای Nest تأیید می‌کند و `req.signedCookies` را نادیده می‌گیرد. از همان Secret (یا Secretهایی) استفاده کنید که برای Middleware خود پیکربندی کرده‌اید تا Cookieهای امضاشده توسط آن همچنان تأیید شوند.
+- بدون گزینهٔ `cookies.secret`، `@SignedCookies()` به شیء `req.signedCookies` پرشده توسط `cookie-parser` (در صورت دریافت Secret) بازمی‌گردد و Cookieهایی را که این پکیج نامعتبر علامت‌گذاری کرده است، ناموجود در نظر می‌گیرد. `@fastify/cookie` ویژگی `req.signedCookies` را پر نمی‌کند؛ بنابراین در Fastify، `@SignedCookies()` نیازمند گزینهٔ `cookies.secret` است.
 
-Nest never assigns `req.cookies` itself. If you remove `cookie-parser` or `@fastify/cookie`, replace any code that reads `request.cookies` (or calls `reply.setCookie()`) with the built-in decorators and adapter methods. Likewise, if your application defines its own `@Cookies()` decorator with `createParamDecorator()`, you can replace it with the built-in one. When you replace `res.cookie()` calls with `setCookie()`, remember to convert `maxAge` from milliseconds to seconds.
+Nest هرگز خود `req.cookies` را مقداردهی نمی‌کند. اگر `cookie-parser` یا `@fastify/cookie` را حذف می‌کنید، هر کدی را که `request.cookies` را می‌خواند (یا `reply.setCookie()` را فراخوانی می‌کند) با Decoratorهای داخلی و متد‌های Adapter جایگزین کنید. به همین ترتیب، اگر برنامهٔ شما Decorator `@Cookies()` سفارشی خود را با `createParamDecorator()` تعریف کرده است، می‌توانید آن را با نسخهٔ داخلی جایگزین کنید. هنگام جایگزینی فراخوانی‌های `res.cookie()` با `setCookie()`، به یاد داشته باشید `maxAge` را از میلی‌ثانیه به ثانیه تبدیل کنید.
 
 ##### Express (cookie-parser)
 
-First, install the [cookie-parser](https://github.com/expressjs/cookie-parser) package (and its types, for TypeScript users):
+ابتدا پکیج [cookie-parser](https://github.com/expressjs/cookie-parser) (و Typeهای آن برای کاربران TypeScript) را نصب کنید:
 
 ```shell
 $ npm i cookie-parser
 $ npm i -D @types/cookie-parser
 ```
 
-Once the installation is complete, apply the `cookie-parser` middleware globally (for example, in your `main.ts` file):
+پس از تکمیل نصب، Middleware `cookie-parser` را به‌صورت سراسری (برای نمونه در فایل `main.ts`) اعمال کنید:
 
 ```typescript
 import cookieParser from 'cookie-parser';
@@ -258,9 +258,9 @@ import cookieParser from 'cookie-parser';
 app.use(cookieParser('my-secret'));
 ```
 
-The first argument is an optional secret (or an array of secrets) used to verify signed cookies. The middleware parses the `Cookie` header and exposes the cookies as `req.cookies` and, if a secret was provided, the verified signed cookies as `req.signedCookies` (a signed cookie that fails verification has the value `false`). See the [cookie-parser repository](https://github.com/expressjs/cookie-parser) for the other options.
+آرگومان اول یک Secret اختیاری (یا آرایه‌ای از Secretها) برای تأیید Signed Cookieها است. این Middleware، Header `Cookie` را Parse می‌کند و Cookieها را در `req.cookies` و در صورت ارائهٔ Secret، Signed Cookieهای تأییدشده را در `req.signedCookies` ارائه می‌دهد (اگر یک Signed Cookie در اعتبارسنجی شکست بخورد، مقدار `false` دارد). برای سایر گزینه‌ها، [مخزن cookie-parser](https://github.com/expressjs/cookie-parser) را ببینید.
 
-With this in place, you can read cookies with the `@Cookies()` and `@SignedCookies()` decorators, or from the request object:
+با این تنظیم، می‌توانید Cookieها را با Decoratorهای `@Cookies()` و `@SignedCookies()` یا از شیء Request بخوانید:
 
 ```typescript
 @Get()
@@ -270,7 +270,7 @@ findAll(@Req() request: Request) {
 }
 ```
 
-To attach a cookie to an outgoing response, use the adapter's `setCookie()` method or the `Response#cookie()` method:
+برای پیوست کردن یک Cookie به Response خروجی، از متد `setCookie()` در Adapter یا متد `Response#cookie()` استفاده کنید:
 
 ```typescript
 @Get()
@@ -279,17 +279,17 @@ findAll(@Res({ passthrough: true }) response: Response) {
 }
 ```
 
-> info **Hint** Import the `@Req()` and `@Res()` decorators from the `@nestjs/common` package, and `Request` and `Response` from the `express` package.
+> info **نکته** Decoratorهای `@Req()` و `@Res()` را از پکیج `@nestjs/common` و `Request` و `Response` را از پکیج `express` Import کنید.
 
 ##### Fastify (@fastify/cookie)
 
-First, install the required package:
+ابتدا پکیج مورد نیاز را نصب کنید:
 
 ```shell
 $ npm i @fastify/cookie
 ```
 
-Once the installation is complete, register the `@fastify/cookie` plugin:
+پس از تکمیل نصب، Plugin `@fastify/cookie` را ثبت کنید:
 
 ```typescript
 import fastifyCookie from '@fastify/cookie';
@@ -301,7 +301,7 @@ await app.register(fastifyCookie, {
 });
 ```
 
-With this in place, you can read cookies with the `@Cookies()` decorator, or from the request object:
+با این تنظیم، می‌توانید Cookieها را با Decorator `@Cookies()` یا از شیء Request بخوانید:
 
 ```typescript
 @Get()
@@ -310,7 +310,7 @@ findAll(@Req() request: FastifyRequest) {
 }
 ```
 
-To attach a cookie to an outgoing response, use the adapter's `setCookie()` method or the `FastifyReply#setCookie()` method (see the [@fastify/cookie documentation on sending cookies](https://github.com/fastify/fastify-cookie#sending)):
+برای پیوست کردن یک Cookie به Response خروجی، از متد `setCookie()` در Adapter یا متد `FastifyReply#setCookie()` استفاده کنید ([مستندات @fastify/cookie دربارهٔ ارسال Cookieها](https://github.com/fastify/fastify-cookie#sending) را ببینید):
 
 ```typescript
 @Get()
@@ -319,4 +319,4 @@ findAll(@Res({ passthrough: true }) response: FastifyReply) {
 }
 ```
 
-> info **Hint** Import the `@Req()` and `@Res()` decorators from the `@nestjs/common` package, and `FastifyRequest` and `FastifyReply` from the `fastify` package.
+> info **نکته** Decoratorهای `@Req()` و `@Res()` را از پکیج `@nestjs/common` و `FastifyRequest` و `FastifyReply` را از پکیج `fastify` Import کنید.

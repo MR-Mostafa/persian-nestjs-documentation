@@ -1,12 +1,12 @@
 ### Server-Sent Events
 
-Server-Sent Events (SSE) is a server push technology that enables a client to receive automatic updates from a server over an HTTP connection. Each notification is sent as a block of text terminated by a pair of newlines (see [Server-sent events on MDN](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) to learn more).
+Server-Sent Events (SSE) نوعی فناوری Server Push است که به Client اجازه می‌دهد به‌روزرسانی‌های خودکار را از طریق یک اتصال HTTP از Server دریافت کند. هر اعلان به‌صورت یک بلوک متنی ارسال می‌شود که با دو کاراکتر خط جدید پایان می‌یابد (برای آشنایی بیشتر، [Server-sent events در MDN](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) را ببینید).
 
-> info **Hint** For Server-Sent Events in a complete application, streaming each user only the updates of their own projects, follow [Build a project-management API in Node.js](/tutorials/project-management-api).
+> info **نکته** برای مشاهدهٔ کاربرد Server-Sent Events در یک برنامهٔ کامل که برای هر کاربر، فقط به‌روزرسانی‌های پروژه‌های خودش را Stream می‌کند، راهنمای [ساخت API مدیریت پروژه با Node.js](/tutorials/project-management-api) را دنبال کنید.
 
-#### Usage
+#### نحوهٔ استفاده
 
-To enable Server-Sent Events on a route (a route registered within a **controller class**), annotate the route handler with the `@Sse()` decorator.
+برای فعال کردن Server-Sent Events روی یک Route (که در یک **کلاس Controller** ثبت شده است)، Route Handler را با Decorator `@Sse()` مشخص کنید.
 
 ```typescript
 @Sse('sse')
@@ -15,13 +15,13 @@ sse(): Observable<MessageEvent> {
 }
 ```
 
-> info **Hint** The `@Sse()` decorator and the `MessageEvent` interface are imported from the `@nestjs/common` package, while `Observable`, `interval`, and `map` are imported from the `rxjs` package.
+> info **نکته** Decorator `@Sse()` و Interface `MessageEvent` از پکیج `@nestjs/common` Import می‌شوند، در حالی که `Observable`، `interval` و `map` از پکیج `rxjs` Import می‌شوند.
 
-> warning **Warning** Server-Sent Events routes must return an `Observable` stream (or a `Promise` that resolves to one, as shown [below](/http/server-sent-events#client-disconnection)). To stream from an async generator, a `ReadableStream`, or a web `Response` instead, return it from a regular route: see [Streaming responses](/http/streaming-responses).
+> warning **هشدار** Routeهای Server-Sent Events باید یک Stream از نوع `Observable` (یا یک `Promise` که به چنین مقداری Resolve می‌شود، مطابق نمونهٔ [ادامهٔ همین صفحه](/http/server-sent-events#client-disconnection)) بازگردانند. اگر به‌جای آن می‌خواهید از یک Async Generator، `ReadableStream` یا یک Web `Response` Stream کنید، آن را از یک Route معمولی بازگردانید: بخش [پاسخ‌های Stream](/http/streaming-responses) را ببینید.
 
-In the example above, we defined a route named `sse` that propagates real-time updates. Clients can listen to these events using the [EventSource API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource).
+در مثال بالا، یک Route به نام `sse` تعریف کرده‌ایم که به‌روزرسانی‌های بلادرنگ را منتشر می‌کند. Clientها می‌توانند با استفاده از [EventSource API](https://developer.mozilla.org/en-US/docs/Web/API/EventSource) به این Eventها گوش دهند.
 
-The `sse()` method returns an `Observable` that emits multiple `MessageEvent` objects (in this example, a new `MessageEvent` every second). Each `MessageEvent` object should respect the following interface to match the specification:
+متد `sse()` یک `Observable` بازمی‌گرداند که چندین شیء `MessageEvent` منتشر می‌کند (در این مثال، در هر ثانیه یک `MessageEvent` جدید). هر شیء `MessageEvent` برای انطباق با استاندارد باید از Interface زیر پیروی کند:
 
 ```typescript
 export interface MessageEvent {
@@ -33,13 +33,13 @@ export interface MessageEvent {
 }
 ```
 
-Object `data` is serialized to JSON. The `type` property is sent as the SSE `event` field, and `comment` is sent as a comment line, which `EventSource` clients ignore (useful, for example, as a keep-alive). If you don't set `id`, Nest assigns an incrementing ID to each event.
+اگر `data` یک شیء باشد، به JSON Serialize می‌شود. ویژگی `type` به‌عنوان Field `event` در SSE ارسال می‌شود و `comment` به‌صورت یک خط Comment ارسال می‌شود که Clientهای `EventSource` آن را نادیده می‌گیرند (برای مثال، به‌عنوان Keep-Alive کاربرد دارد). اگر `id` را تنظیم نکنید، Nest یک شناسهٔ افزایشی به هر Event اختصاص می‌دهد.
 
-With this in place, you can create an instance of the `EventSource` class in your client-side application, passing the `/sse` route (which matches the path passed to the `@Sse()` decorator above) as a constructor argument.
+پس از این کار، می‌توانید یک نمونه از کلاس `EventSource` در برنامهٔ سمت Client خود بسازید و Route `/sse` (که با مسیر ارسال‌شده به Decorator `@Sse()` در بالا مطابقت دارد) را به‌عنوان Argument سازنده ارسال کنید.
 
-An `EventSource` instance opens a persistent connection to an HTTP server, which sends events in `text/event-stream` format. The connection remains open until it's closed by calling `EventSource.close()`.
+یک نمونه از `EventSource` یک اتصال پایدار به HTTP Server باز می‌کند و Server نیز Eventها را در قالب `text/event-stream` ارسال می‌کند. این اتصال تا زمانی که با فراخوانی `EventSource.close()` بسته نشود، باز می‌ماند.
 
-Once the connection is open, incoming messages from the server are delivered to your code in the form of events. If the incoming message has an `event` field, the triggered event has the same name as the field value. If no `event` field is present, a generic `message` event is fired (see the [EventSource documentation on MDN](https://developer.mozilla.org/en-US/docs/Web/API/EventSource)).
+پس از باز شدن اتصال، پیام‌های ورودی از Server در قالب Event به کد شما تحویل داده می‌شوند. اگر پیام ورودی دارای Field `event` باشد، Event ایجادشده هم‌نام با مقدار آن Field خواهد بود. اگر Field `event` وجود نداشته باشد، یک Event عمومی به نام `message` منتشر می‌شود ([مستندات EventSource در MDN](https://developer.mozilla.org/en-US/docs/Web/API/EventSource) را ببینید).
 
 ```javascript
 const eventSource = new EventSource('/sse');
@@ -48,9 +48,9 @@ eventSource.onmessage = ({ data }) => {
 };
 ```
 
-#### Status code and headers
+#### Status Code و Headerها
 
-An `@Sse()` route sends the headers set with the `@Header()` decorator. Starting with NestJS v12.1.3, it also sends the status code that its handler or an interceptor sets on the response before the stream starts, and, on Fastify, the headers they set (Express already sent those). To set them in the handler, inject the response with the `@Res()` decorator and its `passthrough` option enabled:
+یک Route دارای `@Sse()`، Headerهایی را که با Decorator `@Header()` تنظیم شده‌اند ارسال می‌کند. از NestJS نسخهٔ 12.1.3 به بعد، این Route همچنین مقدار Status Code را که Handler یا Interceptor پیش از شروع Stream روی Response تنظیم کرده است ارسال می‌کند و در Fastify نیز Headerهایی را که آن‌ها تنظیم کرده‌اند ارسال می‌کند (Express پیش‌تر آن‌ها را ارسال می‌کرد). برای تنظیم این موارد در Handler، شیء Response را با Decorator `@Res()` و با فعال کردن گزینهٔ `passthrough` تزریق کنید:
 
 ```typescript
 @Sse('sse')
@@ -61,13 +61,13 @@ sse(@Res({ passthrough: true }) res: Response): Observable<MessageEvent> {
 }
 ```
 
-> info **Hint** `Res` is imported from the `@nestjs/common` package, and the `Response` type from the `express` package. On Fastify, use the `FastifyReply` type from the `fastify` package.
+> info **نکته** `Res` از پکیج `@nestjs/common` و Type `Response` از پکیج `express` Import می‌شوند. در Fastify، از Type `FastifyReply` در پکیج `fastify` استفاده کنید.
 
-#### Client disconnection
+#### قطع اتصال Client
 
-When a client closes the SSE connection (e.g., with `eventSource.close()`), Nest automatically unsubscribes from the returned `Observable`. This stops the event stream and cleans up any associated resources, including the interval timer in the example above.
+هنگامی که Client اتصال SSE را می‌بندد (برای مثال، با `eventSource.close()`)، Nest به‌صورت خودکار اشتراک خود را از `Observable` بازگشتی لغو می‌کند. این کار Stream مربوط به Eventها را متوقف می‌کند و تمام منابع مرتبط، از جمله Interval Timer در مثال بالا را پاک‌سازی می‌کند.
 
-To run custom teardown logic when a client disconnects, use the `finalize` operator:
+برای اجرای منطق پاک‌سازی سفارشی هنگام قطع اتصال Client، از عملگر `finalize` استفاده کنید:
 
 ```typescript
 @Sse('sse')
@@ -79,9 +79,9 @@ sse(): Observable<MessageEvent> {
 }
 ```
 
-> info **Hint** The `finalize` operator (imported from `rxjs`) executes its callback whenever the `Observable` terminates: by completion, error, or unsubscription (which includes client disconnection). This makes it the right place to release external resources, such as database cursors or file handles, tied to the stream.
+> info **نکته** عملگر `finalize` (Import شده از `rxjs`) هر زمان که `Observable` پایان یابد، Callback خود را اجرا می‌کند: چه با تکمیل، چه با خطا و چه با لغو اشتراک (که شامل قطع اتصال Client نیز می‌شود). همین ویژگی آن را به محل مناسبی برای آزادسازی منابع خارجی متصل به Stream، مانند Cursorهای پایگاه‌داده یا File Handleها، تبدیل می‌کند.
 
-An `@Sse()` handler can be asynchronous, returning a `Promise<Observable>` rather than an `Observable` directly. This is common when the stream needs expensive setup before the first event can be produced, such as opening a database cursor, acquiring a model session, or authorizing against a downstream service.
+یک Handler دارای `@Sse()` می‌تواند ناهمزمان باشد و به‌جای بازگرداندن مستقیم `Observable`، یک `Promise<Observable>` بازگرداند. این الگو زمانی رایج است که Stream پیش از تولید نخستین Event به آماده‌سازی پرهزینه‌ای نیاز دارد، مانند باز کردن یک Cursor پایگاه‌داده، دریافت یک Model Session یا انجام Authorization در یک Service پایین‌دستی.
 
 ```typescript
 @Sse('stream')
@@ -94,9 +94,9 @@ async stream(): Promise<Observable<MessageEvent>> {
 }
 ```
 
-This leaves a gap. If the client disconnects **while the promise is still resolving**, Nest never subscribes to the returned `Observable`, because it doesn't start a producer whose consumer has already gone away. That's the right behavior for the stream, but it means the `Observable`'s teardown logic never runs, and anything allocated during setup (the `session` above) leaks.
+در این حالت ممکن است پاک‌سازی انجام نشود. اگر Client **در حالی که Promise هنوز در حال Resolve شدن است** اتصال را قطع کند، Nest هرگز در `Observable` بازگشتی مشترک نمی‌شود، زیرا تولیدکننده‌ای را شروع نمی‌کند که مصرف‌کننده‌اش قبلاً اتصال را قطع کرده است. این رفتار برای Stream درست است، اما به این معناست که منطق پاک‌سازی `Observable` هرگز اجرا نمی‌شود و هر منبعی که در مرحلهٔ آماده‌سازی تخصیص یافته است (`session` در مثال بالا) نشت می‌کند.
 
-To close that gap, inject the request's `AbortSignal` with the `@SseSignal()` decorator:
+برای رفع این مشکل، `AbortSignal` مربوط به Request را با Decorator `@SseSignal()` تزریق کنید:
 
 ```typescript
 import { MessageEvent, Sse, SseSignal } from '@nestjs/common';
@@ -125,15 +125,15 @@ async stream(@SseSignal() signal: AbortSignal): Promise<Observable<MessageEvent>
 }
 ```
 
-#### Signal lifetime
+#### طول عمر Signal
 
-The signal represents the lifetime of the **SSE response**, not only the connection. It's aborted once the stream terminates for any reason:
+این Signal بیانگر طول عمر **SSE Response** است، نه فقط اتصال. به‌محض اینکه Stream به هر دلیلی پایان یابد، این Signal در وضعیت Aborted قرار می‌گیرد:
 
-- the client disconnected;
-- the `Observable` completed;
-- the `Observable` errored.
+- Client اتصال را قطع کرده باشد؛
+- `Observable` کامل شده باشد؛
+- `Observable` با خطا مواجه شده باشد.
 
-This makes the signal a single cleanup hook for the whole request. Instead of duplicating teardown across an `abort` listener and the `Observable`'s own teardown function, you can wire resources to the signal once and have them released on every exit path:
+این ویژگی، Signal را به یک Hook پاک‌سازی واحد برای کل Request تبدیل می‌کند. به‌جای تکرار منطق پاک‌سازی میان یک Listener روی `abort` و تابع پاک‌سازی خود `Observable`، می‌توانید منابع را یک‌بار به Signal متصل کنید تا در تمام مسیرهای خروج آزاد شوند:
 
 ```typescript
 @Sse('stream')
@@ -148,11 +148,11 @@ async stream(@SseSignal() signal: AbortSignal): Promise<Observable<MessageEvent>
 }
 ```
 
-Because the signal also aborts on normal completion, `signal.aborted` is only meaningful as a "did the client go away?" check **during setup**, before the `Observable` is returned. At that point, the stream can't have completed yet, so an aborted signal unambiguously means the client disconnected.
+از آنجا که Signal در پایان عادی نیز Abort می‌شود، بررسی `signal.aborted` برای تشخیص اینکه «آیا Client اتصال را قطع کرده است؟» تنها **در طول مرحلهٔ آماده‌سازی** و پیش از بازگرداندن `Observable` معنادار است. در آن نقطه، Stream هنوز نمی‌تواند کامل شده باشد؛ بنابراین Abort شدن Signal به‌طور قطعی به معنای قطع اتصال Client است.
 
-> warning **Notice** Cleanup wired to the `abort` event may run alongside the `Observable`'s teardown function, so make it idempotent.
+> warning **توجه** پاک‌سازی متصل به Event `abort` ممکن است در کنار تابع پاک‌سازی `Observable` نیز اجرا شود؛ بنابراین آن را Idempotent پیاده‌سازی کنید.
 
-Inside a producer, you can also use the signal to end the stream when the client leaves:
+درون یک تولیدکننده نیز می‌توانید از این Signal برای پایان دادن به Stream هنگام خروج Client استفاده کنید:
 
 ```typescript
 return new Observable<MessageEvent>(subscriber => {
@@ -168,13 +168,13 @@ return new Observable<MessageEvent>(subscriber => {
 });
 ```
 
-> info **Hint** `@SseSignal()` is only populated on `@Sse()` routes; on any other route handler, it resolves to `undefined`. It works the same way on the Express and Fastify platforms.
+> info **نکته** `@SseSignal()` تنها روی Routeهای `@Sse()` مقداردهی می‌شود و مقدار آن در هر Route Handler دیگری `undefined` است. این قابلیت روی پلتفرم‌های Express و Fastify به یک شکل کار می‌کند.
 
-#### Slow clients
+#### Clientهای کند
 
-An `Observable` can't be paused, so events wait in memory for a client that isn't reading them. Once more than 4 million characters of event data are waiting for a client whose stream is backed up, Nest logs a warning and drops the connection as if the client had disconnected, which also unsubscribes from the `Observable`. An `EventSource` then reconnects, sending the ID of the last event it received. An event counts for the length of its `data`, `comment`, `type` and `id`, and for at least 16 characters, whatever it carries.
+امکان Pause کردن یک `Observable` وجود ندارد؛ بنابراین وقتی Client داده‌ها را نمی‌خواند، Eventها در حافظه منتظر می‌مانند. اگر Stream یک Client عقب بماند و بیش از 4 میلیون کاراکتر از داده‌های Event در صف ارسال به آن Client جمع شود، Nest یک هشدار ثبت می‌کند و اتصال را طوری قطع می‌کند که گویی Client اتصال را قطع کرده است؛ این کار همچنین اشتراک `Observable` را لغو می‌کند. سپس یک `EventSource` دوباره متصل می‌شود و شناسهٔ آخرین Event دریافتی خود را ارسال می‌کند. اندازهٔ هر Event برابر با مجموع طول `data`، `comment`، `type` و `id` آن است و صرف‌نظر از محتوایش، دست‌کم 16 کاراکتر در نظر گرفته می‌شود.
 
-For a route that streams bulk data faster than its clients read, raise the limit with the `maxPendingDataLength` option, or set it to `0` or `Infinity` to lift it:
+برای یک Route که داده‌های حجیم را سریع‌تر از سرعت خواندن Clientها Stream می‌کند، این محدودیت را با گزینهٔ `maxPendingDataLength` افزایش دهید یا برای برداشتن کامل آن، مقدارش را روی `0` یا `Infinity` تنظیم کنید:
 
 ```typescript
 @Sse('logs', { maxPendingDataLength: 64 * 1024 * 1024 })
@@ -183,8 +183,8 @@ logs(): Observable<MessageEvent> {
 }
 ```
 
-A value that isn't a number, such as the `NaN` that `Number()` makes of an unset environment variable, gets the default.
+مقداری که عدد نباشد، مانند مقدار `NaN` حاصل از `Number()` روی یک Environment Variable تنظیم‌نشده، به مقدار پیش‌فرض برمی‌گردد.
 
-#### Example
+#### مثال
 
-A working example is available in the [28-sse sample](https://github.com/nestjs/nest/tree/master/sample/28-sse).
+یک مثال آماده در [نمونهٔ 28-sse](https://github.com/nestjs/nest/tree/master/sample/28-sse) در دسترس است.

@@ -1,28 +1,28 @@
-### File upload and streaming
+### آپلود و Stream کردن فایل
 
-This chapter covers files in both directions: receiving files that clients upload, and [streaming files](#streaming-files) back to clients.
+این فصل فایل‌ها را در هر دو جهت پوشش می‌دهد: دریافت فایل‌هایی که Clientها آپلود می‌کنند، و [Stream کردن فایل‌ها](#stream-کردن-فایلها) به سمت Clientها.
 
-> info **Hint** For a complete upload service with type and size checks, S3 storage, quotas and expiring links, follow [Build a file upload service in Node.js](/tutorials/file-uploads).
+> info **نکته** برای ساخت یک Service کامل آپلود همراه با بررسی نوع و حجم، فضای ذخیره‌سازی S3، سهمیه‌ها و لینک‌های دارای انقضا، راهنمای [ساخت Service آپلود فایل در Node.js](/tutorials/file-uploads) را دنبال کنید.
 
-To handle file uploads, Nest provides a built-in module based on the [multer](https://github.com/expressjs/multer) middleware package for Express. Multer handles data posted in the `multipart/form-data` format, which is primarily used to upload files with an HTTP `POST` request. The module is fully configurable, so you can adjust its behavior to your application's requirements.
+برای مدیریت آپلود فایل، Nest یک Module داخلی ارائه می‌دهد که بر پایهٔ پکیج [multer](https://github.com/expressjs/multer)، یکی از Middlewareهای Express، ساخته شده است. Multer داده‌های ارسال‌شده در قالب `multipart/form-data` را پردازش می‌کند که عمدتاً برای آپلود فایل با یک HTTP Request از نوع `POST` استفاده می‌شود. این Module کاملاً قابل پیکربندی است؛ بنابراین می‌توانید رفتار آن را متناسب با نیازهای برنامهٔ خود تنظیم کنید.
 
-> warning **Warning** Multer cannot process data that is not in the `multipart/form-data` format.
+> warning **هشدار** Multer نمی‌تواند داده‌هایی را که در قالب `multipart/form-data` نیستند پردازش کند.
 
-> info **Hint** If your application runs on the `FastifyAdapter`, the same interceptors are available from the `@nestjs/platform-fastify` package, backed by [@fastify/multipart](https://github.com/fastify/fastify-multipart) instead of Multer, and the decorators and pipes described in this chapter work unchanged. Only the import path changes - see the [Fastify](/http/file-upload#fastify) section below.
+> info **نکته** اگر برنامهٔ شما روی `FastifyAdapter` اجرا می‌شود، همان Interceptorها از پکیج `@nestjs/platform-fastify` با پشتوانهٔ [@fastify/multipart](https://github.com/fastify/fastify-multipart) به‌جای Multer در دسترس هستند و Decoratorها و Pipeهای توضیح‌داده‌شده در این فصل بدون تغییر کار می‌کنند. تنها مسیر Import تغییر می‌کند؛ بخش [Fastify](/http/file-upload#fastify) را در ادامه ببینید.
 
-> info **Hint** If your application runs on the `NodeAdapter`, import the interceptors and `MulterModule` from `@nestjs/platform-node` instead of `@nestjs/platform-express`. They are the same Multer-based interceptors, so everything in this chapter applies unchanged.
+> info **نکته** اگر برنامهٔ شما روی `NodeAdapter` اجرا می‌شود، Interceptorها و `MulterModule` را به‌جای `@nestjs/platform-express` از `@nestjs/platform-node` Import کنید. این‌ها همان Interceptorهای مبتنی بر Multer هستند؛ بنابراین تمام مطالب این فصل بدون تغییر اعمال می‌شوند.
 
-For type safety, install the Multer type definitions:
+برای Type Safety، تعریف‌های Type مربوط به Multer را نصب کنید:
 
 ```shell
 $ npm i -D @types/multer
 ```
 
-With this package installed, you can use the `Express.Multer.File` type (import the `Express` namespace with `import {{ '{' }} Express {{ '}' }} from 'express'`).
+با نصب این پکیج، می‌توانید از Type `Express.Multer.File` استفاده کنید (Namespace `Express` را با `import {{ '{' }} Express {{ '}' }} from 'express'` Import کنید).
 
-#### Basic example
+#### مثال پایه
 
-To upload a single file, bind the `FileInterceptor()` interceptor to the route handler and extract the file from the request with the `@UploadedFile()` decorator.
+برای آپلود یک فایل واحد، Interceptor `FileInterceptor()` را به Route Handler متصل کنید و فایل را با Decorator `@UploadedFile()` از Request استخراج کنید.
 
 ```typescript
 @@filename()
@@ -40,18 +40,18 @@ uploadFile(file) {
 }
 ```
 
-> info **Hint** The `FileInterceptor()` decorator is exported from the `@nestjs/platform-express` package. The `@UploadedFile()` decorator is exported from `@nestjs/common`.
+> info **نکته** Decorator `FileInterceptor()` از پکیج `@nestjs/platform-express` Export شده است. Decorator `@UploadedFile()` از `@nestjs/common` Export شده است.
 
-The `FileInterceptor()` decorator takes two arguments:
+Decorator `FileInterceptor()` دو آرگومان می‌پذیرد:
 
-- `fieldName`: the name of the HTML form field that holds the file
-- `options`: an optional object of type `MulterOptions`. This is the same object the Multer constructor accepts (see the [Multer options](https://github.com/expressjs/multer#multeropts)).
+- `fieldName`: نام فیلد فرم HTML که فایل را نگه می‌دارد
+- `options`: یک شیء اختیاری از نوع `MulterOptions`. این همان شیئی است که سازندهٔ Multer می‌پذیرد ([گزینه‌های Multer](https://github.com/expressjs/multer#multeropts) را ببینید).
 
-> warning **Warning** `FileInterceptor()` may not be compatible with third party cloud providers like Google Firebase or others.
+> warning **هشدار** `FileInterceptor()` ممکن است با ارائه‌دهندگان ابری شخص ثالث مانند Google Firebase یا موارد مشابه سازگار نباشد.
 
-#### File validation
+#### اعتبارسنجی فایل
 
-You will often want to validate incoming file metadata, such as the file size or MIME type. To do so, create a [pipe](/pipes) and bind it to the parameter decorated with `@UploadedFile()`. The following example implements a basic file size validation pipe:
+اغلب می‌خواهید Metadata فایل ورودی، مانند حجم فایل یا MIME Type آن را اعتبارسنجی کنید. برای این کار، یک [Pipe](/pipes) بسازید و آن را به پارامتر دارای `@UploadedFile()` متصل کنید. مثال زیر یک Pipe ساده برای اعتبارسنجی حجم فایل پیاده‌سازی می‌کند:
 
 ```typescript
 import { PipeTransform, Injectable, ArgumentMetadata } from '@nestjs/common';
@@ -66,7 +66,7 @@ export class FileSizeValidationPipe implements PipeTransform {
 }
 ```
 
-Use it together with the `FileInterceptor` as follows:
+از آن همراه با `FileInterceptor` به شکل زیر استفاده کنید:
 
 ```typescript
 @Post('file')
@@ -79,7 +79,7 @@ uploadFileAndValidate(@UploadedFile(
 }
 ```
 
-For common cases, Nest provides a built-in pipe, `ParseFilePipe`, which also standardizes how new file validations are added:
+برای موارد رایج، Nest یک Pipe داخلی به نام `ParseFilePipe` ارائه می‌دهد که نحوهٔ افزودن اعتبارسنجی‌های جدید فایل را نیز استاندارد می‌کند:
 
 ```typescript
 @Post('file')
@@ -101,20 +101,20 @@ uploadFileAndPassValidation(
 }
 ```
 
-`ParseFilePipe` requires an array of file validators to execute. The validator interface is described below. The pipe also accepts two **optional** options:
+`ParseFilePipe` به آرایه‌ای از Validatorهای فایل برای اجرا نیاز دارد. Interface مربوط به Validator در ادامه توضیح داده شده است. این Pipe دو گزینهٔ **اختیاری** نیز می‌پذیرد:
 
 <table>
   <tr>
     <td><code>errorHttpStatusCode</code></td>
-    <td>The HTTP status code to be thrown in case <b>any</b> validator fails. Default is <code>400</code> (BAD REQUEST)</td>
+    <td>مقدار HTTP Status Code که در صورت شکست <b>هر یک</b> از Validatorها پرتاب می‌شود. پیش‌فرض <code>400</code> (BAD REQUEST) است</td>
   </tr>
   <tr>
     <td><code>exceptionFactory</code></td>
-    <td>A factory which receives the error message and returns an error.</td>
+    <td>یک Factory که پیام خطا را دریافت می‌کند و یک خطا برمی‌گرداند.</td>
   </tr>
 </table>
 
-Validators used by this pipe are either built-in implementations or your own subclasses of the abstract `FileValidator` class:
+Validatorهای مورد استفادهٔ این Pipe یا پیاده‌سازی‌های داخلی هستند یا زیرکلاس‌های خودتان از کلاس انتزاعی `FileValidator`:
 
 ```typescript
 export abstract class FileValidator<TValidationOptions = Record<string, any>> {
@@ -134,14 +134,14 @@ export abstract class FileValidator<TValidationOptions = Record<string, any>> {
 }
 ```
 
-> info **Hint** The `isValid()` method can be asynchronous. For type safety, type the `file` parameter as `Express.Multer.File` when you use Express (the default HTTP adapter).
+> info **نکته** متد `isValid()` می‌تواند ناهمزمان باشد. برای Type Safety، هنگام استفاده از Express (HTTP Adapter پیش‌فرض)، پارامتر `file` را با نوع `Express.Multer.File` مشخص کنید.
 
-A `FileValidator` receives the file object and validates it according to the options passed to its constructor. Nest provides two built-in implementations:
+یک `FileValidator` شیء فایل را دریافت می‌کند و آن را بر اساس گزینه‌های ارسالی به سازنده‌اش اعتبارسنجی می‌کند. Nest دو پیاده‌سازی داخلی ارائه می‌دهد:
 
-- `MaxFileSizeValidator` checks that the file's size is less than the provided value, in bytes.
-- `FileTypeValidator` checks that the file's MIME type matches the given string or regular expression. By default, it determines the MIME type from the file content's [magic number](https://www.ibm.com/support/pages/what-magic-number).
+- `MaxFileSizeValidator` بررسی می‌کند که حجم فایل از مقدار ارائه‌شده بر حسب بایت کمتر باشد.
+- `FileTypeValidator` بررسی می‌کند که MIME Type فایل با رشته یا عبارت باقاعدهٔ داده‌شده مطابقت داشته باشد. به‌صورت پیش‌فرض، MIME Type را از روی [Magic Number](https://www.ibm.com/support/pages/what-magic-number) محتوای فایل تشخیص می‌دهد.
 
-The following snippet uses both validators with `ParseFilePipe`:
+قطعه‌کد زیر از هر دو Validator با `ParseFilePipe` استفاده می‌کند:
 
 ```typescript
 @UploadedFile(
@@ -155,11 +155,11 @@ The following snippet uses both validators with `ParseFilePipe`:
 file: Express.Multer.File,
 ```
 
-> warning **Warning** `FileTypeValidator` checks the start of the file only. Unless you set `overrideMimeType: true`, which replaces `file.mimetype` with the detected type, `file.mimetype` and `file.originalname` still come from the client. A file can also be a valid image and valid HTML at once, so when you serve uploads, generate the file name yourself and send `X-Content-Type-Options: nosniff` (see [File storage](/application/file-storage)).
+> warning **هشدار** `FileTypeValidator` تنها ابتدای فایل را بررسی می‌کند. مقادیر `file.mimetype` و `file.originalname` را همچنان Client تعیین می‌کند. اگر `overrideMimeType: true` را تنظیم کنید، فقط مقدار `file.mimetype` با نوع تشخیص‌داده‌شده جایگزین می‌شود. یک فایل همچنین می‌تواند هم‌زمان یک تصویر معتبر و یک HTML معتبر باشد؛ بنابراین هنگام ارائهٔ فایل‌های آپلودشده، نام فایل را خودتان تولید کنید و `X-Content-Type-Options: nosniff` ارسال کنید (بخش [ذخیره‌سازی فایل](/application/file-storage) را ببینید).
 
-> info **Hint** If the list of validators grows long, define the array in a separate file and import it as a named constant, such as `fileValidators`.
+> info **نکته** اگر فهرست Validatorها طولانی شد، آرایه را در یک فایل جداگانه تعریف کنید و آن را به‌صورت یک ثابت نام‌گذاری‌شده مانند `fileValidators` Import کنید.
 
-Alternatively, compose the validators with the `ParseFilePipeBuilder` class. The builder instantiates each validator for you, so you pass only their options:
+به‌عنوان جایگزین، Validatorها را با کلاس `ParseFilePipeBuilder` ترکیب کنید. این Builder هر Validator را برای شما نمونه‌سازی می‌کند؛ بنابراین تنها گزینه‌های آن‌ها را ارسال می‌کنید:
 
 ```typescript
 @UploadedFile(
@@ -177,17 +177,17 @@ Alternatively, compose the validators with the `ParseFilePipeBuilder` class. The
 file: Express.Multer.File,
 ```
 
-> info **Hint** A file is required by default. To make it optional, pass `fileIsRequired: false` in the options of the `build()` method (next to `errorHttpStatusCode`).
+> info **نکته** به‌صورت پیش‌فرض فایل الزامی است. برای اختیاری کردن آن، `fileIsRequired: false` را در گزینه‌های متد `build()` (کنار `errorHttpStatusCode`) ارسال کنید.
 
-#### Array of files
+#### آرایه‌ای از فایل‌ها
 
-To upload an array of files identified by a single field name, use the `FilesInterceptor()` decorator (note the plural **Files** in its name). It takes three arguments:
+برای آپلود آرایه‌ای از فایل‌ها که با یک نام فیلد واحد شناسایی می‌شوند، از Decorator `FilesInterceptor()` استفاده کنید (به شکل جمع **Files** در نام آن توجه کنید). این Decorator سه آرگومان می‌پذیرد:
 
-- `fieldName`: as described above
-- `maxCount`: an optional maximum number of files to accept
-- `options`: an optional `MulterOptions` object, as described above
+- `fieldName`: همان‌طور که در بالا توضیح داده شد
+- `maxCount`: حداکثر تعداد فایل‌های قابل پذیرش (اختیاری)
+- `options`: یک شیء اختیاری `MulterOptions`، همان‌طور که در بالا توضیح داده شد
 
-When using `FilesInterceptor()`, extract files from the `request` with the `@UploadedFiles()` decorator.
+هنگام استفاده از `FilesInterceptor()`، فایل‌ها را از `request` با Decorator `@UploadedFiles()` استخراج کنید.
 
 ```typescript
 @@filename()
@@ -205,11 +205,11 @@ uploadFile(files) {
 }
 ```
 
-> info **Hint** The `FilesInterceptor()` decorator is exported from the `@nestjs/platform-express` package. The `@UploadedFiles()` decorator is exported from `@nestjs/common`.
+> info **نکته** Decorator `FilesInterceptor()` از پکیج `@nestjs/platform-express` Export شده است. Decorator `@UploadedFiles()` از `@nestjs/common` Export شده است.
 
-#### Validating an array of files
+#### اعتبارسنجی آرایه‌ای از فایل‌ها
 
-To validate an array of uploaded files, pass a pipe built with `ParseFilePipeBuilder` to the `@UploadedFiles()` decorator. The registered validators run against each file in the array.
+برای اعتبارسنجی آرایه‌ای از فایل‌های آپلودشده، یک Pipe ساخته‌شده با `ParseFilePipeBuilder` را به Decorator `@UploadedFiles()` ارسال کنید. Validatorهای ثبت‌شده روی هر فایل در آرایه اجرا می‌شوند.
 
 ```typescript
 @@filename()
@@ -232,14 +232,14 @@ uploadFiles(
 }
 ```
 
-#### Multiple files
+#### چند فایل
 
-To upload multiple files under different field names, use the `FileFieldsInterceptor()` decorator. It takes two arguments:
+برای آپلود چند فایل با نام‌های فیلد متفاوت، از Decorator `FileFieldsInterceptor()` استفاده کنید. این Decorator دو آرگومان می‌پذیرد:
 
-- `uploadedFields`: an array of objects, each with a required `name` property (the field name) and an optional `maxCount` property
-- `options`: an optional `MulterOptions` object, as described above
+- `uploadedFields`: آرایه‌ای از اشیا که هر یک دارای ویژگی الزامی `name` (نام فیلد) و ویژگی اختیاری `maxCount` است
+- `options`: یک شیء اختیاری `MulterOptions`، همان‌طور که در بالا توضیح داده شد
 
-When using `FileFieldsInterceptor()`, extract files from the `request` with the `@UploadedFiles()` decorator.
+هنگام استفاده از `FileFieldsInterceptor()`، فایل‌ها را از `request` با Decorator `@UploadedFiles()` استخراج کنید.
 
 ```typescript
 @@filename()
@@ -263,13 +263,13 @@ uploadFile(files) {
 }
 ```
 
-To validate these files, pass a `ParseFilePipe`, or a pipe built with `ParseFilePipeBuilder`, to the `@UploadedFiles()` decorator, as for [an array of files](/http/file-upload#validating-an-array-of-files). The validators run against each file of each field, so every field gets the same checks.
+برای اعتبارسنجی این فایل‌ها، یک `ParseFilePipe` یا یک Pipe ساخته‌شده با `ParseFilePipeBuilder` را، همانند [آرایه‌ای از فایل‌ها](/http/file-upload#آرایهای-از-فایلها)، به Decorator `@UploadedFiles()` ارسال کنید. Validatorها روی هر فایل از هر فیلد اجرا می‌شوند تا همهٔ فیلدها به یک شکل بررسی شوند.
 
-#### Any files
+#### هر فایلی
 
-To accept files under any field names, use the `AnyFilesInterceptor()` decorator. It accepts an optional `options` object, as described above.
+برای پذیرش فایل‌ها با هر نام فیلدی، از Decorator `AnyFilesInterceptor()` استفاده کنید. این Decorator یک شیء اختیاری `options` می‌پذیرد، همان‌طور که در بالا توضیح داده شد.
 
-When using `AnyFilesInterceptor()`, extract files from the `request` with the `@UploadedFiles()` decorator.
+هنگام استفاده از `AnyFilesInterceptor()`، فایل‌ها را از `request` با Decorator `@UploadedFiles()` استخراج کنید.
 
 ```typescript
 @@filename()
@@ -287,9 +287,9 @@ uploadFile(files) {
 }
 ```
 
-#### No files
+#### بدون فایل
 
-To accept `multipart/form-data` without allowing file uploads, use the `NoFilesInterceptor`. It sets the multipart fields as properties of the request body. A request that contains files is rejected with a `BadRequestException`.
+برای پذیرش `multipart/form-data` بدون اجازهٔ آپلود فایل، از `NoFilesInterceptor` استفاده کنید. این Interceptor فیلدهای Multipart را به‌عنوان ویژگی‌های Body مربوط به Request تنظیم می‌کند. هر Request حاوی فایل با خطای `BadRequestException` رد می‌شود.
 
 ```typescript
 @Post('upload')
@@ -299,9 +299,9 @@ handleMultiPartData(@Body() body) {
 }
 ```
 
-#### Default options
+#### گزینه‌های پیش‌فرض
 
-You can pass Multer options to each file interceptor, as described above. To set default options instead, call the static `register()` method when you import the `MulterModule`. It accepts all [Multer options](https://github.com/expressjs/multer#multeropts).
+می‌توانید گزینه‌های Multer را همان‌طور که در بالا توضیح داده شد به هر File Interceptor ارسال کنید. برای تنظیم گزینه‌های پیش‌فرض، هنگام Import کردن `MulterModule` متد ایستای `register()` را فراخوانی کنید. این متد تمام [گزینه‌های Multer](https://github.com/expressjs/multer#multeropts) را می‌پذیرد.
 
 ```typescript
 MulterModule.register({
@@ -309,15 +309,15 @@ MulterModule.register({
 });
 ```
 
-> info **Hint** The `MulterModule` class is exported from the `@nestjs/platform-express` package.
+> info **نکته** کلاس `MulterModule` از پکیج `@nestjs/platform-express` Export شده است.
 
-Options passed to a file interceptor take precedence over these defaults. Starting with NestJS v12.0.4, the two `limits` objects are merged key by key, so a route that sets only `limits.fileSize` keeps a default such as `limits.files`. If one of them is a function, the interceptor's `limits` replaces the default one entirely. Starting with NestJS v12.5, a route option or limit that is `undefined` or `null`, such as a configuration value that isn't set, is left out, so the module's value is kept. To lift a module limit on one route, set it to `Infinity`.
+گزینه‌های ارسالی به یک File Interceptor نسبت به این پیش‌فرض‌ها اولویت دارند. از NestJS نسخهٔ 12.0.4 به بعد، دو شیء `limits` کلید به کلید ادغام می‌شوند؛ بنابراین یک Route که تنها `limits.fileSize` را تنظیم می‌کند، پیش‌فرضی مانند `limits.files` را حفظ می‌کند. اگر یکی از آن‌ها تابع باشد، `limits` مربوط به Interceptor به‌طور کامل جایگزین مقدار پیش‌فرض می‌شود. از NestJS نسخهٔ 12.5 به بعد، هر گزینه یا محدودیت Route که `undefined` یا `null` باشد، مانند مقدار پیکربندی تنظیم‌نشده، نادیده گرفته می‌شود تا مقدار Module حفظ شود. برای برداشتن محدودیت Module روی یک Route، آن را روی `Infinity` تنظیم کنید.
 
-#### Async configuration
+#### پیکربندی ناهمزمان
 
-To set `MulterModule` options asynchronously instead of statically, use the `registerAsync()` method. As with most dynamic modules, it supports several techniques for async configuration.
+برای تنظیم گزینه‌های `MulterModule` به‌صورت ناهمزمان به‌جای حالت ایستا، از متد `registerAsync()` استفاده کنید. مانند بیشتر Dynamic Moduleها، از چند روش برای پیکربندی ناهمزمان پشتیبانی می‌کند.
 
-One technique is to use a factory function:
+یک روش، استفاده از تابع Factory است:
 
 ```typescript
 MulterModule.registerAsync({
@@ -327,7 +327,7 @@ MulterModule.registerAsync({
 });
 ```
 
-Like other [factory providers](/fundamentals/custom-providers#factory-providers-usefactory), the factory function can be `async` and can inject dependencies through `inject`.
+مانند سایر [Factory Providerها](/fundamentals/custom-providers#factory-providers-usefactory)، تابع Factory می‌تواند `async` باشد و وابستگی‌ها را از طریق `inject` تزریق کند.
 
 ```typescript
 MulterModule.registerAsync({
@@ -339,7 +339,7 @@ MulterModule.registerAsync({
 });
 ```
 
-Alternatively, you can configure the `MulterModule` using a class instead of a factory, as shown below:
+به‌عنوان جایگزین، می‌توانید `MulterModule` را به‌جای Factory، با یک کلاس به شکل زیر پیکربندی کنید:
 
 ```typescript
 MulterModule.registerAsync({
@@ -347,7 +347,7 @@ MulterModule.registerAsync({
 });
 ```
 
-The construction above instantiates `MulterConfigService` inside `MulterModule` and calls its `createMulterOptions()` method to obtain the options object. For this to work, `MulterConfigService` must implement the `MulterOptionsFactory` interface:
+ساختار بالا `MulterConfigService` را درون `MulterModule` نمونه‌سازی می‌کند و متد `createMulterOptions()` آن را برای دریافت شیء گزینه‌ها فراخوانی می‌کند. برای این کار، `MulterConfigService` باید Interface `MulterOptionsFactory` را پیاده‌سازی کند:
 
 ```typescript
 @Injectable()
@@ -360,7 +360,7 @@ class MulterConfigService implements MulterOptionsFactory {
 }
 ```
 
-If you want to reuse an existing options provider instead of creating a private copy inside the `MulterModule`, use the `useExisting` syntax.
+اگر می‌خواهید به‌جای ساخت یک نمونهٔ خصوصی درون `MulterModule` از یک Provider موجود برای گزینه‌ها دوباره استفاده کنید، از ساختار `useExisting` استفاده کنید.
 
 ```typescript
 MulterModule.registerAsync({
@@ -369,7 +369,7 @@ MulterModule.registerAsync({
 });
 ```
 
-You can also pass `extraProviders` to the `registerAsync()` method. These providers are merged with the module's providers.
+همچنین می‌توانید `extraProviders` را به متد `registerAsync()` ارسال کنید. این Providerها با Providerهای Module ادغام می‌شوند.
 
 ```typescript
 MulterModule.registerAsync({
@@ -379,17 +379,17 @@ MulterModule.registerAsync({
 });
 ```
 
-This is useful when the factory function or the class constructor needs additional dependencies.
+این قابلیت زمانی مفید است که تابع Factory یا سازندهٔ کلاس به وابستگی‌های اضافی نیاز داشته باشد.
 
-#### Memory usage and storage
+#### مصرف حافظه و ذخیره‌سازی
 
-By default, Multer uses its in-memory storage engine (`memoryStorage()`): every uploaded file is read completely into memory and exposed as a `Buffer` on `file.buffer` before your route handler runs. This is convenient for small files (avatars or CSV imports), but each in-flight upload occupies as much memory as its size, so large files or many concurrent uploads can quickly exhaust the memory of your process.
+به‌صورت پیش‌فرض، Multer از Storage Engine درون‌حافظه‌ای خود (`memoryStorage()`) استفاده می‌کند: هر فایل آپلودشده به‌طور کامل در حافظه خوانده می‌شود و پیش از اجرای Route Handler به‌صورت یک `Buffer` روی `file.buffer` در دسترس قرار می‌گیرد. این روش برای فایل‌های کوچک (تصاویر پروفایل یا وارد کردن داده‌های CSV) راحت است، اما هر آپلود در حال انجام به اندازهٔ حجم خود حافظه اشغال می‌کند؛ بنابراین فایل‌های حجیم یا تعداد زیادی آپلود هم‌زمان می‌تواند به‌سرعت حافظهٔ فرایند شما را تمام کند.
 
-> warning **Warning** Multer does not limit the size of uploaded files by default. When you keep files in memory, always set `limits.fileSize`.
+> warning **هشدار** Multer به‌صورت پیش‌فرض حجم فایل‌های آپلودشده را محدود نمی‌کند. هنگامی که فایل‌ها را در حافظه نگه می‌دارید، همیشه `limits.fileSize` را تنظیم کنید.
 
-##### File size limit
+##### محدودیت حجم فایل
 
-Use the `limits` option to reject files that are too large. When a limit is exceeded, Nest responds with a `413 File too large` error (for `fileSize`) or `400 Bad Request` (for other limits, such as `files`) and the route handler is not called.
+برای رد کردن فایل‌های بیش از حد حجیم، از گزینهٔ `limits` استفاده کنید. هنگام عبور از یک محدودیت، Nest با خطای `413 File too large` (برای `fileSize`) یا `400 Bad Request` (برای سایر محدودیت‌ها مانند `files`) پاسخ می‌دهد و Route Handler فراخوانی نمی‌شود.
 
 ```typescript
 @Post('upload')
@@ -403,17 +403,17 @@ uploadFile(@UploadedFile() file: Express.Multer.File) {
 }
 ```
 
-> info **Hint** Unlike `MaxFileSizeValidator`, which runs after the whole file has been received, `limits.fileSize` makes Multer stop storing the file and reject the request as soon as the limit is reached, so oversized files never fully reach memory or disk. See the [Multer limits](https://github.com/expressjs/multer#limits) for the full list of options.
+> info **نکته** برخلاف `MaxFileSizeValidator` که پس از دریافت کل فایل اجرا می‌شود، `limits.fileSize` باعث می‌شود Multer به‌محض رسیدن به محدودیت، ذخیره کردن فایل را متوقف و Request را رد کند تا فایل‌های بیش از حد بزرگ هرگز به‌طور کامل به حافظه یا Disk نرسند. برای فهرست کامل گزینه‌ها، [محدودیت‌های Multer](https://github.com/expressjs/multer#limits) را ببینید.
 
-Starting with NestJS v12.5, the number of parts in a request (text fields and files together, `limits.parts`) defaults to 1000, as on Fastify, and a request with more is rejected with `400 Too many parts`. This also caps a `limits.fields`, `limits.files` or `maxCount` above 1000, unless `limits.parts` is raised. Set it to `Infinity` to lift the limit.
+از NestJS نسخهٔ 12.5 به بعد، حداکثر تعداد بخش‌ها در یک Request (فیلدهای متنی و فایل‌ها روی هم، یعنی `limits.parts`) مانند Fastify به‌صورت پیش‌فرض برابر 1000 است و Requestهایی با تعداد بخش بیشتر با `400 Too many parts` رد می‌شوند. حتی اگر برای `limits.fields`، `limits.files` یا `maxCount` عددی بزرگ‌تر از 1000 تعیین کنید، تا زمانی که `limits.parts` را افزایش ندهید، همین سقف همچنان برقرار است. برای برداشتن محدودیت، آن را روی `Infinity` تنظیم کنید.
 
-##### Field name limits
+##### محدودیت‌های نام فیلد
 
-Field names such as `user[address][city]` or `tags[2]` build nested objects and arrays in the request body. Two limits bound them: `fieldNestingDepth`, the number of nesting levels (`a[b][c]` has 2), and `fieldArrayIndexLimit`, the highest array index (`tags[2]` uses index 2). A request that exceeds either one is rejected with a `400 Bad Request` response. They default to 5 and 1000 respectively (Multer leaves them unlimited), so that a single request cannot build an arbitrarily deep body or a huge array. Before NestJS v12.7, `fieldNestingDepth` defaulted to 32. Set a limit to `Infinity` to lift it.
+نام‌هایی مانند `user[address][city]` یا `tags[2]` برای فیلدها، باعث ایجاد اشیا و آرایه‌های تودرتو در Request Body می‌شوند. دو محدودیت برای این ساختارها وجود دارد: `fieldNestingDepth` برای تعداد سطوح تودرتویی (`a[b][c]` دارای 2 سطح است) و `fieldArrayIndexLimit` برای بالاترین اندیس آرایه (`tags[2]` از اندیس 2 استفاده می‌کند). اگر Request از یکی از این دو حد فراتر برود، با Response `400 Bad Request` رد می‌شود. پیش‌فرض آن‌ها به‌ترتیب 5 و 1000 است (Multer آن‌ها را نامحدود می‌گذارد) تا یک Request واحد نتواند یک Body با عمق دلخواه یا یک آرایهٔ عظیم بسازد. پیش از NestJS نسخهٔ 12.7، پیش‌فرض `fieldNestingDepth` برابر 32 بود. برای برداشتن هر محدودیت، آن را روی `Infinity` تنظیم کنید.
 
-##### Disk storage
+##### ذخیره‌سازی روی Disk
 
-To keep memory usage constant regardless of file size, write uploads to disk with the `diskStorage()` engine. Multer then streams each file to disk as it arrives, and the file object exposes `destination`, `filename` and `path` instead of `buffer`.
+برای ثابت نگه داشتن مصرف حافظه صرف‌نظر از حجم فایل، آپلودها را با Storage Engine `diskStorage()` روی Disk بنویسید. در این حالت Multer هر فایل را هم‌زمان با دریافت به‌صورت Stream روی Disk می‌نویسد و شیء فایل به‌جای `buffer` ویژگی‌های `destination`، `filename` و `path` را ارائه می‌دهد.
 
 ```typescript
 import { extname } from 'node:path';
@@ -437,31 +437,31 @@ uploadFile(@UploadedFile() file: Express.Multer.File) {
 }
 ```
 
-> info **Hint** The `diskStorage()` and `memoryStorage()` functions are exported from the `multer` package. As a shorthand, pass `dest: './uploads'` to store files on disk under random names. If you pass a `destination` function instead of a string, you are responsible for creating the directory.
+> info **نکته** توابع `diskStorage()` و `memoryStorage()` از پکیج `multer` Export شده‌اند. به‌عنوان میان‌بر، `dest: './uploads'` ارسال کنید تا فایل‌ها با نام‌های تصادفی روی Disk ذخیره شوند. اگر به‌جای رشته یک تابع `destination` ارسال کنید، ایجاد پوشه بر عهدهٔ خودتان است.
 
-To apply the same storage and limits to every file interceptor in a module, set them as [default options](/http/file-upload#default-options) or with [async configuration](/http/file-upload#async-configuration).
+برای اعمال Storage و محدودیت‌های یکسان روی تمام File Interceptorهای یک Module، آن‌ها را به‌صورت [گزینه‌های پیش‌فرض](/http/file-upload#گزینههای-پیشفرض) یا با [پیکربندی ناهمزمان](/http/file-upload#پیکربندی-ناهمزمان) تنظیم کنید.
 
-Files stored on disk are not removed automatically once your route handler has run. Delete them (for example with `unlink()` from `fs/promises`) once you have processed them, including when processing fails. Starting with NestJS v12.2, if a pipe rejects the request (for example, because `ParseFilePipe` validation fails), the route handler does not run, and the stored files are removed once the error response has been sent.
+فایل‌های ذخیره‌شده روی Disk پس از اجرای Route Handler به‌صورت خودکار حذف نمی‌شوند. پس از پردازش، حتی اگر پردازش ناموفق بود، فایل‌ها را حذف کنید (برای نمونه با `unlink()` از `fs/promises`). از NestJS نسخهٔ 12.2 به بعد، اگر یک Pipe، Request را رد کند (برای نمونه به دلیل شکست اعتبارسنجی `ParseFilePipe`)، Route Handler اجرا نمی‌شود و فایل‌های ذخیره‌شده پس از ارسال Response خطا حذف می‌شوند.
 
-##### Sending files to external storage
+##### ارسال فایل‌ها به فضای ذخیره‌سازی خارجی
 
-To store uploads in S3, Cloudflare R2 or another external store without buffering them in memory or writing a temporary file, use a storage engine that streams each file to its destination as it arrives. The [`@nestjs/storage`](/application/file-storage) package provides one, `uploadToDisk()`, which you pass as the `storage` option of `FileInterceptor()`. See [Upload product photos](/application/file-storage#upload-product-photos). Any other Multer [storage engine](https://github.com/expressjs/multer/blob/main/StorageEngine.md) works the same way.
+برای ذخیرهٔ آپلودها در S3، Cloudflare R2 یا یک فضای ذخیره‌سازی خارجی دیگر بدون Buffer کردن در حافظه یا نوشتن فایل موقت، از یک Storage Engine استفاده کنید که هر فایل را هم‌زمان با دریافت به مقصدش Stream کند. پکیج [`@nestjs/storage`](/application/file-storage) یکی از آن‌ها یعنی `uploadToDisk()` را ارائه می‌دهد که به‌عنوان گزینهٔ `storage` به `FileInterceptor()` ارسال می‌کنید. بخش [آپلود عکس‌های محصولات](/application/file-storage#آپلود-عکسهای-محصولات) را ببینید. هر [Storage Engine](https://github.com/expressjs/multer/blob/main/StorageEngine.md) دیگر در Multer نیز به همین شکل کار می‌کند.
 
-> info **Hint** On the `FastifyAdapter`, you can also receive the file as a stream inside the route handler with `FileStreamInterceptor()`. See [Streaming uploads](/http/file-upload#streaming-uploads).
+> info **نکته** در `FastifyAdapter` همچنین می‌توانید فایل را به‌صورت Stream درون Route Handler با `FileStreamInterceptor()` دریافت کنید. بخش [آپلودهای Stream](/http/file-upload#آپلودهای-stream) را ببینید.
 
 #### Fastify
 
-Starting with NestJS v12.1, applications running on the `FastifyAdapter` (see [Fastify adapter](/http/performance#fastify-adapter)) can handle file uploads with the same API, backed by the [@fastify/multipart](https://github.com/fastify/fastify-multipart) plugin instead of Multer. The interceptors described in this chapter take the same arguments and options, populate the request in the same way, and fail with the same error responses, while `@UploadedFile()`, `@UploadedFiles()`, `ParseFilePipe`, `ParseFilePipeBuilder` and the built-in file validators work unchanged.
+از NestJS نسخهٔ 12.1 به بعد، برنامه‌های اجراشده روی `FastifyAdapter` (بخش [Fastify Adapter](/http/performance#fastify-adapter) را ببینید) می‌توانند آپلود فایل را با همان API، با پشتوانهٔ Plugin [@fastify/multipart](https://github.com/fastify/fastify-multipart) به‌جای Multer، مدیریت کنند. Interceptorهای توضیح‌داده‌شده در این فصل همان آرگومان‌ها و گزینه‌ها را می‌پذیرند، داده‌ها را به همان شکل در Request قرار می‌دهند و در صورت بروز خطا همان Responseهای خطا را برمی‌گردانند، در حالی که `@UploadedFile()`، `@UploadedFiles()`، `ParseFilePipe`، `ParseFilePipeBuilder` و Validatorهای داخلی فایل بدون تغییر کار می‌کنند.
 
-First, install the plugin:
+ابتدا Plugin را نصب کنید:
 
 ```bash
 $ npm i @fastify/multipart
 ```
 
-There is no need to register it: the `FastifyAdapter` registers the plugin automatically as soon as your application uses one of the upload interceptors (in applications that don't, it is not registered at all). If the package is not installed, the application fails to start with an error naming it.
+نیازی به ثبت آن نیست: `FastifyAdapter` به‌محض اینکه برنامهٔ شما از یکی از Upload Interceptorها استفاده کند، Plugin را به‌صورت خودکار ثبت می‌کند (در برنامه‌هایی که از آن‌ها استفاده نمی‌کنند اصلاً ثبت نمی‌شود). اگر پکیج نصب نشده باشد، راه‌اندازی برنامه با خطا مواجه می‌شود و نام پکیج در پیام خطا می‌آید.
 
-Next, import the interceptors from `@nestjs/platform-fastify/multipart` instead of `@nestjs/platform-express`. The rest of the controller stays the same, except that files are typed as `UploadedMultipartFile`:
+سپس Interceptorها را به‌جای `@nestjs/platform-express` از `@nestjs/platform-fastify/multipart` Import کنید. بقیهٔ Controller یکسان می‌ماند، با این تفاوت که فایل‌ها دارای Type `UploadedMultipartFile` هستند:
 
 ```typescript
 import {
@@ -498,22 +498,22 @@ export class FilesController {
 }
 ```
 
-> info **Hint** Everything exported from `@nestjs/platform-fastify/multipart` is also re-exported from the `@nestjs/platform-fastify` package root. The interceptors only work with the `FastifyAdapter`: with the `ExpressAdapter`, the application fails to start, so keep importing them from `@nestjs/platform-express` there.
+> info **نکته** هر آنچه از `@nestjs/platform-fastify/multipart` Export شده، از ریشهٔ پکیج `@nestjs/platform-fastify` نیز دوباره Export شده است. این Interceptorها تنها با `FastifyAdapter` کار می‌کنند: با `ExpressAdapter` برنامه هنگام راه‌اندازی شکست می‌خورد؛ بنابراین آنجا همچنان آن‌ها را از `@nestjs/platform-express` Import کنید.
 
-The table below maps the Express API to its Fastify counterpart:
+جدول زیر API مربوط به Express را به همتای Fastify آن نگاشت می‌کند:
 
-| `@nestjs/platform-express`                                                                                            | `@nestjs/platform-fastify/multipart`                                                           |
+| `@nestjs/platform-express` | `@nestjs/platform-fastify/multipart` |
 | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `FileInterceptor()`, `FilesInterceptor()`, `FileFieldsInterceptor()`, `AnyFilesInterceptor()`, `NoFilesInterceptor()` | Same names, arguments and options                                                              |
-| `MulterOptions`                                                                                                       | `MultipartOptions`                                                                             |
-| `MulterModule`, `MulterOptionsFactory`, `createMulterOptions()`                                                       | `MultipartModule`, `MultipartOptionsFactory`, `createMultipartOptions()`                       |
-| `Express.Multer.File`                                                                                                 | `UploadedMultipartFile`                                                                        |
-| `memoryStorage()` and `diskStorage()` from the `multer` package                                                       | `memoryStorage()` and `diskStorage()`                                                          |
-| -                                                                                                                     | `FileStreamInterceptor()` (see [Streaming uploads](/http/file-upload#streaming-uploads)) |
+| `FileInterceptor()`, `FilesInterceptor()`, `FileFieldsInterceptor()`, `AnyFilesInterceptor()`, `NoFilesInterceptor()` | همان نام‌ها، آرگومان‌ها و گزینه‌ها |
+| `MulterOptions` | `MultipartOptions` |
+| `MulterModule`, `MulterOptionsFactory`, `createMulterOptions()` | `MultipartModule`, `MultipartOptionsFactory`, `createMultipartOptions()` |
+| `Express.Multer.File` | `UploadedMultipartFile` |
+| `memoryStorage()` و `diskStorage()` از پکیج `multer` | `memoryStorage()` و `diskStorage()` |
+| - | `FileStreamInterceptor()` (بخش [آپلودهای Stream](/http/file-upload#آپلودهای-stream) را ببینید) |
 
-The interceptor options are the ones Multer accepts: `dest`, `storage`, `limits` (an object, or a function that receives the request and returns one), `fileFilter`, `preservePath` and `defParamCharset`. Uploaded files are exposed as `req.file` or `req.files` and text fields as `req.body`, exactly as with Multer. `UploadedMultipartFile` has the same shape as `Express.Multer.File`, so you don't need the `@types/multer` package.
+گزینه‌های Interceptor همان مواردی هستند که Multer می‌پذیرد: `dest`، `storage`، `limits` (یک شیء یا تابعی که Request را دریافت می‌کند و چنین شیئی برمی‌گرداند)، `fileFilter`، `preservePath` و `defParamCharset`. فایل‌های آپلودشده مانند Multer در `req.file` یا `req.files` و فیلدهای متنی در `req.body` در دسترس هستند. `UploadedMultipartFile` همان ساختار `Express.Multer.File` را دارد؛ بنابراین به پکیج `@types/multer` نیازی ندارید.
 
-`MultipartModule` sets default options for the upload interceptors of the module that imports it, just like `MulterModule`. Its `registerAsync()` method accepts `useFactory` (with `imports` and `inject`), `useClass` and `useExisting`.
+`MultipartModule` مانند `MulterModule` گزینه‌های پیش‌فرض را برای Upload Interceptorهای Module واردکننده تنظیم می‌کند. متد `registerAsync()` آن `useFactory` (با `imports` و `inject`)، `useClass` و `useExisting` را می‌پذیرد.
 
 ```typescript
 MultipartModule.register({
@@ -521,9 +521,9 @@ MultipartModule.register({
 });
 ```
 
-##### Storage
+##### ذخیره‌سازی
 
-As with Multer, files are kept in memory (in `file.buffer`) unless you set the `dest` or `storage` option. `dest` writes each file to the given folder under a random name, and the `diskStorage()` function lets you choose the folder and the file name. Disk storage sets `destination`, `filename` and `path` on the file instead of `buffer`.
+مانند Multer، فایل‌ها در حافظه (در `file.buffer`) نگه داشته می‌شوند، مگر آنکه گزینهٔ `dest` یا `storage` را تنظیم کنید. `dest` هر فایل را با نامی تصادفی در پوشهٔ مشخص‌شده می‌نویسد و تابع `diskStorage()` به شما اجازه می‌دهد پوشه و نام فایل را انتخاب کنید. ذخیره‌سازی روی Disk به‌جای `buffer` ویژگی‌های `destination`، `filename` و `path` را روی فایل تنظیم می‌کند.
 
 ```typescript
 import {
@@ -547,15 +547,15 @@ uploadFile(@UploadedFile() file: UploadedMultipartFile) {
 }
 ```
 
-Storage engines follow Multer's storage engine contract (`_handleFile()` and `_removeFile()`), so Multer's own `multer.diskStorage()` and third-party Multer storage engines can be passed as `storage` unchanged.
+Storage Engineها از قرارداد Storage Engine در Multer (`_handleFile()` و `_removeFile()`) پیروی می‌کنند؛ بنابراین `multer.diskStorage()` خود Multer و Storage Engineهای شخص ثالث Multer را می‌توان بدون تغییر به‌عنوان `storage` ارسال کرد.
 
-##### Limits
+##### محدودیت‌ها
 
-`@fastify/multipart` applies a stricter file size default than Multer. Unless configured otherwise, the maximum file size (`fileSize`) is the Fastify `bodyLimit` (1 MiB by default), whereas Multer doesn't limit it. The maximum number of parts (`parts`) is 1000, as with Multer since NestJS v12.5. Larger files are rejected with a `413 File too large` response. You can raise these limits:
+`@fastify/multipart` پیش‌فرض سخت‌گیرانه‌تری برای حجم فایل نسبت به Multer اعمال می‌کند. حداکثر حجم فایل (`fileSize`)، مگر آنکه طور دیگری پیکربندی شود، برابر `bodyLimit` در Fastify (به‌صورت پیش‌فرض 1 MiB) است، در حالی که Multer آن را محدود نمی‌کند. حداکثر تعداد بخش‌ها (`parts`) همانند Multer از NestJS نسخهٔ 12.5 برابر 1000 است. فایل‌های بزرگ‌تر با Response `413 File too large` رد می‌شوند. می‌توانید این محدودیت‌ها را افزایش دهید:
 
-- for a single route, with the `limits` option of the interceptor
-- for a module, with `MultipartModule.register()` or `registerAsync()`
-- for the whole application, with the `multipart` option of the `FastifyAdapter`, which passes options to the plugin itself:
+- برای یک Route واحد، با گزینهٔ `limits` در Interceptor
+- برای یک Module، با `MultipartModule.register()` یا `registerAsync()`
+- برای کل برنامه، با گزینهٔ `multipart` در `FastifyAdapter` که گزینه‌ها را به خود Plugin ارسال می‌کند:
 
 ```typescript
 const app = await NestFactory.create<NestFastifyApplication>(
@@ -566,22 +566,22 @@ const app = await NestFactory.create<NestFastifyApplication>(
 );
 ```
 
-Limits set on a route are merged over the ones set with `MultipartModule` key by key, and both are merged over the application-wide ones. The exceptions are `fieldNameSize`, `fieldNestingDepth`, `fieldArrayIndexLimit` and `jsonFieldsSize`, which the interceptors don't read from the plugin options - set them on the route or with `MultipartModule`.
+محدودیت‌ها کلید به کلید ادغام می‌شوند. برای هر کلید، مقدار تنظیم‌شده روی Route بر مقدار تنظیم‌شده با `MultipartModule` اولویت دارد و هر دو بر مقدار سراسری برنامه مقدم‌اند. استثناها `fieldNameSize`، `fieldNestingDepth`، `fieldArrayIndexLimit` و `jsonFieldsSize` هستند که Interceptorها آن‌ها را از گزینه‌های Plugin نمی‌خوانند؛ آن‌ها را روی Route یا با `MultipartModule` تنظیم کنید.
 
-Text fields sent with the `application/json` content type arrive parsed (see [Differences from Multer](/http/file-upload#differences-from-multer)). Starting with NestJS v12.5, the JSON text of such fields is limited to 1 MiB per request in total (the same as the default Fastify `bodyLimit`), and a request over it is rejected with `400 JSON field values too large`. Raise it with `limits.jsonFieldsSize`, or set it to `Infinity` to lift the limit.
+فیلدهای متنی ارسال‌شده با Content Type `application/json` به‌صورت Parseشده می‌رسند (بخش [تفاوت‌ها با Multer](/http/file-upload#تفاوتها-با-multer) را ببینید). از NestJS نسخهٔ 12.5 به بعد، متن JSON این فیلدها در مجموع به 1 MiB به‌ازای هر Request محدود شده است (برابر با `bodyLimit` پیش‌فرض Fastify) و Requestهایی با حجم بیشتر از آن با `400 JSON field values too large` رد می‌شوند. این محدودیت را با `limits.jsonFieldsSize` افزایش دهید یا برای برداشتن آن، مقدار این گزینه را روی `Infinity` تنظیم کنید.
 
-##### Plugin registration
+##### ثبت Plugin
 
-The `multipart` option of the `FastifyAdapter` controls how the `@fastify/multipart` plugin is registered:
+گزینهٔ `multipart` در `FastifyAdapter` نحوهٔ ثبت Plugin `@fastify/multipart` را کنترل می‌کند:
 
-- not set (default): the adapter registers the plugin when an upload interceptor is used, unless it has been registered already
-- an options object (`FastifyMultipartOptions`, e.g., `limits`): the adapter registers the plugin with these options when the application initializes
-- `true`: same as above, with the plugin's default options
-- `false`: the adapter never registers the plugin, for applications that register it themselves or parse multipart requests with another library (the upload interceptors still require `@fastify/multipart`, and the application fails to start if it is not registered)
+- تنظیم‌نشده (پیش‌فرض): Adapter هنگامی که از یک Upload Interceptor استفاده شود Plugin را ثبت می‌کند، مگر آنکه از قبل ثبت شده باشد
+- یک شیء گزینه‌ها (`FastifyMultipartOptions`، برای نمونه `limits`): Adapter هنگام مقداردهی اولیهٔ برنامه، Plugin را با این گزینه‌ها ثبت می‌کند
+- `true`: مشابه بالا، با گزینه‌های پیش‌فرض Plugin
+- `false`: Adapter هرگز Plugin را ثبت نمی‌کند؛ برای برنامه‌هایی که خودشان آن را ثبت می‌کنند یا Requestهای Multipart را با کتابخانهٔ دیگری Parse می‌کنند (Upload Interceptorها همچنان به `@fastify/multipart` نیاز دارند و اگر ثبت نشده باشد برنامه در زمان راه‌اندازی شکست می‌خورد)
 
-Set the option to `true` (or pass an options object) when an upload interceptor is instantiated outside the dependency injection system, for example `new (FileInterceptor('file'))()` passed to `app.useGlobalInterceptors()`, as it doesn't trigger the automatic registration. The same applies when upload interceptors are only used in [lazy-loaded modules](/fundamentals/lazy-loading-modules) that are loaded after the application has started, since plugins can no longer be registered at that point.
+هنگامی که یک Upload Interceptor خارج از سامانهٔ Dependency Injection نمونه‌سازی شود (برای نمونه `new (FileInterceptor('file'))()` ارسالی به `app.useGlobalInterceptors()`)، این گزینه را روی `true` تنظیم کنید (یا شیء گزینه‌ها ارسال کنید)، زیرا نمونه‌سازی خارج از سامانهٔ Dependency Injection باعث ثبت خودکار Plugin نمی‌شود. همین موضوع زمانی صدق می‌کند که Upload Interceptorها تنها در [Moduleهای دارای Lazy Loading](/fundamentals/lazy-loading-modules) استفاده شوند که پس از شروع برنامه بارگذاری می‌شوند، زیرا در آن زمان دیگر نمی‌توان Plugin ثبت کرد.
 
-If you prefer to register the plugin yourself, pass it to `app.register()`, either before or after `app.init()`. The adapter takes this registration over, so the plugin is registered only once, and your options take precedence over the ones passed through the `multipart` option:
+اگر ترجیح می‌دهید Plugin را خودتان ثبت کنید، آن را پیش یا پس از `app.init()` به `app.register()` ارسال کنید. Adapter این ثبت را بر عهده می‌گیرد تا Plugin تنها یک بار ثبت شود و گزینه‌های شما نسبت به گزینه‌های ارسالی از طریق `multipart` اولویت دارند:
 
 ```typescript
 import multipart from '@fastify/multipart';
@@ -593,11 +593,11 @@ const app = await NestFactory.create<NestFastifyApplication>(
 await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
 ```
 
-> warning **Warning** Registering `@fastify/multipart` directly on the Fastify instance (`app.getHttpAdapter().getInstance().register(multipart)`), or passing a dynamic `import()` of it to `app.register()`, only works before `app.init()` (which `app.listen()` calls for you). After that, the adapter has already registered the plugin for your upload interceptors, and Fastify fails with an `FST_ERR_DEC_ALREADY_PRESENT` error. Use `app.register(multipart)` or the `multipart` option instead, or set the option to `false` to manage the plugin yourself.
+> warning **هشدار** ثبت مستقیم `@fastify/multipart` روی نمونهٔ Fastify (`app.getHttpAdapter().getInstance().register(multipart)`) یا ارسال یک `import()` پویا از آن به `app.register()` تنها پیش از `app.init()` (که `app.listen()` برای شما فراخوانی می‌کند) کار می‌کند. پس از آن، Adapter از قبل Plugin را برای Upload Interceptorهای شما ثبت کرده است و Fastify با خطای `FST_ERR_DEC_ALREADY_PRESENT` شکست می‌خورد. به‌جای آن از `app.register(multipart)` یا گزینهٔ `multipart` استفاده کنید، یا گزینه را روی `false` قرار دهید تا خودتان Plugin را مدیریت کنید.
 
-##### Streaming uploads
+##### آپلودهای Stream
 
-The interceptors described so far store every file (in memory or on disk) before the route handler runs. To process a file as it arrives instead, for example to pipe a large upload to its final destination, use `FileStreamInterceptor()`, which is available on Fastify only. It takes the name of the field that holds the file and an optional options object (the same as for the other interceptors, except `dest` and `storage`), and hands the route handler a file with a `stream` property in place of `buffer`:
+Interceptorهایی که تا اینجا توضیح داده شدند، هر فایل را پیش از اجرای Route Handler (در حافظه یا روی Disk) ذخیره می‌کنند. برای پردازش فایل هم‌زمان با دریافت آن، برای نمونه برای Pipe کردن یک آپلود حجیم به مقصد نهایی‌اش، از `FileStreamInterceptor()` استفاده کنید که تنها در Fastify در دسترس است. این Interceptor نام فیلد نگهدارندهٔ فایل و یک شیء گزینه‌های اختیاری (مشابه سایر Interceptorها به‌جز `dest` و `storage`) می‌پذیرد و به Route Handler فایلی با ویژگی `stream` به‌جای `buffer` تحویل می‌دهد:
 
 ```typescript
 import { randomUUID } from 'node:crypto';
@@ -620,31 +620,31 @@ async uploadFile(@UploadedFile() file: MultipartFileStream, @Body() body) {
 }
 ```
 
-Since the file is never buffered, a few rules apply:
+از آنجا که فایل هرگز Buffer نمی‌شود، چند قاعده برقرار است:
 
-- Text fields must precede the file in the form. The ones sent before it are available in `req.body` (`@Body()`), while the parts that follow the file are not parsed.
-- Only one file is accepted, in the given field. A file in any other field fails the request with a `400 Unexpected file field` response.
-- The file size is not known up front, so `MaxFileSizeValidator` doesn't apply, and neither does the magic number check of `FileTypeValidator` (set its `skipMagicNumbersValidation` option to `true` to compare the client-provided mime type only). The `fileSize` limit is still enforced: once it is exceeded, the stream errors with a `PayloadTooLargeException`.
-- Whatever the route handler leaves unread is discarded before the response is sent, so that the client can finish uploading. When the handler returns a `StreamableFile` (which may be the upload itself), the rest of the upload is discarded once the response has been sent instead. For this reason, a handler that responds with a `StreamableFile` of something other than the upload should read the upload first - otherwise, a client that is still uploading over a connection that is not kept alive may fail with an `EPIPE` or `ECONNRESET` error.
+- فیلدهای متنی باید در فرم پیش از فایل قرار گیرند. فیلدهایی که پیش از آن ارسال شوند در `req.body` (`@Body()`) در دسترس هستند، در حالی که بخش‌های پس از فایل Parse نمی‌شوند.
+- تنها یک فایل و در فیلد مشخص‌شده پذیرفته می‌شود. وجود فایل در هر فیلد دیگری Request را با Response `400 Unexpected file field` رد می‌کند.
+- حجم فایل از پیش مشخص نیست؛ بنابراین `MaxFileSizeValidator` اعمال نمی‌شود و بررسی Magic Number در `FileTypeValidator` نیز همین‌طور (گزینهٔ `skipMagicNumbersValidation` آن را روی `true` تنظیم کنید تا تنها MIME Type ارسالی Client مقایسه شود). محدودیت `fileSize` همچنان اعمال می‌شود: به‌محض عبور از آن، Stream با خطای `PayloadTooLargeException` مواجه می‌شود.
+- هر بخشی از فایل که Route Handler نخوانده باشد، پیش از ارسال Response دور ریخته می‌شود تا Client بتواند آپلود را تمام کند. هنگامی که Handler یک `StreamableFile` برگرداند (که ممکن است خود آپلود باشد)، باقی‌ماندهٔ فایل پس از ارسال Response دور ریخته می‌شود. به همین دلیل، اگر Handler در پاسخ یک `StreamableFile` حاوی محتوایی غیر از فایل در حال آپلود برمی‌گرداند، بهتر است ابتدا فایل در حال آپلود را بخواند؛ در غیر این صورت، اگر Client همچنان روی اتصالی بدون Keep-Alive در حال آپلود باشد، ممکن است Client با خطای `EPIPE` یا `ECONNRESET` مواجه شود.
 
-##### Differences from Multer
+##### تفاوت‌ها با Multer
 
-Besides the [default limits](/http/file-upload#limits), the Fastify interceptors differ from Multer in the following ways:
+علاوه‌بر [محدودیت‌های پیش‌فرض](/http/file-upload#limits)، Interceptorهای Fastify در موارد زیر با Multer تفاوت دارند:
 
-- A text field of exactly `fieldSize` bytes is accepted, while Multer rejects it.
-- Field names that could pollute a prototype (`constructor`, or names with a `__proto__`, `constructor` or `prototype` segment, such as `user[constructor]`) fail the request with a `400 Invalid field name` response. Multer accepts them.
-- Text fields sent with a `Content-Type: application/json` header arrive parsed, and invalid JSON fails the request with a `400` response (a `@fastify/multipart` feature). Malformed part header lines are ignored, whereas Multer fails the request with a `400` response.
-- `fileFilter` functions and storage engines receive the Fastify request instead of the Express one.
-- The `attachFieldsToBody` plugin option is not supported, as it consumes the request body before the interceptors run.
-- Multer's `highWaterMark`, `fileHwm`, `defCharset` and `streamHandler` options are not supported by the interceptors.
+- یک فیلد متنی با اندازهٔ دقیق `fieldSize` بایت پذیرفته می‌شود، در حالی که Multer آن را رد می‌کند.
+- نام‌های فیلدی که می‌توانند Prototype را آلوده کنند (`constructor` یا نام‌هایی با بخش `__proto__`، `constructor` یا `prototype` مانند `user[constructor]`) Request را با Response `400 Invalid field name` رد می‌کنند. Multer آن‌ها را می‌پذیرد.
+- فیلدهای متنی ارسال‌شده با Header `Content-Type: application/json` به‌صورت Parseشده در دسترس قرار می‌گیرند و در صورت نامعتبر بودن JSON، درخواست با Response `400` رد می‌شود (قابلیت `@fastify/multipart`). خطوط Header بدقالب در بخش‌ها نادیده گرفته می‌شوند، در حالی که Multer Request را با Response `400` رد می‌کند.
+- توابع `fileFilter` و Storage Engineها به‌جای Request مربوط به Express، Request مربوط به Fastify را دریافت می‌کنند.
+- گزینهٔ `attachFieldsToBody` در Plugin پشتیبانی نمی‌شود، زیرا پیش از اجرای Interceptorها Body مربوط به Request را مصرف می‌کند.
+- گزینه‌های `highWaterMark`، `fileHwm`، `defCharset` و `streamHandler` در Multer توسط Interceptorها پشتیبانی نمی‌شوند.
 
-#### Example
+#### مثال
 
-A working example of file uploads is available [here](https://github.com/nestjs/nest/tree/master/sample/29-file-upload).
+یک مثال اجرایی از آپلود فایل [اینجا](https://github.com/nestjs/nest/tree/master/sample/29-file-upload) در دسترس است.
 
-#### Streaming files
+#### Stream کردن فایل‌ها
 
-To send a file from a route handler, you could pipe a stream into the response object:
+برای ارسال یک فایل از یک Route Handler، می‌توانید یک Stream را به شیء Response Pipe کنید:
 
 ```typescript
 @Controller('file')
@@ -657,13 +657,13 @@ export class FileController {
 }
 ```
 
-With this approach, the handler takes over the response, so post-controller [interceptor](/interceptors) logic no longer runs. Instead, return a `StreamableFile` instance, and Nest pipes it into the response for you. For content that isn't a file, such as the tokens of an LLM, see [Streaming responses](/http/streaming-responses).
+با این رویکرد، Handler کنترل Response را در دست می‌گیرد؛ بنابراین منطق [Interceptor](/interceptors) پس از Controller دیگر اجرا نمی‌شود. در عوض، یک نمونهٔ `StreamableFile` برگردانید تا Nest آن را برای شما به Response Pipe کند. برای محتوایی که فایل نیست، مانند Tokenهای یک LLM، بخش [Responseهای Stream](/http/streaming-responses) را ببینید.
 
-> info **Note** Streaming files applies to **HTTP applications**. The examples below do not apply to GraphQL or microservice applications.
+> info **توجه** Stream کردن فایل‌ها برای **برنامه‌های HTTP** کاربرد دارد. مثال‌های زیر برای برنامه‌های GraphQL یا Microservice کاربرد ندارند.
 
-##### Streamable file class
+##### کلاس StreamableFile
 
-A `StreamableFile` holds the content to be sent. Its constructor accepts either a `Readable` stream or a `Uint8Array` (including a `Buffer`). The following example returns the `package.json` file instead of a JSON response. The same approach works for images, documents, and any other file type:
+یک `StreamableFile` محتوای قابل ارسال را نگه می‌دارد. سازندهٔ آن یک Stream از نوع `Readable` یا یک `Uint8Array` (از جمله `Buffer`) می‌پذیرد. مثال زیر به‌جای Response از نوع JSON، فایل `package.json` را برمی‌گرداند. همین رویکرد برای تصاویر، اسناد و هر نوع فایل دیگری کار می‌کند:
 
 ```typescript
 import { Controller, Get, StreamableFile } from '@nestjs/common';
@@ -680,13 +680,13 @@ export class FileController {
 }
 ```
 
-> info **Hint** The `StreamableFile` class is exported from the `@nestjs/common` package.
+> info **نکته** کلاس `StreamableFile` از پکیج `@nestjs/common` Export شده است.
 
-Neither the `ClassSerializerInterceptor` nor the `StandardSchemaSerializerInterceptor` [serializes](/application/serialization) `StreamableFile` responses.
+هیچ‌یک از دو Interceptor یعنی `ClassSerializerInterceptor` و `StandardSchemaSerializerInterceptor`، Responseهای `StreamableFile` را [Serialize](/application/serialization) نمی‌کنند.
 
-##### Response headers
+##### Headerهای Response
 
-By default, the `Content-Type` response header is `application/octet-stream`. To change it, and to set the `Content-Disposition` and `Content-Length` headers, pass the `type`, `disposition`, and `length` options to the `StreamableFile` constructor:
+به‌صورت پیش‌فرض، Header `Content-Type` در Response برابر `application/octet-stream` است. برای تغییر آن و تنظیم Headerهای `Content-Disposition` و `Content-Length`، گزینه‌های `type`، `disposition` و `length` را به سازندهٔ `StreamableFile` ارسال کنید:
 
 ```typescript
 @Get()
@@ -699,9 +699,9 @@ getFile(): StreamableFile {
 }
 ```
 
-When the content is a `Uint8Array`, `length` defaults to its size. For streams, set `length` yourself if you know the size in advance.
+هنگامی که محتوا یک `Uint8Array` باشد، مقدار `length` به‌صورت پیش‌فرض برابر اندازهٔ آن است. برای Streamها، اگر اندازه را از پیش می‌دانید، `length` را خودتان تنظیم کنید.
 
-Headers with static values can also be set with the [`@Header()`](/controllers#response-headers) decorator:
+Headerهای دارای مقادیر ایستا را می‌توان با Decorator [`@Header()`](/controllers#response-headers) نیز تنظیم کرد:
 
 ```typescript
 @Get()
@@ -713,7 +713,7 @@ getFile(): StreamableFile {
 }
 ```
 
-To compute headers at runtime, inject the response object with `passthrough` enabled, so that Nest still sends the returned `StreamableFile`:
+برای محاسبهٔ Headerها در Runtime، شیء Response را با `passthrough` فعال تزریق کنید تا Nest همچنان `StreamableFile` بازگشتی را ارسال کند:
 
 ```typescript
 import type { Response } from 'express';
@@ -729,9 +729,9 @@ getFile(@Res({ passthrough: true }) res: Response): StreamableFile {
 }
 ```
 
-##### Stream errors
+##### خطاهای Stream
 
-With the Express adapter, if the stream emits an error before any data has been sent, the client receives a `400 Bad Request` response, and the error is logged. Starting with NestJS v12.2, the response body no longer contains the error message, which may include the path of the file. If data has already been sent, the response is ended. To customize this behavior, pass a handler to the `setErrorHandler()` method:
+با Express Adapter، اگر Stream پیش از ارسال هرگونه داده خطایی منتشر کند، Client یک Response `400 Bad Request` دریافت می‌کند و خطا در Log ثبت می‌شود. از NestJS نسخهٔ 12.2 به بعد، Body مربوط به Response دیگر شامل پیام خطا نیست که ممکن بود حاوی مسیر فایل باشد. اگر داده‌ای از قبل ارسال شده باشد، Response پایان می‌یابد. برای سفارشی‌سازی این رفتار، یک Handler به متد `setErrorHandler()` ارسال کنید:
 
 ```typescript
 @Get()
@@ -748,10 +748,10 @@ getReport(): StreamableFile {
 }
 ```
 
-The `setErrorLogger()` method replaces the function that logs errors: those the default error handler answers, and those the response stream emits while the file is being written to it.
+متد `setErrorLogger()` تابعی را که خطاها را در Log ثبت می‌کند جایگزین می‌کند: هم خطاهایی که Error Handler پیش‌فرض به آن‌ها پاسخ می‌دهد و هم خطاهایی که Response Stream هنگام نوشتن فایل روی آن منتشر می‌کند.
 
-> info **Note** The error handler and the error logger apply to the Express and Node adapters. With the Fastify adapter, a stream error is handled by the [exceptions layer](/exception-filters), so by default the client receives a `500 Internal Server Error` response.
+> info **توجه** Error Handler و Error Logger برای Express Adapter و Node Adapter اعمال می‌شوند. با Fastify Adapter، خطای Stream توسط [لایهٔ Exceptionها](/exception-filters) مدیریت می‌شود؛ بنابراین به‌صورت پیش‌فرض Client یک Response `500 Internal Server Error` دریافت می‌کند.
 
-##### Cross-platform support
+##### پشتیبانی چندپلتفرمی
 
-Fastify can send streams without `stream.pipe(res)`, so with Fastify the `StreamableFile` class is not strictly required. However, Nest supports `StreamableFile` on both platforms, so code that returns it works unchanged if you switch between Express and Fastify.
+Fastify می‌تواند Streamها را بدون `stream.pipe(res)` ارسال کند؛ بنابراین در Fastify کلاس `StreamableFile` به‌طور مطلق الزامی نیست. با این حال، Nest روی هر دو پلتفرم از `StreamableFile` پشتیبانی می‌کند؛ بنابراین کدی که آن را برمی‌گرداند هنگام تغییر میان Express و Fastify بدون تغییر کار می‌کند.

@@ -1,21 +1,21 @@
 ### Model-View-Controller
 
-By default, Nest uses the [Express](https://github.com/expressjs/express) library under the hood. As a result, every technique for using the MVC (Model-View-Controller) pattern in Express applies to Nest as well.
+به‌صورت پیش‌فرض، Nest در پشت صحنه از کتابخانهٔ [Express](https://github.com/expressjs/express) استفاده می‌کند. در نتیجه، هر تکنیکی که برای استفاده از الگوی MVC (Model-View-Controller) در Express وجود دارد، در Nest نیز قابل استفاده است.
 
-First, scaffold a new Nest application using the [CLI](https://github.com/nestjs/nest-cli) tool:
+ابتدا با استفاده از ابزار [CLI](https://github.com/nestjs/nest-cli) یک برنامهٔ Nest جدید بسازید:
 
 ```bash
 $ npm i -g @nestjs/cli
 $ nest new project
 ```
 
-To create an MVC app, you also need a [template engine](https://expressjs.com/en/guide/using-template-engines.html) to render HTML views:
+برای ساخت یک برنامهٔ MVC، به یک [Template Engine](https://expressjs.com/en/guide/using-template-engines.html) نیز نیاز دارید تا HTML Viewها را رندر کند:
 
 ```bash
 $ npm install --save hbs
 ```
 
-This example uses the `hbs` ([Handlebars](https://github.com/pillarjs/hbs#readme)) engine, but you can use whichever engine fits your requirements. Once the installation process is complete, configure the Express instance using the following code:
+این مثال از موتور `hbs` ([Handlebars](https://github.com/pillarjs/hbs#readme)) استفاده می‌کند، اما می‌توانید از هر موتوری که با نیازهای شما سازگار است استفاده کنید. پس از پایان نصب، نمونهٔ Express را با کد زیر پیکربندی کنید:
 
 ```typescript
 @@filename(main)
@@ -55,13 +55,13 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-This tells Express that the `public` directory stores static assets, the `views` directory contains templates, and the `hbs` template engine renders HTML output.
+این کد به Express می‌گوید که پوشهٔ `public` محل ذخیرهٔ فایل‌های استاتیک است، پوشهٔ `views` حاوی Templateهاست و Template Engine `hbs` خروجی HTML را رندر می‌کند.
 
-> info **Hint** The same calls work with the `NodeAdapter`: create the application with `new NodeAdapter()` and the `NestNodeApplication` type instead (see [Node adapter](/http/performance#node-adapter)). The Node adapter supports the `@Render()` decorator, but not the `res.render()` method used in [Dynamic template rendering](/http/mvc#dynamic-template-rendering) below.
+> info **نکته** همین فراخوانی‌ها با `NodeAdapter` نیز کار می‌کنند: به‌جای آن، برنامه را با `new NodeAdapter()` و Type `NestNodeApplication` ایجاد کنید (بخش [Node Adapter](/http/performance#node-adapter) را ببینید). Node Adapter از Decorator `@Render()` پشتیبانی می‌کند، اما از متد `res.render()`، که در بخش [رندر پویای Template](/http/mvc#رندر-پویای-template) در ادامه آمده است، پشتیبانی نمی‌کند.
 
-#### Template rendering
+#### رندر کردن Template
 
-Now, create a `views` directory with an `index.hbs` template inside it. The template prints a `message` passed from the controller:
+اکنون یک پوشهٔ `views` ایجاد کنید و یک Template به نام `index.hbs` داخل آن قرار دهید. این Template مقدار `message` ارسال‌شده از Controller را چاپ می‌کند:
 
 ```html
 <!DOCTYPE html>
@@ -76,7 +76,7 @@ Now, create a `views` directory with an `index.hbs` template inside it. The temp
 </html>
 ```
 
-Next, open the `app.controller` file and replace its contents with the following code:
+سپس فایل `app.controller` را باز کنید و محتوای آن را با کد زیر جایگزین کنید:
 
 ```typescript
 @@filename(app.controller)
@@ -92,13 +92,13 @@ export class AppController {
 }
 ```
 
-This code specifies the template to use in the `@Render()` decorator, and the return value of the route handler method is passed to the template for rendering. The return value is an object with a `message` property, matching the `message` placeholder in the template.
+این کد Template مورد استفاده را در Decorator `@Render()` مشخص می‌کند و مقدار بازگشتی متد Route Handler برای رندر شدن به Template ارسال می‌شود. مقدار بازگشتی یک Object دارای Property `message` است که با Placeholder `message` در Template مطابقت دارد.
 
-While the application is running, open your browser and navigate to `http://localhost:3000`. You should see the `Hello world!` message.
+هنگامی که برنامه در حال اجرا است، مرورگر خود را باز کنید و به نشانی `http://localhost:3000` بروید. باید پیام `Hello world!` را ببینید.
 
-#### Adding a layout
+#### افزودن Layout
 
-The `hbs` engine supports layouts: shared wrapper templates that individual views are rendered into. To use one, set the `layout` local variable with the `setLocal()` method (Nest's wrapper around Express's [app.locals](https://expressjs.com/en/5x/api.html#app.locals)). Modify the previous code as follows:
+موتور `hbs` از Layoutها پشتیبانی می‌کند: Templateهای پوشانندهٔ مشترک که Viewهای مجزا درون آن‌ها رندر می‌شوند. برای استفاده از Layout، متغیر محلی `layout` را با متد `setLocal()` (Wrapper مربوط به Nest برای [app.locals](https://expressjs.com/en/5x/api.html#app.locals) در Express) تنظیم کنید. کد قبلی را به‌صورت زیر تغییر دهید:
 
 ```typescript
 @@filename(main)
@@ -140,7 +140,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-Next, create a `layouts` folder inside `views` and add an `app.hbs` file with the following content:
+سپس یک پوشهٔ `layouts` درون `views` ایجاد کنید و فایل `app.hbs` را با محتوای زیر به آن اضافه کنید:
 
 ```html
 <!DOCTYPE html>
@@ -155,13 +155,13 @@ Next, create a `layouts` folder inside `views` and add an `app.hbs` file with th
 </html>
 ```
 
-Then, update the `index.hbs` file to:
+سپس فایل `index.hbs` را به‌شکل زیر به‌روزرسانی کنید:
 
 ```html
 {{ "{{ message }\}" }}
 ```
 
-The resulting file structure looks as follows:
+ساختار فایل‌های حاصل به‌صورت زیر خواهد بود:
 
 <div class="file-tree">
   <div class="item">views</div>
@@ -174,11 +174,11 @@ The resulting file structure looks as follows:
   </div>
 </div>
 
-#### Dynamic template rendering
+#### رندر پویای Template
 
-If the application logic must dynamically decide which template to render, use the `@Res()` decorator and supply the view name in the route handler, rather than in the `@Render()` decorator:
+اگر منطق برنامه باید به‌صورت پویا تصمیم بگیرد که کدام Template رندر شود، از Decorator `@Res()` استفاده کنید و نام View را به‌جای Decorator `@Render()` در Route Handler مشخص کنید:
 
-> info **Hint** When Nest detects the `@Res()` decorator, it injects the library-specific `response` object, which you can use to render the template dynamically. See the [Express API reference](https://expressjs.com/en/api.html) to learn more about the `response` object.
+> info **نکته** هنگامی که Nest وجود Decorator `@Res()` را تشخیص دهد، شیء `response` اختصاصی کتابخانه را تزریق می‌کند و می‌توانید از آن برای رندر پویای Template استفاده کنید. برای آشنایی بیشتر با شیء `response`، [مرجع API کتابخانهٔ Express](https://expressjs.com/en/api.html) را ببینید.
 
 ```typescript
 @@filename(app.controller)
@@ -200,19 +200,19 @@ export class AppController {
 }
 ```
 
-#### Example
+#### مثال
 
-A working example is available in the [15-mvc sample](https://github.com/nestjs/nest/tree/master/sample/15-mvc).
+یک مثال آماده در [نمونهٔ 15-mvc](https://github.com/nestjs/nest/tree/master/sample/15-mvc) در دسترس است.
 
 #### Fastify
 
-As mentioned in the [HTTP adapters](/http/performance) chapter, you can use any compatible HTTP provider with Nest. One such library is [Fastify](https://github.com/fastify/fastify). To create an MVC application with Fastify, install the following packages:
+همان‌طور که در فصل [HTTP Adapterها](/http/performance) اشاره شد، می‌توانید از هر HTTP Provider سازگاری در Nest استفاده کنید. یکی از این کتابخانه‌ها [Fastify](https://github.com/fastify/fastify) است. برای ساخت یک برنامهٔ MVC با Fastify، پکیج‌های زیر را نصب کنید:
 
 ```bash
 $ npm i --save @fastify/static @fastify/view handlebars
 ```
 
-The next steps follow almost the same process as with Express, with minor platform-specific differences. Once the installation process is complete, open the `main.ts` file and update its contents:
+مراحل بعدی تقریباً همان مراحل کار با Express هستند و فقط تفاوت‌های جزئی مختص هر پلتفرم دارند. پس از پایان نصب، فایل `main.ts` را باز کنید و محتوای آن را به‌روزرسانی کنید:
 
 ```typescript
 @@filename(main)
@@ -264,7 +264,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-The Fastify API has a few differences, but the end result of these method calls is the same. One notable difference is that with Fastify, the template name you pass to the `@Render()` decorator must include the file extension:
+API کتابخانهٔ Fastify چند تفاوت دارد، اما نتیجهٔ نهایی فراخوانی این متد‌ها یکسان است. یک تفاوت مهم این است که در Fastify، نام Template ارسالی به Decorator `@Render()` باید شامل پسوند فایل باشد:
 
 ```typescript
 @@filename(app.controller)
@@ -280,7 +280,7 @@ export class AppController {
 }
 ```
 
-Alternatively, you can use the `@Res()` decorator to inject the response directly and specify the view you want to render, as shown below:
+همچنین می‌توانید از Decorator `@Res()` برای تزریق مستقیم Response استفاده کنید و مطابق کد زیر مشخص کنید کدام View رندر شود:
 
 ```typescript
 import { Get, Res } from '@nestjs/common';
@@ -292,8 +292,8 @@ root(@Res() res: FastifyReply) {
 }
 ```
 
-While the application is running, open your browser and navigate to `http://localhost:3000`. You should see the `Hello world!` message.
+هنگامی که برنامه در حال اجرا است، مرورگر خود را باز کنید و به نشانی `http://localhost:3000` بروید. باید پیام `Hello world!` را ببینید.
 
-#### Example
+#### مثال
 
-A working example is available in the [17-mvc-fastify sample](https://github.com/nestjs/nest/tree/master/sample/17-mvc-fastify).
+یک مثال آماده در [نمونهٔ 17-mvc-fastify](https://github.com/nestjs/nest/tree/master/sample/17-mvc-fastify) در دسترس است.
