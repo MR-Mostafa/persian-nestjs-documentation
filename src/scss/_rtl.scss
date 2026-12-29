@@ -3,6 +3,17 @@
 body:dir(rtl) {
   font-family: 'Vazirmatn', 'Manrope', 'Helvetica Neue', sans-serif;
 
+  .content-inner :not(pre) > code {
+    overflow-wrap: anywhere;
+  }
+
+  // Move a label and its example to the next line together when they fit.
+  .content-inner bdi[dir='ltr'] {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
   app-header,
   app-copy-button .filename,
   app-newsletter,

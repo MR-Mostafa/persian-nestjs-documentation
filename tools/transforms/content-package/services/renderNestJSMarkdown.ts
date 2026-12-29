@@ -1,4 +1,5 @@
 import { Marked, Renderer } from 'marked';
+import { isolateBidiLabels } from './isolateBidiLabels';
 import {
   applyTableRenderer,
   applyCodeRenderer,
@@ -28,14 +29,13 @@ export function renderNestJSMarkdown() {
 
   return (content: string) => {
     resetHeadingSlugger();
-    return preserveSpacesBetweenInlineElements(
-      markedInstance.parse(content, { renderer }) as string,
-    );
+    const html = markedInstance.parse(content, { renderer }) as string;
+    return preserveSpacesBetweenInlineElements(isolateBidiLabels(html));
   };
 }
 
 const INLINE_GAP =
-  /(<\/(?:a|b|code|em|i|strong)>)[ \t\n]+(?=<(?:a|b|code|em|i|strong)[\s>])/g;
+  /(<\/(?:a|b|bdi|code|em|i|strong)>)[ \t\n]+(?=<(?:a|b|bdi|code|em|i|strong)[\s>])/g;
 
 /**
  * The pages compile as Angular templates, and Angular drops whitespace-only
