@@ -1,16 +1,16 @@
-### Distributed tracing
+### Distributed Tracing
 
-A **trace** is everything your applications recorded under a single trace id: the request or job that started it, and every span underneath. Within a single service this is automatic. The SDK generates a trace id when work starts, and every span underneath, including ones you add manually with [`TracerService`](/observability/manual-instrumentation), inherits it.
+یک **Trace** شامل تمام داده‌هایی است که برنامه‌های شما تحت یک Trace ID واحد ثبت کرده‌اند: Request یا Job آغازگر آن و تمام Spanهای زیرمجموعهٔ آن. درون یک Service واحد، این کار به‌صورت خودکار انجام می‌شود. SDK هنگام شروع کار یک Trace ID تولید می‌کند و تمام Spanهای زیرمجموعه، از جمله مواردی که به‌صورت دستی با [`TracerService`](/observability/manual-instrumentation) اضافه می‌کنید، آن را به ارث می‌برند.
 
-Across services, it depends on the channel. HTTP calls and queue jobs carry the trace id on their own, and so do the built-in microservice transports on a recent enough `@nestjs/microservices` (12.0.4 for TCP and Redis, 12.3.3 for NATS, Kafka, RabbitMQ, MQTT 5, and gRPC). On earlier versions, the trace id needs forwarding. A single user action that touches more than one service (an API call that fans out to a gRPC service, or a message sent to another application over a microservice transport) shows up as **one trace** in your dashboard only if every service involved uses the same trace id. Otherwise, each service mints its own via `traceIdGenerator`, and the action shows up as several disconnected traces, one per service.
+در میان چند Service، این موضوع به کانال ارتباطی بستگی دارد. فراخوانی‌های HTTP و Jobهای Queue به‌صورت خودکار Trace ID را حمل می‌کنند و Transportهای داخلی Microservice نیز در نسخه‌های به‌اندازهٔ کافی جدید `@nestjs/microservices` (نسخهٔ 12.0.4 برای TCP و Redis، و نسخهٔ 12.3.3 برای NATS، Kafka، RabbitMQ، MQTT 5 و gRPC) همین کار را انجام می‌دهند. در نسخه‌های قدیمی‌تر، Trace ID باید به‌صورت دستی ارسال شود. یک اقدام واحد کاربر که بیش از یک Service را درگیر می‌کند (یک فراخوانی API که به یک gRPC Service منشعب می‌شود، یا پیامی که از طریق یک Microservice Transport به برنامهٔ دیگری ارسال می‌شود) تنها زمانی در داشبورد شما به‌صورت **یک Trace واحد** نمایش داده می‌شود که تمام Serviceهای درگیر از یک Trace ID یکسان استفاده کنند. در غیر این صورت، هر Service شناسهٔ اختصاصی خود را از طریق `traceIdGenerator` تولید می‌کند و آن اقدام به شکل چند Trace جدا از هم، یکی به‌ازای هر Service، نشان داده می‌شود.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/service-flow.webp" alt="Trace correlation across services" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/service-flow.webp" alt="همبستگی Trace در میان Serviceها" /></figure>
 
-Where forwarding is needed, it is application code, not a dashboard setting, and the pattern is always the same: the caller puts its current trace id on whatever channel the protocol has, and the callee's `traceIdGenerator` reads it back out. This page shows how for each transport.
+هر جا که نیاز به ارسال دستی باشد، این کار در کد برنامه انجام می‌شود نه در تنظیمات داشبورد، و الگو همیشه یکسان است: فراخوانی‌کننده، Trace ID فعلی خود را روی هر کانالی که پروتکل در اختیار دارد قرار می‌دهد و `traceIdGenerator` در سمت فراخوانی‌شونده آن را دوباره می‌خواند. این صفحه روش انجام آن را برای هر Transport نشان می‌دهد.
 
-#### Reading the current trace id
+#### خواندن Trace ID فعلی
 
-To forward a trace id downstream, a service first reads the one it's currently running under. `TracerService.currentTraceId()` returns it:
+برای ارسال یک Trace ID به Service پایین‌دستی، یک Service ابتدا شناسه‌ای را که هم‌اکنون تحت آن اجرا می‌شود می‌خواند. متد `TracerService.currentTraceId()` آن را برمی‌گرداند:
 
 ```typescript
 @@filename(orders.service)
@@ -28,15 +28,15 @@ export class OrdersService {
 }
 ```
 
-It reads from the same context store as `getAttribute()`/`setAttribute()`, and returns `null` outside a traced context. If your code can run outside a trace, such as a startup hook, check for `null` before setting a header.
+این متد از همان Context Store مربوط به `getAttribute()`/`setAttribute()` می‌خواند و خارج از Context یک Trace مقدار `null` برمی‌گرداند. اگر ممکن است کد شما خارج از یک Trace اجرا شود (مانند یک Startup Hook)، پیش از تنظیم Header، مقدار `null` را بررسی کنید.
 
-#### HTTP to HTTP
+#### HTTP به HTTP
 
-HTTP propagation is automatic in both directions. On the way in, the default `traceIdGenerator` adopts a well-formed `x-request-id` header and otherwise mints a time-ordered UUID (v7). On the way out, the SDK adds the current trace id as `x-request-id` to outbound requests that don't already carry one, so a call from one instrumented service to another lands in the same trace with no application code.
+انتشار Trace در HTTP در هر دو جهت خودکار است. در مسیر ورودی، `traceIdGenerator` پیش‌فرض یک Header معتبر `x-request-id` را می‌پذیرد و در غیر این صورت یک UUID مرتب‌شده بر اساس زمان (v7) تولید می‌کند. در مسیر خروجی، SDK مقدار Trace ID فعلی را به‌عنوان `x-request-id` به Requestهای خروجی‌ای که از پیش این Header را ندارند اضافه می‌کند؛ بنابراین فراخوانی از یک Service Instrument شده به دیگری بدون هیچ کد اضافه‌ای در همان Trace قرار می‌گیرد.
 
-Outbound propagation covers `fetch` and `undici`, including the [HTTP client](/application/http-client), on every supported Node version, and clients built on `node:http` (axios, got, `@nestjs/axios`) on Node 22.12 and later, the first release that lets a header be added after the request object is created. To limit which hosts receive the header, or switch it off, see [`outgoing.http.propagateTraceId`](/observability/sdk#database-queries-and-outbound-http).
+انتشار خروجی، `fetch` و `undici` (از جمله [HTTP Client](/application/http-client)) را در تمام نسخه‌های پشتیبانی‌شدهٔ Node و همچنین Clientهای ساخته‌شده روی `node:http` (مانند axios، got و `@nestjs/axios`) را در Node نسخهٔ 22.12 و بالاتر (نخستین نسخه‌ای که اجازه می‌دهد پس از ساخت شیء Request، Header به آن اضافه شود) پوشش می‌دهد. برای محدود کردن میزبان‌هایی که این Header را دریافت می‌کنند یا خاموش کردن آن، بخش [`outgoing.http.propagateTraceId`](/observability/sdk#database-queries-and-outbound-http) را ببینید.
 
-On an older Node version with an axios-based client, register a request interceptor once to forward the id yourself:
+در نسخهٔ قدیمی‌تر Node با یک Client مبتنی بر axios، یک بار یک Request Interceptor ثبت کنید تا شناسه را خودتان ارسال کنید:
 
 ```typescript
 @@filename(orders.module)
@@ -58,31 +58,31 @@ export class OrdersModule implements OnModuleInit {
 }
 ```
 
-> info **Hint** Many reverse proxies and load balancers (nginx, Envoy, AWS ALB) can set `x-request-id` on every inbound request. When they do, the trace id in your dashboard matches the request id in your proxy's access logs. With the [`openTelemetry`](/observability/opentelemetry#running-beside-opentelemetry) option on, a W3C `traceparent` takes precedence over an `x-request-id` that names a different trace.
+> info **نکته** بسیاری از Reverse Proxyها و Load Balancerها (مانند nginx، Envoy و AWS ALB) می‌توانند `x-request-id` را روی هر Request ورودی تنظیم کنند. هنگامی که این کار را انجام دهند، Trace ID در داشبورد شما با Request ID موجود در Access Logهای Proxy شما مطابقت دارد. با روشن بودن گزینهٔ [`openTelemetry`](/observability/opentelemetry#opentelemetry)، یک `traceparent` استاندارد W3C بر مقدار `x-request-id` مربوط به یک Trace متفاوت اولویت دارد.
 
-#### OpenTelemetry and W3C Trace Context
+#### OpenTelemetry و W3C Trace Context
 
-Services instrumented with OpenTelemetry pass the trace on in the W3C `traceparent` header rather than in `x-request-id`. With the `openTelemetry` option on, the SDK reads `traceparent` on the way in, and the trace id it names becomes the request's trace id. On the way out, it sends `traceparent` beside `x-request-id`. A Nest service then joins the traces the services around it share, whatever language they're written in. See [Running beside OpenTelemetry](/observability/opentelemetry#running-beside-opentelemetry).
+Serviceهایی که با OpenTelemetry Instrument شده‌اند، Trace را به‌جای `x-request-id` در Header `traceparent` استاندارد W3C منتقل می‌کنند. با روشن بودن گزینهٔ `openTelemetry`، SDK در مسیر ورودی `traceparent` را می‌خواند و Trace ID موجود در آن به Trace ID مربوط به Request تبدیل می‌شود. در مسیر خروجی نیز `traceparent` را در کنار `x-request-id` ارسال می‌کند. به این ترتیب یک Service Nest به Traceهای مشترک Serviceهای پیرامون خود، با هر زبانی که نوشته شده باشند، می‌پیوندد. بخش [اجرا در کنار OpenTelemetry](/observability/opentelemetry#اجرا-در-کنار-opentelemetry) را ببینید.
 
-#### From the browser
+#### از مرورگر
 
-A trace can also start in the browser. A page running the browser SDK, `@nestjs/observe-browser`, sends its page view's trace id with its calls to your API, in the W3C `traceparent` header with an `observe` member in `tracestate`. From `@nestjs/observe` 0.3.30, the default `traceIdGenerator` reports a request under that trace, ahead of `x-request-id`, so the page view and the Nest requests it caused are one trace. Nothing else sends that member, so an application that never runs the browser SDK names its requests exactly as before.
+یک Trace می‌تواند از مرورگر نیز شروع شود. صفحه‌ای که Browser SDK یعنی `@nestjs/observe-browser` را اجرا می‌کند، Trace ID بازدید صفحهٔ خود را همراه با فراخوانی‌های API شما در Header `traceparent` استاندارد W3C در کنار عضو `observe` در `tracestate` ارسال می‌کند. از `@nestjs/observe` نسخهٔ 0.3.30 به بعد، `traceIdGenerator` پیش‌فرض هر Request را تحت همان Trace و با اولویت بالاتر از `x-request-id` گزارش می‌دهد، بنابراین بازدید صفحه و Requestهای Nest ناشی از آن یک Trace واحد هستند. هیچ ابزار دیگری آن عضو را ارسال نمی‌کند، بنابراین برنامه‌ای که هرگز Browser SDK را اجرا نکند Requestهای خود را دقیقاً مانند قبل نام‌گذاری می‌کند.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/browser-trace.webp" alt="A page view's trace, with the Nest request under the call that made it" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/browser-trace.webp" alt="Trace مربوط به یک بازدید صفحه همراه با Request Nest زیر فراخوانی ایجادکنندهٔ آن" /></figure>
 
-What it takes depends on where the API is served from:
+نیازهای پیکربندی به محل ارائهٔ API بستگی دارد:
 
-- **Same origin** - the frontend and the API are served from one origin: nothing to configure.
-- **Another origin** - list the API's origin in the browser SDK's `tracePropagationTargets`, and let your API's CORS configuration accept the `traceparent` and `tracestate` request headers.
-- **A `traceIdGenerator` of your own** replaces the default, and this adoption with it.
+- **همان Origin**: اگر Frontend و API از یک Origin ارائه می‌شوند، نیازی به پیکربندی نیست.
+- **Origin دیگر**: Origin مربوط به API را در `tracePropagationTargets` در Browser SDK فهرست کنید و در پیکربندی CORS مربوط به API خود، Request Headerهای `traceparent` و `tracestate` را مجاز کنید.
+- اگر **یک `traceIdGenerator` سفارشی** را جایگزین پیاده‌سازی پیش‌فرض کنید، Trace ID مرورگر دیگر به‌صورت خودکار پذیرفته نمی‌شود.
 
-See [Frontend monitoring](https://www.observe.nestjs.com/documentation/frontend#joining-the-trace 'Joining the trace') for the browser side, and [The web frontend](/observability/dashboard#the-web-frontend) for what the dashboard does with the joined trace.
+برای سمت مرورگر بخش [پایش Frontend](https://www.observe.nestjs.com/documentation/frontend#joining-the-trace 'Joining the trace') و برای کارهایی که داشبورد با Trace متصل‌شده انجام می‌دهد بخش [Frontend وب](/observability/dashboard#frontend-وب) را ببینید.
 
 #### gRPC
 
-gRPC has no headers, only metadata. On `@nestjs/microservices` 12.3.3 or later, the trace id travels in it on its own: the SDK adds the current trace id as `x-request-id` metadata to every call made through a `ClientGrpc` registered as a provider (e.g., with `ClientsModule`), and the default `traceIdGenerator` of the gRPC service adopts it, so no application code is needed. Metadata you pass to a call yourself wins: an `x-request-id` in it is the one the service adopts. With the [`openTelemetry`](/observability/opentelemetry#running-beside-opentelemetry) option on, the metadata carries a W3C `traceparent` too, so a gRPC server instrumented with OpenTelemetry, in any language, continues the trace.
+پروتکل gRPC Header ندارد و تنها از Metadata استفاده می‌کند. در `@nestjs/microservices` نسخهٔ 12.3.3 یا بالاتر، Trace ID به‌صورت خودکار در آن منتقل می‌شود: SDK مقدار Trace ID فعلی را به‌عنوان Metadata `x-request-id` به هر فراخوانی انجام‌شده از طریق یک `ClientGrpc` ثبت‌شده به‌عنوان Provider (برای مثال با `ClientsModule`) اضافه می‌کند و `traceIdGenerator` پیش‌فرض در Service gRPC آن را می‌پذیرد؛ بنابراین نیازی به کد برنامه نیست. Metadata ارسال‌شده توسط خودتان در یک فراخوانی اولویت دارد: مقدار `x-request-id` موجود در آن همان چیزی است که Service می‌پذیرد. با روشن بودن گزینهٔ [`openTelemetry`](/observability/opentelemetry#opentelemetry)، Metadata یک `traceparent` استاندارد W3C را نیز حمل می‌کند تا یک gRPC Server Instrument شده با OpenTelemetry، به هر زبانی، Trace را ادامه دهد.
 
-On earlier versions, the caller attaches the trace id as metadata, and the gRPC service overrides `traceIdGenerator` to read it back out, since the default generator doesn't read gRPC metadata there:
+در نسخه‌های قدیمی‌تر، فراخوانی‌کننده Trace ID را به‌عنوان Metadata ضمیمه می‌کند و Service gRPC تابع `traceIdGenerator` را برای خواندن دوبارهٔ آن بازنویسی می‌کند، زیرا Generator پیش‌فرض در آنجا Metadata مربوط به gRPC را نمی‌خواند:
 
 ```typescript
 @@filename(caller)
@@ -111,24 +111,24 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule({
 });
 ```
 
-See the [gRPC](/microservices/grpc) chapter for how metadata is read and written on both sides of a call.
+برای نحوهٔ خواندن و نوشتن Metadata در هر دو سمت یک فراخوانی، فصل [gRPC](/microservices/grpc) را ببینید.
 
-#### TCP, Redis, NATS, and other microservice transports
+#### TCP، Redis، NATS و سایر Microservice Transportها
 
-Every built-in microservice transport carries the trace id on its own, once both services run a recent enough `@nestjs/microservices`, with `@nestjs/observe` 0.3.0 or later:
+تمام Microservice Transportهای داخلی به‌محض اینکه هر دو Service نسخهٔ به‌اندازهٔ کافی جدیدی از `@nestjs/microservices` را به‌همراه `@nestjs/observe` نسخهٔ 0.3.0 یا بالاتر اجرا کنند، Trace ID را به‌صورت خودکار حمل می‌کنند:
 
-| Transport  | From `@nestjs/microservices`               | The trace id travels                 |
+| Transport  | از `@nestjs/microservices`                 | نحوهٔ انتقال Trace ID                |
 | ---------- | ------------------------------------------ | ------------------------------------ |
-| TCP, Redis | 12.0.4                                     | inside the packet                    |
-| NATS       | 12.3.3                                     | as a message header                  |
-| Kafka      | 12.3.3                                     | as a record header                   |
-| RabbitMQ   | 12.3.3                                     | in the message's `headers` property  |
-| MQTT       | 12.3.3, over MQTT 5 (`protocolVersion: 5`) | as a user property                   |
-| gRPC       | 12.3.3                                     | as call metadata (see [gRPC](#grpc)) |
+| TCP، Redis | 12.0.4                                     | درون Packet                          |
+| NATS       | 12.3.3                                     | به‌عنوان Header پیام                 |
+| Kafka      | 12.3.3                                     | به‌عنوان Record Header               |
+| RabbitMQ   | 12.3.3                                     | در Property `headers` پیام           |
+| MQTT       | 12.3.3، روی MQTT 5 (`protocolVersion: 5`)  | به‌عنوان User Property               |
+| gRPC       | 12.3.3                                     | به‌عنوان Call Metadata (بخش [gRPC](#grpc) را ببینید) |
 
-The SDK attaches the current trace id, as `x-request-id`, to every packet sent through a `ClientProxy` registered as a provider (e.g., with `ClientsModule`), and the default `traceIdGenerator` on the receiving side adopts it, so no application code is needed. On the transports that carry it as a header, a header of the same name that your code sets itself, on a record builder or in the client's `headers` or `userProperties` option, wins over the SDK's. Because the id is a plain `x-request-id` header there, a service that isn't written with Nest can read it, or send one to a Nest service. With the [`openTelemetry`](/observability/opentelemetry#running-beside-opentelemetry) option on, a W3C `traceparent` travels beside it the same way, so such a service instrumented with OpenTelemetry, in any language, continues the trace.
+SDK مقدار Trace ID فعلی را با نام `x-request-id` به هر Packet ارسالی از طریق یک `ClientProxy` ثبت‌شده به‌عنوان Provider (برای مثال با `ClientsModule`) ضمیمه می‌کند و `traceIdGenerator` پیش‌فرض در سمت گیرنده آن را می‌پذیرد؛ بنابراین نیازی به کد برنامه نیست. در Transportهایی که آن را به‌عنوان Header حمل می‌کنند، Header هم‌نامی که کد خودتان روی یک Record Builder یا در گزینهٔ `headers` یا `userProperties` مربوط به Client تنظیم کند بر مقدار SDK اولویت دارد. ازآنجاکه شناسه در آنجا یک Header سادهٔ `x-request-id` است، یک Service غیر Nest نیز می‌تواند آن را بخواند یا به یک Service Nest ارسال کند. با روشن بودن گزینهٔ [`openTelemetry`](/observability/opentelemetry#opentelemetry)، یک `traceparent` استاندارد W3C نیز به همین شیوه در کنار آن منتقل می‌شود تا یک Service Instrument شده با OpenTelemetry، به هر زبانی، بتواند Trace را ادامه دهد.
 
-On an earlier `@nestjs/microservices`, and over MQTT 3.1.1, which has no user properties, the trace id doesn't travel on its own, and each service starts its own trace. If you can't upgrade, forward the id in a header the transport does carry (`NatsRecordBuilder#setHeaders()`, `RmqRecordBuilder#setOptions({{ '{' }} headers {{ '}' }})`, a Kafka message's `headers`), and override `traceIdGenerator` to read it back from the context the transport hands it:
+در نسخه‌های قدیمی‌تر `@nestjs/microservices` و همچنین روی MQTT 3.1.1 که User Property ندارد، Trace ID به‌صورت خودکار منتقل نمی‌شود و هر Service، Trace خودش را آغاز می‌کند. اگر نمی‌توانید ارتقا دهید، شناسه را در Header پشتیبانی‌شده توسط Transport ارسال کنید (`NatsRecordBuilder#setHeaders()`، `RmqRecordBuilder#setOptions({{ '{' }} headers {{ '}' }})`، یا `headers` یک پیام Kafka) و `traceIdGenerator` را بازنویسی کنید تا آن را از Context ارائه‌شده توسط Transport بخواند:
 
 ```typescript
 @@filename(app.module)
@@ -141,17 +141,17 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule({
 });
 ```
 
-The generator receives the transport's context object, so the same code works for request-response (`send()`) and event-based (`emit()`) messages. A custom transport carries the id like the built-in ones when its client sends a packet's `metadata` along with it, and its context returns that from a `getMetadata()` method: the default generator adopts an `x-request-id` from there.
+این Generator شیء Context مربوط به Transport را دریافت می‌کند؛ بنابراین همین کد هم برای پیام‌های Request-Response (`send()`) و هم برای پیام‌های مبتنی بر Event (`emit()`) کار می‌کند. یک Transport سفارشی هنگامی که Client آن مقدار `metadata` یک Packet را همراه آن ارسال کند و Context آن این مقدار را از متد `getMetadata()` برگرداند، دقیقاً مانند Transportهای داخلی شناسه را حمل می‌کند: Generator پیش‌فرض مقدار `x-request-id` را از آنجا می‌پذیرد.
 
-> warning **Warning** The same `traceIdGenerator` is called with HTTP requests and RPC contexts alike. In a [hybrid application](/faq/hybrid-application) that serves both HTTP and a microservice transport, write the generator defensively: check for `headers` first, then fall back to the transport's context.
+> warning **هشدار** همان `traceIdGenerator` هم برای HTTP Requestها و هم برای RPC Contextها فراخوانی می‌شود. در یک [برنامهٔ Hybrid](/faq/hybrid-application) که هم HTTP و هم یک Microservice Transport را ارائه می‌دهد، Generator را به‌صورت تدافعی بنویسید: ابتدا `headers` را بررسی کنید و اگر وجود نداشت، از Context مربوط به Transport استفاده کنید.
 
 #### GraphQL
 
-No extra configuration is needed when the GraphQL server sits behind the same service's HTTP layer. It joins whatever trace the HTTP agent already opened for that request, which may itself have been propagated via `x-request-id` as described above. Only operations with no enclosing HTTP trace, such as a subscription over a raw WebSocket, need separate handling, and there's currently no built-in propagation hook for that case.
+هنگامی که GraphQL Server پشت لایهٔ HTTP همان Service قرار دارد، نیازی به پیکربندی اضافه نیست. GraphQL Server به همان Trace می‌پیوندد که HTTP Agent پیش‌تر برای آن Request باز کرده است. همان‌طور که در بالا توضیح دادیم، ممکن است این Trace از طریق `x-request-id` منتشر شده باشد. تنها Operationهایی که هیچ HTTP Trace دربرگیرنده‌ای ندارند، مانند یک Subscription روی WebSocket خام، به مدیریت جداگانه نیاز دارند و در حال حاضر برای انتشار Trace ID در این حالت Hook داخلی وجود ندارد.
 
-#### Queue jobs (BullMQ and Bull)
+#### Jobهای Queue (BullMQ و Bull)
 
-Queue propagation is automatic. When a job is added from inside a traced operation (a request handler, an RPC handler, another job), the SDK stamps the current trace id onto the job's options, and the processor that picks the job up runs under that id instead of minting its own. The request and every job it enqueued render as one trace, with no application code involved:
+انتشار در Queue خودکار است. هنگامی که یک Job از درون یک Operation در حال Trace (یک Request Handler، یک RPC Handler یا Job دیگر) اضافه می‌شود، SDK مقدار Trace ID فعلی را روی گزینه‌های Job ثبت می‌کند و پردازنده‌ای که Job را برمی‌دارد به‌جای تولید شناسهٔ جدید، تحت همان شناسه اجرا می‌شود. Request و تمام Jobهایی که در صف گذاشته است بدون هیچ کد اضافه‌ای به‌صورت یک Trace واحد نمایش داده می‌شوند:
 
 ```typescript
 @@filename(orders.controller)
@@ -164,28 +164,28 @@ async create(@Body() dto: CreateOrderDto) {
 }
 ```
 
-This works the same way for `@nestjs/bullmq` and `@nestjs/bull`, for `add()` and `addBulk()`, and whether the worker runs in the same process as the producer or in a separate service: the id travels through Redis with the job. A retried job keeps the id it was enqueued with, so every attempt lands in the same trace.
+این قابلیت در `@nestjs/bullmq` و `@nestjs/bull` برای هر دو متد `add()` و `addBulk()` یکسان عمل می‌کند، چه Worker در همان Process تولیدکننده اجرا شود و چه در یک Service جداگانه: شناسه همراه با Job از طریق Redis منتقل می‌شود. هر Job هنگام تلاش مجدد، همان شناسه‌ای را که با آن در صف گذاشته شده حفظ می‌کند؛ بنابراین تمام تلاش‌ها در همان Trace قرار می‌گیرند.
 
-Two cases deliberately start a trace of their own:
+دو حالت به‌عمد Trace اختصاصی خود را آغاز می‌کنند:
 
-- **Repeatable jobs and `@nestjs/schedule` handlers.** A schedule outlives the operation that registered it, so each firing is its own trace rather than part of an ever-growing trace attached to whichever request set the schedule up.
-- **Jobs added outside any traced operation**, e.g., from a bootstrap hook or a plain script. There is no trace to inherit.
+- **Jobهای تکرارشونده و Handlerهای `@nestjs/schedule`.** یک زمان‌بندی فراتر از عمر Operation ثبت‌کنندهٔ آن باقی می‌ماند؛ بنابراین هر اجرا Trace اختصاصی خودش را دارد نه اینکه بخشی از یک Trace بی‌انتها متصل به Request تنظیم‌کنندهٔ زمان‌بندی باشد.
+- **Jobهای اضافه‌شده خارج از هر Operation در حال Trace**، برای مثال از یک Bootstrap Hook یا یک Script ساده. در اینجا هیچ Trace فعالی برای به ارث بردن وجود ندارد.
 
-> info **Hint** The trace id is stored under the `observeTraceId` job option. To attach a job to a trace the SDK did not see (e.g., one enqueued by a non-Nest producer), set that option yourself when adding the job.
+> info **نکته** Trace ID زیر گزینهٔ `observeTraceId` در Job ذخیره می‌شود. برای متصل کردن یک Job به یک Trace خارجی که SDK آن را ندیده است (برای مثال، موردی که توسط یک تولیدکنندهٔ غیر Nest در صف گذاشته شده)، هنگام افزودن Job این گزینه را خودتان تنظیم کنید.
 
-With the [`openTelemetry`](/observability/opentelemetry#running-beside-opentelemetry) option on, from `@nestjs/observe` 0.3.23, a job also carries the W3C trace context it was added in, under the `observeTraceparent` job option, and the processor runs in it. An OpenTelemetry SDK in the process that runs the job then continues the request's trace: the job's spans in your OpenTelemetry backend, and the services the job calls, are in the same trace as the request, as the job is in Observe. With BullMQ's own OpenTelemetry add-on, [`bullmq-otel`](https://www.npmjs.com/package/bullmq-otel), on the queue and the worker, the processor runs in the consumer span the add-on opens, a span of the same trace, and from `@nestjs/observe` 0.3.24 the job's spans nest under it.
+با روشن بودن گزینهٔ [`openTelemetry`](/observability/opentelemetry#opentelemetry)، از `@nestjs/observe` نسخهٔ 0.3.23 به بعد، یک Job همچنین W3C Trace Context زمان افزوده شدن خود را زیر گزینهٔ `observeTraceparent` حمل می‌کند و پردازنده در آن اجرا می‌شود. به این ترتیب یک OpenTelemetry SDK در Process اجراکنندهٔ Job، Trace مربوط به Request را ادامه می‌دهد: Spanهای Job در Backend مربوط به OpenTelemetry شما و Serviceهایی که Job فراخوانی می‌کند در همان Trace مربوط به Request قرار می‌گیرند، درست همان‌طور که Job در Observe قرار دارد. با افزونهٔ OpenTelemetry اختصاصی BullMQ یعنی [`bullmq-otel`](https://www.npmjs.com/package/bullmq-otel) روی Queue و Worker، پردازنده در Span مصرف‌کننده‌ای که این افزونه باز می‌کند (یکی از Spanهای همان Trace) اجرا می‌شود و از `@nestjs/observe` نسخهٔ 0.3.24 به بعد، Spanهای Job زیر آن تودرتو می‌شوند.
 
-> warning **Warning** Trace inheritance for jobs requires `@nestjs/observe` 0.3.0 or later on **both** the service that adds the job and the service that processes it. With an older producer, jobs carry no id and each run opens its own trace, as before.
+> warning **هشدار** به ارث بردن Trace برای Jobها به `@nestjs/observe` نسخهٔ 0.3.0 یا بالاتر در **هر دو** سمت، یعنی هم Service اضافه‌کنندهٔ Job و هم Service پردازش‌کنندهٔ آن، نیاز دارد. با یک تولیدکنندهٔ قدیمی‌تر، Jobها هیچ شناسه‌ای حمل نمی‌کنند و هر اجرا مانند قبل Trace خودش را باز می‌کند.
 
-#### What a trace looks like in the dashboard
+#### یک Trace در داشبورد چگونه به نظر می‌رسد
 
-Once services agree on a trace id, the trace detail page renders every execution that ran under it, across services, requests, and jobs, as one waterfall: nesting depth as indentation, duration as bar length, and horizontal position as when the span ran. When reading it, keep the following in mind:
+به‌محض اینکه Serviceها روی یک Trace ID توافق کنند، صفحهٔ جزئیات Trace تمام اجراهایی را که تحت آن انجام شده (در میان Serviceها، Requestها و Jobها) به‌صورت یک Waterfall واحد نمایش می‌دهد: عمق تودرتو بودن به‌صورت تورفتگی، مدت‌زمان به‌صورت طول نوار و موقعیت افقی به‌صورت زمان اجرای Span. هنگام خواندن آن، نکات زیر را در نظر داشته باشید:
 
-- **Self time** is the number that matters. A span's duration minus the time its children account for is the time the span spent in its own code. Ranking by total duration always puts the controller at the top (it contains everything); ranking by self time surfaces the repository call that actually burned the time. Every execution page carries a spans table sorted this way.
-- **Overlapping children are flagged.** When a span's children sum to more than the span's own duration, they ran concurrently (`Promise.all`, a parallel fan-out) and the row says so.
-- **Failing spans are marked**, and the execution page leads with an error card for the first span that threw - class, message, the trimmed stack trace with the throwing frame marked, and the source lines around it when [`sourceContext`](/observability/sdk#error-source-context) is on.
-- **Logs sit on the trace's clock.** With `forwardLogs` enabled, each line is placed at its offset from the start of the trace and labeled with the span that was in flight when it was written; hovering a line marks that instant on the waterfall.
+- **Self time** عددی است که اهمیت دارد. مدت‌زمان یک Span منهای زمانی که فرزندان آن صرف کرده‌اند، زمانی است که خود آن Span در کد خودش گذرانده است. رتبه‌بندی بر اساس مدت‌زمان کل همیشه Controller را در صدر می‌گذارد (چون همه‌چیز را در بر دارد)؛ رتبه‌بندی بر اساس زمان خالص آن فراخوانی Repository را که واقعاً زمان را مصرف کرده آشکار می‌کند. هر صفحهٔ Execution جدولی از Spanها دارد که به همین ترتیب مرتب شده است.
+- **فرزندان هم‌پوشان علامت‌گذاری می‌شوند.** هنگامی که مجموع زمان فرزندان یک Span از مدت‌زمان خود آن بیشتر شود، یعنی به‌صورت هم‌روند اجرا شده‌اند (`Promise.all`، یک Fan-out موازی) و این موضوع در ردیف مربوط به آن Span مشخص می‌شود.
+- **Spanهای ناموفق علامت‌گذاری می‌شوند** و صفحهٔ Execution با یک کارت خطا برای نخستین Span پرتاب‌کنندهٔ خطا آغاز می‌شود: کلاس خطا، پیام، Stack Trace خلاصه‌شده با علامت‌گذاری Frame پرتاب‌کننده، و خطوط کد منبع اطراف آن هنگام روشن بودن [`sourceContext`](/observability/sdk#error-source-context).
+- **Logها روی محور زمانی Trace قرار می‌گیرند.** با فعال بودن `forwardLogs`، هر خط بر اساس فاصلهٔ زمانی آن از شروع Trace قرار می‌گیرد و با Span در حال اجرا در لحظهٔ ثبت آن برچسب‌گذاری می‌شود؛ Hover روی یک خط، همان لحظه را روی Waterfall مشخص می‌کند.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/traces.webp" alt="Trace waterfall" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/traces.webp" alt="Waterfall مربوط به Trace" /></figure>
 
-From any failed or unusually slow execution, the **Copy agent prompt** button packages the whole page (context, error, stack trace with source, top spans by self time, and logs) as a self-contained markdown prompt for a coding agent. See [Dashboard](/observability/dashboard#handing-a-failure-to-a-coding-agent).
+در صفحهٔ هر Execution ناموفق یا به‌طور غیرعادی کند، دکمهٔ **Copy agent prompt** کل صفحه (بافت، خطا، Stack Trace همراه با کد منبع، برترین Spanها بر اساس زمان خالص و Logها) را به‌صورت یک Prompt مستقل Markdown برای یک Coding Agent بسته‌بندی می‌کند. بخش [داشبورد](/observability/dashboard#داشبورد) را ببینید.

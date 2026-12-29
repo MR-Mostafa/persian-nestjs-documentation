@@ -1,109 +1,109 @@
-### Dashboard
+### داشبورد
 
-Once an application is instrumented and sending data, its project dashboard fills in automatically, with no queries to write and no dashboards to build. This chapter covers what each view shows, how the views relate to each other, and how the features built on top of the telemetry (release verdicts, the GitHub connection, status pages, alerts, the Slack channel, SLOs, issues, the editor extension, and the agent handoff) fit together. For the full reference, see the [NestJS Observe documentation](https://www.observe.nestjs.com/documentation 'NestJS Observe documentation').
+به‌محض اینکه یک برنامه Instrument شود و داده ارسال کند، داشبورد پروژهٔ آن به‌صورت خودکار پر می‌شود، بدون نیاز به نوشتن Query یا ساختن داشبورد. این فصل شرح می‌دهد هر نما چه چیزی را نشان می‌دهد، نماها چه ارتباطی با هم دارند و قابلیت‌های ساخته‌شده روی Telemetry (Verdictهای Release، اتصال به GitHub، صفحات وضعیت، Alertها، کانال Slack، SLOها، Issueها، افزونهٔ ویرایشگر و واگذاری به Agent) چگونه کنار هم قرار می‌گیرند. برای مرجع کامل، [مستندات NestJS Observe](https://www.observe.nestjs.com/documentation 'NestJS Observe documentation') را ببینید.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/dashboard.webp" alt="Project dashboard" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/dashboard.webp" alt="داشبورد پروژه" /></figure>
 
-> info **Hint** Every view described below can be clicked through in the [live demo](https://www.observe-demo.nestjs.com/dashboard 'NestJS Observe live demo'), which runs the dashboard over a generated dataset from a busy service: realistic request volumes, traces with waterfalls, errors, jobs, and alerts. It needs no account and runs entirely in your browser.
+> info **نکته** هر نمایی که در ادامه شرح داده شده در [دموی زنده](https://www.observe-demo.nestjs.com/dashboard 'NestJS Observe live demo') قابل کلیک و بررسی است؛ این دمو داشبورد را روی یک مجموعهٔ دادهٔ تولیدشده از یک Service پررفت‌وآمد اجرا می‌کند: تعداد Requestها در حد ترافیک واقعی، Traceها با Waterfall، خطاها، Jobها و Alertها. نیازی به حساب کاربری ندارد و به‌طور کامل در مرورگر شما اجرا می‌شود.
 
-#### How the views nest
+#### نحوهٔ تودرتو بودن نماها
 
-Almost every telemetry view belongs to one of three levels, and you move between them by clicking through:
+تقریباً هر نمای Telemetry به یکی از سه سطح زیر تعلق دارد و با کلیک روی موارد میان آن‌ها جابه‌جا می‌شوید:
 
-1. **Analytics** - the list view. Every route, job, span, or metric your applications reported in the selected window, aggregated: throughput, latency, failure rate. This is where you notice something.
-2. **Operation** - one route (`GET /orders/:id`), one job name, one span name. The same numbers over time, plus the list of individual executions behind them. This is where you confirm the shape of a problem: constant or spiky, everywhere or one release.
-3. **Execution** - a single request, a single job run, a single span invocation. Its exact duration, status, user, tags, the error it raised, the waterfall of everything it did, and the logs it wrote. This is where you diagnose.
+1. **Analytics**: نمای فهرست. تمام Routeها، Jobها، Spanها یا Metricهایی که برنامه‌های شما در بازهٔ انتخاب‌شده گزارش کرده‌اند، به‌صورت تجمیع‌شده: Throughput، Latency و نرخ شکست. اینجا جایی است که متوجه بروز یک مشکل می‌شوید.
+2. **Operation**: یک Route واحد (`GET /orders/:id`)، یک نام Job یا یک نام Span. همان اعداد در طول زمان، به‌علاوهٔ فهرست اجراهای منفرد پشت آن‌ها. اینجا جایی است که شکل مشکل را تأیید می‌کنید: پیوسته است یا مقطعی، همه‌جا رخ می‌دهد یا فقط در یک Release.
+3. **Execution**: یک Request واحد، یک اجرای Job یا یک فراخوانی Span. مدت‌زمان دقیق، وضعیت، کاربر، Tagها، خطایی که پرتاب کرده، Waterfall تمام کارهایی که انجام داده و Logهایی که نوشته است. اینجا جایی است که عیب‌یابی می‌کنید.
 
-Aggregates tell you _that_ something is wrong and how much it matters; a single execution tells you _why_. Every view shares one control bar (a time range and an optional application filter), and everything on the page follows it.
+آمارهای تجمیع‌شده به شما می‌گویند _مشکلی وجود دارد_ و چقدر اهمیت دارد؛ یک اجرای واحد به شما می‌گوید _چرا_. همهٔ نماها یک نوار کنترل مشترک دارند (بازهٔ زمانی و یک فیلتر اختیاری برای برنامه) و تمام بخش‌های صفحه از آن پیروی می‌کنند.
 
-#### Telemetry views
+#### نماهای Telemetry
 
-| View        | What it shows                                                                                                                                                                                                                                                                                                    |
+| نما         | آنچه نشان می‌دهد                                                                                                                                                                                                                                                                                                |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Requests** | Every HTTP, GraphQL, gRPC, microservice and WebSocket gateway request, broken down by operation. A request detail page compares the call against the route's own baseline ("slower than 95% of calls") and, when the process was struggling, states by how much host pressure slowed this operation.                                          |
-| **Services** | Time spent per NestJS **class and method**, split into own time (with everything awaited subtracted out) and total time. Only instrumented classes appear, so a short list means low coverage, not low traffic.                                                                                               |
-| **Errors**   | Every unhandled error, grouped by operation, with the failure leading the page: class, message, stack trace, and source code. The **Group into defects** switch collapses occurrences with the same class and stack shape into one fingerprinted group with first/last seen and the release that introduced it. See [Error monitoring](/observability/error-monitoring). |
-| **Jobs**     | Background work - queue consumers, cron runs - with queue wait time, attempt number, and failure reason alongside duration and failure rate.                                                                                                                                                                    |
-| **Spans**    | Analytics over the custom spans your code creates with [`TracerService.createSpan()`](/observability/manual-instrumentation), across every route that calls them - "how slow is `OrdersService.recalculate` everywhere", rather than "how slow is this one endpoint". The spans the SDK records on its own are read in each execution's waterfall instead. |
-| **Traces**   | The waterfall for a trace id, across every service that shares it - see [Distributed tracing](/observability/distributed-tracing).                                                                                                                                                                              |
-| **Users**    | Per-user activity when `getUserId` is configured: failure rate per user, calls grouped into the actions they performed, a replay of each action, and the paths between them. A **Group by customer** switch rolls identities up by email domain.                                                                 |
-| **Custom**   | Counters, gauges, and summaries reported through [`TracerService`](/observability/manual-instrumentation#custom-metrics), grouped by metric name and labels.                                                                                                                                                             |
-| **Releases** | Each `serviceVersion` compared against the one before it - error rate, latency, and throughput side by side - with a verdict on whether the deploy made things worse or changed what the code does. See [Releases and their verdicts](/observability/dashboard#releases-and-their-verdicts). |
-| **Logs**     | Everything your services logged (with `forwardLogs` on), correlated to the traces they ran in. On an execution page, each line is placed on the trace's clock next to the span that was in flight.                                                                                                               |
-| **Profiler** | CPU, memory, event loop delay and utilization, and garbage collection per application, with per-instance comparison when an application runs on more than one node. Click a spike on the Memory or Event loop delay chart to see which operations ran at that moment, ranked by deviation from their baseline.   |
-| **Frontend** | What the browser SDK reports from your web frontend: page views, Web Vitals, and JavaScript errors, with the API calls each page waited on. See [The web frontend](/observability/dashboard#the-web-frontend). |
-| **Rules**    | [Production rules](/observability/production-rules): what a request or job may do, checked against every kept trace, with the traces that broke each rule and the release they came from. Paid plans. |
+| **Requests** | هر Request از نوع HTTP، GraphQL، gRPC، Microservice و WebSocket Gateway به تفکیک Operation. صفحهٔ جزئیات یک Request فراخوانی را با خط مبنای خود Route مقایسه می‌کند («کندتر از 95% فراخوانی‌ها») و هنگامی که Process تحت فشار بوده، بیان می‌کند فشار میزبان چقدر این Operation را کند کرده است.                         |
+| **Services** | زمان صرف‌شده به‌ازای هر **کلاس و متد** NestJS، تفکیک‌شده به زمان خالص (با کسر تمام زمان‌های Await) و زمان کل. تنها کلاس‌های Instrument شده نمایش داده می‌شوند، بنابراین فهرست کوتاه به معنای پوشش پایین است، نه ترافیک کم.                                                                                       |
+| **Errors**   | هر خطای مدیریت‌نشده، گروه‌بندی‌شده بر اساس Operation، به‌طوری که خود خطا در بالای صفحه قرار دارد: کلاس، پیام، Stack Trace و کد منبع. کلید **Group into defects** رخدادهایی با کلاس و شکل Stack یکسان را در یک گروه دارای Fingerprint با زمان نخستین/آخرین مشاهده و Release ایجادکنندهٔ آن ادغام می‌کند. بخش [پایش خطا](/observability/error-monitoring) را ببینید. |
+| **Jobs**     | کارهای پس‌زمینه (مصرف‌کننده‌های Queue و اجراهای Cron) به‌همراه زمان انتظار در Queue، شمارهٔ تلاش و دلیل شکست در کنار مدت‌زمان و نرخ شکست.                                                                                                                                                                       |
+| **Spans**    | تحلیل روی Spanهای سفارشی که کد شما با [`TracerService.createSpan()`](/observability/manual-instrumentation) می‌سازد، در تمام Routeهایی که آن‌ها را فراخوانی می‌کنند؛ یعنی «`OrdersService.recalculate` همه‌جا چقدر کند است» به‌جای «این یک Endpoint چقدر کند است». Spanهایی که SDK به‌طور خودکار ثبت می‌کند، در Waterfall هر اجرا خوانده می‌شوند. |
+| **Traces**   | Waterfall مربوط به یک Trace ID در تمام Serviceهایی که آن را به اشتراک می‌گذارند؛ بخش [Distributed Tracing](/observability/distributed-tracing) را ببینید.                                                                                                                                                         |
+| **Users**    | فعالیت به‌ازای هر کاربر هنگام پیکربندی `getUserId`: نرخ شکست به‌ازای هر کاربر، فراخوانی‌های گروه‌بندی‌شده در قالب Actionهایی که انجام داده‌اند، Replay هر Action و مسیرهای میان آن‌ها. کلید **Group by customer** هویت‌ها را بر اساس دامنهٔ ایمیل تجمیع می‌کند.                                                     |
+| **Custom**   | Counterها، Gaugeها و Summaryهای گزارش‌شده از طریق [`TracerService`](/observability/manual-instrumentation#custom-metrics)، گروه‌بندی‌شده بر اساس نام Metric و Labelها.                                                                                                                                          |
+| **Releases** | مقایسهٔ هر `serviceVersion` با نسخهٔ پیش از آن (نرخ خطا، Latency و Throughput کنار هم) به‌همراه یک Verdict دربارهٔ اینکه آیا Deploy اوضاع را بدتر کرده یا رفتار کد را تغییر داده است. بخش [Releaseها و Verdictهای آن‌ها](/observability/dashboard#releaseها-و-verdictهای-آنها) را ببینید.                       |
+| **Logs**     | هر چیزی که Serviceهای شما Log کرده‌اند (با فعال بودن `forwardLogs`)، همبسته‌شده با Traceهایی که در آن‌ها اجرا شده‌اند. در صفحهٔ یک Execution، هر خط روی محور زمانی Trace در کنار Span در حال اجرا قرار می‌گیرد.                                                                                                           |
+| **Profiler** | CPU، حافظه، تأخیر و میزان بهره‌برداری Event Loop و Garbage Collection به‌ازای هر برنامه، با مقایسهٔ هر نمونه هنگام اجرای برنامه روی بیش از یک گره. روی یک جهش در نمودار Memory یا Event loop delay کلیک کنید تا ببینید چه Operationهایی در آن لحظه اجرا می‌شدند، مرتب‌شده بر اساس انحراف از خط مبنا.        |
+| **Frontend** | آنچه Browser SDK از Frontend وب شما گزارش می‌دهد: بازدید صفحات، Web Vitals و خطاهای JavaScript، به‌همراه فراخوانی‌های API که هر صفحه منتظر تکمیل آن‌ها بوده است. بخش [Frontend وب](/observability/dashboard#frontend-وب) را ببینید.                                                                                            |
+| **Rules**    | [قواعد Production](/observability/production-rules): آنچه یک Request یا Job مجاز به انجام آن است، بررسی‌شده روی هر Trace نگهداری‌شده، به‌همراه Traceهایی که هر قاعده را نقض کرده‌اند و Release مبدأ آن‌ها. پلن‌های پولی.                                                                                            |
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/services.webp" alt="Services view" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/services.webp" alt="نمای Services" /></figure>
 
-#### Queries, outbound calls, and captured requests
+#### Queryها، فراخوانی‌های خروجی و Requestهای ضبط‌شده
 
-In a trace's waterfall, a database query or an outbound HTTP request is a row of its own under the method that made it: an icon, the operation (`SELECT orders`, `POST api.stripe.com`), and the statement or URL beside it, visible without hovering. The row's caret opens the full statement laid out by clause, with its placeholders highlighted and a copy button. Values never appear, because the agent removes them before anything is sent. The spans table beneath lists only your application's methods; the agent's query spans are left out and their time counts as the calling method's own, so the table still answers "which of my methods took the time". The **Services** page follows the same rule: drivers (`pg`, `mysql2`, `mongodb`, `http`) are not listed as classes, and a query's wait counts as the own time of the method that ran it.
+در Waterfall یک Trace، هر Query پایگاه‌داده یا HTTP Request خروجی یک ردیف مجزا زیر متدی است که آن را انجام داده: یک آیکون، Operation (`SELECT orders`، `POST api.stripe.com`) و دستور یا URL کنار آن که بدون Hover قابل مشاهده است. فلش ردیف، دستور کامل را به تفکیک بخش‌ها باز می‌کند، همراه با برجسته‌سازی Placeholderها و یک دکمهٔ Copy. مقادیر هرگز نمایش داده نمی‌شوند، زیرا Agent پیش از ارسال هر چیزی آن‌ها را حذف می‌کند. جدول Spanهای زیر آن تنها متد‌های برنامهٔ خودتان را فهرست می‌کند؛ Spanهای Query مربوط به Agent کنار گذاشته می‌شوند و زمان آن‌ها به‌عنوان زمان خالص متد فراخوانی‌کننده محاسبه می‌شود، تا جدول همچنان به پرسش «کدام‌یک از متد‌های من زمان برده است» پاسخ دهد. صفحهٔ **Services** نیز از همین قاعده پیروی می‌کند: Driverها (`pg`، `mysql2`، `mongodb`، `http`) به‌عنوان کلاس فهرست نمی‌شوند و زمان انتظار یک Query به‌عنوان زمان خالص متدی که آن را اجرا کرده محاسبه می‌شود.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/sql.webp" alt="A query opened in the waterfall" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/sql.webp" alt="یک Query بازشده در Waterfall" /></figure>
 
-When the agent kept a request's own inputs (because it failed, or ran past the [`slowerThanMs`](/observability/sdk#capturing-failed-and-slow-requests) threshold you configured), the request's **Details** card has two extra folded rows, *Request headers* and *Request body*. A request with nothing captured has no such rows.
+هنگامی که Agent ورودی‌های یک Request را نگه داشته باشد (به دلیل شکست یا عبور از آستانهٔ [`slowerThanMs`](/observability/sdk#capturing-failed-and-slow-requests) که پیکربندی کرده‌اید)، کارت **Details** آن Request دو ردیف جمع‌شدهٔ اضافه دارد: *Request headers* و *Request body*. هر Request بدون دادهٔ ضبط‌شده چنین ردیف‌هایی ندارد.
 
-#### The service map
+#### نقشهٔ Serviceها
 
-A project's **Activity → Map** page shows how its applications, queues, and databases talk to each other. Applications and queues run left to right in call order, and the databases and external services each one depends on hang beneath it. A line's thickness and the speed of the traffic along it show volume. Soft red marks an error rate above 1%, full red above 5%, and teal means healthy. Hover over any node to isolate what it touches, and click it for its numbers: for a database, the statements the time went to; for an application, what it calls and what calls it, with a link to its requests.
+صفحهٔ **Activity → Map** در یک پروژه نشان می‌دهد برنامه‌ها، Queueها و پایگاه‌داده‌های آن چگونه با هم ارتباط برقرار می‌کنند. برنامه‌ها و Queueها به‌ترتیب فراخوانی از چپ به راست قرار می‌گیرند و پایگاه‌داده‌ها و Serviceهای خارجی که هر کدام به آن‌ها وابسته‌اند زیر آن‌ها قرار می‌گیرند. ضخامت یک خط و سرعت حرکت ترافیک روی آن نشان‌دهندهٔ حجم است. قرمز ملایم نرخ خطای بالای 1%، قرمز پررنگ بالای 5% و سبزآبی وضعیت سالم را نشان می‌دهد. با Hover روی هر گره، ارتباط‌های آن جدا می‌شوند و با کلیک روی آن اعدادش نمایش داده می‌شود: برای یک پایگاه‌داده، دستوراتی که زمان صرف آن‌ها شده است؛ برای یک برنامه، چیزهایی که فراخوانی می‌کند و چیزهایی که آن را فراخوانی می‌کنند، همراه با لینک به Requestهای آن.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/map.webp" alt="Service map" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/map.webp" alt="نقشهٔ Serviceها" /></figure>
 
-The map needs no configuration and collects nothing new. Databases and external hosts come from the agent's [query and outbound-HTTP spans](/observability/sdk#database-queries-and-outbound-http), queues from the jobs an application works, and the dashed lines between applications from executions that share a [trace id](/observability/distributed-tracing). Each application gets one database node per driver, so two services on Postgres usually show as two databases, since nothing on the wire says they share one. An external host, by contrast, is a single node shared by every caller, up to the eight busiest per application.
+این نقشه نیازی به پیکربندی ندارد و دادهٔ جدیدی جمع‌آوری نمی‌کند. پایگاه‌داده‌ها و میزبان‌های خارجی از [Spanهای Query و HTTP خروجی](/observability/sdk#database-queries-and-outbound-http) مربوط به Agent می‌آیند، Queueها از Jobهایی که یک برنامه پردازش می‌کند و خطوط خط‌چین میان برنامه‌ها از اجراهایی که [Trace ID](/observability/distributed-tracing) مشترک دارند. هر برنامه به‌ازای هر Driver یک گرهٔ پایگاه‌داده می‌گیرد؛ بنابراین دو Service روی Postgres معمولاً به‌صورت دو پایگاه‌داده نشان داده می‌شوند، زیرا از داده‌های ردوبدل‌شده در شبکه مشخص نیست که هر دو از یک پایگاه‌داده استفاده می‌کنند. در مقابل، یک میزبان خارجی یک گرهٔ واحد است که میان تمام فراخوانی‌کننده‌ها مشترک است، تا حداکثر هشت میزبان پرکاربرد به‌ازای هر برنامه.
 
-An application with no lines at all is almost always running an SDK older than `0.3.0`, which does not report queries or outbound calls.
+برنامه‌ای که هیچ خطی ندارد تقریباً همیشه SDK قدیمی‌تر از `0.3.0` اجرا می‌کند که Queryها و فراخوانی‌های خروجی را گزارش نمی‌دهد.
 
-> info **Hint** Links between applications are inferred from the most recent requests rather than counted over the whole window. Read a dashed line as "this calls that", not as an exact total.
+> info **نکته** لینک‌های میان برنامه‌ها به‌جای شمارش در کل بازه، از تازه‌ترین Requestها استنتاج می‌شوند. خط‌چین نشان می‌دهد کدام برنامه دیگری را فراخوانی می‌کند، اما تعداد دقیق فراخوانی‌ها را مشخص نمی‌کند.
 
-#### The web frontend
+#### Frontend وب
 
-The backend is half of what a user waits for. The browser SDK, `@nestjs/observe-browser`, reports the other half into the same project, on every plan: each page view with its Web Vitals, the page's `fetch` and XHR calls, and its JavaScript errors, resolved to your source through uploaded source maps. It has adapters for Angular, React, Next.js, and Vue.
+نیمی از زمان انتظار کاربر به Backend مربوط است. Browser SDK یعنی `@nestjs/observe-browser` نیمهٔ دیگر را در تمام پلن‌ها به همان پروژه گزارش می‌دهد: هر بازدید صفحه همراه با Web Vitals آن، فراخوانی‌های `fetch` و XHR صفحه، و خطاهای JavaScript آن که از طریق Source Mapهای بارگذاری‌شده به کد منبع شما نگاشت می‌شوند. این SDK برای Angular، React، Next.js و Vue دارای Adapter است.
 
-<figure><img src="https://www.observe.nestjs.com/docs/frontend/overview.webp" alt="Frontend view" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/frontend/overview.webp" alt="نمای Frontend" /></figure>
 
-A frontend reports into a **browser application**, created on the project's **Applications** page with the origins its pages are served from. Its public key goes into the bundle. Once page views arrive, they show up across the dashboard:
+یک Frontend داده‌های خود را به یک **Browser Application** گزارش می‌دهد که در صفحهٔ **Applications** پروژه همراه با Originهایی که صفحاتش از آن‌ها ارائه می‌شوند ساخته می‌شود. کلید عمومی آن در Bundle قرار می‌گیرد. به‌محض رسیدن بازدید صفحات، در سراسر داشبورد دیده می‌شوند:
 
-- **Frontend** shows page views, each Web Vital at p75 with its rating, a 0-100 Performance Score, JavaScript errors per 1,000 page views, crash-free sessions, and the routes most worth fixing.
-- **Errors** and **Spans** list the frontend's errors and custom spans beside the backend's, or either source alone.
-- **Releases** judges each browser release against the one before it, as it does for a service.
-- A **trace** that a page started leads with the page view, and each request to your Nest API sits under the call that made it. See [From the browser](/observability/distributed-tracing#from-the-browser).
+- **Frontend** بازدید صفحات، هر Web Vital در صدک p75 همراه با امتیاز آن، یک Performance Score از 0 تا 100، خطاهای JavaScript به‌ازای هر 1,000 بازدید صفحه، Sessionهای بدون توقف ناگهانی و Routeهایی را که بیشترین ارزش اصلاح را دارند نشان می‌دهد.
+- **Errors** و **Spans** خطاها و Spanهای سفارشی Frontend را در کنار Backend، یا هر منبع را به‌تنهایی فهرست می‌کنند.
+- **Releases** هر Release مرورگر را مانند یک Service در برابر نسخهٔ پیش از آن ارزیابی می‌کند.
+- یک **Trace** آغازشده از یک صفحه با بازدید صفحه شروع می‌شود و هر Request به API Nest شما زیر فراخوانی ایجادکنندهٔ آن قرار می‌گیرد. بخش [از مرورگر](/observability/distributed-tracing#از-مرورگر) را ببینید.
 
-Because the page and the API share a trace, three views connect them. A route's drawer follows a slow largest paint into the Nest operation it waited on. The Frontend page ranks the clicks whose API calls cost the backend the most server time. A Nest endpoint's page lists the frontend pages that call it, which is worth reading before you change its controller.
+ازآنجاکه صفحه و API یک Trace مشترک دارند، سه نما آن‌ها را به هم پیوند می‌دهند. کشوی جزئیات یک Route، یک Largest Paint کند را تا Operation مربوط به Nest دنبال می‌کند که صفحه منتظر آن بوده است. صفحهٔ Frontend کلیک‌هایی را رتبه‌بندی می‌کند که فراخوانی‌های API آن‌ها بیشترین زمان Server را به Backend تحمیل کرده‌اند. صفحهٔ یک Endpoint در Nest صفحات Frontend فراخوانی‌کنندهٔ آن را فهرست می‌کند که پیش از تغییر Controller آن ارزش خواندن دارد.
 
-A page view counts as 5 Observability Events, and a JavaScript error or a custom span as 1. The `fetch` and XHR calls inside a page view are free. For setup, sampling, privacy, and source maps, see [Frontend monitoring](https://www.observe.nestjs.com/documentation/frontend 'NestJS Observe frontend monitoring').
+هر بازدید صفحه معادل 5 Observability Event و هر خطای JavaScript یا Span سفارشی معادل 1 Event محاسبه می‌شود. فراخوانی‌های `fetch` و XHR درون یک بازدید صفحه رایگان هستند. برای راه‌اندازی، Sampling، حریم خصوصی و Source Mapها، بخش [پایش Frontend](https://www.observe.nestjs.com/documentation/frontend 'NestJS Observe frontend monitoring') را ببینید.
 
-#### Releases and their verdicts
+#### Releaseها و Verdictهای آن‌ها
 
-The **Releases** view lists every `serviceVersion` your applications reported. Open one and it leads with a **verdict**: whether the deploy made things worse, and whether anything behaves differently since, in one word and one sentence.
+نمای **Releases** هر `serviceVersion` گزارش‌شده توسط برنامه‌های شما را فهرست می‌کند. یکی را باز کنید تا در ابتدا یک **Verdict** ببینید: اینکه آیا Deploy اوضاع را بدتر کرده و آیا از آن پس چیزی رفتار متفاوتی دارد، در یک کلمه و یک جمله.
 
-- **Regression** - server errors (5xx) rose across the release boundary by more than noise.
-- **Changed** - server errors didn't rise, but the release does something new: an error group first seen in it, a route that went quiet, or a change in what the code calls.
-- **Clean** - none of that. The sentence says what was compared, so a clean verdict over too little telemetry doesn't read as more than it is.
-- **Not enough data** - too few requests either side to judge.
+- **Regression**: خطاهای Server (5xx) پس از انتشار این Release در مقایسه با قبل، بیش از حد نوسان‌های عادی افزایش یافته‌اند.
+- **Changed**: خطاهای Server افزایش نیافته‌اند، اما Release کار جدیدی انجام می‌دهد: یک گروه خطا که نخستین بار در آن دیده شده، یک Route که دیگر Request دریافت نمی‌کند یا تغییری در چیزهایی که کد فراخوانی می‌کند.
+- **Clean**: هیچ‌یک از این‌ها. جملهٔ همراه Verdict مشخص می‌کند چه چیزی مقایسه شده است تا در صورت کمبود داده‌های Telemetry، از نتیجهٔ Clean برداشتی فراتر از شواهد موجود نداشته باشید.
+- **Not enough data**: تعداد Requestها در دو طرف برای قضاوت بسیار کم است.
 
-Under the verdict is the evidence it rests on: the error groups first seen in the release, the routes that served steadily before the boundary and nothing after (requests are never sampled, so a route that went quiet really stopped), the outbound hosts, query shapes, and methods only one side of the boundary called, and caveats to read first - sampled spans, or a rolling deploy whose numbers describe a mix of versions.
+زیر Verdict شواهد پشتوانهٔ آن قرار دارد: گروه‌های خطایی که نخستین بار در این Release دیده شده‌اند، Routeهایی که پیش از مرز به‌طور پیوسته پاسخ می‌دادند و پس از آن هیچ ترافیکی نداشته‌اند (Requestها هرگز Sample نمی‌شوند، بنابراین اگر ترافیکی برای یک Route نمی‌بینید، یعنی واقعاً دیگر Request دریافت نمی‌کند)، میزبان‌های خروجی، الگوهای Query و متدهایی که تنها در یک طرف مرز فراخوانی شده‌اند، و ملاحظاتی که ابتدا باید خواند؛ مانند Spanهای Sample شده یا یک Rolling Deploy که اعداد آن ترکیبی از نسخه‌ها را نشان می‌دهند.
 
-**What changed in the code** then lists the queries, outbound calls, and methods whose behavior moved by more than noise: **New** or **Gone**, a statement made **44×** more often per request - a new N+1 usually reads exactly like this, long before it moves a p95 - or a method whose own time is **7.6× slower**. A call the release added, or now makes more often, offers **Pin as a rule**, which starts a [production rule](/observability/production-rules) that names the next release to break it. None of this collects anything extra: it reads the same request rows and per-method telemetry as the rest of the dashboard. An agent gets the same verdict over the [MCP server](/observability/mcp-server) with `get_release_verdict`.
+سپس بخش **What changed in the code** آن دسته از Queryها، فراخوانی‌های خروجی و متدهایی را فهرست می‌کند که تغییر رفتارشان فراتر از نوسان‌های عادی بوده است: **New** یا **Gone**، دستوری که **44×** بیشتر به‌ازای هر Request اجرا می‌شود (یک N+1 جدید معمولاً دقیقاً همین‌گونه دیده می‌شود، خیلی پیش از آنکه p95 را جابه‌جا کند) یا متدی که زمان خالص اجرای آن **7.6×** شده است. برای فراخوانی‌هایی که Release اضافه کرده یا اکنون بیشتر انجام می‌دهد، گزینهٔ **Pin as a rule** فرم ایجاد یک [قاعدهٔ Production](/observability/production-rules) را باز می‌کند. این قاعده مشخص می‌کند کدام Release بعدی آن را نقض می‌کند. هیچ‌یک از این‌ها دادهٔ اضافه‌ای جمع‌آوری نمی‌کند: همان ردیف‌های Request و Telemetry هر متد را می‌خواند که بقیهٔ داشبورد می‌خواند. یک Agent همین Verdict را از طریق [MCP Server](/observability/mcp-server) با `get_release_verdict` دریافت می‌کند.
 
-#### Pull requests and GitHub
+#### Pull Requestها و GitHub
 
-On paid plans, a project's Admin can connect it to GitHub from the project's **Settings**: install the NestJS Observe app, then pick the repositories that hold the project's code. Observe matches a release to its pull requests by commit, so the version an application reports has to be the commit, or end with it: `9fceb02` and `1.42.0+9fceb02` both work, and `1.42.0` alone doesn't. The SDK usually reports the commit on its own - see [Authenticating and identifying the application](/observability/sdk#authenticating-and-identifying-the-application).
+در پلن‌های پولی، Admin پروژه می‌تواند آن را از بخش **Settings** پروژه به GitHub متصل کند: برنامهٔ NestJS Observe را نصب کنید و سپس مخازنی را که کد پروژه در آن‌ها قرار دارد انتخاب کنید. Observe هر Release را بر اساس Commit با Pull Requestهای آن تطبیق می‌دهد؛ بنابراین نسخه‌ای که برنامه گزارش می‌دهد باید خود Commit باشد یا به آن ختم شود: `9fceb02` و `1.42.0+9fceb02` هر دو کار می‌کنند، اما `1.42.0` به‌تنهایی کار نمی‌کند. SDK معمولاً خودکار Commit را گزارش می‌دهد؛ بخش [احراز هویت و شناسایی برنامه](/observability/sdk#authenticating-and-identifying-the-application) را ببینید.
 
-The connection does four things:
+این اتصال چهار کار انجام می‌دهد:
 
-- **Pull requests in each release.** A release lists the pull requests it shipped, with their numbers, titles, and authors: on the **Releases** page, on an error's panel for the release it was first seen in, on an issue's incident record, and on an alert that started right after a release. The list is every pull request merged into the same branch since the release before. It is a place to start looking, not a verdict on which one caused an error.
-- **Fix checks.** Put the address of an error's or an issue's page in a pull request's description, or the issue's key as `Observe: STO-042`. After the change is merged and deployed, Observe comments on the pull request with what production says: **Fixed**, **Not fixed**, or **Not enough data**. It answers **Fixed** once the releases with the change have served enough requests for the error to have happened at least five times at its old rate, and never sooner than 30 minutes after the change went live. It keeps watching for 7 days, and comments again if the error returns.
-- **Comments about a bad release.** When a release makes production clearly worse, its pull requests get a comment naming the routes that got worse and by how much, even when they link no error. For a service, that means a route's server errors or average response time at least doubled against the 24 hours before the release, on the release's own requests, and it lasted. A release that does well gets no comment, and you can switch these comments off in the project's settings. The same news can go to the project's [Slack channel](/observability/dashboard#a-projects-slack-channel), which has a switch of its own.
-- **What an open pull request changes.** While a pull request is open, a comment says what the methods and routes it changes do in production, so its reviewer knows which lines matter most. This one needs a step in your CI, described below.
+- **Pull Requestها در هر Release.** هر Release فهرست Pull Requestهایی را که عرضه کرده، به‌همراه شماره، عنوان و نویسندهٔ آن‌ها نشان می‌دهد: در صفحهٔ **Releases**، در پنل یک خطا برای نخستین Release حاوی آن خطا، در گزارش حادثهٔ یک Issue و در Alert آغازشده بلافاصله پس از یک Release. این فهرست شامل تمام Pull Requestهایی است که از Release قبلی تاکنون در همان شاخه Merge شده‌اند. این نقطهٔ شروعی برای بررسی است، نه حکمی دربارهٔ اینکه کدام‌یک باعث خطا شده است.
+- **بررسی اصلاح.** نشانی صفحهٔ یک خطا یا Issue را در توضیحات یک Pull Request قرار دهید، یا کلید Issue را به شکل `Observe: STO-042` بنویسید. پس از Merge و Deploy شدن تغییر، Observe نتیجهٔ بررسی داده‌های Production را در قالب یک دیدگاه روی Pull Request ثبت می‌کند: **Fixed**، **Not fixed** یا **Not enough data**. Observe تنها زمانی پاسخ **Fixed** می‌دهد که Releaseهای حاوی تغییر به تعداد کافی Request پاسخ داده باشند، به‌طوری که اگر خطا با نرخ قبلی ادامه داشت، انتظار می‌رفت دست‌کم پنج بار رخ دهد. این پاسخ هرگز زودتر از 30 دقیقه پس از انتشار تغییر در Production داده نمی‌شود. Observe به مدت 7 روز به پایش ادامه می‌دهد و اگر خطا بازگردد دوباره دیدگاه می‌گذارد.
+- **دیدگاه دربارهٔ یک Release بد.** هنگامی که یک Release محیط Production را به‌وضوح بدتر کند، Pull Requestهای آن دیدگاهی دریافت می‌کنند که Routeهای بدترشده و میزان افت آن‌ها را نام می‌برد، حتی اگر به هیچ خطایی لینک نشده باشند. برای یک Service، این به آن معناست که خطاهای Server یا میانگین زمان پاسخ یک Route نسبت به 24 ساعت پیش از Release، روی Requestهای خود همان Release، دست‌کم دو برابر شده و این وضعیت ادامه داشته است. Release موفق دیدگاهی دریافت نمی‌کند و می‌توانید این دیدگاه‌ها را در تنظیمات پروژه خاموش کنید. همین خبر می‌تواند به [کانال Slack](/observability/dashboard#a-projects-slack-channel) پروژه نیز ارسال شود که کلید مستقل خودش را دارد.
+- **آنچه یک Pull Request باز تغییر می‌دهد.** تا زمانی که یک Pull Request باز است، دیدگاهی بیان می‌کند متد‌ها و Routeهایی که تغییر می‌دهد در Production چه نقشی دارند تا بازبین آن بداند کدام خطوط بیشترین اهمیت را دارند. این مورد به یک گام در CI شما نیاز دارد که در ادامه شرح داده شده است.
 
-<figure><img src="https://www.observe.nestjs.com/docs/github/fixed-comment.webp" alt="A pull request comment saying the error is fixed in production" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/github/fixed-comment.webp" alt="دیدگاه یک Pull Request که اعلام می‌کند خطا در Production برطرف شده است" /></figure>
 
-The comment on an open pull request leads with the share of the project's requests that the changed routes serve. A table then lists each changed method and route, busiest first, with its traffic for each of the last whole days, its response time, and its errors. An [SLO](/observability/dashboard#slos) on a changed route is named too, and comes first, in a warning, when a quarter or less of its error budget is left or its alert is firing. A pull request gets one comment, and new commits update it. When nothing it changes has production data, there is no comment.
+دیدگاه روی یک Pull Request باز با سهم Requestهای پروژه که Routeهای تغییریافته پاسخ می‌دهند آغاز می‌شود. سپس جدولی هر متد و Route تغییریافته را به‌ترتیب پرترافیک‌ترین‌ها فهرست می‌کند، همراه با ترافیک هر یک از روزهای کامل اخیر، زمان پاسخ و خطاهای آن. هر [SLO](/observability/dashboard#slos) روی یک Route تغییریافته نیز نام برده می‌شود و هنگامی که یک‌چهارم یا کمتر از Error Budget آن باقی مانده یا Alert آن در حال اجرا است، در قالب یک هشدار در ابتدا می‌آید. هر Pull Request یک دیدگاه دریافت می‌کند و Commitهای جدید آن را به‌روزرسانی می‌کنند. اگر هیچ‌یک از موارد تغییریافته دادهٔ Production نداشته باشد، دیدگاهی ثبت نمی‌شود.
 
-<figure><img src="https://www.observe.nestjs.com/docs/github/pull-request-impact-comment.webp" alt="A pull request comment saying what share of production requests the changed routes serve" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/github/pull-request-impact-comment.webp" alt="دیدگاه یک Pull Request که نشان می‌دهد Routeهای تغییریافته چه سهمی از Requestهای Production را پاسخ می‌دهند" /></figure>
 
-Your code is read in your own CI, not by Observe, so this comment needs a GitHub Actions workflow. Connect the repository first, then add `.github/workflows/observe.yml`:
+کد شما در CI خودتان خوانده می‌شود نه توسط Observe؛ بنابراین این دیدگاه به یک Workflow در GitHub Actions نیاز دارد. ابتدا مخزن را متصل کنید، سپس `.github/workflows/observe.yml` را اضافه کنید:
 
 ```yaml
 name: Observe
@@ -127,142 +127,142 @@ jobs:
       - uses: nestjs/observe-action@v1
 ```
 
-There is no key to store. With `id-token: write`, GitHub tells Observe which repository and pull request the run belongs to, and it gives no access to your code. The step sends the names of the changed classes and methods, their route paths, and whether each is changed, new, or removed. It sends no code, file names, or commit messages, and it never fails your build.
+نیازی به ذخیرهٔ کلید نیست. با `id-token: write`، GitHub به Observe می‌گوید این اجرا متعلق به کدام مخزن و Pull Request است و هیچ دسترسی به کد شما نمی‌دهد. این گام تنها نام کلاس‌ها و متد‌های تغییریافته، مسیر Routeهای آن‌ها و نوع تغییر هر مورد (تغییریافته، جدید یا حذف‌شده) را ارسال می‌کند. هیچ کد، نام فایل یا پیام Commit ارسال نمی‌کند و هرگز باعث شکست Build شما نمی‌شود.
 
-A change is a method's own code or decorators, or its controller's path. Code that calls a changed method doesn't count, so the comment doesn't list the routes that reach it. When some traces weren't kept, method lines say "at least" and leave out the average, while routes are always counted in full. Pull requests from forks get no comment.
+تغییر شامل کد خود یک متد یا Decoratorهای آن، یا مسیر Controller آن است. کدی که یک متد تغییریافته را فراخوانی می‌کند محاسبه نمی‌شود، بنابراین دیدگاه فهرست Routeهایی را که به آن می‌رسند شامل نمی‌شود. هنگامی که برخی Traceها نگهداری نشده باشند، خطوط متد‌ها عبارت «دست‌کم» را نشان می‌دهند و میانگین را حذف می‌کنند، درحالی‌که Routeها همیشه به‌طور کامل شمارش می‌شوند. Pull Requestهای ارسالی از Forkها دیدگاهی دریافت نمی‌کنند.
 
-The app asks GitHub for one permission, reading and writing pull requests. Error messages and user data are never posted. On a public repository, a fix check says only the result, and comments about a bad release or about what an open pull request changes aren't posted unless an Admin turns full details on for that repository. See [GitHub](https://www.observe.nestjs.com/documentation/github 'NestJS Observe GitHub documentation') for monorepo folders, what is stored, and what to check when a comment is missing.
+این برنامه تنها یک مجوز از GitHub می‌خواهد: خواندن و نوشتن Pull Requestها. پیام‌های خطا و داده‌های کاربران هرگز منتشر نمی‌شوند. در یک مخزن عمومی، بررسی اصلاح تنها نتیجه را بیان می‌کند و دیدگاه‌های مربوط به Release بد یا تغییرات یک Pull Request باز منتشر نمی‌شوند، مگر اینکه Admin جزئیات کامل را برای آن مخزن روشن کند. برای پوشه‌های Monorepo، موارد ذخیره‌شده و نکاتی که هنگام نبود دیدگاه باید بررسی کنید، [مستندات GitHub](https://www.observe.nestjs.com/documentation/github 'NestJS Observe GitHub documentation') را ببینید.
 
-#### Status pages
+#### صفحات وضعیت
 
-On Pro and above, an application can have a public **status page**: its availability and p95 response time for each day your plan keeps, up to 90, at an address you can hand to the people who use it. On the **Applications** list, click the broadcast icon on the application's row, or choose **Status page** from its menu, and switch it on - Write or Admin access is enough. Withdraw it from the same place; publishing it again brings back the same address. **Show response times** is on by default; with it off, the page shows availability alone.
+در پلن Pro و بالاتر، هر برنامه می‌تواند یک **صفحهٔ وضعیت** عمومی داشته باشد: دسترس‌پذیری و زمان پاسخ p95 آن به‌ازای هر روزی که پلن شما نگهداری می‌کند (تا 90 روز)، در نشانی مشخصی که می‌توانید در اختیار کاربران خود بگذارید. در فهرست **Applications**، روی آیکون پخش در ردیف برنامه کلیک کنید یا از منوی آن **Status page** را انتخاب کنید و روشنش کنید؛ دسترسی Write یا Admin کافی است. از همان جا می‌توانید آن را غیرفعال کنید؛ انتشار مجدد آن همان نشانی قبلی را برمی‌گرداند. گزینهٔ **Show response times** به‌صورت پیش‌فرض روشن است؛ با خاموش کردن آن، صفحه تنها دسترس‌پذیری را نشان می‌دهد.
 
-<figure><img src="https://www.observe.nestjs.com/docs/applications/status-page.webp" alt="Status page" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/applications/status-page.webp" alt="صفحهٔ وضعیت" /></figure>
 
-Availability is the share of requests that didn't fail with a server error (5xx); client errors (4xx) don't count against it. A day is **Operational** at 99.5% or more, shows **Elevated errors** from 95%, and **Major errors** below that; a day with fewer than 20 requests shows its figure without a state. The page never shows how much traffic the application gets, and it never calls an application down for something Observe did: a day with no requests recorded says exactly that, and a day when overage collection was paused is marked partially recorded and left out of the figures. The page refreshes every minute and stays out of search engines.
+دسترس‌پذیری برابر است با سهم Requestهایی که با خطای Server (5xx) شکست نخورده‌اند؛ خطاهای Client (4xx) آن را کاهش نمی‌دهند. اگر دسترس‌پذیری روزانه 99.5% یا بیشتر باشد، وضعیت آن روز **Operational** است. در غیر این صورت، اگر دسترس‌پذیری دست‌کم 95% باشد، وضعیت **Elevated errors** و اگر کمتر باشد، **Major errors** است؛ برای روزهایی با کمتر از 20 Request تنها درصد دسترس‌پذیری بدون برچسب وضعیت نمایش داده می‌شود. این صفحه هرگز میزان ترافیک برنامه را نشان نمی‌دهد و هرگز برنامه‌ای را به دلیل مشکلی از سمت Observe ازکارافتاده اعلام نمی‌کند: اگر در روزی هیچ Request ثبت نشده باشد، صفحه همین موضوع را اعلام می‌کند. روزی که جمع‌آوری داده‌های مازاد بر سهمیه متوقف شده باشد به‌عنوان ثبت ناقص علامت‌گذاری شده و از محاسبات کنار گذاشته می‌شود. صفحه هر دقیقه تازه‌سازی می‌شود و از موتورهای جست‌وجو پنهان می‌ماند.
 
-#### Handing a failure to a coding agent
+#### واگذاری خطا به یک Coding Agent
 
-Reading a trace tells you what happened. The next step is always the same: find that code and change it. The **Copy agent prompt** button does that handoff in one click. It copies the entire page as a self-contained markdown prompt, ready to paste into Claude Code, Cursor, or any other tool that has your repository open.
+خواندن یک Trace به شما می‌گوید چه اتفاقی افتاده است. گام بعدی همیشه یکسان است: پیدا کردن آن کد و تغییر آن. دکمهٔ **Copy agent prompt** این واگذاری را با یک کلیک انجام می‌دهد. کل صفحه را به‌صورت یک Prompt مستقل Markdown در Clipboard قرار می‌دهد که آمادهٔ درج در Claude Code، Cursor یا هر ابزار دیگری است که مخزن شما در آن باز است.
 
-The button appears only where there is something to investigate: a request or job that failed or ran slower than 95% of its peers, or a trace containing an error. The prompt carries the task framing, the operation context, the error with its trimmed stack trace and source lines (paths rewritten relative to your project root, so `src/orders/orders.service.ts:35` rather than `/var/app/current/dist/orders/orders.service.js:35`), how the call compares to the operation's average and p95, the top spans by self time, up to 40 log lines chosen errors-first, and closing instructions asking the agent to explain the root cause from the code and propose a fix as a diff with tests.
+این دکمه تنها جایی ظاهر می‌شود که چیزی برای بررسی وجود داشته باشد: یک Request یا Job ناموفق یا کندتر از 95% همتایان خود، یا یک Trace حاوی خطا. این Prompt شامل چارچوب وظیفه، Context مربوط به Operation، خطا به‌همراه Stack Trace خلاصه‌شده و خطوط کد منبع (با مسیرهای بازنویسی‌شده نسبت به ریشهٔ پروژه، یعنی `src/orders/orders.service.ts:35` به‌جای `/var/app/current/dist/orders/orders.service.js:35`)، مقایسهٔ فراخوانی با میانگین و p95 آن Operation، برترین Spanها بر اساس زمان خالص، حداکثر 40 خط Log انتخاب‌شده با اولویت خطاها و دستورالعمل‌های پایانی است که از Agent می‌خواهد علت ریشه‌ای را از روی کد توضیح دهد و اصلاحی در قالب Diff به‌همراه Testها پیشنهاد کند.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/copy-agent-prompt.webp" alt="Copy agent prompt" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/copy-agent-prompt.webp" alt="دکمهٔ Copy agent prompt" /></figure>
 
-For an agent that needs to keep asking questions (follow a trace into its logs, check whether an error is still firing), connect it to the [MCP server](/observability/mcp-server) instead.
+اگر Agent نیاز دارد به پرسیدن ادامه دهد (یک Trace را تا Logهای آن دنبال کند یا بررسی کند آیا خطا هنوز رخ می‌دهد)، به‌جای آن، Agent را به [MCP Server](/observability/mcp-server) متصل کنید.
 
-#### Production numbers in your editor
+#### آمار Production در ویرایشگر شما
 
-On paid plans, **NestJS Observe** for VS Code, WebStorm, and IntelliJ IDEA shows the same numbers above the code they describe. A route handler gets a line with its requests an hour, p95, and server errors. A method of a service, a repository, or any other class the SDK instruments gets its calls an hour, average duration, and errors. Hover a method's name for more: p50, client errors, the p95 of the period before, recent errors, and the slowest query. Click a line to open its page in the dashboard.
+در پلن‌های پولی، افزونهٔ **NestJS Observe** برای VS Code، WebStorm و IntelliJ IDEA همان اعداد را بالای کدی که توصیف می‌کنند نشان می‌دهد. بالای هر Route Handler خطی با تعداد Request در ساعت، p95 و خطاهای Server نمایش داده می‌شود. بالای هر متد از یک Service، Repository یا هر کلاس دیگری که SDK آن را Instrument کرده، تعداد فراخوانی در ساعت، میانگین مدت‌زمان و خطاهای آن دیده می‌شود. برای جزئیات بیشتر روی نام متد Hover کنید: p50، خطاهای Client، مقدار p95 دورهٔ قبل، خطاهای اخیر و کندترین Query. روی یک خط کلیک کنید تا صفحهٔ آن در داشبورد باز شود.
 
-<figure><img src="https://www.observe.nestjs.com/docs/editor/hover.webp" alt="Requests and p95 above each route in VS Code" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/editor/hover.webp" alt="نمایش Requestها و p95 بالای هر Route در VS Code" /></figure>
 
-In VS Code, install it from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=nestjs.observe 'NestJS Observe for VS Code'), or from a terminal:
+در VS Code، آن را از [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=nestjs.observe 'NestJS Observe for VS Code') یا از Terminal نصب کنید:
 
 ```bash
 $ code --install-extension nestjs.observe
 ```
 
-Then open your service's folder and run **NestJS Observe: Sign In** from the Command Palette.
+سپس پوشهٔ Service خود را باز کنید و دستور **NestJS Observe: Sign In** را از Command Palette اجرا کنید.
 
-In WebStorm, or IntelliJ IDEA with JavaScript support (2025.3 or newer), install it from [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37477-nestjs-observe 'NestJS Observe for JetBrains IDEs'), or search for it under **Settings | Plugins | Marketplace**. Open your service's folder, trust the project if the IDE asks, and choose **Tools | NestJS Observe | Sign In**. The hover keeps the documentation the IDE already shows and adds the numbers below it.
+در WebStorm یا IntelliJ IDEA با پشتیبانی JavaScript (نسخهٔ 2025.3 یا جدیدتر)، آن را از [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37477-nestjs-observe 'NestJS Observe for JetBrains IDEs') نصب کنید یا در بخش **Settings | Plugins | Marketplace** جست‌وجو کنید. پوشهٔ Service خود را باز کنید، در صورت درخواست IDE به پروژه اعتماد کنید و **Tools | NestJS Observe | Sign In** را انتخاب کنید. پنجرهٔ Hover مستنداتی را که IDE از پیش نشان می‌دهد حفظ می‌کند و اعداد را زیر آن اضافه می‌کند.
 
-<figure><img src="https://www.observe.nestjs.com/docs/editor/webstorm-hover.webp" alt="Requests and p95 above each route in WebStorm, with a hover open on one of them" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/editor/webstorm-hover.webp" alt="نمایش Requestها و p95 بالای هر Route در WebStorm به‌همراه پنجرهٔ Hover بازشده روی یکی از آن‌ها" /></figure>
 
-In either editor, your browser asks you to approve read-only access, and your application is found by name. **Observe** in the status bar switches the time range between 1 hour, 24 hours, and 7 days.
+در هر دو ویرایشگر، مرورگر از شما می‌خواهد دسترسی فقط‌خواندنی را تأیید کنید و برنامهٔ شما بر اساس نام پیدا می‌شود. بخش **Observe** در نوار وضعیت، بازهٔ زمانی را میان 1 ساعت، 24 ساعت و 7 روز تغییر می‌دهد.
 
-Your code never leaves your machine: no code, file names, folder names, or values are sent. The open file is read locally, and what is sent is the names of its classes, the paths its routes may have, the method you hover with its class and route, and the project, application, and time range you chose. A method with no line has no data in the time range, or its calls weren't recorded, so a missing line never means the method is unused. See [Editor extension](https://www.observe.nestjs.com/documentation/editor 'NestJS Observe editor extension') for everything it sends and for what to check when numbers are missing.
+کد شما هرگز از دستگاهتان خارج نمی‌شود: هیچ کد، نام فایل، نام پوشه یا مقداری ارسال نمی‌شود. فایل بازشده به‌صورت محلی خوانده می‌شود و آنچه ارسال می‌شود تنها نام کلاس‌ها، مسیر احتمالی Routeها، متدی که روی آن Hover کرده‌اید به‌همراه کلاس و Route آن، و پروژه، برنامه و بازهٔ زمانی انتخابی شما است. متدی که خطی بالای آن نیست یا در بازهٔ زمانی داده‌ای نداشته یا فراخوانی‌های آن ثبت نشده است؛ بنابراین نبود خط هرگز به معنای استفاده‌نشده بودن متد نیست. برای فهرست کامل داده‌های ارسالی و نکاتی که هنگام نبود اعداد باید بررسی کنید، [مستندات افزونهٔ ویرایشگر](https://www.observe.nestjs.com/documentation/editor 'NestJS Observe editor extension') را ببینید.
 
-#### Alerts
+#### Alertها
 
-Alerts notify you when your telemetry crosses a threshold you care about, so you don't find out from a customer. A rule watches one metric from one of these families:
+Alertها هنگامی که Telemetry شما از آستانهٔ مهمی عبور کند به شما اطلاع می‌دهند تا خبر را از مشتری نشنوید. هر قاعده یک Metric از یکی از خانواده‌های زیر را زیر نظر می‌گیرد:
 
-| Family  | Metrics                                         | Scoped to                                           |
+| خانواده | Metricها | دامنهٔ اعمال |
 | ------- | ----------------------------------------------- | --------------------------------------------------- |
-| Request | Error rate, p95 latency, avg latency, throughput | An application, and optionally one route + method   |
-| Job     | Job failure rate, job throughput, p95 queue wait | An application, and optionally one job name + queue |
-| Absence | Telemetry silence, job silence                  | An application, or one job name + queue             |
-| Logs    | Matching log lines                              | A pattern, and optionally levels + logger context   |
-| Errors  | New error groups                                | An application, or the whole project                |
-| Runtime | Event loop delay, CPU usage, memory usage       | An application (sampled per process)                |
-| Custom  | Any custom metric your application reports      | A metric name, and optionally one label             |
-| SLO     | SLO burn rate                                   | The SLO itself                                      |
-| Production rules | Production rule violations              | One rule, or every rule in a project or application |
+| Request | نرخ خطا، Latency p95، میانگین Latency، Throughput | یک برنامه و به‌صورت اختیاری یک Route + متد |
+| Job | نرخ شکست Job، Throughput Job، انتظار در Queue (p95) | یک برنامه و به‌صورت اختیاری یک نام Job + Queue |
+| Absence | قطع ارسال Telemetry، توقف اجرای Job | یک برنامه، یا یک نام Job + Queue |
+| Logs | خطوط Log منطبق | یک الگو و به‌صورت اختیاری سطوح + Context مربوط به Logger |
+| Errors | گروه‌های خطای جدید | یک برنامه، یا کل پروژه |
+| Runtime | تأخیر Event Loop، مصرف CPU، مصرف حافظه | یک برنامه (Sample شده به‌ازای هر Process) |
+| Custom | هر Metric سفارشی که برنامهٔ شما گزارش می‌دهد | یک نام Metric و به‌صورت اختیاری یک Label |
+| SLO | Burn Rate مربوط به SLO | خود SLO |
+| Production rules | نقض قواعد Production | یک قاعده، یا تمام قواعد یک پروژه یا برنامه |
 
-**Error rate** counts server errors (5xx) alone. A 4xx is the client's - a crawler's 404, an expired session's 401, a failed validation - so it never trips an error-rate rule, though it still shows on the Requests and Errors views.
+**نرخ خطا** تنها خطاهای Server (5xx) را می‌شمارد. خطاهای 4xx از سمت Client هستند (404 یک خزنده، 401 یک Session منقضی‌شده، یک اعتبارسنجی ناموفق)؛ بنابراین هرگز قاعدهٔ نرخ خطا را فعال نمی‌کنند، هرچند همچنان در نماهای Requests و Errors دیده می‌شوند.
 
-Every rule runs in one of two modes: a **fixed threshold** ("error rate above 5%"), or **anomaly detection**, which fires when the metric deviates from its own recent baseline by more than a sensitivity you set. Anomaly mode is often the better choice for runtime metrics: a fixed CPU threshold that's right for one service is wrong for the next, but "unlike its own recent baseline" applies to both.
+هر قاعده در یکی از دو حالت اجرا می‌شود: **آستانهٔ ثابت** («نرخ خطا بالای 5%»)، یا **تشخیص ناهنجاری** که هنگامی فعال می‌شود که Metric بیش از حساسیت تعیین‌شدهٔ شما از خط مبنای اخیر خود منحرف شود. حالت ناهنجاری اغلب انتخاب بهتری برای Metricهای Runtime است: آستانهٔ ثابت CPU که برای یک Service مناسب است برای بعدی اشتباه است، اما «متفاوت از خط مبنای اخیر خودش» برای هر دو کاربرد دارد.
 
-Two families depend directly on SDK instrumentation:
+دو دسته از قواعد Alert مستقیماً به Instrumentation مربوط به SDK وابسته‌اند:
 
-- **Absence detection.** A **Telemetry silence** rule watches the runtime heartbeat the SDK's `runtimeMetrics` sampler emits even when the application is otherwise idle, and fires once it has been silent longer than a tolerance you set (2 minutes to 7 days). A **Job silence** rule does the same for one named job, e.g., a cron that didn't run. The same mechanism gives you both lightweight uptime monitoring without an external probe and cron monitoring. A scope that has never reported anything doesn't fire: "not yet integrated" isn't "down".
-- **Log-pattern alerts** count log lines containing a substring within the window ("alert me when `payment declined` appears more than 10 times in 15 minutes"), and require `forwardLogs` to be on.
+- **تشخیص قطع گزارش‌دهی.** قاعدهٔ **Telemetry silence** Heartbeat مربوط به Runtime را که Sampler `runtimeMetrics` در SDK حتی هنگام بی‌کاری برنامه منتشر می‌کند زیر نظر می‌گیرد و اگر مدت قطع این سیگنال از آستانهٔ تعیین‌شدهٔ شما (2 دقیقه تا 7 روز) بیشتر شود، فعال می‌شود. قاعدهٔ **Job silence** همین کار را برای یک Job با نام مشخص انجام می‌دهد، مثلاً یک Cron اجرانشده. همین سازوکار هم پایش سبک Uptime بدون Probe خارجی و هم پایش Cron را در اختیار شما می‌گذارد. اگر از یک دامنه هرگز گزارشی نرسیده باشد، قاعده برای آن فعال نمی‌شود: «هنوز متصل نشده» به معنای «ازکارافتاده» نیست.
+- **Alertهای الگوی Log** خطوط Log حاوی یک زیررشته را در بازهٔ زمانی می‌شمارند («وقتی `payment declined` بیش از 10 بار در 15 دقیقه ظاهر شد هشدار بده») و نیازمند روشن بودن `forwardLogs` هستند.
 
-A rule can notify through **email**, **Slack** (the [project's channel](/observability/dashboard#a-projects-slack-channel), or an incoming webhook of its own), a generic **webhook**, an **in-app** notification, or by **creating an issue** pre-filled with the rule's severity and scope. Rules can carry a recurring mute schedule for quiet hours, and every state transition (OK → Firing → Resolved) is recorded with per-channel delivery status.
+یک قاعده می‌تواند از طریق **ایمیل**، **Slack** ([کانال پروژه](/observability/dashboard#a-projects-slack-channel) یا یک Webhook ورودی اختصاصی)، یک **Webhook** عمومی، اعلان **درون‌برنامه‌ای** یا با **ساختن یک Issue** که شدت و دامنهٔ قاعده از پیش در آن ثبت شده است اطلاع‌رسانی کند. می‌توانید برای هر قاعده زمان‌بندی تکرارشونده‌ای تعریف کنید تا در ساعت‌های مشخصی اعلان نفرستد و هر تغییر وضعیت (OK → Firing → Resolved) همراه با وضعیت تحویل در هر کانال ثبت می‌شود.
 
-<figure><img src="https://www.observe.nestjs.com/docs/alerts/create-alert.webp" alt="Create alert" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/alerts/create-alert.webp" alt="ساخت Alert" /></figure>
 
-**Starter alerts.** A paid plan doesn't start empty. When it begins, and whenever an application is added to a project it pays for, each application gets two rules that email the account's owner and show in-app:
+**Alertهای آغازین.** یک پلن پولی خالی شروع نمی‌شود. هنگام شروع آن، و هر زمان برنامه‌ای به پروژه‌ای تحت آن پلن اضافه شود، هر برنامه دو قاعده دریافت می‌کند که به مالک حساب ایمیل می‌فرستند و درون برنامه نمایش داده می‌شوند:
 
-- **Unusual error rate** - an anomaly rule on the error rate over 15 minutes. It never fires on a baseline too thin to judge, and waits for 20 requests and 5 more server errors than the application usually has, so a single failed request isn't an alert.
-- **Went quiet** - a telemetry silence rule with a 15-minute tolerance, added once the application has reported around the clock for a week, so a laptop that sleeps overnight doesn't page anyone.
+- **Unusual error rate**: یک قاعدهٔ ناهنجاری روی نرخ خطا در بازهٔ 15 دقیقه‌ای. اگر داده‌های خط مبنا برای ارزیابی کافی نباشند، این قاعده هرگز فعال نمی‌شود. برای فعال شدن آن باید 20 Request ثبت شود و تعداد خطاهای Server از حد معمول برنامه 5 مورد بیشتر باشد تا یک Request ناموفق منفرد به Alert تبدیل نشود.
+- **Went quiet**: قاعده‌ای برای تشخیص قطع ارسال Telemetry با آستانهٔ تحمل 15 دقیقه که پس از یک هفته گزارش‌دهی شبانه‌روزی برنامه اضافه می‌شود تا لپ‌تاپی که شب به خواب می‌رود کسی را بیدار نکند.
 
-They are ordinary rules: edit their channels or thresholds, switch them off, or delete them. On Free, which has no alert rules, the same two are watched for you: an application that runs around the clock is checked for an unusual error rate and for going quiet, with at most one alert email per account every 30 days.
+این‌ها قواعد معمولی هستند: کانال‌ها یا آستانه‌هایشان را ویرایش کنید، خاموششان کنید یا حذفشان کنید. در پلن Free که قواعد Alert ندارد، همین دو مورد برایتان پایش می‌شوند: برنامه‌ای که شبانه‌روزی اجرا می‌شود از نظر نرخ خطای غیرعادی و قطع ارسال Telemetry بررسی می‌شود و حداکثر یک ایمیل هشدار در هر 30 روز به‌ازای هر حساب ارسال می‌شود.
 
-**New errors.** A *new error groups* rule fires when an error Observe has never seen before appears. It counts unhandled failures only: a group whose first occurrence answered with a 5xx, or failed on an entry point with no HTTP status (an RPC handler, a gateway message). An error your code threw on purpose, such as a `NotFoundException` or a failed validation, still appears in the Errors view but doesn't count as a new bug. Every plan, Free included, also gets a built-in **new-error email** without creating a rule: one email per project listing the new errors, at most six a day. Each person can switch it off under **Settings → New error emails**.
+**خطاهای جدید.** یک قاعدهٔ *new error groups* زمانی فعال می‌شود که خطایی رخ دهد که Observe هرگز پیش‌تر ندیده است. این قاعده تنها شکست‌های مدیریت‌نشده را می‌شمارد: گروهی که نخستین رخداد آن با 5xx پاسخ داده یا در نقطهٔ ورودی بدون وضعیت HTTP (یک RPC Handler یا پیام Gateway) شکست خورده است. خطایی که کد شما به‌عمد پرتاب کرده، مانند `NotFoundException` یا اعتبارسنجی ناموفق، همچنان در نمای Errors دیده می‌شود اما به‌عنوان Bug جدید شمارش نمی‌شود. در تمام پلن‌ها از جمله Free، قابلیت داخلی ارسال **ایمیل خطای جدید** نیز بدون نیاز به ساخت قاعده فعال است: یک ایمیل به‌ازای هر پروژه شامل فهرست خطاهای جدید، حداکثر شش ایمیل در روز. هر شخص می‌تواند آن را در **Settings → New error emails** خاموش کند.
 
-#### A project's Slack channel
+#### کانال Slack پروژه
 
-On paid plans, a project's Admin can connect it to a Slack channel with **Add to Slack** in the project's **Settings**. You pick the channel on Slack's own page, so there is no webhook address to copy. Four switches choose what gets posted, and all four start on:
+در پلن‌های پولی، Admin پروژه می‌تواند آن را از طریق **Add to Slack** در **Settings** پروژه به یک کانال Slack متصل کند. کانال را در صفحهٔ خود Slack انتخاب می‌کنید، بنابراین نیازی به Copy کردن نشانی Webhook نیست. چهار کلید تعیین می‌کنند چه مواردی منتشر شوند و هر چهار مورد در ابتدا روشن هستند:
 
-| Switch            | When it posts                                                                            | What it says                                                                                                                         |
+| کلید              | زمان انتشار                                                                              | محتوای پیام                                                                                                                          |
 | ----------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Alerts**        | An alert rule of the project fires, and again when it recovers                           | The rule, its severity, the value that crossed the line, and where, with the release that went live in the two hours before, if any  |
-| **New errors**    | An error the project hasn't reported before, checked every five minutes                  | The error's type and message, the application, and its version                                                                       |
-| **Bad releases**  | A release made production clearly worse, at the earliest half an hour after it went live | Each route that got worse, with its errors or response time before and after, and the release's pull requests if GitHub is connected |
-| **Weekly digest** | Monday at 07:00 UTC, if the project had traffic or new issues                            | Requests, error rate, p95 latency, and new issues against the week before, with the slowest operations and your SLOs' error budgets  |
+| **Alerts**        | هنگام فعال شدن یک قاعدهٔ Alert در پروژه و دوباره هنگام بازیابی آن                       | نام قاعده، شدت آن، مقداری که از مرز عبور کرده و محل رخداد، همراه با Release منتشرشده در Production طی دو ساعت گذشته (در صورت وجود)                   |
+| **New errors**    | خطایی که پروژه پیش‌تر گزارش نکرده است، با بررسی هر پنج دقیقه                             | نوع و پیام خطا، نام برنامه و نسخهٔ آن                                                                                                |
+| **Bad releases**  | هنگامی که یک Release محیط Production را به‌وضوح بدتر کرده باشد، حداقل نیم ساعت پس از انتشار آن در Production | تمام Routeهایی که بدتر شده‌اند، همراه با خطاها یا زمان پاسخ پیش و پس از آن، و Pull Requestهای Release در صورت اتصال GitHub           |
+| **Weekly digest** | دوشنبه‌ها ساعت 07:00 UTC، اگر پروژه ترافیک یا Issue جدیدی داشته باشد                     | Requestها، نرخ خطا، Latency p95 و Issueهای جدید در مقایسه با هفتهٔ قبل، همراه با کندترین Operationها و Error Budgetهای SLOهای شما    |
 
-Every message links to the alert, error, release, or project it is about. The channel stays quiet by design: one message lists up to five new errors, a project gets at most six such messages in 24 hours, and an error already covered by a *new error groups* rule that posts to the channel isn't announced twice. A rule with a Slack webhook of its own posts only there, and a muted rule posts nothing.
+هر پیام به Alert، خطا، Release یا پروژهٔ مرتبط لینک دارد. این کانال به‌طور عمدی خلوت می‌ماند: هر پیام حداکثر پنج خطای جدید را فهرست می‌کند، هر پروژه در 24 ساعت حداکثر شش پیام از این دست می‌گیرد و خطایی که از پیش توسط یک قاعدهٔ *new error groups* ارسال‌کننده به همان کانال پوشش داده شده، دو بار اعلام نمی‌شود. قاعده‌ای که Webhook اختصاصی Slack خودش را دارد تنها در آنجا پیام می‌گذارد و یک قاعدهٔ بی‌صداشده چیزی منتشر نمی‌کند.
 
-Some weeks the digest, in Slack and by email, also names one thing **worth fixing**: a route that makes the same database query, or the same outgoing HTTP call, again and again in each request, which is often an N+1. It says how many times the call runs and how much of the request that takes, and links to a request that shows it. The line appears only when the route is busy and at least 80% of the traces checked show the pattern, so most weeks there is none.
+برخی هفته‌ها، خلاصهٔ هفتگی در Slack و ایمیل یک مورد را هم معرفی می‌کند که **ارزش اصلاح دارد**: یک Route که در هر Request یک Query پایگاه‌داده یا یک فراخوانی HTTP خروجی را بارها تکرار می‌کند. این الگو اغلب نشانهٔ N+1 است. در خلاصه می‌بینید این فراخوانی چند بار اجرا می‌شود و چه سهمی از زمان Request را می‌گیرد. لینک یک Request نمونه هم در آن آمده است. این خط تنها زمانی ظاهر می‌شود که Route پرترافیک باشد و دست‌کم 80% Traceهای بررسی‌شده این الگو را نشان دهند؛ بنابراین در بیشتر هفته‌ها وجود ندارد.
 
-A release counts as bad by the rules behind the [comments about a bad release](/observability/dashboard#pull-requests-and-github) on GitHub, but the Slack message doesn't need GitHub. Your application only has to report a version that changes with each deploy, and any text will do: `1.42.0` is fine. A release is judged by its first three hours, or until the next one goes live, and only if the channel was connected before it. A slow dependency or an outage in those hours can look the same, so treat the message as a reason to look.
+بد بودن یک Release بر اساس همان قواعد پشت [دیدگاه‌های مربوط به Release بد](/observability/dashboard#pull-requests-and-github) در GitHub سنجیده می‌شود، اما پیام Slack نیازی به GitHub ندارد. برنامهٔ شما تنها باید نسخه‌ای گزارش دهد که با هر Deploy تغییر کند و هر متنی قابل قبول است: `1.42.0` کافی است. تنها در صورتی یک Release ارزیابی می‌شود که کانال پیش از انتشار آن متصل شده باشد. بازهٔ ارزیابی سه ساعت نخست پس از انتشار است و اگر نسخهٔ بعدی زودتر منتشر شود، همان زمان پایان می‌یابد. یک وابستگی کند یا یک قطعی در آن ساعات می‌تواند شکل مشابهی داشته باشد، بنابراین پیام را به‌عنوان نشانه‌ای برای بررسی در نظر بگیرید.
 
-The app asks Slack for one permission: posting to the channel you pick. It can't read messages, files, or the member list. See [Slack](https://www.observe.nestjs.com/documentation/slack 'NestJS Observe Slack documentation') for changing or disconnecting the channel.
+این برنامه تنها یک مجوز از Slack می‌خواهد: ارسال پیام در کانالی که انتخاب می‌کنید. نمی‌تواند پیام‌ها، فایل‌ها یا فهرست اعضا را بخواند. برای تغییر یا قطع اتصال کانال، [مستندات Slack](https://www.observe.nestjs.com/documentation/slack 'NestJS Observe Slack documentation') را ببینید.
 
-#### SLOs
+#### SLOها
 
-SLOs turn "error rate above 5%" into "we promised 99.9% and we're spending the budget too fast". They're objectives over telemetry you already collect, so no new instrumentation is required. An SLO is built from three layered concepts:
+SLOها عبارت «نرخ خطای بالای 5%» را به «ما 99.9% وعده داده‌ایم و بودجه را بیش از حد سریع مصرف می‌کنیم» تبدیل می‌کنند. این‌ها اهدافی روی Telemetry هستند که از پیش جمع‌آوری می‌کنید، بنابراین نیازی به Instrumentation جدید نیست. یک SLO از سه مفهوم لایه‌ای ساخته می‌شود:
 
-- **SLI (service level indicator)**: a ratio of good events to total events over a window, measuring availability (requests without an unhandled error), latency (requests under a threshold you set), or job success.
-- **Objective**: the SLI plus a target percentage (90-99.999%) over a rolling compliance window of 7, 14, 28, or 30 days.
-- **Error budget**: how much room you have to miss the target (`1 − target`), and **burn rate**, how fast that budget is being spent. A burn rate of 1.0 spends it exactly on schedule; 14.4 means a 28-day budget would be gone in about two days.
+- **SLI (Service Level Indicator)**: نسبت رویدادهای خوب به کل رویدادها در یک بازه که دسترس‌پذیری (Requestهای بدون خطای مدیریت‌نشده)، Latency (Requestهای زیر آستانهٔ تعیین‌شدهٔ شما) یا موفقیت Jobها را می‌سنجد.
+- **Objective**: همان SLI به‌علاوهٔ یک درصد هدف (90-99.999%) در یک بازهٔ انطباق لغزان 7، 14، 28 یا 30 روزه.
+- **Error Budget**: میزان خطای مجاز با توجه به هدف (`1 − target`)، و **Burn Rate** یعنی سرعت مصرف آن بودجه. Burn Rate برابر 1.0 بودجه را دقیقاً مطابق برنامه مصرف می‌کند؛ مقدار 14.4 به این معناست که بودجهٔ 28 روزه ظرف حدود دو روز تمام می‌شود.
 
-An SLO can also be declared next to the handler it covers, with [`@Objective()`](/observability/sdk#declaring-objectives-in-code), so it is reviewed and versioned with the route. A burn-rate alert is a regular alert rule pointed at an SLO instead of a raw metric. Typical starting points are a fast-burn rule (1 hour window, 14.4×), a slow-burn rule (6 hours, 6×), and a trickle rule (3 days, 1×). A compliance window can't exceed how long your plan retains telemetry.
+می‌توانید با [`@Objective()`](/observability/sdk#declaring-objectives-in-code) یک SLO را در کنار Handler مربوط به آن تعریف کنید تا همراه با Route بازبینی و نسخه‌بندی شود. یک Alert از نوع Burn Rate یک قاعدهٔ Alert معمولی است که به‌جای Metric خام به یک SLO اشاره می‌کند. نقاط شروع متداول عبارت‌اند از یک قاعدهٔ مصرف سریع (بازهٔ 1 ساعته، 14.4×)، یک قاعدهٔ مصرف آهسته (6 ساعت، 6×) و یک قاعدهٔ تدریجی (3 روز، 1×). بازهٔ انطباق نمی‌تواند از مدت نگهداری Telemetry در پلن شما بیشتر باشد.
 
-#### Issues
+#### Issueها
 
-Issues are lightweight, project-scoped tracking for the work that comes out of your telemetry, such as a recurring error worth fixing or a latency regression to investigate. Create them by hand from any execution page, promote an error group into one, or let a firing alert open one automatically. An issue links to the request, error, job, or trace it came from, so anyone opening it later has the telemetry in context, not only a description of it.
+Issueها راهی ساده برای پیگیری کارهایی در سطح پروژه هستند که با بررسی Telemetry مشخص می‌شوند، مانند رفع خطایی تکراری یا بررسی افزایش Latency. آن‌ها را به‌صورت دستی از صفحهٔ هر Execution بسازید، یک گروه خطا را به Issue ارتقا دهید یا اجازه دهید یک Alert فعال‌شده به‌طور خودکار یکی باز کند. هر Issue به Request، خطا، Job یا Trace مبدأ خود لینک دارد تا هر کسی که بعداً آن را باز می‌کند Telemetry را در بافت خود داشته باشد، نه فقط شرحی از آن را.
 
-Every issue linked to telemetry opens with its **incident record**: what it was about (the error class, route, or job, and the alert rule that raised it), when it started and ended, the release it came in with, who it reached - users, and the customer companies behind their email domains - and the release that fixed it, on one timeline. **Copy summary** puts the whole record on your clipboard as plain text, for the postmortem, the status update, or the note to a customer.
+هر Issue متصل به Telemetry با **گزارش حادثه** خود باز می‌شود: موضوع چه بوده (کلاس خطا، Route یا Job و قاعدهٔ Alert ایجادکنندهٔ آن)، چه زمانی شروع و تمام شده، با کدام Release وارد شده، چه کسانی را تحت تأثیر قرار داده (کاربران و شرکت‌های مشتری بر اساس دامنهٔ ایمیل آن‌ها) و کدام Release آن را برطرف کرده، همه روی یک خط زمانی واحد. دکمهٔ **Copy summary** کل گزارش را به‌صورت متن ساده در Clipboard شما قرار می‌دهد تا برای Postmortem، به‌روزرسانی وضعیت یا پیام به مشتری استفاده کنید.
 
-<figure><img src="https://www.observe.nestjs.com/docs/issues/incident-record.webp" alt="Incident record" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/issues/incident-record.webp" alt="گزارش حادثه" /></figure>
 
-An issue promoted from an error group also answers **Did a release fix this?** Pick a release, and the answer is judged on that release's own requests, on the routes the error failed on, against how often it failed there before: **Fixed**, **Not fixed**, **Too early to tell**, or **Not enough data**. It shows the error groups first seen in the release on the same routes too, because a fix that only moved where the error is thrown gives it a new fingerprint. The counts come from request rows, which are never sampled, so the answer is there as soon as the release has served enough of those routes. An agent asks the same question with `verify_fix`. With [GitHub connected](/observability/dashboard#pull-requests-and-github), a pull request that links the error or the issue gets the answer as a comment once it is merged and deployed.
+در Issueهایی که از یک گروه خطا ایجاد شده‌اند، بخش **Did a release fix this?** نیز نشان می‌دهد آیا یک Release خطا را برطرف کرده است. یک Release انتخاب کنید تا پاسخ بر اساس Requestهای خود همان Release روی Routeهایی که خطا در آن‌ها رخ داده، در مقایسه با نرخ قبلی وقوع همان خطا در همان Routeها، ارزیابی شود: **Fixed**، **Not fixed**، **Too early to tell** یا **Not enough data**. همچنین گروه‌های خطایی را که نخستین بار در آن Release روی همان Routeها دیده شده‌اند نشان می‌دهد، زیرا اصلاحی که تنها محل پرتاب خطا را جابه‌جا کرده به آن Fingerprint جدیدی می‌دهد. شمارش‌ها از ردیف‌های Request می‌آیند که هرگز Sample نمی‌شوند؛ بنابراین به‌محض اینکه Release به تعداد کافی Request در آن Routeها پاسخ دهد، پاسخ آماده است. یک Agent همین پرسش را با `verify_fix` می‌پرسد. در صورت [اتصال GitHub](/observability/dashboard#pull-requests-and-github)، Pull Request لینک‌شده به خطا یا Issue پس از Merge و Deploy شدن، پاسخ را در قالب دیدگاه دریافت می‌کند.
 
-When you mark an issue resolved and it names something measurable (an operation, an alert rule's scope), the dashboard watches that operation's telemetry against its pre-incident baseline and tells you whether the fix held. It moves the issue to **Verifying**, then either closes it on its own or moves it back to **Open** with the reading that broke it. After 7 days with nothing conclusive - usually too little traffic to judge - it says so with **Unverified**, and you close the issue by hand. If you name the release the fix shipped in (your `serviceVersion`), verification waits until that release shows up in telemetry.
+هنگامی که یک Issue را حل‌شده علامت بزنید و به مورد قابل اندازه‌گیری اشاره داشته باشد (یک Operation یا دامنهٔ یک قاعدهٔ Alert)، داشبورد Telemetry آن Operation را در برابر خط مبنای پیش از حادثه پایش می‌کند و به شما می‌گوید آیا اصلاح پابرجا مانده است یا نه. Issue را به وضعیت **Verifying** می‌برد، سپس یا خودش آن را می‌بندد یا آن را به وضعیت **Open** برمی‌گرداند و مقدار اندازه‌گیری‌شده‌ای را که باعث بازگشایی Issue شده است نشان می‌دهد. پس از 7 روز بدون نتیجهٔ قطعی (معمولاً به دلیل ترافیک کم برای قضاوت)، وضعیت **Unverified** را اعلام می‌کند و شما Issue را به‌صورت دستی می‌بندید. اگر Release حاوی اصلاح (`serviceVersion`) را مشخص کنید، اعتبارسنجی پس از مشاهدهٔ آن Release در Telemetry آغاز می‌شود.
 
-#### A worked path through the dashboard
+#### یک مسیر عملی در داشبورد
 
-The views are designed to be used in order. A typical investigation:
+نماها طوری طراحی شده‌اند که به‌ترتیب استفاده شوند. یک بررسی معمول:
 
-1. An alert fires, or the **Requests** chart shows p95 climbing.
-2. Sort the route list by duration or failure rate to find which operation moved.
-3. Open the operation. Is it constant or spiky? Did it start at a deploy? Check **Releases**, the release's verdict, and the pull requests it shipped.
-4. Open a single execution from the tail of the distribution, e.g., one the baseline card calls _slower than 95% of calls_.
-5. Read the **waterfall**: which span holds the self time?
-6. If it failed, read the **error card** - stack trace and the source lines around the throw.
-7. Check the **logs** for that trace, hovering lines to line them up with the spans.
-8. **Copy the agent prompt** and hand the whole thing to a coding agent, or open an **issue** linked to the execution so whoever picks it up starts where you stopped.
+1. یک Alert فعال می‌شود، یا نمودار **Requests** افزایش p95 را نشان می‌دهد.
+2. فهرست Routeها را بر اساس مدت‌زمان یا نرخ شکست مرتب کنید تا ببینید کدام Operation تغییر کرده است.
+3. Operation را باز کنید. آیا پیوسته است یا مقطعی؟ آیا هم‌زمان با یک Deploy شروع شده؟ بخش **Releases**، Verdict مربوط به Release و Pull Requestهای عرضه‌شده در آن را بررسی کنید.
+4. یک Execution منفرد از دم توزیع باز کنید، مثلاً موردی که کارت خط مبنا آن را _کندتر از 95% فراخوانی‌ها_ می‌نامد.
+5. **Waterfall** را بخوانید: کدام Span بیشترین زمان خالص را گرفته است؟
+6. اگر شکست خورده، **کارت خطا** را بخوانید: Stack Trace و خطوط کد منبع اطراف محل پرتاب خطا.
+7. **Logها** را برای آن Trace بررسی کنید و با Hover روی خطوط، آن‌ها را با Spanها هم‌تراز ببینید.
+8. روی **Copy agent prompt** کلیک کنید و کل ماجرا را به یک Coding Agent بسپارید، یا یک **Issue** متصل به آن Execution باز کنید تا هر کسی که کار را ادامه می‌دهد از همان نقطه‌ای شروع کند که شما متوقف شده‌اید.
 
-The same path is available to an agent over the [MCP server](/observability/mcp-server), one tool per step, when you'd rather ask questions than click through views.
+همین مسیر، یک ابزار به‌ازای هر گام، از طریق [MCP Server](/observability/mcp-server) در اختیار یک Agent قرار دارد، برای زمان‌هایی که ترجیح می‌دهید به‌جای کلیک در نماها پرسش مطرح کنید.

@@ -1,6 +1,6 @@
-### Manual instrumentation
+### Instrumentation دستی
 
-Most of the SDK is automatic instrumentation: you configure it once and it decides what to record. `TracerService` is the manual half. Inject it anywhere in your application to add spans inside an already-traced request, attach context to that request, capture errors you handled yourself, and report your own metrics.
+بخش عمدهٔ SDK به‌صورت Instrumentation خودکار است: یک بار آن را پیکربندی می‌کنید و خودش تصمیم می‌گیرد چه چیزهایی را ثبت کند. `TracerService` نیمهٔ دستی آن است. آن را در هر جایی از برنامهٔ خود تزریق کنید تا درون یک Request در حال Trace، Span اضافه کنید، Context را به آن Request پیوند دهید، خطاهایی را که خودتان مدیریت کرده‌اید ضبط کنید و Metricهای اختصاصی خودتان را گزارش دهید.
 
 ```typescript
 @@filename(cats.service)
@@ -13,11 +13,11 @@ export class CatsService {
 }
 ```
 
-`ObserveModule.forRoot()` registers a global module that exports `TracerService`, so you can inject it in any module without importing `ObserveModule` again. (`forRootAsync()` is global too, unless you pass `global: false`.) Every method reads the trace from the ambient async context. Outside a request, job, or other instrumented operation there is no trace to attach to, so nothing is recorded: `createSpan()` runs its callback untraced, `activeSpan()` resolves to a span that records nothing, `setAttribute()` does nothing, `getAttribute()` returns `undefined`, `captureError()` records nothing and logs a warning once, and `currentTraceId()` returns `null`. Before SDK 0.3.27, these calls threw. [Custom metrics](#custom-metrics) aren't tied to a trace and work anywhere.
+`ObserveModule.forRoot()` یک Module سراسری ثبت می‌کند که `TracerService` را Export می‌کند؛ بنابراین می‌توانید آن را در هر Module بدون Import کردن مجدد `ObserveModule` تزریق کنید. (`forRootAsync()` نیز سراسری است، مگر اینکه `global: false` را ارسال کنید.) هر متد، Trace را از Async Context جاری می‌خواند. خارج از یک Request، Job یا سایر Operationهای Instrument شده هیچ Trace برای اتصال وجود ندارد، بنابراین چیزی ثبت نمی‌شود: `createSpan()`، Callback خود را بدون Trace اجرا می‌کند، `activeSpan()` به یک Span Resolve می‌شود که چیزی ثبت نمی‌کند، `setAttribute()` کاری انجام نمی‌دهد، `getAttribute()` مقدار `undefined` برمی‌گرداند، `captureError()` چیزی ثبت نمی‌کند و یک بار هشدار Log می‌کند، و `currentTraceId()` مقدار `null` برمی‌گرداند. پیش از SDK نسخهٔ 0.3.27، این فراخوانی‌ها خطا پرتاب می‌کردند. [Metricهای سفارشی](#metricهای-سفارشی) به یک Trace گره نخورده‌اند و در هر جایی کار می‌کنند.
 
-#### Creating spans
+#### ساخت Spanها
 
-`createSpan(name, callback)` runs the callback inside a new span nested under the currently active one, and returns a promise of the callback's return value. The span's duration is the callback's duration, so `await` anything you want measured:
+متد `createSpan(name, callback)`، Callback را درون یک Span جدید و تودرتو زیر Span فعال فعلی اجرا می‌کند و یک Promise از مقدار بازگشتی Callback برمی‌گرداند. مدت‌زمان Span برابر با مدت‌زمان Callback است؛ بنابراین هر چیزی را که می‌خواهید اندازه‌گیری شود `await` کنید:
 
 ```typescript
 @@filename(cats.service)
@@ -29,26 +29,26 @@ async findOne(id: string, activeUser: ActiveUserData) {
 }
 ```
 
-Spans nest by call stack: a `createSpan()` inside another `createSpan()` callback becomes its child, which produces the waterfall on the trace detail page. The callback may be synchronous or asynchronous. Auto-instrumented spans (controller methods, providers, database calls) and your custom spans share the same tree, so a hand-named span appears exactly where it ran relative to everything else.
+Spanها بر اساس Call Stack تودرتو می‌شوند: فراخوانی `createSpan()` درون Callback یک `createSpan()` دیگر به فرزند آن تبدیل می‌شود که Waterfall موجود در صفحهٔ جزئیات Trace را تولید می‌کند. Callback می‌تواند همگام یا ناهمزمان باشد. Spanهایی که به‌صورت خودکار Instrument شده‌اند (متد‌های Controller، Providerها، فراخوانی‌های پایگاه‌داده) و Spanهای سفارشی شما یک درخت مشترک دارند؛ بنابراین Span دارای نام دلخواه شما دقیقاً در همان جایی ظاهر می‌شود که نسبت به بقیه اجرا شده است.
 
-The `span` argument is a `TraceSpanDelegate`. Its `addTags(tags)` method (or `setTag(key, value)` for a single entry) attaches key-value pairs to that span alone. Like the `tags` option described in [SDK → Tags and custom attributes](/observability/sdk#tags-and-custom-attributes), they're searchable and shown on the span in the trace view. The difference is scope: that option covers every request, while these tags cover one span.
+آرگومان `span` یک `TraceSpanDelegate` است. متد `addTags(tags)` آن (یا `setTag(key, value)` برای یک مورد واحد) جفت‌های کلید-مقدار را تنها به همان Span متصل می‌کند. مانند گزینهٔ `tags` که در بخش [SDK → Tagها و Attributeهای سفارشی](/observability/sdk#tags-and-custom-attributes) شرح داده شده، این مقادیر قابل جست‌وجو هستند و روی Span در نمای Trace نمایش داده می‌شوند. تفاوت در دامنه است: آن گزینه تمام Requestها را پوشش می‌دهد، درحالی‌که این Tagها یک Span را پوشش می‌دهند.
 
-`activeSpan()` resolves to the `TraceSpanDelegate` of the currently active span without creating a new one. Use it to tag the enclosing span from code that didn't create it:
+متد `activeSpan()` بدون ساختن یک Span جدید به `TraceSpanDelegate` مربوط به Span فعال فعلی Resolve می‌شود. از آن برای افزودن Tag به Span دربرگیرنده از درون کدی استفاده کنید که خودش آن را نساخته است:
 
 ```typescript
 const span = await this.tracerService.activeSpan();
 span.addTags({ cacheHit: 'false' });
 ```
 
-If no span is active, it resolves to a span that records nothing, so tags added to it are dropped.
+اگر هیچ Span فعالی وجود نداشته باشد، به یک Span Resolve می‌شود که چیزی ثبت نمی‌کند و Tagهای اضافه‌شده به آن دور ریخته می‌شوند.
 
-<figure><img src="https://www.observe.nestjs.com/docs/sdk/spans.webp" alt="Spans" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/sdk/spans.webp" alt="Spanها" /></figure>
 
-> info **Hint** The **Spans** analytics view aggregates by span name, across every route that calls them. Pick names that describe the work (`orders.recalculate`, `cache.lookup`) rather than the caller, so the dashboard can tell you whether something is slow everywhere or only from one endpoint.
+> info **نکته** نمای تحلیلی **Spans** داده‌ها را بر اساس نام Span و در تمام Routeهایی که آن‌ها را فراخوانی می‌کنند تجمیع می‌کند. نام‌هایی انتخاب کنید که کار انجام‌شده را توصیف کنند (`orders.recalculate`، `cache.lookup`) نه فراخوانی‌کننده را، تا داشبورد بتواند به شما بگوید آیا کاری همه‌جا کند است یا تنها از یک Endpoint.
 
-#### Capturing handled errors
+#### ضبط خطاهای مدیریت‌شده
 
-Errors that propagate out of a controller, job, or span are recorded automatically. `captureError()` is for the ones that don't: anything you caught and handled but still want visible in the dashboard:
+خطاهایی که از یک Controller، Job یا Span به بیرون منتشر می‌شوند به‌صورت خودکار ثبت می‌شوند. `captureError()` برای خطاهایی است که منتشر نمی‌شوند: هر چیزی که Catch و مدیریت کرده‌اید اما همچنان می‌خواهید در داشبورد دیده شود:
 
 ```typescript
 try {
@@ -61,11 +61,11 @@ try {
 }
 ```
 
-The error is attached to the current trace, with the optional tags recorded alongside it, and gets the same source-context treatment as any other captured error if [`sourceContext`](/observability/sdk#error-source-context) is enabled.
+این خطا همراه با Tagهای اختیاری ثبت‌شده کنار آن به Trace فعلی متصل می‌شود و در صورت فعال بودن [`sourceContext`](/observability/sdk#error-source-context)، مانند سایر خطاهای ضبط‌شده، بافت کد منبع را نیز دریافت می‌کند.
 
-#### Request-scoped attributes
+#### Attributeهای در سطح Request
 
-`setAttribute(key, value)` and `getAttribute(key)` write and read the trace's own context store. Its values live for the duration of the request and are readable from anywhere downstream, without threading them through every function signature:
+متد‌های `setAttribute(key, value)` و `getAttribute(key)` در Context Store اختصاصی Trace می‌نویسند و از آن می‌خوانند. مقادیر آن تا پایان عمر Request حفظ می‌شوند و از هر جایی در لایه‌های پایین‌دستی، بدون نیاز به عبور دادن آن‌ها از پارامترهای تک‌تک توابع، قابل خواندن هستند:
 
 ```typescript
 this.tracerService.setAttribute('tenantId', tenant.id);
@@ -73,11 +73,11 @@ this.tracerService.setAttribute('tenantId', tenant.id);
 const tenantId = this.tracerService.getAttribute('tenantId');
 ```
 
-`getAttribute()` returns `undefined` for a key that was never set, and outside a traced context, where `setAttribute()` does nothing. An attribute set in a guard, an interceptor, or any other traced call stays for the rest of the request.
+متد `getAttribute()` برای کلیدی که هرگز تنظیم نشده و همچنین خارج از Context یک Trace (جایی که `setAttribute()` کاری انجام نمی‌دهد) مقدار `undefined` برمی‌گرداند. اگر یک Attribute در یک Guard، Interceptor یا هر فراخوانی Trace شدهٔ دیگری تنظیم شود، تا پایان Request باقی می‌ماند.
 
-The trace id lives in the same store, so `getAttribute(traceIdKey)` retrieves the current trace id, e.g., to correlate with an external system or to [propagate it to another service](/observability/distributed-tracing). `currentTraceId()` is a shorthand for that lookup, and returns `null` outside a traced context.
+Trace ID نیز در همین Store نگهداری می‌شود؛ بنابراین `getAttribute(traceIdKey)`، Trace ID فعلی را بازیابی می‌کند، مثلاً برای همبستگی با یک سامانهٔ خارجی یا [انتشار آن به Service دیگری](/observability/distributed-tracing). متد `currentTraceId()` شکل کوتاه همان جست‌وجو است و خارج از Context یک Trace مقدار `null` برمی‌گرداند.
 
-To type the store, pass its shape as `TracerService`'s first type argument. Keys and values are then checked against it, including nested paths:
+برای تعیین Type این Store، ساختار آن را به‌عنوان نخستین آرگومان Type به `TracerService` ارسال کنید. سپس کلیدها و مقادیر، از جمله مسیرهای تودرتو، بر اساس آن بررسی می‌شوند:
 
 ```typescript
 interface RequestStore {
@@ -95,19 +95,19 @@ export class CheckoutService {
 }
 ```
 
-> info **Hint** `ObserveModule` also exports the `AsyncLocalStorage` instance that holds the trace context, under the `AsyncLocalStorage` class. Each operation's store is a `Map` you can read and write directly; `setAttribute()`/`getAttribute()` are the typed way in. If you already use the pattern described in the [Async local storage](/recipes/async-local-storage) recipe, this store can replace your hand-rolled one: keep your values in its `Map`, and leave opening the store to the SDK, since `run()` or `enterWith()` with a store of your own replaces the operation's. If you keep a store of your own as well, provide it under a token of your own rather than the `AsyncLocalStorage` class.
+> info **نکته** `ObserveModule` نمونهٔ `AsyncLocalStorage` را که Trace Context را نگه می‌دارد نیز با استفاده از کلاس `AsyncLocalStorage` به‌عنوان Injection Token، Export می‌کند. Store هر Operation یک `Map` است که می‌توانید مستقیماً در آن بنویسید و از آن بخوانید؛ `setAttribute()`/`getAttribute()` دسترسی به آن را با حفظ Type فراهم می‌کنند. اگر در حال حاضر از الگوی شرح‌داده‌شده در راهنمای [Async Local Storage](/recipes/async-local-storage) استفاده می‌کنید، این Store می‌تواند جایگزین نمونهٔ دستی شما شود: مقادیر خود را در `Map` آن نگه دارید و باز کردن Store را به SDK بسپارید، زیرا فراخوانی `run()` یا `enterWith()` با Store اختصاصی خودتان باعث می‌شود این Store جایگزین Store مربوط به Operation شود. اگر Store جداگانه‌ای هم دارید، برای ثبت آن به‌جای کلاس `AsyncLocalStorage` از Token اختصاصی خودتان استفاده کنید.
 
-#### Custom metrics
+#### Metricهای سفارشی
 
-Three metric types are available, each created by name (or retrieved, if the name already exists). They report into the **Custom** section of the dashboard, and you can alert on them like any built-in metric.
+سه نوع Metric در دسترس است که هر کدام با نام ساخته می‌شوند (یا اگر آن نام از پیش وجود داشته باشد، بازیابی می‌شوند). آن‌ها به بخش **Custom** داشبورد گزارش می‌شوند و می‌توانید مانند هر Metric داخلی دیگری روی آن‌ها Alert تنظیم کنید.
 
-Unlike the methods above, metrics aren't tied to a trace, so you can report them from anywhere, including startup and shutdown code, `onModuleInit()` hooks, and cron jobs.
+برخلاف متد‌های بالا، Metricها به یک Trace گره نخورده‌اند؛ بنابراین می‌توانید آن‌ها را از هر جایی، از جمله کد راه‌اندازی و خاموش شدن، Hookهای `onModuleInit()` و Cron Jobها گزارش کنید.
 
-| Method    | For                                                                        | Reporting method |
+| متد       | کاربرد                                                                        | متد گزارش‌دهی |
 | --------- | -------------------------------------------------------------------------- | ---------------- |
-| `counter` | Values that only go up - requests served, orders placed, retries attempted | `increment()`    |
-| `gauge`   | Values that go up and down - queue depth, active connections, cache ratio  | `increment()`, `decrement()`, `setValue(value)` |
-| `summary` | Distributions you want quantiles over - latency, payload size              | `observe(value)` |
+| `counter` | مقادیری که تنها افزایش می‌یابند: Requestهای پاسخ‌داده‌شده، سفارش‌های ثبت‌شده، تلاش‌های مجدد | `increment()`    |
+| `gauge`   | مقادیری که بالا و پایین می‌روند: عمق Queue، اتصال‌های فعال، نسبت Cache         | `increment()`، `decrement()`، `setValue(value)` |
+| `summary` | توزیع‌هایی که می‌خواهید روی آن‌ها Quantile بگیرید: Latency، اندازهٔ Payload    | `observe(value)` |
 
 ```typescript
 @@filename(cats.service)
@@ -136,35 +136,35 @@ try {
 }
 ```
 
-Calling `counter('orders.placed')` twice returns the same instance, so you don't need to hold a reference in a field, though doing so is cheaper on a hot path. Passing attributes on a later call updates the existing metric's description and labels in place.
+فراخوانی دوبارهٔ `counter('orders.placed')` همان نمونه را برمی‌گرداند؛ بنابراین نیازی به نگهداری ارجاع به آن در یک Field نیست، هرچند انجام آن در یک مسیر پرترافیک کم‌هزینه‌تر است. ارسال Attributeها در فراخوانی بعدی، توضیحات و Labelهای Metric موجود را درجا به‌روزرسانی می‌کند.
 
-| Attribute      | Applies to              | Description                                                                                                                           |
+| Attribute            | قابل اعمال برای         | توضیح                                                                                                                               |
 | -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `description`  | counter, gauge, summary | Shown alongside the metric in the dashboard. Worth setting: a bare metric name rarely explains itself to a future reader.             |
-| `labels`       | counter, gauge, summary | Dimensions the metric is broken down by, so the chart can be split rather than showing one aggregate line.                            |
-| `initialValue` | counter, gauge          | Starting value. Only applied while the metric is still at `0`, so a restart-time declaration doesn't clobber a value already counted. |
-| `kind`         | gauge                   | `'ratio'` (default) for values that stand alone per report, or `'additive'` for values that sum across reporting instances.           |
-| `sampleSize`   | summary                 | How many observations per label are retained to compute quantiles from, which bounds the summary's memory under load.                 |
+| `description`  | counter، gauge، summary | در کنار Metric در داشبورد نمایش داده می‌شود. بهتر است آن را تنظیم کنید، چون نام Metric به‌تنهایی به‌ندرت برای خوانندهٔ بعدی گویاست.           |
+| `labels`       | counter، gauge، summary | ابعادی که Metric بر اساس آن‌ها تفکیک می‌شود تا نمودار به‌جای یک خط تجمیعی واحد، قابل تفکیک باشد.                                    |
+| `initialValue` | counter، gauge          | مقدار اولیه. تنها زمانی اعمال می‌شود که Metric هنوز روی `0` باشد تا تعریف مجدد Metric هنگام راه‌اندازی دوباره، مقدار شمارش‌شدهٔ قبلی را بازنویسی نکند. |
+| `kind`         | gauge                   | `'ratio'` (پیش‌فرض) برای مقادیری که به‌ازای هر گزارش مستقل‌اند، یا `'additive'` برای مقادیری که در میان نمونه‌های گزارش‌دهنده جمع می‌شوند. |
+| `sampleSize`   | summary                 | تعداد مشاهدات نگهداری‌شده به‌ازای هر Label برای محاسبهٔ Quantileها که مصرف حافظهٔ Summary را تحت بار محدود می‌کند.                   |
 
-<figure><img src="https://www.observe.nestjs.com/docs/sdk/custom-metrics.webp" alt="Custom metrics" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/sdk/custom-metrics.webp" alt="Metricهای سفارشی" /></figure>
 
-A metric that has been declared but never reported reads as "unknown" rather than `0` in the dashboard. This is a real state, not missing data: "we have never heard from this metric" and "this metric is currently zero" are different facts, and showing the second in place of the first would hide a broken deploy.
+اگر یک Metric تعریف شده باشد اما هرگز گزارشی از آن نرسیده باشد، در داشبورد به‌جای `0` به‌صورت «unknown» نمایش داده می‌شود. این یک وضعیت واقعی است، نه دادهٔ ناموجود: «هرگز خبری از این Metric نداشته‌ایم» و «این Metric هم‌اکنون صفر است» دو واقعیت متفاوت‌اند و نمایش دومی به‌جای اولی یک Deploy خراب را پنهان می‌کرد.
 
-#### API summary
+#### خلاصهٔ API
 
-| Method                            | Needs a trace | Description                                                         |
+| متد                               | نیاز به Trace | توضیح                                                               |
 | --------------------------------- | :-----------: | ------------------------------------------------------------------- |
-| `createSpan(name, callback)`      |       ✓       | Run `callback` inside a new child span; returns its result          |
-| `activeSpan()`                    |       ✓       | Resolves to the `TraceSpanDelegate` of the span in flight           |
-| `captureError(error, tags?)`      |       ✓       | Record a handled error on the current trace                         |
-| `setAttribute(key, value)`        |       ✓       | Write to the request-scoped context store                           |
-| `getAttribute(key)`               |       ✓       | Read from the request-scoped context store                          |
-| `currentTraceId()`                |       ✗       | The active trace id, or `null` outside a trace                      |
-| `counter(name, attributes?)`      |       ✗       | Get or create a monotonically increasing metric                     |
-| `gauge(name, attributes?)`        |       ✗       | Get or create a metric that can go up and down                      |
-| `summary(name, attributes?)`      |       ✗       | Get or create a distribution metric with quantiles                  |
+| `createSpan(name, callback)`      |       ✓       | اجرای `callback` درون یک Child Span جدید؛ نتیجهٔ آن را برمی‌گرداند  |
+| `activeSpan()`                    |       ✓       | به `TraceSpanDelegate` مربوط به Span در حال اجرا Resolve می‌شود     |
+| `captureError(error, tags?)`      |       ✓       | ثبت یک خطای مدیریت‌شده روی Trace فعلی                               |
+| `setAttribute(key, value)`        |       ✓       | نوشتن در Context Store در سطح Request                               |
+| `getAttribute(key)`               |       ✓       | خواندن از Context Store در سطح Request                              |
+| `currentTraceId()`                |       ✗       | Trace ID فعال، یا `null` خارج از Trace                              |
+| `counter(name, attributes?)`      |       ✗       | دریافت یا ساخت یک Metric افزایشی یکنواخت                            |
+| `gauge(name, attributes?)`        |       ✗       | دریافت یا ساخت یک Metric با قابلیت افزایش و کاهش                    |
+| `summary(name, attributes?)`      |       ✗       | دریافت یا ساخت یک Metric توزیعی با Quantileها                       |
 
-#### Where to go next
+#### گام بعدی
 
-- [Distributed tracing](/observability/distributed-tracing) - use `currentTraceId()` to keep one trace across service boundaries.
-- [Dashboard](/observability/dashboard) - where spans, captured errors, and custom metrics show up.
+- [Distributed Tracing](/observability/distributed-tracing): از `currentTraceId()` برای حفظ یک Trace واحد در مرز Serviceها استفاده کنید.
+- [داشبورد](/observability/dashboard): محل نمایش Spanها، خطاهای ضبط‌شده و Metricهای سفارشی.

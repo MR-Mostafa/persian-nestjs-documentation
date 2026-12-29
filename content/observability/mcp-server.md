@@ -1,16 +1,16 @@
-### MCP server
+### MCP Server
 
-NestJS Observe exposes an [MCP](https://modelcontextprotocol.io/) server, so an MCP-compatible client (Claude Code, Claude Desktop, Cursor, VS Code, or an agent you wrote yourself) can query your projects directly instead of you copying dashboard data into a prompt. Regressions and what each release changed, slow operations, error groups, traces, jobs, alerts, and production rules are available: the same data the dashboard shows, scoped to exactly what you can see. Two tools are made for an agent at work on your code: a context pack to read before an edit, and a release verdict to read after a deploy.
+NestJS Observe یک [MCP](https://modelcontextprotocol.io/) Server ارائه می‌دهد تا یک Client سازگار با MCP (مانند Claude Code، Claude Desktop، Cursor، VS Code یا Agent اختصاصی خودتان) بتواند به‌جای اینکه داده‌های داشبورد را در یک Prompt قرار دهید، مستقیماً از پروژه‌های شما Query بگیرد. Regressionها و تغییرات هر Release، Operationهای کند، گروه‌های خطا، Traceها، Jobها، Alertها و قواعد Production در دسترس هستند: همان داده‌هایی که داشبورد نشان می‌دهد، دقیقاً محدود به همان مواردی که مجاز به دیدن آن‌ها هستید. دو ابزار به‌طور خاص برای یک Agent در حال کار روی کد شما ساخته شده‌اند: یک Context Pack برای خواندن پیش از ویرایش، و یک Release Verdict برای خواندن پس از Deploy.
 
-The MCP server is included in every paid plan (Pro and above). It follows the plan that pays for each project: a member on a Free account who is invited into a paid team's projects can use it on those projects.
+MCP Server در تمام پلن‌های پولی (Pro و بالاتر) گنجانده شده است. دسترسی به آن به پلنی بستگی دارد که هزینهٔ هر پروژه را پوشش می‌دهد: عضوی با حساب Free که به پروژه‌های یک تیم پولی دعوت شده باشد، می‌تواند در آن پروژه‌ها از MCP Server استفاده کند.
 
-> info **Hint** MCP is one of two ways to get telemetry to an agent. The **Copy agent prompt** button (see [Dashboard](/observability/dashboard#handing-a-failure-to-a-coding-agent)) packages one page as text for a single paste. MCP is for an agent that needs to keep asking questions (follow a trace, check whether the error is still firing) without you relaying each answer.
+> info **نکته** MCP یکی از دو راه رساندن Telemetry به یک Agent است. دکمهٔ **Copy agent prompt** (بخش [داشبورد](/observability/dashboard#داشبورد) را ببینید) یک صفحه را به‌صورت متن برای یک بار جای‌گذاری آماده می‌کند. MCP برای مواقعی است که Agent نیاز دارد به پرس‌وجو ادامه دهد (یک Trace را دنبال کند یا بررسی کند آیا خطا هنوز رخ می‌دهد) بدون اینکه شما هر پاسخ را منتقل کنید.
 
-The endpoint speaks Streamable HTTP at `POST https://observe-api.nestjs.com/mcp`. It's stateless: there's no session to open, nothing to keep alive, and no setup beyond the request itself.
+این Endpoint از Streamable HTTP در نشانی `POST https://observe-api.nestjs.com/mcp` پشتیبانی می‌کند. Stateless است: هیچ Session برای باز کردن، هیچ نیازی به زنده نگه داشتن اتصال و هیچ راه‌اندازی فراتر از خود Request وجود ندارد.
 
-#### Connecting a client
+#### اتصال یک Client
 
-Give your client the URL and nothing else. The first time it calls, the server answers that it needs credentials and where to get them. A client that supports MCP's OAuth sign-in - Claude Code, Claude Desktop and claude.ai, Cursor, and VS Code all do - then opens your browser on the dashboard, you approve the connection there, and the client carries on, with no token to copy, paste, or keep in a file.
+تنها URL را به Client خود بدهید و هیچ چیز دیگر. نخستین باری که فراخوانی می‌کند، Server پاسخ می‌دهد که به Credential نیاز دارد و نشانی دریافت آن را اعلام می‌کند. هر Client سازگار با ورود OAuth در MCP (Claude Code، Claude Desktop و claude.ai، Cursor و VS Code همگی پشتیبانی می‌کنند) مرورگر شما را روی داشبورد باز می‌کند، اتصال را در آنجا تأیید می‌کنید و Client به کار خود ادامه می‌دهد، بدون هیچ Token برای انتقال یا ذخیره در فایل.
 
 **Claude Code**
 
@@ -18,11 +18,11 @@ Give your client the URL and nothing else. The first time it calls, the server a
 $ claude mcp add observe --transport http https://observe-api.nestjs.com/mcp
 ```
 
-Then run `/mcp` inside Claude Code, pick `observe`, and authenticate; your browser opens on the approval page.
+سپس `/mcp` را درون Claude Code اجرا کنید، `observe` را انتخاب کرده و احراز هویت کنید؛ مرورگر شما روی صفحهٔ تأیید باز می‌شود.
 
-**Claude Desktop and claude.ai**: under **Settings → Connectors**, add a custom connector with `https://observe-api.nestjs.com/mcp` as its URL. Connecting it opens the approval page.
+**Claude Desktop و claude.ai**: در بخش **Settings → Connectors**، یک Connector سفارشی با نشانی `https://observe-api.nestjs.com/mcp` اضافه کنید. با متصل کردن آن، صفحهٔ تأیید باز می‌شود.
 
-**Cursor**: add the URL to `~/.cursor/mcp.json` (every project) or `.cursor/mcp.json` (one project), and log in when Cursor lists the server as needing it:
+**Cursor**: URL را به `~/.cursor/mcp.json` (تمام پروژه‌ها) یا `.cursor/mcp.json` (یک پروژه) اضافه کنید و هنگامی که Cursor اعلام کرد Server نیاز به ورود دارد، وارد شوید:
 
 ```json
 {
@@ -32,7 +32,7 @@ Then run `/mcp` inside Claude Code, pick `observe`, and authenticate; your brows
 }
 ```
 
-**VS Code (Copilot agent mode)**: in `.vscode/mcp.json` for one workspace, or your user `mcp.json` for all of them. VS Code asks you to sign in when the server first starts:
+**VS Code (حالت Copilot Agent)**: تنظیمات زیر را برای یک Workspace در `.vscode/mcp.json` یا برای همهٔ آن‌ها در فایل `mcp.json` کاربری خود قرار دهید. VS Code هنگام نخستین شروع Server از شما می‌خواهد وارد شوید:
 
 ```json
 {
@@ -45,25 +45,25 @@ Then run `/mcp` inside Claude Code, pick `observe`, and authenticate; your brows
 }
 ```
 
-The approval page shows the client's name (its own claim, so approve only a connection you just started yourself), the address your browser goes back to, and the account you're signed in as. A request lasts 10 minutes. Approving creates a personal MCP token named after the client, such as "Cursor (connected with OAuth)", and hands it to the client directly; it acts as you, with your exact project permissions, and lasts until you revoke it under **MCP tokens**. There's no refresh flow: a client whose token was revoked gets a `401` and asks you to approve again.
+صفحهٔ تأیید، نام Client، نشانی بازگشت مرورگر و حسابی را که با آن وارد شده‌اید نشان می‌دهد. نام را خود Client اعلام می‌کند، پس تنها اتصالی را تأیید کنید که همین حالا خودتان آغاز کرده‌اید. هر درخواست تأیید اتصال 10 دقیقه اعتبار دارد. با تأیید شما، یک MCP Token شخصی به نام Client (مانند «Cursor (connected with OAuth)») ساخته و مستقیماً به Client تحویل داده می‌شود؛ این Token با هویت شما و دقیقاً با مجوزهای پروژهٔ شما عمل می‌کند و تا زمانی که آن را در بخش **MCP tokens** لغو نکنید معتبر می‌ماند. هیچ فرایند Refresh وجود ندارد: اگر Token یک Client لغو شده باشد، پاسخ `401` دریافت می‌کند و دوباره از شما درخواست تأیید می‌کند.
 
-#### Connecting with a token
+#### اتصال با Token
 
-For anything that can't open a browser - CI, a script, an agent you wrote, a client without MCP's OAuth sign-in - create a token yourself and send it in an `Authorization: Bearer <token>` header.
+برای هر ابزاری که نمی‌تواند مرورگر باز کند (CI، یک Script، Agent اختصاصی خودتان یا Client بدون ورود OAuth در MCP)، خودتان یک Token بسازید و آن را در Header `Authorization: Bearer <token>` ارسال کنید.
 
-##### Getting a token
+##### دریافت Token
 
-Personal MCP tokens are minted in the dashboard under **MCP tokens**.
+MCP Tokenهای شخصی در داشبورد در بخش **MCP tokens** صادر می‌شوند.
 
-- Click **Create token**, give it a name, and optionally set an expiry. A token with no expiry never expires, because MCP clients have no refresh flow.
-- The secret (`omcp_...`) is shown **once**, in the response to creating it. Copy it immediately; only its hash is stored, so it cannot be retrieved again. If you lose it, revoke the token and mint another.
-- Tokens act **as the user who created them**, with their exact project permissions. There is nothing to scope: if you can see it in the dashboard, the token can read it over MCP, and if you can't, neither can the token.
+- روی **Create token** کلیک کنید، نامی برای آن بگذارید و به‌صورت اختیاری تاریخ انقضا تعیین کنید. یک Token بدون تاریخ انقضا هرگز منقضی نمی‌شود، زیرا Clientهای MCP فرایند Refresh ندارند.
+- Secret (`omcp_...`) تنها **یک بار** در پاسخ ساخت آن نمایش داده می‌شود. آن را بلافاصله کپی کنید؛ تنها Hash آن نگهداری می‌شود، بنابراین دوباره قابل بازیابی نیست. اگر آن را گم کردید، Token را لغو کرده و یکی دیگر صادر کنید.
+- Tokenها **با هویت کاربری که آن‌ها را ساخته** و دقیقاً با مجوزهای پروژهٔ او عمل می‌کنند. برای Token نمی‌توان Scope جداگانه‌ای تعیین کرد: اگر شما چیزی را در داشبورد می‌بینید، Token می‌تواند آن را از طریق MCP بخواند، و اگر نمی‌بینید، Token نیز نمی‌تواند.
 
-Revoking a token from the same page cuts it off immediately. Token management itself is deliberately dashboard-only: an MCP token cannot mint or revoke MCP tokens, so a leaked credential can't extend its own life.
+لغو یک Token از همان صفحه دسترسی آن را بلافاصله قطع می‌کند. مدیریت Tokenها عمداً به داشبورد محدود شده است. صدور یا لغو MCP Token با استفاده از MCP Token امکان‌پذیر نیست. به این ترتیب، اگر یک Credential افشا شود، نمی‌توان با استفاده از آن مدت اعتبارش را تمدید کرد.
 
-##### Configuring a client with a token
+##### پیکربندی یک Client با Token
 
-Any client that speaks Streamable HTTP connects with the URL and that one header. Clients differ only in where the config file lives and what its keys are called.
+هر Client سازگار با Streamable HTTP با همان URL و همین یک Header متصل می‌شود. Clientها تنها در محل فایل پیکربندی و نام کلیدهای آن تفاوت دارند.
 
 **Claude Code**
 
@@ -71,7 +71,7 @@ Any client that speaks Streamable HTTP connects with the URL and that one header
 $ claude mcp add observe --transport http https://observe-api.nestjs.com/mcp --header "Authorization: Bearer <token>"
 ```
 
-**Claude Desktop, and other `mcpServers` clients**
+**Claude Desktop و سایر Clientهای `mcpServers`**
 
 ```json
 {
@@ -84,7 +84,7 @@ $ claude mcp add observe --transport http https://observe-api.nestjs.com/mcp --h
 }
 ```
 
-**Cursor** uses the same `mcpServers` shape in `~/.cursor/mcp.json` (every project) or `.cursor/mcp.json` (one project), and expands `${{ '{' }}env:...{{ '}' }}` inside `url` and `headers`, which is how you keep the token out of a file you might commit:
+**Cursor** از همان ساختار `mcpServers` در `~/.cursor/mcp.json` (تمام پروژه‌ها) یا `.cursor/mcp.json` (یک پروژه) استفاده می‌کند و `${{ '{' }}env:...{{ '}' }}` را درون `url` و `headers` بسط می‌دهد تا Token را خارج از فایلی نگه دارید که ممکن است Commit شود:
 
 ```json
 {
@@ -97,7 +97,7 @@ $ claude mcp add observe --transport http https://observe-api.nestjs.com/mcp --h
 }
 ```
 
-**VS Code (Copilot agent mode)** uses `servers` rather than `mcpServers`, wants an explicit `type`, and can prompt for the token once and store it encrypted. In `.vscode/mcp.json` for one workspace, or your user `mcp.json` for all of them:
+**VS Code (حالت Copilot Agent)** به‌جای `mcpServers` از `servers` استفاده می‌کند، نیازمند یک `type` صریح است و می‌تواند یک بار Token را از شما درخواست کند و به‌صورت رمزنگاری‌شده ذخیره کند. برای یک Workspace در `.vscode/mcp.json` یا برای همهٔ آن‌ها در فایل `mcp.json` کاربری خود:
 
 ```json
 {
@@ -119,7 +119,7 @@ $ claude mcp add observe --transport http https://observe-api.nestjs.com/mcp --h
 }
 ```
 
-**Your own agent.** With the official TypeScript SDK, the endpoint is a `StreamableHTTPClientTransport` and the token goes in `requestInit.headers`:
+**Agent اختصاصی شما.** با TypeScript SDK رسمی، این Endpoint یک `StreamableHTTPClientTransport` است و Token در `requestInit.headers` قرار می‌گیرد:
 
 ```typescript
 const client = new Client({ name: 'my-agent', version: '1.0.0' });
@@ -135,7 +135,7 @@ await client.connect(
 const { tools } = await client.listTools();
 ```
 
-Before debugging a client's config, confirm that the endpoint and token work. This command lists the tools the server advertises:
+پیش از اشکال‌زدایی پیکربندی یک Client، مطمئن شوید Endpoint و Token کار می‌کنند. دستور زیر ابزارهایی را که Server اعلام می‌کند فهرست می‌کند:
 
 ```bash
 $ curl -s https://observe-api.nestjs.com/mcp \
@@ -145,79 +145,79 @@ $ curl -s https://observe-api.nestjs.com/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-If you get a tool list back, the credential is valid and anything still broken is client-side. A **401** means the token is missing, expired, or revoked, or the header is malformed. A **405** means the client sent `GET` or `DELETE`; every MCP request to this endpoint must be a `POST`.
+اگر فهرست ابزارها را دریافت کردید، Credential معتبر است و هر مشکلی که باقی مانده در سمت Client است. کد **401** به این معناست که Token ارسال نشده، منقضی شده یا لغو شده است، یا Header ساختار درستی ندارد. کد **405** به این معناست که Client درخواست `GET` یا `DELETE` فرستاده است؛ هر MCP Request به این Endpoint باید `POST` باشد.
 
-#### An example investigation
+#### یک نمونهٔ بررسی
 
-The tools are shaped around investigations rather than endpoints, so each answer carries the key the next question needs. Suppose a deploy went out and something seems wrong:
+ابزارها به‌جای Endpointها، بر محور فرایند بررسی طراحی شده‌اند؛ بنابراین هر پاسخ کلیدی را که پرسش بعدی به آن نیاز دارد همراه خود می‌آورد. فرض کنید یک Deploy انجام شده و به نظر می‌رسد مشکلی وجود دارد:
 
-1. **"What regressed after the last deploy?"** - `find_regressions` compares the server error rate (5xx) and latency either side of each release boundary (your `serviceVersion` values) and names the release that made things worse, along with the operations it degraded.
-2. **"Show me that operation."** - `get_operation_details` returns the route's latency and error summary plus recent individual requests, each with a `traceId`.
-3. **"What did that request actually do?"** - `get_trace` resolves the trace id into the waterfall: every execution under it, across services, with span trees.
-4. **"What did the code say while it happened?"** - `get_trace_logs` returns every log line emitted under the same trace id, in order.
+1. **«پس از آخرین Deploy عملکرد کدام بخش افت کرده است؟»**: ابزار `find_regressions` نرخ خطای Server (5xx) و Latency را پیش و پس از هر Release (مقادیر `serviceVersion` شما) مقایسه می‌کند و Release عامل افت را به‌همراه Operationهایی که افت کرده‌اند نام می‌برد.
+2. **«آن Operation را نشان بده.»**: ابزار `get_operation_details` خلاصهٔ Latency و خطای Route را به‌همراه Requestهای منفرد اخیر، هر کدام با `traceId` آن، برمی‌گرداند.
+3. **«آن Request دقیقاً چه کاری انجام داد؟»**: ابزار `get_trace` با استفاده از Trace ID، نمودار Waterfall متناظر را برمی‌گرداند: تمام اجراهای زیرمجموعهٔ آن در میان Serviceها، به‌همراه درخت Spanها.
+4. **«هنگام پردازش آن Request چه Logهایی ثبت شد؟»**: ابزار `get_trace_logs` تمام خطوط Log منتشرشده تحت همان Trace ID را به‌ترتیب برمی‌گرداند.
 
-Errors and background jobs follow the same shape: `list_error_groups` → `get_error_details` → `get_trace`, and `list_jobs` → `get_job_details` → `get_trace`. In every case, start with `list_projects`, since almost every diagnostic tool takes a `projectId`.
+خطاها و Jobهای پس‌زمینه نیز از همین الگو پیروی می‌کنند: `list_error_groups` → `get_error_details` → `get_trace` و `list_jobs` → `get_job_details` → `get_trace`. در هر مورد با `list_projects` شروع کنید، زیرا تقریباً تمام ابزارهای تشخیصی یک `projectId` دریافت می‌کنند.
 
-#### Before an edit, and after a deploy
+#### پیش از ویرایش و پس از Deploy
 
-An agent working on the code itself has two moments worth asking at:
+هنگام کار روی کد، بهتر است Agent در دو مرحله از ابزارها اطلاعات بگیرد:
 
-- **Before editing**, `get_context_pack` returns a brief of the project sized for an agent's context: its hot paths and their latency, flaky dependencies, SLOs, and the [production rules](/observability/production-rules) the code must keep. `get_method_impact` says how much weight a method carries - how often it runs, its own time, its error rate, and which applications run it - before it changes.
-- **After a deploy**, `get_release_verdict` says what the release changed in how the code behaves and whether it regressed. When the release was meant to fix an error, `verify_fix` says whether the error stopped on the release's own requests - the evidence to cite before `resolve_issue`. Then `create_production_rule` pins what the change must keep doing.
+- **پیش از ویرایش**، ابزار `get_context_pack` خلاصه‌ای از پروژه متناسب با Context Window یک Agent برمی‌گرداند: مسیرهای پرترافیک و Latency آن‌ها، وابستگی‌های ناپایدار، SLOها و آن دسته از [قواعد Production](/observability/production-rules) که کد باید رعایت کند. ابزار `get_method_impact` پیش از تغییر یک متد، میزان اثرگذاری آن را (دفعات اجرا، زمان خالص، نرخ خطا و برنامه‌های اجراکنندهٔ آن) اعلام می‌کند.
+- **پس از Deploy**، ابزار `get_release_verdict` بیان می‌کند Release چه تغییری در رفتار کد داده و آیا Regression داشته است یا نه. هنگامی که هدف Release برطرف کردن یک خطا بوده، `verify_fix` اعلام می‌کند آیا خطا روی Requestهای خود آن Release متوقف شده است؛ یعنی همان شواهدی که پیش از `resolve_issue` باید به آن‌ها استناد کرد. سپس `create_production_rule` رفتاری را که تغییر باید حفظ کند در قالب یک قاعده ثبت می‌کند.
 
-The server names this order in the instructions it sends when a client connects, so a connected agent reaches for these tools without being told to.
+Server این ترتیب را در دستورالعمل‌هایی که هنگام اتصال یک Client ارسال می‌کند ذکر می‌کند؛ بنابراین یک Agent متصل‌شده بدون نیاز به یادآوری سراغ این ابزارها می‌رود.
 
-#### Available tools
+#### ابزارهای در دسترس
 
-Almost every tool is read-only; the ones that write are listed under [Setting up a service](/observability/mcp-server#setting-up-a-service). Most diagnostic tools share a scope: a required `projectId`, an optional `applicationId` to narrow to one service, and an optional `timeInterval` look-back window (`1h`, `3h`, `12h`, `1d`, `3d`, `7d`, `30d`), defaulting to `1d`.
+تقریباً تمام ابزارها فقط‌خواندنی هستند؛ ابزارهای دارای عملیات نوشتن در بخش [راه‌اندازی یک Service](/observability/mcp-server#راهاندازی-یک-service) فهرست شده‌اند. بیشتر ابزارهای تشخیصی دامنهٔ مشترکی دارند: یک `projectId` الزامی، یک `applicationId` اختیاری برای محدود کردن به یک Service و یک بازهٔ زمانی اختیاری `timeInterval` (`1h`، `3h`، `12h`، `1d`، `3d`، `7d`، `30d`) با مقدار پیش‌فرض `1d`.
 
-| Tool                     | What it answers                                                                                                                                   |
+| ابزار                     | آنچه پاسخ می‌دهد                                                                                                                                  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_projects`          | Every project you're a member of, with team and application counts. Start here to resolve project ids.                                            |
-| `get_project`            | One project by id, including your access level and subscription state.                                                                            |
-| `search`                 | Full-text search over your projects, applications, alert rules, SLOs, and issues.                                                                 |
-| `get_context_pack`       | A brief of one project to load before editing its code, about 2,500 tokens: the busiest routes and jobs, the methods with the most own time, failing or slow outbound calls and statements, SLOs, routes that went quiet, and the production rules with how each held over the last day. Returned as JSON and again as markdown for an `AGENTS.md` or `CLAUDE.md`. |
-| `get_method_impact`      | The weight of one method before you change it: calls per minute, own time per call, error rate, the last day against the rest of the week, and the applications that run it. It takes a method, an outbound `METHOD host`, or a statement such as `pg SELECT orders`. |
-| `find_regressions`       | Releases that made things worse: server error rate (5xx) and latency before vs. after each release boundary, with the specific operations each one degraded. |
-| `get_release_verdict`    | One release's verdict: what it changed in how the code behaves (outbound hosts and statements added, calls made more or less often, new error groups, routes that went quiet) and whether it regressed. |
-| `diff_release`           | The statement shapes, outbound calls, and NestJS methods whose calls per request or own time per call moved across one release boundary: a new N+1, an external call added or dropped, a method whose own code got slower. |
-| `verify_fix`             | Whether a release fixed an error group, judged on that release's own requests on the routes it failed on: fixed, not fixed, too early to tell, or not enough data. Counts come from request rows, which are never sampled, and it writes nothing. |
-| `list_slow_operations`   | The slowest HTTP operations in the window, ranked by p95, with volume alongside, so effort goes to what's slow _and_ hot.                          |
-| `get_operation_details`  | One route: latency and error summary plus recent individual requests, each with duration, status, and `traceId`.                                  |
-| `get_trace`              | A `traceId` resolved to every execution that ran under it - across services, requests, and jobs - each with its span tree.                        |
-| `get_trace_logs`         | Every log line emitted under a `traceId`, in order.                                                                                               |
-| `list_error_groups`      | Errors grouped by fingerprint, ranked by occurrence count, with class, sample message and stack trace, first/last seen, and the introducing release. |
-| `get_error_details`      | Recent occurrences of one error class: per-occurrence message, status, user, and `traceId`, plus a summary.                                       |
-| `get_error_trend`        | Whether errors are growing or decaying over the window, already classified as a direction.                                                        |
-| `get_affected_users`     | The blast radius of one error class: which end users hit it and how often.                                                                        |
-| `list_jobs`              | Background job performance in the window, per job name and queue: volume, duration, and failure counts.                                           |
-| `get_job_details`        | One job name on one queue: duration and wait-time summaries plus recent individual executions, each with status and `traceId`.                    |
-| `list_classes`, `get_class_methods` | Where the time goes per NestJS class, as on the **Services** view (own time, total time, calls, errors), then which method of a hot class is the hot one. |
-| `get_service_map`        | Who calls whom across the project: its applications, the queues they work, the databases they query, and the external hosts they call, each with calls, errors, and average duration. |
-| `get_frontend_overview`  | How the web frontend performs for its users: page views, the 0-100 Performance Score, p75 Web Vitals with their ratings, JavaScript errors per 1,000 views, the share of load time spent waiting on the API, and the routes most worth fixing. |
-| `list_frontend_errors`, `get_frontend_error` | The frontend's JavaScript error groups, busiest first, then one group: its frames resolved to source, the breadcrumbs of its newest occurrence, affected users, and recent occurrences with trace ids for `get_trace`. |
-| `get_paint_waits`        | Why a page's largest paint is slow when the API is the reason: the API call on its path and the Nest operation that answered it, with its server p75 and where the time went, method by method. |
-| `list_costly_clicks`     | The clicks and key presses whose API calls cost the Nest backend the most server time, with the operation that answered each call. |
-| `get_endpoint_callers`   | The frontend pages that call one Nest endpoint, and whether on load or on a click - worth asking before changing its controller. |
-| `list_issues`, `get_issue` | Issues across your projects, and one issue with its comments and activity.                                                                      |
-| `get_incident_record`    | The record an issue leaves behind: what it was about, when it started, the release it came in with, who it reached, the release that fixed it, and how verification went, on one timeline. |
-| `list_slos`              | A project's SLOs with current status and error-budget burn.                                                                                       |
-| `list_rule_violations`   | A project's [production rules](/observability/production-rules), how each held over the window, and the traces that broke them. |
-| `list_alert_rules`, `list_alert_events` | Alert rules across every project you can see, and their firing history.                                                            |
+| `list_projects`           | تمام پروژه‌هایی که عضو آن‌ها هستید، به‌همراه تعداد تیم و برنامه. برای یافتن شناسه‌های پروژه از اینجا شروع کنید.                                   |
+| `get_project`             | یک پروژه بر اساس شناسه، شامل سطح دسترسی شما و وضعیت اشتراک.                                                                                       |
+| `search`                  | جست‌وجوی تمام‌متن در پروژه‌ها، برنامه‌ها، قواعد Alert، SLOها و Issueهای شما.                                                                       |
+| `get_context_pack`        | خلاصه‌ای از یک پروژه برای بارگذاری پیش از ویرایش کد آن، حدود 2,500 Token: پرترافیک‌ترین Routeها و Jobها، متد‌های دارای بیشترین زمان خالص، فراخوانی‌های خروجی و دستورات ناموفق یا کند، SLOها، Routeهایی که دیگر Request دریافت نمی‌کنند و قواعد Production به‌همراه وضعیت رعایت هر کدام در روز گذشته. هم به‌صورت JSON و هم به‌صورت Markdown برای `AGENTS.md` یا `CLAUDE.md` برگردانده می‌شود. |
+| `get_method_impact`       | میزان اثرگذاری یک متد پیش از تغییر آن: فراخوانی در دقیقه، زمان خالص به‌ازای هر فراخوانی، نرخ خطا، مقایسهٔ روز گذشته با بقیهٔ هفته و برنامه‌های اجراکنندهٔ آن. یک متد، یک فراخوانی خروجی `METHOD host` یا یک دستور مانند `pg SELECT orders` می‌پذیرد. |
+| `find_regressions`        | Releaseهایی که اوضاع را بدتر کرده‌اند: مقایسهٔ نرخ خطای Server (5xx) و Latency پیش و پس از هر مرز Release، به‌همراه Operationهای مشخصی که هر کدام دچار افت شده‌اند. |
+| `get_release_verdict`     | Verdict یک Release: تغییرات رفتار کد (میزبان‌های خروجی و دستورات اضافه‌شده، فراخوانی‌هایی که بیشتر یا کمتر شده‌اند، گروه‌های خطای جدید، Routeهایی که دیگر Request دریافت نمی‌کنند) و اینکه آیا Regression داشته است یا نه. |
+| `diff_release`            | الگوهای دستور، فراخوانی‌های خروجی و آن دسته از متد‌های NestJS که تعداد فراخوانی به‌ازای هر Request یا زمان خالص به‌ازای هر فراخوانی آن‌ها در مرز یک Release تغییر کرده است: یک N+1 جدید، فراخوانی خارجی اضافه‌شده یا حذف‌شده، یا متدی که کد خودش کندتر شده است. |
+| `verify_fix`              | اینکه آیا یک Release یک گروه خطا را برطرف کرده، بر اساس Requestهای خود آن Release روی Routeهای خطادار: برطرف‌شده، برطرف‌نشده، زود برای قضاوت یا دادهٔ ناکافی. شمارش‌ها از ردیف‌های Request (که هرگز Sample نمی‌شوند) به دست می‌آیند و این ابزار هیچ عملیات نوشتنی انجام نمی‌دهد. |
+| `list_slow_operations`    | کندترین Operationهای HTTP در بازهٔ زمانی، مرتب‌شده بر اساس p95 همراه با حجم ترافیک، تا تمرکز روی مواردی باشد که هم کند _و هم_ پرترافیک‌اند.         |
+| `get_operation_details`   | یک Route واحد: خلاصهٔ Latency و خطا به‌همراه Requestهای منفرد اخیر، هر کدام با مدت‌زمان، وضعیت و `traceId`.                                        |
+| `get_trace`               | تمام اجراهای مرتبط با یک `traceId` در Serviceها، Requestها و Jobهای مختلف، همراه با درخت Spanهای هر اجرا.                             |
+| `get_trace_logs`          | تمام خطوط Log منتشرشده تحت یک `traceId`، به‌ترتیب.                                                                                                |
+| `list_error_groups`       | خطاهای گروه‌بندی‌شده بر اساس Fingerprint، مرتب‌شده بر اساس تعداد رخداد، با کلاس، پیام نمونه و Stack Trace، نخستین/آخرین مشاهده و Release معرفی‌کننده. |
+| `get_error_details`       | رخدادهای اخیر یک کلاس خطا: پیام، وضعیت، کاربر و `traceId` به‌ازای هر رخداد، به‌همراه یک خلاصه.                                                    |
+| `get_error_trend`         | اینکه آیا خطاها در طول بازه در حال رشد یا کاهش هستند، از پیش دسته‌بندی‌شده به‌صورت جهت روند.                                                       |
+| `get_affected_users`      | دامنهٔ اثر یک کلاس خطا: کدام کاربران نهایی به آن برخورد کرده‌اند و چند بار.                                                                       |
+| `list_jobs`               | کارایی Jobهای پس‌زمینه در بازهٔ زمانی، به‌ازای هر نام Job و Queue: حجم، مدت‌زمان و تعداد شکست.                                                     |
+| `get_job_details`         | یک نام Job روی یک Queue: خلاصهٔ مدت‌زمان و زمان انتظار به‌همراه اجراهای منفرد اخیر، هر کدام با وضعیت و `traceId`.                                  |
+| `list_classes`, `get_class_methods` | محل صرف زمان به‌ازای هر کلاس NestJS، مانند نمای **Services** (زمان خالص، زمان کل، فراخوانی‌ها، خطاها)، سپس یافتن متد پرترافیک یک کلاس پرترافیک. |
+| `get_service_map`         | کدام بخش کدام بخش را در پروژه فراخوانی می‌کند: برنامه‌ها، Queueهایی که پردازش می‌کنند، پایگاه‌داده‌هایی که از آن‌ها Query می‌گیرند و میزبان‌های خارجی که فراخوانی می‌کنند، هر کدام با تعداد فراخوانی، خطا و میانگین مدت‌زمان. |
+| `get_frontend_overview`   | عملکرد Frontend وب برای کاربران: بازدید صفحات، Performance Score از 0 تا 100، مقادیر p75 Web Vitals با امتیاز آن‌ها، خطاهای JavaScript به‌ازای هر 1,000 بازدید، سهم زمان بارگذاری صرف‌شده در انتظار API و Routeهایی که بیشترین ارزش اصلاح را دارند. |
+| `list_frontend_errors`, `get_frontend_error` | گروه‌های خطای JavaScript در Frontend (به‌ترتیب از پرتکرارترین گروه)، سپس یک گروه: Frameهایی که به موقعیت متناظر در کد منبع نگاشت شده‌اند، Breadcrumbهای تازه‌ترین رخداد، کاربران متأثر و رخدادهای اخیر با Trace ID برای `get_trace`. |
+| `get_paint_waits`         | دلیل کندی Largest Paint یک صفحه هنگامی که API عامل آن است: فراخوانی API در مسیر آن و Operation پاسخ‌دهنده در Nest، با p75 سمت Server و تفکیک محل صرف زمان، متدبه‌متد. |
+| `list_costly_clicks`      | کلیک‌ها و فشار کلیدهایی که فراخوانی‌های API آن‌ها بیشترین زمان Server را به Backend Nest تحمیل می‌کنند، به‌همراه Operation پاسخ‌دهنده به هر فراخوانی. |
+| `get_endpoint_callers`    | صفحات Frontend فراخوانی‌کنندهٔ یک Endpoint Nest، و اینکه هنگام بارگذاری است یا هنگام کلیک؛ پیش از تغییر Controller آن ارزش پرسیدن دارد.            |
+| `list_issues`, `get_issue` | Issueها در سراسر پروژه‌های شما، و یک Issue همراه با دیدگاه‌ها و فعالیت‌های آن.                                                                    |
+| `get_incident_record`     | گزارش به‌جامانده از یک Issue: موضوع آن، زمان شروع، Release ایجادکننده، کاربران متأثر، Release اصلاح‌کننده و نتیجهٔ اعتبارسنجی، روی یک خط زمانی واحد. |
+| `list_slos`               | SLOهای یک پروژه همراه با وضعیت فعلی و نرخ مصرف Error Budget.                                                                                      |
+| `list_rule_violations`    | [قواعد Production](/observability/production-rules) یک پروژه، وضعیت رعایت هر کدام در بازهٔ زمانی و Traceهای ناقض آن‌ها.                            |
+| `list_alert_rules`, `list_alert_events` | قواعد Alert در تمام پروژه‌هایی که می‌توانید ببینید، و تاریخچهٔ فعال شدن آن‌ها.                                                        |
 
-Apart from setting up a service, resolving an issue, and pinning a production rule, nothing can be created or changed through MCP, including alert rules, error-group status, and existing production rules. Those stay in the dashboard. The frontend tools read what the browser SDK reports (see [The web frontend](/observability/dashboard#the-web-frontend)), and `get_trace` covers the browser too: for a trace a page started, it adds the page view, with its vitals and calls, and the page's JavaScript errors. Tool results also omit the time-bucketed chart series the dashboard endpoints return, because hundreds of bucket values cost context and say less than the summary derived from them.
+به‌جز راه‌اندازی یک Service، علامت‌گذاری یک Issue به‌عنوان حل‌شده و ثبت یک قاعدهٔ Production، هیچ چیز دیگری از طریق MCP قابل ایجاد یا تغییر نیست، از جمله قواعد Alert، وضعیت گروه خطا و قواعد Production موجود. این موارد در داشبورد باقی می‌مانند. ابزارهای Frontend داده‌های گزارش‌شده توسط Browser SDK را می‌خوانند (بخش [Frontend وب](/observability/dashboard#frontend-وب) را ببینید) و `get_trace` مرورگر را نیز پوشش می‌دهد: برای Trace آغازشده از یک صفحه، بازدید صفحه همراه با Web Vitals و فراخوانی‌های آن و همچنین خطاهای JavaScript صفحه را اضافه می‌کند. نتایج ابزارها شامل داده‌های نمودارها به تفکیک بازه‌های زمانی نیستند، هرچند Endpointهای داشبورد این داده‌ها را برمی‌گردانند. دلیلش این است که صدها مقدار مربوط به این بازه‌ها فضای Context را اشغال می‌کنند و در مقایسه با خلاصهٔ همین داده‌ها اطلاعات کمتری به Agent می‌دهند.
 
-#### Setting up a service
+#### راه‌اندازی یک Service
 
-These are the tools that write. Each goes through the same service as the matching dashboard button, so your role on the project and your plan's limits apply exactly as they do there, and a refusal comes back as the tool's answer. Nothing can be deleted, renamed, or revoked over MCP.
+این‌ها ابزارهایی هستند که عملیات نوشتن انجام می‌دهند. هر کدام از طریق همان Service مربوط به دکمهٔ متناظر در داشبورد اجرا می‌شود؛ بنابراین نقش شما در پروژه و محدودیت‌های پلن شما دقیقاً مانند داشبورد اعمال می‌شوند و هرگونه رد درخواست به‌عنوان پاسخ ابزار برگردانده می‌شود. هیچ چیزی از طریق MCP قابل حذف، تغییر نام یا لغو نیست.
 
-| Tool                 | What it does |
+| ابزار                    | وظیفه |
 | -------------------- | ------------ |
-| `list_applications`  | The applications of one project. Check it before creating a duplicate. |
-| `create_project`     | Creates a project, in an existing team (pass its id) or a new one named after the project. |
-| `create_application` | Registers one NestJS service in a project. The name can't be changed over MCP and should match the `serviceId` you give the SDK. |
-| `create_api_key`     | Issues the key pair the SDK authenticates with. The secret is returned once; a well-behaved client writes it to your git-ignored environment file and does not repeat it. |
-| `resolve_issue`      | Marks an issue resolved after a fix ships, which starts verification against the pre-incident baseline. |
-| `create_production_rule` | Pins a [production rule](/observability/production-rules) on one operation: what each request or job may call, and how many times. It needs Write access and a paid plan; editing and deleting a rule stay in the dashboard. |
+| `list_applications`      | برنامه‌های یک پروژه. پیش از ساخت نمونهٔ تکراری آن را بررسی کنید. |
+| `create_project`         | ساخت یک پروژه در یک تیم موجود (شناسهٔ آن را ارسال کنید) یا تیم جدیدی هم‌نام پروژه. |
+| `create_application`     | ثبت یک Service NestJS در یک پروژه. نام آن از طریق MCP قابل تغییر نیست و بهتر است با `serviceId` ارسال‌شده به SDK مطابقت داشته باشد. |
+| `create_api_key`         | صدور جفت کلیدی که SDK با آن احراز هویت می‌کند. Secret یک بار برگردانده می‌شود؛ اگر Client درست عمل کند، Secret را در فایل متغیرهای محیطی شما که Git آن را نادیده می‌گیرد می‌نویسد و آن را تکرار نمی‌کند. |
+| `resolve_issue`          | علامت‌گذاری یک Issue به‌عنوان حل‌شده پس از عرضهٔ اصلاح، که اعتبارسنجی را در مقایسه با خط مبنای پیش از حادثه آغاز می‌کند. |
+| `create_production_rule` | ثبت یک [قاعدهٔ Production](/observability/production-rules) روی یک Operation: آنچه هر Request یا Job مجاز به فراخوانی آن است و تعداد دفعات آن. نیازمند دسترسی Write و پلن پولی است؛ ویرایش و حذف قاعده در داشبورد باقی می‌ماند. |
 
-With these tools, an agent can take a repository from "not instrumented" to "reporting" in one request: *"Set up NestJS Observe for this service"* becomes `list_projects` → `create_application` → `create_api_key`, followed by the install and the three code edits from the [SDK guide](/observability/sdk).
+با این ابزارها، یک Agent می‌تواند با یک درخواست کاربر، یک مخزن را از وضعیت «بدون Instrumentation» به «در حال گزارش‌دهی» برساند: دستور *«NestJS Observe را برای این Service راه‌اندازی کن»* به `list_projects` → `create_application` → `create_api_key` و سپس نصب و سه ویرایش کد از [راهنمای SDK](/observability/sdk) تبدیل می‌شود.

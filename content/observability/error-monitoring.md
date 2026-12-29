@@ -1,24 +1,24 @@
-### Error monitoring
+### پایش خطا
 
-Error monitoring is included in every [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') plan, Free included, and needs nothing beyond the [SDK](/observability/sdk). Once your application is instrumented, every error that escapes a controller, resolver, or queue consumer is captured with the request it broke, the code that threw it, and the trace it ran in. This page covers what gets captured, how occurrences are grouped into defects, how you get told about a new one, and how an error turns into a verified fix.
+پایش خطا در تمام پلن‌های [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe')، از جمله پلن Free، گنجانده شده است و فراتر از [SDK](/observability/sdk) نیازی به چیز دیگری ندارد. به‌محض اینکه برنامهٔ شما Instrument شود، هر خطایی که از یک Controller، Resolver یا مصرف‌کنندهٔ Queue خارج شود همراه با Request شکست‌خورده، کدی که آن را پرتاب کرده و Trace دربرگیرندهٔ آن ضبط می‌شود. این صفحه شرح می‌دهد چه چیزهایی ضبط می‌شوند، رخدادها چگونه در قالب Defectها گروه‌بندی می‌شوند، چگونه از بروز یک Defect جدید مطلع می‌شوید و یک خطا چگونه به یک اصلاح تأییدشده تبدیل می‌شود.
 
-> info **Hint** To see it before installing anything, open the [live demo](https://www.observe-demo.nestjs.com/dashboard 'NestJS Observe live demo'). It shows a busy service's errors, grouped defects, and stack traces with source, with no signup.
+> info **نکته** برای دیدن آن پیش از نصب هر چیزی، [دموی زنده](https://www.observe-demo.nestjs.com/dashboard 'NestJS Observe live demo') را باز کنید. این دمو خطاهای یک Service پررفت‌وآمد، Defectهای گروه‌بندی‌شده و Stack Traceها را همراه با کد منبع بدون نیاز به ثبت‌نام نمایش می‌دهد.
 
-#### What is captured
+#### چه چیزهایی ضبط می‌شوند
 
-Errors that propagate out of a controller, resolver, job, or span are recorded automatically, across HTTP, GraphQL, gRPC, and `@nestjs/microservices` transports, and for queue consumers and cron runs. There is no error handler to register and nothing to call from your [exception filters](/exception-filters). A filter still decides what the client sees, and the SDK observes the failure on its way there, so the two work side by side.
+خطاهایی که از یک Controller، Resolver، Job یا Span به بیرون منتشر می‌شوند به‌صورت خودکار در HTTP، GraphQL، gRPC و Transportهای `@nestjs/microservices` و همچنین برای مصرف‌کننده‌های Queue و اجراهای Cron ثبت می‌شوند. نیازی به ثبت هیچ Error Handler جداگانه‌ای یا فراخوانی هیچ متدی از درون [Exception Filterهای](/exception-filters) خود ندارید. Filter همچنان تعیین می‌کند Client چه چیزی ببیند و SDK خطا را در مسیر رسیدن به آن مشاهده می‌کند؛ بنابراین این دو در کنار هم کار می‌کنند.
 
-An error is not stored as a detached log line. An individual error _is_ the failed request, so its detail page is the request's own page with the failure leading: error class, message, stack trace, and source code first, then the request's context, then the trace waterfall and the logs written during that request. When an HTTP request fails, the SDK also records a small allow-list of its headers, and optionally its body (see [Capturing failed and slow requests](/observability/sdk#capturing-failed-and-slow-requests)). A job run that throws is recorded as a failed run, with its failure reason and attempt number, in the **Jobs** view.
+یک خطا به‌صورت یک خط Log جداافتاده ذخیره نمی‌شود. یک خطای منفرد _خودِ_ Request ناموفق است؛ بنابراین صفحهٔ جزئیات آن همان صفحهٔ خود Request است که با بخش خطا آغاز می‌شود: ابتدا کلاس خطا، پیام، Stack Trace و کد منبع، سپس Context مربوط به Request، و پس از آن Waterfall مربوط به Trace و Logهای نوشته‌شده در طول آن Request. هنگامی که یک HTTP Request شکست می‌خورد، SDK تعداد محدودی از Headerهای مجاز و در صورت تمایل Body آن را نیز ثبت می‌کند (بخش [ضبط Requestهای ناموفق و کند](/observability/sdk#ضبط-requestهای-ناموفق-و-کند) را ببینید). اگر اجرای یک Job خطا پرتاب کند، به‌صورت یک اجرای ناموفق، همراه با دلیل شکست و شمارهٔ تلاش، در نمای **Jobs** ثبت می‌شود.
 
-Errors thrown in the browser are captured too, once your web frontend runs the browser SDK: JavaScript errors are listed on the same **Errors** page, beside the backend's or on their own, with their frames resolved through your source maps. See [The web frontend](/observability/dashboard#the-web-frontend).
+خطاهای پرتاب‌شده در مرورگر نیز به‌محض اجرای Browser SDK در Frontend وب شما ضبط می‌شوند: خطاهای JavaScript در همان صفحهٔ **Errors**، کنار خطاهای Backend یا به‌تنهایی، با Frameهایی که با استفاده از Source Mapهای شما به کد منبع نگاشت شده‌اند فهرست می‌شوند. بخش [Frontend وب](/observability/dashboard#frontend-وب) را ببینید.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/errors.webp" alt="Errors view" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/errors.webp" alt="نمای Errors" /></figure>
 
-Not every error is a bug. An exception your code throws on purpose, such as a `NotFoundException` or a failed validation, still shows up in the **Errors** view, since it is still a failed request, but it doesn't count as a new defect for alerting. Only unhandled failures do: an error whose request answered with a 5xx, or one that failed on an entry point with no HTTP status at all, such as an RPC handler or a gateway message.
+هر خطایی Bug نیست. یک Exception عمدی که کد شما پرتاب می‌کند، مانند `NotFoundException` یا اعتبارسنجی ناموفق، همچنان در نمای **Errors** دیده می‌شود زیرا همچنان یک Request ناموفق است، اما برای Alert دادن به‌عنوان یک Defect جدید محاسبه نمی‌شود. تنها شکست‌های مدیریت‌نشده محاسبه می‌شوند: خطایی که Request آن با 5xx پاسخ داده یا روی نقطهٔ ورودی‌ای که اصلاً وضعیت HTTP ندارد (مانند یک RPC Handler یا پیام Gateway) شکست خورده است.
 
-#### Source context
+#### بافت کد منبع
 
-A stack trace from production usually points at compiled output you don't have checked out. With `sourceContext` enabled (the default), the SDK reads the source lines around each in-app frame of a captured error and sends them with it, so the dashboard shows the failing code next to the stack trace:
+یک Stack Trace از محیط Production معمولاً به خروجی Compile شده‌ای اشاره می‌کند که در نسخهٔ محلی مخزن شما وجود ندارد. با فعال بودن `sourceContext` (پیش‌فرض)، SDK خطوط کد منبع اطراف هر Frame درون‌برنامه‌ای یک خطای ضبط‌شده را می‌خواند و همراه آن ارسال می‌کند تا داشبورد کد خطادار را کنار Stack Trace نشان دهد:
 
 ```typescript
 @@filename(app.module)
@@ -30,15 +30,15 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule({
 });
 ```
 
-To see your TypeScript rather than the compiled JavaScript, run Node with source map support (`--enable-source-maps`, or `process.setSourceMapsEnabled(true)`), or set `sourceContext.sourceMaps: true` to have the SDK resolve compiled frames itself. Frames inside `node_modules` and Node internals are never read. See [Error source context](/observability/sdk#error-source-context) for every option.
+برای دیدن کد TypeScript خود به‌جای JavaScript Compile شده، Node را با پشتیبانی Source Map اجرا کنید (`--enable-source-maps` یا `process.setSourceMapsEnabled(true)`)، یا `sourceContext.sourceMaps: true` را تنظیم کنید تا خود SDK موقعیت اصلی Frameهای کد Compile شده را پیدا کند. Frameهای درون `node_modules` و بخش‌های داخلی Node هرگز خوانده نمی‌شوند. برای مشاهدهٔ تمام گزینه‌ها، بخش [بافت کد منبع خطا](/observability/sdk#بافت-کد-منبع-خطا) را ببینید.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/error-with-source.webp" alt="Error card with source context" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/error-with-source.webp" alt="کارت خطا همراه با بافت کد منبع" /></figure>
 
-> warning **Warning** Source context ships a few lines of your application's source code to your dashboard, stored alongside the error. Set `sourceContext: false` if shipping any source is not acceptable for your codebase.
+> warning **هشدار** بافت کد منبع چند خط از کد منبع برنامهٔ شما را به داشبورد ارسال می‌کند و در کنار خطا ذخیره می‌کند. اگر ارسال هر بخشی از کد منبع برای پروژهٔ شما قابل‌قبول نیست، `sourceContext: false` را تنظیم کنید.
 
-#### Handled errors
+#### خطاهای مدیریت‌شده
 
-An error you catch and recover from never propagates, so it is never captured automatically. When you still want it visible, report it with `captureError()` on `TracerService`:
+خطایی که آن را Catch کرده و از آن بازیابی می‌کنید هرگز منتشر نمی‌شود، بنابراین هرگز به‌صورت خودکار ضبط نمی‌شود. هنگامی که همچنان می‌خواهید قابل‌مشاهده باشد، آن را با `captureError()` روی `TracerService` گزارش کنید:
 
 ```typescript
 try {
@@ -51,49 +51,49 @@ try {
 }
 ```
 
-The error is attached to the current trace with the optional tags recorded alongside it, and gets the same source context as any other captured error. See [Capturing handled errors](/observability/manual-instrumentation#capturing-handled-errors).
+این خطا همراه با Tagهای اختیاری ثبت‌شده کنار آن به Trace فعلی متصل می‌شود و همان بافت کد منبع سایر خطاهای ضبط‌شده را دریافت می‌کند. بخش [ضبط خطاهای مدیریت‌شده](/observability/manual-instrumentation#ضبط-خطاهای-مدیریتشده) را ببینید.
 
-#### Grouping errors into defects
+#### گروه‌بندی خطاها در قالب Defectها
 
-A spike of 3,140 `TypeError`s is one bug, not 3,140. The **Group into defects** switch on the Errors page collapses occurrences with the same exception class and the same normalized stack shape into one **error group**, fingerprinted server-side, regardless of how the message was worded, which line numbers moved, or which deploy produced it.
+جهش ناگهانی 3,140 خطای `TypeError` یک Bug است، نه 3,140 Bug. کلید **Group into defects** در صفحهٔ Errors، رخدادهایی را که کلاس Exception آن‌ها یکسان است و ساختار Stack آن‌ها پس از نرمال‌سازی یکسان می‌شود در یک **گروه خطا** ادغام می‌کند که در سمت Server Fingerprint می‌شود، صرف‌نظر از اینکه متن پیام چگونه بوده، شمارهٔ خطوط چگونه جابه‌جا شده یا کدام Deploy آن را تولید کرده است.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/defects.webp" alt="Errors grouped into defects" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/defects.webp" alt="خطاهای گروه‌بندی‌شده در قالب Defectها" /></figure>
 
-A group carries what triage needs, rather than the details of a single occurrence:
+هر گروه به‌جای جزئیات یک رخداد منفرد، اطلاعات مورد نیاز برای اولویت‌بندی را در بر دارد:
 
-| Field                    | What it tells you                                                    |
+| Field                    | آنچه به شما می‌گوید                                                  |
 | ------------------------ | -------------------------------------------------------------------- |
-| Class and sample message | What the defect is, taken from its first occurrence                  |
-| Status                   | Open, Resolved, or Ignored                                           |
-| First and last seen      | Whether it's new, ongoing, or has gone away                          |
-| Introduced in            | The release the first occurrence ran on, when it reported one        |
-| Occurrences              | How often it fired in the selected window, not all time              |
-| Issue                    | The [issue](/observability/dashboard#issues) it was promoted to, if any |
+| کلاس خطا و نمونهٔ پیام | Defect چیست، برگرفته از نخستین رخداد آن                              |
+| Status                   | Open، Resolved یا Ignored                                            |
+| First and last seen      | آیا جدید است، همچنان ادامه دارد یا برطرف شده است                     |
+| Introduced in            | نسخه‌ای که خطا نخستین بار در آن رخ داده است، در صورت گزارش نسخه             |
+| Occurrences              | چند بار در بازهٔ انتخاب‌شده رخ داده، نه در کل زمان                   |
+| Issue                    | [Issue](/observability/dashboard#issues) ایجادشده از این گروه، در صورت وجود  |
 
-**Introduced in** comes from the `serviceVersion` your application reports (a semantic version or a commit hash, passed to [`forRoot()`](/observability/sdk)). Without it, a group can't tell which deploy it arrived with.
+مقدار **Introduced in** از `serviceVersion` گزارش‌شده توسط برنامهٔ شما می‌آید (یک Semantic Version یا Commit Hash ارسال‌شده به [`forRoot()`](/observability/sdk)). بدون آن، یک گروه نمی‌تواند بگوید با کدام Deploy وارد شده است.
 
-The two closed states are deliberately asymmetric. **Resolved** is a claim about the code, so a resolved group reopens as soon as the error recurs; a fix that didn't hold surfaces instead of staying quietly green. **Ignored** is a decision about noise, and stays ignored.
+دو وضعیت بستهٔ گروه عمداً رفتار متفاوتی دارند. **Resolved** ادعایی دربارهٔ کد است؛ بنابراین یک گروه Resolved به‌محض تکرار خطا دوباره باز می‌شود تا اصلاحی که پابرجا نمانده آشکار شود و وضعیت به‌اشتباه سبز نماند. **Ignored** تصمیمی دربارهٔ نویز است و Ignored باقی می‌ماند.
 
-#### Getting notified
+#### مطلع شدن از خطاها
 
-Every plan, Free included, gets a built-in **new-error email** with no rule to set up: one email per project listing the errors it has never seen before, at most six a day. Each member can switch it off for themselves under **Settings → New error emails**. Free also watches each application that runs around the clock for an unusual error rate, with at most one alert email per account every 30 days.
+در تمام پلن‌ها از جمله Free، قابلیت داخلی ارسال **ایمیل خطای جدید** بدون نیاز به تنظیم قاعده فعال است. برای هر پروژه فهرست خطاهایی که پیش‌تر در آن دیده نشده‌اند در یک ایمیل ارسال می‌شود، حداکثر شش ایمیل در روز. هر عضو می‌تواند آن را برای خودش در بخش **Settings → New error emails** خاموش کند. پلن Free همچنین هر برنامه‌ای را که شبانه‌روزی اجرا می‌شود از نظر نرخ خطای غیرعادی پایش می‌کند و حداکثر یک ایمیل هشدار در هر 30 روز به‌ازای هر حساب می‌فرستد.
 
-On paid plans, [alert rules](/observability/dashboard#alerts) go further, starting with an unusual-error-rate rule that every application gets on its own:
+در پلن‌های پولی، [قواعد Alert](/observability/dashboard#alerts) فراتر می‌روند و با یک قاعدهٔ نرخ خطای غیرعادی آغاز می‌شوند که هر برنامه به‌صورت خودکار دریافت می‌کند:
 
-- A **new error groups** rule fires when a defect appears for the first time, for one application or the whole project. It notifies through email, Slack, a webhook, or an in-app notification, or by opening an issue.
-- An **error rate** rule watches the share of requests that failed with a server error (5xx) for an application, or for one route and method, against a fixed threshold or against its own recent baseline with anomaly detection.
-- A **job failure rate** rule does the same for queue consumers and cron runs.
+- قاعدهٔ **new error groups** هنگامی که یک Defect برای نخستین بار ظاهر شود، برای یک برنامه یا کل پروژه، فعال می‌شود و از طریق ایمیل، Slack، Webhook، اعلان درون‌برنامه‌ای یا با باز کردن یک Issue اطلاع‌رسانی می‌کند.
+- قاعدهٔ **error rate** سهم Requestهایی را که با خطای Server (5xx) شکست خورده‌اند، برای یک برنامه یا یک Route و متد، در برابر یک آستانهٔ ثابت یا خط مبنای اخیر خودش با تشخیص ناهنجاری پایش می‌کند.
+- قاعدهٔ **job failure rate** همین کار را برای مصرف‌کننده‌های Queue و اجراهای Cron انجام می‌دهد.
 
-A project connected to a [Slack channel](/observability/dashboard#a-projects-slack-channel) also gets a message there when an error appears for the first time, with no rule to write: up to five errors in one message, and at most six such messages in 24 hours.
+پروژه‌ای که به یک [کانال Slack](/observability/dashboard#a-projects-slack-channel) متصل شده نیز هنگام ظاهر شدن یک خطا برای نخستین بار، بدون نیاز به نوشتن قاعده، در آنجا پیام دریافت می‌کند: حداکثر پنج خطا در یک پیام و حداکثر شش پیام از این دست در 24 ساعت.
 
-On the higher tiers, an availability [SLO](/observability/dashboard#slos) (the share of requests that finished without an unhandled error) turns the same errors into an error budget with burn-rate alerts.
+در پلن‌های بالاتر، یک [SLO](/observability/dashboard#slos) دسترس‌پذیری (سهم Requestهایی که بدون خطای مدیریت‌نشده به پایان رسیده‌اند) همین خطاها را به یک Error Budget همراه با Alertهای Burn Rate تبدیل می‌کند.
 
-#### From an error to a fix
+#### از خطا تا اصلاح
 
-Because each error already carries its stack trace, source lines, trace, and logs, **Copy agent prompt** on its page packages all of it into a self-contained prompt for a coding agent such as Claude Code, Cursor, or any other tool that has your repository open. An agent connected to the [MCP server](/observability/mcp-server) can go further on its own: list error groups with their introducing release, pull recent occurrences with their trace ids, tell whether an error is growing or decaying, and see which users it affected.
+ازآنجاکه هر خطا از پیش Stack Trace، خطوط کد منبع، Trace و Logهای خود را به همراه دارد، دکمهٔ **Copy agent prompt** در صفحهٔ آن تمام این موارد را در قالب یک Prompt مستقل برای یک Coding Agent مانند Claude Code، Cursor یا هر ابزار دیگری که مخزن شما در آن باز است بسته‌بندی می‌کند. یک Agent متصل به [MCP Server](/observability/mcp-server) می‌تواند به‌تنهایی فراتر برود: گروه‌های خطا را همراه با Release ایجادکننده فهرست کند، رخدادهای اخیر را با Trace ID آن‌ها بگیرد، تشخیص دهد خطا در حال رشد است یا کاهش، و ببیند کدام کاربران را تحت تأثیر قرار داده است.
 
-To track the work, promote an error group into an [issue](/observability/dashboard#issues) in one click; promoting a group that already has an open issue links to it instead of opening a second one. Before you resolve it, **Did a release fix this?** on the issue answers from production: it judges a release on its own requests, on the routes the error failed on, against how often the error failed there before. An agent asks the same question with `verify_fix` over the [MCP server](/observability/mcp-server). When you mark the issue resolved (optionally naming the release the fix shipped in), the dashboard watches the affected operation against its pre-incident baseline, and either closes the issue once the fix has held or reopens it with the reading that broke it.
+برای پیگیری کار، یک گروه خطا را با یک کلیک به یک [Issue](/observability/dashboard#issues) ارتقا دهید؛ ارتقای گروهی که از پیش یک Issue باز دارد، به‌جای باز کردن دومی، به همان لینک می‌دهد. پیش از حل کردن آن، بخش **Did a release fix this?** روی Issue از داده‌های Production پاسخ می‌دهد: یک Release را بر اساس Requestهای خود آن روی Routeهایی که خطا در آن‌ها رخ داده، در مقایسه با نرخ قبلی وقوع همان خطا در همان Routeها ارزیابی می‌کند. یک Agent همین پرسش را با `verify_fix` از طریق [MCP Server](/observability/mcp-server) می‌پرسد. هنگامی که Issue را حل‌شده علامت بزنید (و به‌صورت اختیاری Release حاوی اصلاح را نام ببرید)، داشبورد Operation متأثر را در برابر خط مبنای پیش از حادثه پایش می‌کند و پس از پابرجا ماندن اصلاح آن را می‌بندد یا آن را دوباره باز می‌کند و مقدار اندازه‌گیری‌شده‌ای را که باعث بازگشایی شده است نشان می‌دهد.
 
-With the project [connected to GitHub](/observability/dashboard#pull-requests-and-github), the same answer arrives on the pull request. Put the address of the error's page, or of its issue, in the pull request's description. Once the change is merged and deployed, Observe comments there: **Fixed**, **Not fixed**, or **Not enough data**. It watches for 7 days and comments again if the error returns.
+در صورت [اتصال پروژه به GitHub](/observability/dashboard#pull-requests-and-github)، همین پاسخ روی Pull Request ارسال می‌شود. نشانی صفحهٔ خطا یا Issue آن را در توضیحات Pull Request قرار دهید. پس از Merge و Deploy شدن تغییر، Observe در آنجا دیدگاه می‌گذارد: **Fixed**، **Not fixed** یا **Not enough data**. وضعیت را به مدت 7 روز پایش می‌کند و در صورت بازگشت خطا دوباره دیدگاه می‌گذارد.
 
-After a deploy, the **Releases** view compares each `serviceVersion` against the one before it, error rate included, so a regression shows up as a difference between two versions rather than as a bump somewhere in a week-long chart. Each release's [verdict](/observability/dashboard#releases-and-their-verdicts) also lists the error groups first seen in it, and with GitHub connected, an error's panel lists the pull requests that shipped in the release it was first seen in.
+پس از یک Deploy، نمای **Releases** هر `serviceVersion` را با نسخهٔ پیش از آن، از جمله نرخ خطا، مقایسه می‌کند؛ بنابراین یک Regression به‌صورت تفاوت میان دو نسخه دیده می‌شود نه به‌صورت یک برآمدگی نامشخص در یک نمودار یک‌هفته‌ای. [Verdict](/observability/dashboard#releases-and-their-verdicts) هر Release همچنین گروه‌های خطایی را که نخستین بار در آن دیده شده‌اند فهرست می‌کند و در صورت اتصال GitHub، پنل یک خطا Pull Requestهایی را که در Release مربوط به نخستین مشاهدهٔ آن عرضه شده‌اند نشان می‌دهد.

@@ -1,36 +1,36 @@
 ### SDK
 
-The `@nestjs/observe` SDK is what gets your application's requests, jobs, errors, logs, and traces into your [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') dashboard. It hooks into Nest's own request lifecycle - controllers, interceptors, resolvers, queue consumers - rather than bolting a generic Node.js agent onto the process, so most of what shows up in the dashboard needs no manual span wiring.
+SDK `@nestjs/observe` همان ابزاری است که Requestها، Jobها، خطاها، Logها و Traceهای برنامهٔ شما را به داشبورد [NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') ارسال می‌کند. این SDK به‌جای چسباندن یک Agent عمومی Node.js به Process، به چرخهٔ حیات Request خود Nest (Controllerها، Interceptorها، Resolverها و مصرف‌کننده‌های Queue) متصل می‌شود؛ بنابراین بیشتر چیزهایی که در داشبورد دیده می‌شوند نیازی به تعریف دستی Spanها ندارند.
 
-> info **Hint** Not sure it is worth the setup yet? The [live demo](https://www.observe-demo.nestjs.com/dashboard 'NestJS Observe live demo') shows what this instrumentation produces - traces, waterfalls, errors and jobs from a busy service - without installing anything.
+> info **نکته** هنوز مطمئن نیستید ارزش راه‌اندازی را دارد؟ [دموی زنده](https://www.observe-demo.nestjs.com/dashboard 'NestJS Observe live demo') نشان می‌دهد این Instrumentation چه خروجی تولید می‌کند (Traceها، Waterfallها، خطاها و Jobهای یک Service پررفت‌وآمد) بدون اینکه چیزی نصب کنید.
 
-#### Installation
+#### نصب
 
-There are two ways to set up the SDK: one command that does it for you, or the same steps by hand.
+دو راه برای راه‌اندازی SDK وجود دارد: یک دستور که کار را برایتان انجام می‌دهد، یا انجام دستی همان مراحل.
 
-**With one command.** Run the following in your project's directory:
+**با یک دستور.** دستور زیر را در پوشهٔ پروژهٔ خود اجرا کنید:
 
 ```bash
 $ npx @nestjs/observe link
 ```
 
-The command prints an eight-letter code. Type it at [observe.nestjs.com/link](https://www.observe.nestjs.com/link 'Link a project to NestJS Observe'), signing up first if you don't have an account, and approve. The command then writes the project's key pair into `.env` as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET`, git-ignores `.env`, and adds `--env-file .env` to every script that runs `nest start` (`start`, `start:dev`, and `start:debug` in a `nest new` project).
+این دستور یک کد هشت‌حرفی چاپ می‌کند. آن را در [observe.nestjs.com/link](https://www.observe.nestjs.com/link 'Link a project to NestJS Observe') وارد کنید (اگر حساب ندارید ابتدا ثبت‌نام کنید) و تأیید کنید. سپس دستور جفت کلید پروژه را با نام‌های `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` در `.env` می‌نویسد، `.env` را در فهرست نادیده‌گیری Git قرار می‌دهد و `--env-file .env` را به تمام Scriptهایی که `nest start` را اجرا می‌کنند (`start`، `start:dev` و `start:debug` در یک پروژهٔ `nest new`) اضافه می‌کند.
 
-If the application doesn't use the SDK yet, the command also installs `@nestjs/observe` with your package manager and makes the three edits from the [Quick start](#quick-start) below for you. It tells you so before you approve. See [Linking from the terminal](#linking-from-the-terminal) for exactly what it changes.
+اگر برنامه هنوز از SDK استفاده نمی‌کند، این دستور `@nestjs/observe` را نیز با مدیر پکیج شما نصب می‌کند و سه ویرایش بخش [شروع سریع](#شروع-سریع) در ادامه را برایتان انجام می‌دهد. پیش از تأیید شما، این موضوع را اعلام می‌کند. برای دیدن دقیق تغییرات آن، بخش [اتصال از Terminal](#اتصال-از-terminal) را ببینید.
 
-> warning **Warning** The SDK requires `@nestjs/core` v11.1.4 or later (it relies on the `instrument` application option introduced in that release), and `@nestjs/graphql` v13.4.4 or later if your application uses GraphQL. Earlier versions lack the hooks the SDK needs.
+> warning **هشدار** این SDK به `@nestjs/core` نسخهٔ v11.1.4 یا بالاتر (به‌دلیل اتکا به گزینهٔ `instrument` برنامه که در آن نسخه معرفی شد) و در صورت استفادهٔ برنامه از GraphQL، به `@nestjs/graphql` نسخهٔ v13.4.4 یا بالاتر نیاز دارد. نسخه‌های قدیمی‌تر Hookهای مورد نیاز SDK را ندارند.
 
-**By hand.** Install the SDK:
+**به‌صورت دستی.** SDK را نصب کنید:
 
 ```bash
 $ npm i @nestjs/observe
 ```
 
-Then make the three edits from the [Quick start](#quick-start) below, generate an API key on your project's **API Keys** page (see [First project](/observability/overview#first-project)), and set the key pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET`. This is also the way to go wherever the command leaves the wiring to you.
+سپس سه ویرایش بخش [شروع سریع](#شروع-سریع) در ادامه را انجام دهید، در صفحهٔ **API Keys** پروژهٔ خود یک کلید API بسازید (بخش [نخستین پروژه](/observability/overview#نخستین-پروژه) را ببینید) و جفت کلید را در `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. هر جا که دستور خودکار اتصال کد را به عهدهٔ خودتان بگذارد نیز باید از همین روش استفاده کنید.
 
-#### Quick start
+#### شروع سریع
 
-The integration takes three steps. First, call `createObserveModule()` once, typically in `app.module.ts` or another root-level file. It returns a matched pair - a Nest module and an `instrument` hook - bound to the same configuration:
+یکپارچه‌سازی در سه گام انجام می‌شود. نخست، `createObserveModule()` را یک بار فراخوانی کنید، معمولاً در `app.module.ts` یا فایل دیگری در سطح ریشه. این تابع یک جفت متناظر (یک Nest Module و یک Hook `instrument`) متصل به یک پیکربندی واحد برمی‌گرداند:
 
 ```typescript
 @@filename(app.module)
@@ -55,7 +55,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-Second, import `ObserveModule.forRoot()` into your root module with at least a `serviceId` (shown above). Third, pass `ObserveInstrument` to `NestFactory.create()` so the SDK attaches to the application before it starts handling traffic:
+دوم، `ObserveModule.forRoot()` را با دست‌کم یک `serviceId` در Root Module خود Import کنید (مطابق بالا). سوم، `ObserveInstrument` را به `NestFactory.create()` ارسال کنید تا SDK پیش از شروع پاسخ‌دهی به ترافیک به برنامه متصل شود:
 
 ```typescript
 @@filename(main)
@@ -71,7 +71,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-> warning **Fastify** With `FastifyAdapter` (or any explicit adapter), the adapter takes the second argument, so the application options - and therefore `instrument` - move to the **third**:
+> warning **Fastify** در صورت استفاده از `FastifyAdapter` (یا هر Adapter صریح دیگری)، Adapter آرگومان دوم را اشغال می‌کند؛ بنابراین گزینه‌های برنامه و در نتیجه `instrument` به آرگومان **سوم** منتقل می‌شوند:
 >
 > ```typescript
 > const app = await NestFactory.create<NestFastifyApplication>(
@@ -81,17 +81,17 @@ await bootstrap();
 > );
 > ```
 >
-> Passing the options object as the second argument alongside an adapter silently drops them, and the SDK never attaches.
+> ارسال شیء گزینه‌ها به‌عنوان آرگومان دوم در کنار یک Adapter باعث می‌شود بدون هیچ خطایی نادیده گرفته شود و SDK هرگز متصل نشود.
 
-That completes the integration. Once the application receives traffic, requests, errors, and traces appear in your project's dashboard within moments, with no exporter to configure and no schema to design. The same `instrument` option is accepted by `NestFactory.createMicroservice()` and `NestFactory.createApplicationContext()`, so workers and standalone applications are instrumented the same way.
+این کل فرایند یکپارچه‌سازی است. به‌محض اینکه برنامه ترافیک دریافت کند، Requestها، خطاها و Traceها ظرف چند لحظه در داشبورد پروژهٔ شما ظاهر می‌شوند، بدون نیاز به پیکربندی Exporter یا طراحی Schema. همین گزینهٔ `instrument` توسط `NestFactory.createMicroservice()` و `NestFactory.createApplicationContext()` نیز پذیرفته می‌شود؛ بنابراین Workerها و برنامه‌های مستقل به همین شیوه Instrument می‌شوند.
 
-> info **Hint** `createObserveModule()` itself takes an options object that controls how trace ids are generated, how error source context is captured, and which providers are instrumented - see [Trace correlation](#trace-correlation) and [Error source context](#error-source-context) below. Everything else is configured through `ObserveModule.forRoot()`.
+> info **نکته** خود `createObserveModule()` یک شیء گزینه دریافت می‌کند که نحوهٔ تولید Trace IDها، ضبط بافت کد منبع خطا و انتخاب Providerهای Instrument شده را کنترل می‌کند؛ بخش‌های [همبستگی Trace](#همبستگی-trace) و [بافت کد منبع خطا](#بافت-کد-منبع-خطا) در ادامه را ببینید. تمام موارد دیگر از طریق `ObserveModule.forRoot()` پیکربندی می‌شوند.
 
-#### Configuring the module
+#### پیکربندی Module
 
-Beyond the credentials in the quick start, these options decide how the SDK identifies your application, where it sends what it records, and how much it tells you about itself.
+فراتر از Credentialها در شروع سریع، این گزینه‌ها تعیین می‌کنند SDK چگونه برنامهٔ شما را شناسایی کند، داده‌های ثبت‌شده را به کجا بفرستد و چه میزان اطلاعات دربارهٔ خودش گزارش دهد.
 
-##### Authenticating and identifying the application
+##### Authentication و شناسایی برنامه
 
 ```typescript
 ObserveModule.forRoot({
@@ -101,78 +101,78 @@ ObserveModule.forRoot({
 });
 ```
 
-| Option           | Type     | Default  | Description                                                                                                                                                                                                |
+| گزینه            | نوع      | پیش‌فرض  | توضیح                                                                                                                                                                                                      |
 | ---------------- | -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appKey`         | `string` | required | Written into `.env` as `OBSERVE_APP_KEY` by `npx @nestjs/observe link`, or generated from your project's **API Keys** page - see [First project](/observability/overview#first-project). Keep it out of source control. |
-| `appSecret`      | `string` | required | Issued alongside `appKey`, the same way, and written as `OBSERVE_APP_SECRET`. Keep it out of source control.                                                                                               |
-| `serviceId`      | `string` | required | Identifies this application in your dashboard. If you run multiple instances of the same service, use a value unique per instance (hostname, container id) to tell them apart in the Profiler. |
-| `serviceVersion` | `string \| false` | inferred | Identifies the deployment - a semantic version, a commit hash, or any other identifier, at most 50 characters. When it isn't set, the SDK infers it at startup (see below); `false` reports none. |
+| `appKey`         | `string` | الزامی   | توسط `npx @nestjs/observe link` با نام `OBSERVE_APP_KEY` در `.env` نوشته می‌شود، یا از صفحهٔ **API Keys** پروژهٔ شما ساخته می‌شود؛ بخش [نخستین پروژه](/observability/overview#نخستین-پروژه) را ببینید. آن را خارج از کنترل نسخه نگه دارید. |
+| `appSecret`      | `string` | الزامی   | در کنار `appKey` به همان روش صادر و با نام `OBSERVE_APP_SECRET` نوشته می‌شود. آن را خارج از کنترل نسخه نگه دارید.                                                                                           |
+| `serviceId`      | `string` | الزامی   | این برنامه را در داشبورد شما شناسایی می‌کند. اگر چندین نمونه از یک Service اجرا می‌کنید، از مقداری یکتا به‌ازای هر نمونه (نام میزبان، شناسهٔ Container) استفاده کنید تا در Profiler از هم متمایز شوند.       |
+| `serviceVersion` | `string \| false` | استنتاج‌شده | استقرار را شناسایی می‌کند: یک Semantic Version، یک Commit Hash یا هر شناسهٔ دیگری با حداکثر 50 کاراکتر. در صورت تنظیم نشدن، SDK آن را هنگام راه‌اندازی استنتاج می‌کند (ادامه را ببینید)؛ مقدار `false` هیچ نسخه‌ای گزارش نمی‌کند. |
 
-Every request and job records the release that served it, which is what powers the **Releases** view: each version compared against the one before it, and a [verdict](/observability/dashboard#releases-and-their-verdicts) on what it changed. You usually don't need to set `serviceVersion`. When it isn't set, the SDK infers the release when the application starts, from the first of these that has one:
+هر Request و Job، Release پاسخ‌دهنده به خود را ثبت می‌کند که پشتوانهٔ نمای **Releases** است: مقایسهٔ هر نسخه با نسخهٔ پیش از آن و یک [Verdict](/observability/dashboard#releases-and-their-verdicts) دربارهٔ تغییرات آن. معمولاً نیازی به تنظیم `serviceVersion` ندارید. در صورت تنظیم نشدن، SDK هنگام شروع برنامه Release را از نخستین منبع موجود در فهرست زیر استنتاج می‌کند:
 
-1. **`OBSERVE_SERVICE_VERSION`** in the environment, for a deploy that wants to be explicit without touching code.
-2. **The commit your platform or CI exposes at runtime**: Vercel, Render, Railway, Heroku (with dyno metadata), Coolify, and Dokku, or GitHub Actions, GitLab CI, Bitbucket Pipelines, CircleCI, Buildkite, Azure Pipelines, and AWS CodeBuild for an application a CI job boots. `GIT_COMMIT_SHA`, `GIT_COMMIT`, `GIT_SHA`, `COMMIT_SHA`, and `SOURCE_VERSION` are read too.
-3. **The commit checked out where the process runs**, read from the repository's `.git`.
-4. **The revision a container platform names each deploy by**: Cloud Run's `K_REVISION`, Azure Container Apps' `CONTAINER_APP_REVISION`.
+1. **`OBSERVE_SERVICE_VERSION`** در Environment Variableها، برای استقرارهایی که می‌خواهند بدون تغییر کد، نسخه را صریح مشخص کنند.
+2. **Commit ارائه‌شده توسط پلتفرم یا CI شما در زمان اجرا**: Vercel، Render، Railway، Heroku (با Dyno Metadata)، Coolify و Dokku، یا GitHub Actions، GitLab CI، Bitbucket Pipelines، CircleCI، Buildkite، Azure Pipelines و AWS CodeBuild برای برنامه‌ای که یک CI Job بالا می‌آورد. متغیرهای `GIT_COMMIT_SHA`، `GIT_COMMIT`، `GIT_SHA`، `COMMIT_SHA` و `SOURCE_VERSION` نیز خوانده می‌شوند.
+3. **Commit موجود در محل اجرای Process**، خوانده‌شده از `.git` مخزن.
+4. **Revision اختصاص‌داده‌شده توسط یک پلتفرم Container به هر Deploy**: `K_REVISION` در Cloud Run و `CONTAINER_APP_REVISION` در Azure Container Apps.
 
-A container image built by your own pipeline usually carries none of these, since the build excludes `.git` and CI variables don't survive into the image. Hand it the commit at build time:
+یک Container Image ساخته‌شده توسط Pipeline خودتان معمولاً هیچ‌یک از این‌ها را ندارد، زیرا Build پوشهٔ `.git` را کنار می‌گذارد و متغیرهای CI به درون Image منتقل نمی‌شوند. Commit را هنگام Build به آن بدهید:
 
 ```bash
 $ docker build --build-arg GIT_SHA=$(git rev-parse HEAD) .
 ```
 
-with `ARG GIT_SHA` and `ENV OBSERVE_SERVICE_VERSION=$GIT_SHA` in the Dockerfile. A `serviceVersion` you pass yourself wins over all of the above. An inferred commit is reported in full, as `git rev-parse HEAD` prints it, and the dashboard shortens it for display; that full form is also what to pass as `fixedInVersion` when resolving an issue.
+به‌همراه `ARG GIT_SHA` و `ENV OBSERVE_SERVICE_VERSION=$GIT_SHA` در Dockerfile. مقدار `serviceVersion` ارسالی توسط خودتان بر تمام موارد بالا اولویت دارد. یک Commit استنتاج‌شده به‌طور کامل، دقیقاً همان‌طور که `git rev-parse HEAD` چاپ می‌کند، گزارش می‌شود و داشبورد آن را برای نمایش کوتاه می‌کند؛ همین شکل کامل نیز مقداری است که هنگام حل کردن یک Issue به‌عنوان `fixedInVersion` ارسال می‌کنید.
 
-> info **Hint** With a project [connected to GitHub](/observability/dashboard#pull-requests-and-github), a release is matched to its pull requests by commit. An inferred commit already works. If you set the version yourself, make it the commit, or end it with the commit, as in `1.42.0+9fceb02`.
+> info **نکته** در پروژه‌ای که [به GitHub متصل است](/observability/dashboard#pull-requests-and-github)، هر Release بر اساس Commit با Pull Requestهای خود تطبیق داده می‌شود. یک Commit استنتاج‌شده به‌خودی‌خود کار می‌کند. اگر نسخه را خودتان تنظیم می‌کنید، آن را برابر Commit قرار دهید یا به Commit ختم کنید، مانند `1.42.0+9fceb02`.
 
-<figure><img src="https://www.observe.nestjs.com/docs/sdk/deployments.webp" alt="Releases" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/sdk/deployments.webp" alt="Releaseها" /></figure>
 
-##### Linking from the terminal
+##### اتصال از Terminal
 
-`npx @nestjs/observe link` puts a key pair on a developer's machine without copying a secret out of the browser, and sets the SDK up in an application that doesn't use it yet. Run it in the project's directory (the one with `package.json`), or point it there with `--cwd <dir>`:
+دستور `npx @nestjs/observe link` بدون نیاز به Copy کردن یک Secret از مرورگر، جفت کلید را روی دستگاه توسعه‌دهنده قرار می‌دهد و SDK را در برنامه‌ای که هنوز از آن استفاده نمی‌کند راه‌اندازی می‌کند. آن را در پوشهٔ پروژه (همان پوشهٔ دارای `package.json`) اجرا کنید یا با `--cwd <dir>` به آن اشاره کنید:
 
-1. It prints an eight-letter code, such as `BCDF-GHJK`, and opens [observe.nestjs.com/link](https://www.observe.nestjs.com/link 'Link a project to NestJS Observe') in your browser. With `--no-browser`, in CI, or without a terminal, it only prints the address. The code expires after 15 minutes. If the application doesn't use the SDK yet, the command also says, below the code, that it will install and wire it once you approve.
-2. Type the code on that page. If you don't have an account yet, you sign up first; if you're signed out, you sign in. Either way, you come back to the code afterwards.
-3. Check the request: the page shows the hostname of the machine and the package name the command sent. Then choose where the key goes. The page proposes your newest project, and in it the application named after your package, or a new application if there isn't one yet. You can change both, including to a new project.
-4. Approve. The dashboard issues a new API key for that application, and the command writes it into the project.
+1. یک کد هشت‌حرفی مانند `BCDF-GHJK` چاپ می‌کند و [observe.nestjs.com/link](https://www.observe.nestjs.com/link 'Link a project to NestJS Observe') را در مرورگر شما باز می‌کند. با `--no-browser`، در CI یا بدون Terminal تنها نشانی را چاپ می‌کند. کد پس از 15 دقیقه منقضی می‌شود. اگر برنامه هنوز از SDK استفاده نمی‌کند، این دستور در زیر کد اعلام می‌کند که پس از تأیید شما آن را نصب و متصل خواهد کرد.
+2. کد را در آن صفحه وارد کنید. اگر هنوز حساب ندارید ابتدا ثبت‌نام کنید و اگر خارج شده‌اید وارد شوید. در هر دو حالت، پس از آن به صفحهٔ کد بازمی‌گردید.
+3. درخواست را بررسی کنید: در این صفحه، نام میزبان دستگاه و نام پکیج را که دستور ارسال کرده است می‌بینید. سپس محل ذخیرهٔ کلید را انتخاب کنید. پیشنهاد پیش‌فرض، جدیدترین پروژهٔ شما و برنامه‌ای هم‌نام پکیج شما در آن پروژه است. اگر چنین برنامه‌ای وجود نداشته باشد، یک برنامهٔ جدید پیشنهاد می‌شود. می‌توانید هر دو را تغییر دهید، از جمله به یک پروژهٔ جدید.
+4. تأیید کنید. داشبورد یک کلید API جدید برای آن برنامه صادر می‌کند و دستور آن را در پروژه می‌نویسد.
 
-In every project, the command changes up to three files:
+در هر پروژه، دستور حداکثر سه فایل را تغییر می‌دهد:
 
-- **`.env`** receives `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET`, single-quoted, replacing an earlier pair and leaving every other line as it was. A new `.env` is created readable only by you. The quotes are deliberate: a key or secret can contain `$` and `&`, which `dotenv-expand` (or `ConfigModule` with `expandVariables`) would rewrite, and at which a shell sourcing the file would stop.
-- **`.gitignore`** gets a `.env` entry, unless the file is already ignored (as it is in a project generated by `nest new`).
-- **`package.json`**: every script whose command begins with `nest start` gets `--env-file .env`: `start`, `start:dev`, and `start:debug` in a project generated by `nest new`, and a monorepo's per-application scripts as well. Scripts that already pass an env file are left alone, and so is `start:prod` (`node dist/main`). A `start` or `start:dev` script that starts the application some other way is left alone too, but the command names it, so you can load `.env` there yourself (for example, with `node --env-file=.env`).
+- **`.env`** مقادیر `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را درون تک‌نقل‌قول دریافت می‌کند، جفت قبلی را جایگزین می‌کند و سایر خطوط را دست‌نخورده می‌گذارد. یک فایل `.env` جدید به‌گونه‌ای ساخته می‌شود که تنها برای خود شما قابل خواندن باشد. نقل‌قول‌ها عمدی هستند: یک کلید یا Secret می‌تواند شامل `$` و `&` باشد که `dotenv-expand` (یا `ConfigModule` با `expandVariables`) آن‌ها را بازنویسی می‌کرد و یک Shell هنگام Source کردن فایل روی آن‌ها متوقف می‌شد.
+- **`.gitignore`** ورودی `.env` را دریافت می‌کند، مگر اینکه این فایل از پیش نادیده گرفته شده باشد (همان‌طور که در پروژهٔ ساخته‌شده با `nest new` هست).
+- **`package.json`**: تمام Scriptهایی که دستور آن‌ها با `nest start` شروع می‌شود، `--env-file .env` را می‌گیرند: `start`، `start:dev` و `start:debug` در پروژهٔ ساخته‌شده با `nest new` و همچنین Scriptهای اختصاصی هر برنامه در یک Monorepo. Scriptهایی که از پیش یک فایل env ارسال می‌کنند دست‌نخورده می‌مانند و `start:prod` (`node dist/main`) نیز همین‌طور. هر یک از Scriptهای `start` یا `start:dev` که برنامه را به روش دیگری اجرا کنند نیز دست‌نخورده می‌مانند، اما دستور نام آن را اعلام می‌کند تا خودتان `.env` را در آنجا بارگذاری کنید (برای مثال با `node --env-file=.env`).
 
-In an application that doesn't use the SDK yet (no source file imports `@nestjs/observe`), the command also sets the SDK up, the way `nest new` does:
+در برنامه‌ای که هنوز از SDK استفاده نمی‌کند (هیچ فایل منبعی `@nestjs/observe` را Import نکرده باشد)، دستور SDK را نیز به همان روش `nest new` راه‌اندازی می‌کند:
 
-- **The SDK** is installed at the command's own version (`@nestjs/observe@^0.3.16` from 0.3.16). The command uses the package manager that the project's lockfile belongs to (pnpm, Yarn, Bun, or npm), looking up to the repository's root, so that a package in a workspace finds the root's lockfile. Without a lockfile, it uses the one named by the `packageManager` field in `package.json`, and npm otherwise. An `@nestjs/observe` that is already installed but older than the command is upgraded the same way. In that case, run `npx @nestjs/observe@latest link`, because plain `npx` runs the version installed in the project.
-- **The root module**, the one `main.ts` passes to `NestFactory.create()` (found by following its import), gets the `createObserveModule()` call, and `ObserveModule.forRoot()` as the first entry of its `imports`. The options read the key pair from `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET`, and set `serviceId` to the name of the application you approved, lower-cased, with spaces turned into dashes and any other punctuation dropped (`Cats API` becomes `cats-api`).
-- **`main.ts`** passes `instrument: ObserveInstrument` to `NestFactory.create()`, inside its options object, or as a new options argument if there is none.
+- **SDK** با همان نسخهٔ خود دستور نصب می‌شود (`@nestjs/observe@^0.3.16` از نسخهٔ 0.3.16). دستور از مدیر پکیجی استفاده می‌کند که Lockfile پروژه متعلق به آن است (pnpm، Yarn، Bun یا npm) و تا ریشهٔ مخزن بالا می‌رود تا یک پکیج درون Workspace بتواند Lockfile ریشه را پیدا کند. اگر Lockfile پیدا نشود، دستور از مقدار Field `packageManager` در `package.json` استفاده می‌کند و اگر این Field هم وجود نداشته باشد، از npm استفاده می‌کند. نسخهٔ `@nestjs/observe` نصب‌شده اما قدیمی‌تر از دستور نیز به همین روش ارتقا می‌یابد. در آن حالت `npx @nestjs/observe@latest link` را اجرا کنید، زیرا `npx` ساده نسخهٔ نصب‌شده در پروژه را اجرا می‌کند.
+- **Root Module** همان Module است که `main.ts` به `NestFactory.create()` می‌دهد. دستور با دنبال کردن Import آن، فایل مربوط را پیدا می‌کند، فراخوانی `createObserveModule()` را به آن می‌افزاید و `ObserveModule.forRoot()` را در ابتدای آرایهٔ `imports` قرار می‌دهد. گزینه‌ها جفت کلید را از `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` می‌خوانند و `serviceId` را برابر نام برنامهٔ تأییدشدهٔ شما با حروف کوچک، تبدیل فاصله به خط تیره و حذف سایر نشانه‌گذاری‌ها قرار می‌دهند (`Cats API` به `cats-api` تبدیل می‌شود).
+- **`main.ts`** گزینهٔ `instrument: ObserveInstrument` را درون شیء گزینه‌های `NestFactory.create()`، یا در صورت نبودن، به‌عنوان یک آرگومان گزینهٔ جدید ارسال می‌کند.
 
-The edits follow each file's quotes, semicolons, and indentation, and either both files change or neither does. The command lists them, so you can review them with `git diff`.
+ویرایش‌ها از سبک نقل‌قول، نقطه‌ویرگول و تورفتگی هر فایل پیروی می‌کنند و یا هر دو فایل تغییر می‌کنند یا هیچ‌کدام. دستور نام آن‌ها را فهرست می‌کند تا بتوانید با `git diff` بررسی‌شان کنید.
 
-In some projects, the command leaves the wiring to you and prints why; the [Quick start](#quick-start) shows the edits to make. It does so in a workspace with several applications (the key belongs to one of them), in a JavaScript project, and wherever it can't edit the code safely, for example when `main.ts` imports the root module through a path alias rather than a relative path, when `imports` isn't a plain array, or when an `instrument` option is already passed. If the installation fails, the command prints the install command for you to run yourself, and leaves the wiring to you as well.
+در برخی پروژه‌ها، دستور پیکربندی دستی کد را به شما می‌سپارد و دلیلش را چاپ می‌کند؛ بخش [شروع سریع](#شروع-سریع) ویرایش‌های لازم را نشان می‌دهد. این کار را در یک Workspace با چند برنامه (کلید متعلق به یکی از آن‌هاست)، در یک پروژهٔ JavaScript و هر جا که نتواند کد را با اطمینان ویرایش کند انجام می‌دهد؛ برای مثال هنگامی که `main.ts`، Root Module را از طریق Path Alias به‌جای مسیر نسبی Import کرده باشد، وقتی `imports` یک آرایهٔ ساده نباشد یا وقتی گزینهٔ `instrument` از پیش ارسال شده باشد. اگر نصب شکست بخورد، دستور فرمان نصب را چاپ می‌کند تا خودتان اجرا کنید و پیکربندی کد را نیز به عهدهٔ شما می‌گذارد.
 
-Before it asks for a code, the command turns away a project that it would have to install the SDK in but that has no `@nestjs/core`, or runs a NestJS version older than 11.
+اگر لازم باشد دستور SDK را در پروژه نصب کند، پیش از درخواست کد بررسی می‌کند که پروژه `@nestjs/core` را داشته باشد و نسخهٔ NestJS آن از 11 قدیمی‌تر نباشد. اگر هر یک از این دو شرط برقرار نباشد، دستور پروژه را نمی‌پذیرد.
 
-Nothing is written until the key arrives, so a denied, expired, or interrupted link leaves the project unchanged.
+تا زمان رسیدن کلید هیچ چیزی نوشته نمی‌شود؛ بنابراین یک اتصال ردشده، منقضی‌شده یا قطع‌شده پروژه را بدون تغییر رها می‌کند.
 
-> warning **Warning** Approve only a code you started yourself, and only when it matches your terminal. The code is typed rather than carried in a URL so that nobody can send you a link that approves a key for them.
+> warning **هشدار** فقط در صورتی کد را تأیید کنید که خودتان فرایند اتصال را آغاز کرده باشید و کد دقیقاً با کد نمایش‌داده‌شده در Terminal شما یکسان باشد. کد به‌جای قرار گرفتن در URL به‌صورت دستی وارد می‌شود تا هیچ‌کس نتواند لینکی برایتان بفرستد که کلیدی را برای خودش تأیید کند.
 
-The key appears on the project's **API Keys** page like any other, named `CLI` followed by the time it was issued, and expires after a year; run the command again for a new one. `.env` stays on the machine that ran the command, so each teammate (or each additional machine) runs `npx @nestjs/observe link` as well and gets a key of its own for the same application.
+کلید مانند هر کلید دیگری در صفحهٔ **API Keys** پروژه با نام `CLI` و زمان صدور ظاهر می‌شود و پس از یک سال منقضی می‌شود؛ برای کلید جدید دستور را دوباره اجرا کنید. فایل `.env` روی دستگاهی می‌ماند که دستور را اجرا کرده؛ بنابراین هر هم‌تیمی (یا هر دستگاه اضافه) نیز `npx @nestjs/observe link` را اجرا می‌کند و کلید اختصاصی خودش را برای همان برنامه دریافت می‌کند.
 
-##### Reading the key pair from the environment
+##### خواندن جفت کلید از محیط
 
-When `appKey` or `appSecret` is unset or empty, or still holds the placeholder that `nest new` generates (`'YOUR_APP_KEY'` and `'YOUR_APP_SECRET'`), `ObserveModule` reads `OBSERVE_APP_KEY` or `OBSERVE_APP_SECRET` from the environment instead. This is what lets a project generated with Observe report once it's linked, without any change to `AppModule`. A value you pass yourself always wins, and the same fallback applies to the options that `forRootAsync()` resolves.
+هنگامی که `appKey` یا `appSecret` تنظیم نشده یا خالی باشد، یا همچنان Placeholder تولیدشده توسط `nest new` (`'YOUR_APP_KEY'` و `'YOUR_APP_SECRET'`) را داشته باشد، `ObserveModule` به‌جای آن مقادیر `OBSERVE_APP_KEY` یا `OBSERVE_APP_SECRET` را از محیط می‌خواند. همین ویژگی باعث می‌شود پروژه‌ای که با Observe ساخته شده به‌محض متصل شدن، بدون هیچ تغییری در `AppModule`، گزارش‌دهی را شروع کند. مقداری که خودتان ارسال کنید همیشه اولویت دارد و همین رفتار جایگزین برای گزینه‌های Resolve شده توسط `forRootAsync()` نیز اعمال می‌شود.
 
-The variables are read when the options are resolved (for `forRoot()`, when the `AppModule` file is imported), so they must already be in `process.env` at that point. The `--env-file` flag loads them before any module runs.
+این متغیرها هنگام Resolve شدن گزینه‌ها (برای `forRoot()`، هنگام Import شدن فایل `AppModule`) خوانده می‌شوند؛ بنابراین در آن لحظه باید از پیش در `process.env` موجود باشند. Flag `--env-file` آن‌ها را پیش از اجرای هر Module بارگذاری می‌کند.
 
-In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment (your platform's secrets or environment settings) rather than shipping `.env`. A project generated by `nest new` runs `node dist/main` for `start:prod`, which doesn't load `.env` anyway, and `nest start` skips an `--env-file` that doesn't exist, so a fresh clone or a CI run without `.env` still starts. Give production a key of its own from the project's **API Keys** page, so revoking a development key never stops it from reporting.
+در محیط Production، به‌جای ارسال `.env`، مقادیر `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را در محیط (تنظیمات Secretها یا Environment Variableهای پلتفرم خود) قرار دهید. پروژه‌ای که با `nest new` ساخته شده برای `start:prod` دستور `node dist/main` را اجرا می‌کند که به هر حال `.env` را بارگذاری نمی‌کند، و `nest start` یک `--env-file` ناموجود را نادیده می‌گیرد تا یک Clone تازه یا اجرای CI بدون `.env` همچنان بالا بیاید. از صفحهٔ **API Keys** پروژه یک کلید مجزا به Production بدهید تا لغو کردن کلید توسعه هرگز گزارش‌دهی Production را متوقف نکند.
 
-> info **Hint** The `link` command and the environment fallback require `@nestjs/observe` 0.3.15 or later. Installing and wiring the SDK into an application that doesn't use it yet requires 0.3.16 or later.
+> info **نکته** دستور `link` و خواندن جایگزین از محیط به `@nestjs/observe` نسخهٔ 0.3.15 یا بالاتر نیاز دارند. نصب و اتصال SDK در برنامه‌ای که هنوز از آن استفاده نمی‌کند به نسخهٔ 0.3.16 یا بالاتر نیاز دارد.
 
-##### Turning the SDK off outside production
+##### خاموش کردن SDK خارج از Production
 
-To keep an environment from reporting - local development, a CI run - keep `ObserveModule` imported and switch it off with `enabled`, rather than passing fake credentials, which are sent and refused:
+برای جلوگیری از گزارش‌دهی یک محیط (توسعهٔ محلی یا اجرای CI)، `ObserveModule` را همچنان Import شده نگه دارید و آن را با `enabled` خاموش کنید، به‌جای ارسال Credentialهای جعلی که فرستاده و رد می‌شوند:
 
 ```typescript
 ObserveModule.forRoot({
@@ -183,11 +183,11 @@ ObserveModule.forRoot({
 });
 ```
 
-`enabled: false` records and sends nothing - no traces, runtime metrics, or logs, and no request to any collector - and needs no credentials. The module stays in place, so `TracerService` can still be injected and calling it is harmless. Leaving the credentials unset also sends nothing, but logs a warning at every start, since in production that usually means the environment variables never reached the process. `enabled` requires `@nestjs/observe` 0.3.13 or later.
+تنظیم `enabled: false` هیچ چیزی ثبت و ارسال نمی‌کند (نه Trace، نه Metricهای Runtime و نه Log، و هیچ درخواستی به هیچ Collector) و نیازی به Credential ندارد. Module سر جای خود می‌ماند؛ بنابراین `TracerService` همچنان قابل تزریق است و فراخوانی آن بی‌ضرر است. تنظیم نکردن Credentialها نیز چیزی ارسال نمی‌کند، اما در هر راه‌اندازی هشدار Log می‌کند، زیرا در Production معمولاً به این معناست که Environment Variableها به Process نرسیده‌اند. گزینهٔ `enabled` به `@nestjs/observe` نسخهٔ 0.3.13 یا بالاتر نیاز دارد.
 
-##### Asynchronous configuration
+##### پیکربندی ناهمزمان
 
-When the credentials come from a configuration provider rather than directly from `process.env`, use `forRootAsync()`. It accepts the same `useFactory`/`inject`, `useClass`, and `useExisting` shapes as every other Nest dynamic module (a class implements `ObserveOptionsFactory` with a `createObserveOptions()` method), plus `extraProviders` and `global`:
+هنگامی که Credentialها به‌جای `process.env` مستقیماً از یک Provider پیکربندی می‌آیند، از `forRootAsync()` استفاده کنید. این متد همان ساختارهای `useFactory`/`inject`، `useClass` و `useExisting` سایر Dynamic Moduleهای Nest (یک کلاس با پیاده‌سازی `ObserveOptionsFactory` و متد `createObserveOptions()`) به‌علاوهٔ `extraProviders` و `global` را می‌پذیرد:
 
 ```typescript
 @@filename(app.module)
@@ -203,7 +203,7 @@ ObserveModule.forRootAsync({
 });
 ```
 
-##### Collector endpoint
+##### Endpoint مربوط به Collector
 
 ```typescript
 ObserveModule.forRoot({
@@ -212,9 +212,9 @@ ObserveModule.forRoot({
 });
 ```
 
-`endpoint` (default `'https://observe-api.nestjs.com'`) is the base URL of the collector. Telemetry and profiles share it, so the two can never point at different places. To override it without touching the config, set the `OBSERVE_ENDPOINT` environment variable. NestJS Observe is a hosted service and `observe-api.nestjs.com` is the only collector it runs; change the endpoint when your traffic has to leave through a forwarding proxy, or to point a test environment at a stub that accepts the batches.
+گزینهٔ `endpoint` (پیش‌فرض `'https://observe-api.nestjs.com'`) نشانی پایهٔ Collector است. Telemetry و Profileها از آن به‌طور مشترک استفاده می‌کنند، بنابراین هرگز نمی‌توانند به دو مقصد متفاوت اشاره کنند. برای بازنویسی آن بدون تغییر پیکربندی، Environment Variable `OBSERVE_ENDPOINT` را تنظیم کنید. NestJS Observe یک Hosted Service است و `observe-api.nestjs.com` تنها Collector آن است؛ این Endpoint را زمانی تغییر دهید که ترافیک شما باید از یک Forwarding Proxy عبور کند یا بخواهید محیط Test را به یک Stub پذیرندهٔ Batchها متصل کنید.
 
-##### Debugging the SDK itself
+##### اشکال‌زدایی خود SDK
 
 ```typescript
 ObserveModule.forRoot({
@@ -223,34 +223,34 @@ ObserveModule.forRoot({
 });
 ```
 
-`debug` (default `false`) logs additional diagnostic information from the SDK to the console. Use it while getting instrumentation working, and turn it off in production.
+گزینهٔ `debug` (پیش‌فرض `false`) اطلاعات تشخیصی اضافه‌ای از SDK در کنسول Log می‌کند. هنگام راه‌اندازی Instrumentation از آن استفاده کنید و در محیط Production خاموشش کنید.
 
-##### Shutdown
+##### خاموش شدن
 
-When the application closes - `app.close()`, or a `SIGTERM` once `app.enableShutdownHooks()` has been called - the SDK sends what it still holds before it stops: the requests and jobs that finished since the last batch, their errors, the log lines buffered before shutdown began, and a last runtime sample. It waits at most `shutdownFlushTimeout` (default `2000` ms) for the collector, then lets the application exit; `0` skips the final send.
+هنگامی که برنامه بسته می‌شود (`app.close()`، یا `SIGTERM` پس از فراخوانی `app.enableShutdownHooks()`)، SDK پیش از توقف هر آنچه را هنوز در اختیار دارد ارسال می‌کند: Requestها و Jobهایی که پس از آخرین Batch تمام شده‌اند، خطاهای آن‌ها، خطوط Log ذخیره‌شده در Buffer پیش از شروع خاموش شدن و یک نمونهٔ پایانی Runtime. حداکثر به مدت `shutdownFlushTimeout` (پیش‌فرض `2000` میلی‌ثانیه) منتظر Collector می‌ماند و سپس اجازهٔ خروج برنامه را می‌دهد؛ مقدار `0` ارسال پایانی را رد می‌کند.
 
-Two things decide what makes it in:
+دو عامل تعیین می‌کنند چه چیزهایی ارسال می‌شوند:
 
-- **Signals.** Nest runs shutdown hooks on `SIGTERM` only if the application called `app.enableShutdownHooks()` at bootstrap. Without it, a deploy or a scale-in ends the process at once, and the last few seconds of telemetry are lost.
-- **Module order.** Global modules shut down in reverse order of import. A job still running at shutdown is reported only if `ObserveModule` comes before `BullModule`, and before any module that registers a queue, in your root module's `imports`.
+- **Signalها.** Nest تنها در صورتی Shutdown Hookها را روی `SIGTERM` اجرا می‌کند که برنامه هنگام Bootstrap، `app.enableShutdownHooks()` را فراخوانی کرده باشد. بدون آن، یک Deploy یا کاهش مقیاس Process را بلافاصله پایان می‌دهد و چند ثانیهٔ آخر Telemetry از دست می‌رود.
+- **ترتیب Moduleها.** Moduleهای سراسری به ترتیب معکوس Import خاموش می‌شوند. Jobهایی که هنگام خاموش شدن هنوز در حال اجرا هستند تنها زمانی گزارش می‌شوند که `ObserveModule` در `imports` مربوط به Root Module شما پیش از `BullModule` و پیش از هر Module ثبت‌کنندهٔ Queue آمده باشد.
 
-In test suites that boot the application with real credentials, set `shutdownFlushTimeout: 0`, so every `app.close()` doesn't send that test's requests to your project or wait on a collector the test environment can't reach. The final send requires `@nestjs/observe` 0.3.10 or later.
+در مجموعه‌های Test که برنامه را با Credentialهای واقعی بالا می‌آورند، `shutdownFlushTimeout: 0` را تنظیم کنید تا هر `app.close()`، Requestهای آن Test را به پروژهٔ شما نفرستد یا منتظر Collector خارج از دسترس محیط Test نماند. ارسال پایانی به `@nestjs/observe` نسخهٔ 0.3.10 یا بالاتر نیاز دارد.
 
-#### Automatic instrumentation
+#### Instrumentation خودکار
 
-Everything in this section is recorded without any code of your own; installing the SDK is enough. The options only narrow it or switch it off.
+تمام موارد این بخش بدون هیچ کدی از سوی شما ثبت می‌شوند؛ نصب SDK کافی است. گزینه‌ها تنها دامنهٔ آن را محدود یا آن را خاموش می‌کنند.
 
-##### Database queries and outbound HTTP
+##### Queryهای پایگاه‌داده و HTTP خروجی
 
-Since `@nestjs/observe` 0.3.0, database queries and outbound requests appear as spans with no configuration, nested under the method that made them. A slow repository call shows _which_ statement it was waiting on.
+از `@nestjs/observe` نسخهٔ 0.3.0 به بعد، Queryهای پایگاه‌داده و Requestهای خروجی بدون نیاز به پیکربندی به‌صورت Span و تودرتو زیر متد فراخوانی‌کننده ظاهر می‌شوند. یک فراخوانی کند Repository نشان می‌دهد دقیقاً منتظر _کدام_ دستور بوده است.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/sql.webp" alt="A query opened in the waterfall" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/sql.webp" alt="یک Query بازشده در Waterfall" /></figure>
 
-Databases are instrumented at the driver rather than the ORM: `pg`, `mysql2`, `mssql`, and `mongodb` are detected if your application already depends on them, which covers TypeORM, MikroORM, Drizzle, Mongoose, Knex, Sequelize, and Prisma's driver adapters without naming any of them. SQL Server is the exception: `mssql` is what TypeORM and Prisma's SQL Server adapter run on, but Knex, Sequelize, and MikroORM talk to SQL Server through `tedious` directly, which isn't covered yet (nor is `mssql/msnodesqlv8`). ORMs that ship their own nested copy of a driver (MikroORM and Mongoose do, whenever versions disagree) are handled too. The driver's own housekeeping (connection handshakes, authentication, pings) is not recorded. A query span is labeled with its verb and table (`SELECT users`) and carries the statement with **every literal removed** - strings, numbers, `IN (...)` lists, and comments are replaced before the span leaves the process, and bound parameters are never read at all. Repeated queries under one parent fold into a single node with a count, so an N+1 reads as `SELECT order_items ×47` rather than 47 rows.
+پایگاه‌داده‌ها به‌جای سطح ORM در سطح Driver Instrument می‌شوند: `pg`، `mysql2`، `mssql` و `mongodb` در صورت وابستگی برنامه به آن‌ها تشخیص داده می‌شوند، که TypeORM، MikroORM، Drizzle، Mongoose، Knex، Sequelize و Driver Adapterهای Prisma را بدون نام بردن از هیچ‌یک پوشش می‌دهد. SQL Server استثنا است: `mssql` همان چیزی است که TypeORM و SQL Server Adapter در Prisma روی آن اجرا می‌شوند، اما Knex، Sequelize و MikroORM مستقیماً از طریق `tedious` با SQL Server ارتباط می‌گیرند که هنوز پوشش داده نشده است (همان‌طور که `mssql/msnodesqlv8` نیز پوشش داده نشده). ORMهایی که نسخهٔ تودرتوی اختصاصی خودشان از یک Driver را همراه دارند (مانند MikroORM و Mongoose هنگام ناسازگاری نسخه‌ها) نیز پوشش داده می‌شوند. کارهای داخلی خود Driver (Handshake اتصال، Authentication، Pingها) ثبت نمی‌شوند. هر Query Span با فعل و نام جدول خود (`SELECT users`) برچسب‌گذاری می‌شود و دستور را در حالی حمل می‌کند که **تمام Literalها حذف شده‌اند**: رشته‌ها، اعداد، فهرست‌های `IN (...)` و Commentها پیش از خروج Span از Process جایگزین می‌شوند و پارامترهای Bound شده اصلاً خوانده نمی‌شوند. Queryهای تکراری زیر یک والد در یک گره واحد با تعداد ادغام می‌شوند؛ بنابراین یک N+1 به‌جای 47 ردیف به‌صورت `SELECT order_items ×47` خوانده می‌شود.
 
-Other clients, Redis and Kafka among them, aren't instrumented at the library. A Nest application almost always registers them as providers, though - an `ioredis` client from a factory, a `ClientKafka` from `ClientsModule` - and the SDK records every provider's method calls: each call on the client is a span under the method that made it, and one that returns a promise, as `ioredis` commands do, is timed until it settles. A client created and called outside dependency injection isn't recorded.
+سایر Clientها (از جمله Redis و Kafka) در سطح کتابخانه Instrument نمی‌شوند. با این حال، یک برنامهٔ Nest تقریباً همیشه آن‌ها را به‌عنوان Provider ثبت می‌کند (یک Client `ioredis` از یک Factory، یک `ClientKafka` از `ClientsModule`) و SDK فراخوانی متد‌های تمام Providerها را ثبت می‌کند: هر فراخوانی روی Client یک Span زیر متد فراخوانی‌کننده است و فراخوانی بازگردانندهٔ Promise (مانند دستورات `ioredis`) تا زمان به نتیجه رسیدن زمان‌سنجی می‌شود. Client ساخته‌شده و فراخوانی‌شده خارج از Dependency Injection ثبت نمی‌شود.
 
-Outbound HTTP is read from Node's own diagnostics channels, so `fetch`, `undici`, and everything built on `node:http` (axios, got, most SDKs) are covered with nothing patched. The span is labeled `GET api.example.com` and carries the URL with sensitive query parameters masked. The SDK also sends the current trace id as `x-request-id`, which makes [HTTP-to-HTTP tracing](/observability/distributed-tracing#http-to-http) automatic. With the [`openTelemetry`](/observability/opentelemetry#running-beside-opentelemetry) option on, it sends a W3C `traceparent` as well: `http.traceContext: false` keeps that header off, and `propagateTraceId` decides where both headers go.
+HTTP خروجی از کانال‌های Diagnostics خود Node خوانده می‌شود؛ بنابراین `fetch`، `undici` و تمام ابزارهای ساخته‌شده روی `node:http` (axios، got و بیشتر SDKها) بدون هیچ Patch کردنی پوشش داده می‌شوند. Span با `GET api.example.com` برچسب‌گذاری می‌شود و URL را با پوشاندن پارامترهای حساس Query حمل می‌کند. SDK همچنین Trace ID فعلی را به‌عنوان `x-request-id` می‌فرستد که [Tracing از HTTP به HTTP](/observability/distributed-tracing#http-to-http) را خودکار می‌کند. با روشن بودن گزینهٔ [`openTelemetry`](/observability/opentelemetry#opentelemetry)، یک `traceparent` استاندارد W3C نیز می‌فرستد: `http.traceContext: false` آن Header را خاموش نگه می‌دارد و `propagateTraceId` تعیین می‌کند هر دو Header به کجا ارسال شوند.
 
 ```typescript
 ObserveModule.forRoot({
@@ -266,19 +266,19 @@ ObserveModule.forRoot({
 });
 ```
 
-Set `outgoing: false` to switch all of it off, or `database: false` / `http: false` individually.
+برای خاموش کردن کل این بخش `outgoing: false` یا به‌صورت مجزا `database: false` / `http: false` را تنظیم کنید.
 
-> info **Hint** These spans are **not billed**. They are detail about a method span you already sent, so they don't count toward your Observability Events or your rate cap. A request that runs ten queries costs the same as before.
+> info **نکته** برای این Spanها **هزینه‌ای دریافت نمی‌شود**. آن‌ها جزئیات Span متدی را نشان می‌دهند که پیش‌تر ارسال کرده‌اید؛ بنابراین جزو Observability Eventها یا سقف نرخ شما به حساب نمی‌آیند. یک Request با ده Query همان هزینهٔ قبل را دارد.
 
-##### Model calls
+##### فراخوانی‌های Model
 
-Since `@nestjs/observe` 0.3.20, a `fetch` to a model provider also records what the call used on its outbound span: the model, the input, output, and cached input tokens the provider's response states, and, for a stream, the time to its first event. OpenAI, Azure OpenAI, Anthropic, Google Gemini and Vertex AI, Amazon Bedrock, Mistral, Groq, OpenRouter, Together AI, DeepSeek, xAI, Cohere, and Perplexity are recognized by host, so the official SDKs, the Vercel AI SDK, and LangChain are all covered without being named.
+از `@nestjs/observe` نسخهٔ 0.3.20 به بعد، یک `fetch` به ارائه‌دهندهٔ Model مصرف آن فراخوانی را نیز روی Span خروجی ثبت می‌کند: نام Model، تعداد Tokenهای ورودی، خروجی و ورودی Cache شده که پاسخ ارائه‌دهنده اعلام می‌کند، و برای یک Stream، زمان رسیدن به نخستین Event. ارائه‌دهندگان OpenAI، Azure OpenAI، Anthropic، Google Gemini و Vertex AI، Amazon Bedrock، Mistral، Groq، OpenRouter، Together AI، DeepSeek، xAI، Cohere و Perplexity بر اساس میزبان شناسایی می‌شوند؛ بنابراین SDKهای رسمی، Vercel AI SDK و LangChain همگی بدون نام بردن پوشش داده می‌شوند.
 
-- **Read as the response passes through.** The SDK reads the response at the pace your code does, streams included, and hands it on unchanged. A stream your code cancels is cancelled at the provider too.
-- **Prompts and completions are never sent.** Only the model and the token counts leave the process.
-- **`fetch` only.** A call made through `node:http` - axios, or the AWS SDK's default client for Bedrock - keeps its ordinary outbound span without the model or tokens.
+- **خواندن هم‌زمان با عبور پاسخ.** SDK پاسخ را با همان سرعت کد شما (از جمله Streamها) می‌خواند و بدون تغییر تحویل می‌دهد. Stream لغوشده توسط کد شما در سمت ارائه‌دهنده نیز لغو می‌شود.
+- **Promptها و Completionها هرگز ارسال نمی‌شوند.** تنها نام Model و تعداد Tokenها از Process خارج می‌شوند.
+- **تنها `fetch`.** فراخوانی انجام‌شده از طریق `node:http` (axios یا Client پیش‌فرض AWS SDK برای Bedrock) همان Span خروجی معمولی را بدون Model یا Tokenها نگه می‌دارد.
 
-A gateway in front of the providers (LiteLLM, Portkey, your own proxy) or a self-hosted model with an OpenAI-compatible API is added by host, and its calls are tagged with the provider `custom`. `outgoing: {{ '{' }} llm: false {{ '}' }}` stops reading model calls while keeping their plain spans:
+یک Gateway پیش روی ارائه‌دهندگان (LiteLLM، Portkey یا Proxy خودتان) یا یک Model از نوع Self-Hosted با API سازگار با OpenAI بر اساس میزبان اضافه می‌شود و فراخوانی‌های آن با ارائه‌دهندهٔ `custom` برچسب‌گذاری می‌شوند. تنظیم `outgoing: {{ '{' }} llm: false {{ '}' }}` خواندن فراخوانی‌های Model را متوقف می‌کند و Spanهای سادهٔ آن‌ها را نگه می‌دارد:
 
 ```typescript
 ObserveModule.forRoot({
@@ -289,17 +289,17 @@ ObserveModule.forRoot({
 });
 ```
 
-A [production rule](/observability/production-rules) can bound how many model calls a request makes.
+یک [قاعدهٔ Production](/observability/production-rules) می‌تواند تعداد فراخوانی‌های Model یک Request را محدود کند.
 
-##### WebSocket gateways
+##### Gatewayهای WebSocket
 
-Messages handled by `@SubscribeMessage()` are reported as requests with the `ws` protocol and an operation id of `GatewayClass:pattern`, on any platform adapter. The `ws` option block takes the same `ignore`, `tags`, `setAttributes`, and `getUserId` hooks as the other transports; each receives `{{ '{' }} gateway, pattern, client, data {{ '}' }}`. Connections and disconnections are not operations and are not reported.
+پیام‌های پردازش‌شده توسط `@SubscribeMessage()` به‌صورت Request با پروتکل `ws` و شناسهٔ Operation به شکل `GatewayClass:pattern` روی هر Platform Adapter گزارش می‌شوند. بلوک گزینهٔ `ws` همان Hookهای `ignore`، `tags`، `setAttributes` و `getUserId` سایر Transportها را می‌پذیرد و هر کدام `{{ '{' }} gateway, pattern, client, data {{ '}' }}` را دریافت می‌کنند. اتصال‌ها و قطع اتصال‌ها Operation نیستند و گزارش نمی‌شوند.
 
-##### Queues
+##### Queueها
 
-`@nestjs/bullmq` and the original `@nestjs/bull` are both instrumented: every processor run is reported as a job, with its queue wait, attempt number, and outcome. A job added from inside a traced operation inherits that operation's trace id - see [Distributed tracing](/observability/distributed-tracing#queue-jobs-bullmq-and-bull).
+هر دو پکیج `@nestjs/bullmq` و `@nestjs/bull` اصلی Instrument می‌شوند: هر اجرای Processor به‌صورت یک Job همراه با زمان انتظار در Queue، شمارهٔ تلاش و نتیجه گزارش می‌شود. یک Job اضافه‌شده از درون یک Operation در حال Trace، Trace ID آن Operation را به ارث می‌برد؛ بخش [Distributed Tracing](/observability/distributed-tracing#distributed-tracing) را ببینید.
 
-##### Runtime metrics and profiling
+##### Metricهای Runtime و Profiling
 
 ```typescript
 ObserveModule.forRoot({
@@ -309,15 +309,15 @@ ObserveModule.forRoot({
 });
 ```
 
-`runtimeMetrics` (default `true`) samples memory, CPU, garbage collection, and event loop latency on an interval (`runtimeMetricsInterval`, default `60000` ms) and feeds the **Profiler**. The same samples double as the application's heartbeat: a **Telemetry silence** alert fires when they stop arriving, which gives you lightweight uptime monitoring without an external probe.
+گزینهٔ `runtimeMetrics` (پیش‌فرض `true`) حافظه، CPU، Garbage Collection و Latency مربوط به Event Loop را در یک بازه (`runtimeMetricsInterval`، پیش‌فرض `60000` میلی‌ثانیه) نمونه‌برداری می‌کند و به **Profiler** می‌دهد. همین نمونه‌ها به‌عنوان ضربان برنامه نیز عمل می‌کنند: یک Alert از نوع **Telemetry silence** هنگام قطع رسیدن آن‌ها فعال می‌شود که پایش سبک Uptime بدون Probe خارجی را در اختیار شما می‌گذارد.
 
-#### Errors and failed requests
+#### خطاها و Requestهای ناموفق
 
-An error that escapes a controller, resolver, or job is captured automatically. These options decide what comes with it: the source code around the failing frame, and the headers and body of the request that failed.
+خطایی که از یک Controller، Resolver یا Job به بیرون منتشر شود به‌صورت خودکار ضبط می‌شود. این گزینه‌ها تعیین می‌کنند چه چیزهایی همراه آن بیایند: کد منبع اطراف Frame خطادار و Headerها و Body مربوط به Request ناموفق.
 
-##### Error source context
+##### بافت کد منبع خطا
 
-Errors that propagate out of a controller, resolver, job, or span are captured automatically. When `sourceContext` is enabled (the default), the SDK also reads the source lines around each in-app stack frame of a captured error and attaches them. This lets the dashboard show the failing code alongside the stack trace, even for a production failure on a build you don't have checked out.
+خطاهایی که از یک Controller، Resolver، Job یا Span به بیرون منتشر می‌شوند به‌صورت خودکار ضبط می‌شوند. هنگامی که `sourceContext` فعال باشد (پیش‌فرض)، SDK خطوط کد منبع اطراف هر Stack Frame درون‌برنامه‌ای یک خطای ضبط‌شده را نیز می‌خواند و ضمیمه می‌کند. این کار به داشبورد اجازه می‌دهد کد خطادار را در کنار Stack Trace نمایش دهد، حتی برای خطایی در Production روی Buildهایی که در اختیار ندارید.
 
 ```typescript
 @@filename(app.module)
@@ -330,21 +330,21 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule({
 });
 ```
 
-This is an option of `createObserveModule()`, not `forRoot()`. Set `sourceContext: false` to disable it, or pass an object to tune the defaults:
+این گزینه متعلق به `createObserveModule()` است، نه `forRoot()`. برای غیرفعال کردن آن `sourceContext: false` تنظیم کنید یا شیئی برای تنظیم پیش‌فرض‌ها ارسال کنید:
 
-| Option           | Type      | Default | Description                                                                                                                                                                                                                                                                                                                                                                     |
+| گزینه            | نوع       | پیش‌فرض | توضیح                                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `linesOfContext` | `number`  | `5`     | Lines read on either side of the frame's line.                                                                                                                                                                                                                                                                                                                                  |
-| `maxFrames`      | `number`  | `5`     | How many in-app frames, counted from the top of the stack, get source attached. Bounds the payload on deep stacks.                                                                                                                                                                                                                                                             |
-| `sourceMaps`     | `boolean` | `false` | Resolves compiled frames back through source maps before reading source. Only needed if the process runs compiled output _without_ Node's own source map support (`--enable-source-maps` or `process.setSourceMapsEnabled(true)`); with that on, frames already carry original positions and this is redundant. Costs a map parse per compiled file on first touch, cached after. |
+| `linesOfContext` | `number`  | `5`     | تعداد خطوط خوانده‌شده در هر دو طرف خط مربوط به Frame.                                                                                                                                                                                                                                                                                                                        |
+| `maxFrames`      | `number`  | `5`     | تعداد Frameهای درون‌برنامه‌ای از بالای Stack که کد منبع به آن‌ها ضمیمه می‌شود. اندازهٔ Payload را در Stackهای عمیق محدود می‌کند.                                                                                                                                                                                                                                            |
+| `sourceMaps`     | `boolean` | `false` | پیش از خواندن کد منبع، با استفاده از Source Mapها موقعیت اصلی Frameهای کد Compile شده را پیدا می‌کند. تنها زمانی لازم است که Process خروجی Compile شده را _بدون_ پشتیبانی Source Map خود Node (`--enable-source-maps` یا `process.setSourceMapsEnabled(true)`) اجرا کند؛ با روشن بودن آن، Frameها از پیش موقعیت اصلی را دارند و این گزینه اضافه است. برای هر فایل Compile شده، فقط بار اول لازم است Map تجزیه شود و نتیجه پس از آن Cache می‌شود. |
 
-> warning **Warning** Enabling this ships fragments of your application's source code (usually a few lines around the error) to your dashboard, where they are stored alongside the error. Frames inside `node_modules` and Node internals are never read, only application source. Turn it off if shipping any source is not acceptable for your codebase.
+> warning **هشدار** فعال کردن این گزینه بخش‌هایی از کد منبع برنامهٔ شما (معمولاً چند خط اطراف خطا) را به داشبورد ارسال کرده و در کنار خطا ذخیره می‌کند. Frameهای درون `node_modules` و بخش‌های داخلی Node هرگز خوانده نمی‌شوند و تنها کد منبع برنامه خوانده می‌شود. اگر ارسال هر بخشی از کد منبع برای پروژهٔ شما قابل‌قبول نیست، آن را خاموش کنید.
 
-<figure><img src="https://www.observe.nestjs.com/docs/telemetry/error-with-source.webp" alt="Error card with source context" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/telemetry/error-with-source.webp" alt="کارت خطا همراه با بافت کد منبع" /></figure>
 
-##### Capturing failed and slow requests
+##### ضبط Requestهای ناموفق و کند
 
-When an HTTP request **fails**, the SDK records a small, fixed allow-list of its headers alongside it - `user-agent`, `content-type`, `content-length`, `accept`, `host`, `origin` and `referer`. None of these authenticate or identify the caller. If you set `slowerThanMs`, requests that ran at least that long are captured the same way, failed or not. An ordinary request records nothing. Request bodies are **off** by default; turn them on explicitly if you want them:
+هنگامی که یک HTTP Request **شکست می‌خورد**، SDK فقط Headerهای مشخص‌شده در فهرست مجاز کوچک و ثابتی را همراه آن ثبت می‌کند: `user-agent`، `content-type`، `content-length`، `accept`، `host`، `origin` و `referer`. هیچ‌یک از این‌ها فراخوانی‌کننده را احراز هویت یا شناسایی نمی‌کنند. اگر `slowerThanMs` را تنظیم کنید، Requestهایی که دست‌کم آن‌قدر طول کشیده‌اند نیز به همین شکل ضبط می‌شوند، چه شکست خورده باشند چه نه. برای Requestهای عادی هیچ‌یک از این داده‌ها ثبت نمی‌شود. ثبت Body مربوط به Request به‌صورت پیش‌فرض **غیرفعال** است. در صورت نیاز، آن را صریحاً فعال کنید:
 
 ```typescript
 ObserveModule.forRoot({
@@ -359,13 +359,13 @@ ObserveModule.forRoot({
 });
 ```
 
-Everything captured passes through [`redaction`](/observability/sdk#logs) before it leaves the process: sensitive keys (`password`, `token`, `authorization`, ...) are masked by name inside the body, and naming a sensitive header records `[REDACTED]` instead of its value. `capture: false` records nothing. The capture is shown on the request's detail page as a **Request** card.
+تمام داده‌های ضبط‌شده پیش از خروج از Process از [`redaction`](/observability/sdk#logs) عبور می‌کنند: کلیدهای حساس (`password`، `token`، `authorization` و ...) بر اساس نام درون Body پوشانده می‌شوند و اگر نام یک Header حساس را در فهرست وارد کنید، به‌جای مقدار آن `[REDACTED]` ثبت می‌شود. با تنظیم `capture: false` هیچ‌یک از این داده‌ها ثبت نمی‌شود. داده‌های ضبط‌شده در صفحهٔ جزئیات Request به‌صورت کارت **Request** نشان داده می‌شوند.
 
-#### Logs and trace correlation
+#### Logها و همبستگی Trace
 
-Every execution gets a trace id. These options decide how your log lines relate to it: forwarded to the dashboard, or only stamped with the id so your own log stack can link to the trace.
+هر اجرا یک Trace ID دریافت می‌کند. این گزینه‌ها تعیین می‌کنند خطوط Log شما چگونه به آن مرتبط شوند: ارسال به داشبورد، یا تنها درج شناسه روی آن‌ها تا سامانهٔ Log خودتان بتواند به Trace لینک دهد.
 
-##### Logs
+##### Logها
 
 ```typescript
 ObserveModule.forRoot({
@@ -379,23 +379,23 @@ ObserveModule.forRoot({
 });
 ```
 
-`forwardLogs` (default `false`) sends your application's log lines (anything written through Nest's `Logger`) to the dashboard, correlated to the trace that was active when each line was written. On an execution page, every line is placed on the trace's clock next to the span that was in flight when it was written. Log forwarding is available on Pro and above.
+گزینهٔ `forwardLogs` (پیش‌فرض `false`) خطوط Log برنامهٔ شما (هر چیزی که از طریق `Logger` خود Nest نوشته شده) را همراه با همبستگی به Trace فعال در لحظهٔ نوشتن هر خط، به داشبورد ارسال می‌کند. در صفحهٔ یک اجرا، هر خط روی محور زمانی Trace کنار Span در حال اجرا هنگام نوشته شدن آن قرار می‌گیرد. ارسال Logها در پلن Pro و بالاتر در دسترس است.
 
-Forwarding logs moves them onto infrastructure you don't control, so redaction is on by default. The same redaction also scrubs the message and stack of every captured error and any captured request data, whether or not `forwardLogs` is on:
+ارسال Logها آن‌ها را به زیرساختی منتقل می‌کند که تحت کنترل شما نیست؛ بنابراین Redaction به‌صورت پیش‌فرض روشن است. همین Redaction پیام و Stack هر خطای ضبط‌شده و هر دادهٔ ضبط‌شده از Request را نیز، صرف‌نظر از روشن یا خاموش بودن `forwardLogs`، پاک‌سازی می‌کند:
 
-| `redaction` field    | Type       | Default        | Description                                                                                                                                                                                                                                                              |
+| Field در `redaction` | نوع        | پیش‌فرض        | توضیح                                                                                                                                                                                                                                                                   |
 | -------------------- | ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`            | `boolean`  | `true`         | Whether anything is scrubbed at all.                                                                                                                                                                                                                                     |
-| `useDefaultPatterns` | `boolean`  | `true`         | Applies the built-in patterns: bearer tokens, JWTs, AWS key ids, PEM private keys, passwords in URLs (`scheme://user:password@host`), `key=value` secrets, and Luhn-valid card numbers. Disable only if you're replacing them wholesale with your own `patterns`; there's no supported case for forwarding logs unredacted.  |
-| `patterns`           | `RegExp[]` | -              | Extra patterns to mask, for secrets shaped in a way only your codebase knows (internal token prefixes, customer identifiers). Always applied as if global, so a match is never limited to the first occurrence in a line.                                                |
-| `keys`               | `string[]` | -              | Extra keys whose values are masked outright (in log attributes, captured headers and bodies, and URL query strings), on top of the built-in list. Compared case-insensitively and ignoring `-`/`_`, so `apiKey`, `api_key`, and `API-KEY` are one entry.                                                                               |
-| `replacement`        | `string`   | `'[REDACTED]'` | Text substituted for anything matched.                                                                                                                                                                                                                                   |
+| `enabled`            | `boolean`  | `true`         | آیا اصلاً پاک‌سازی انجام شود یا نه.                                                                                                                                                                                                                                     |
+| `useDefaultPatterns` | `boolean`  | `true`         | الگوهای داخلی را اعمال می‌کند: Bearer Tokenها، JWTها، شناسه‌های کلید AWS، کلیدهای خصوصی PEM، رمزهای عبور در URLها (`scheme://user:password@host`)، Secretهای `key=value` و شمارهٔ کارت‌های معتبر بر اساس Luhn. تنها زمانی غیرفعال کنید که کل آن‌ها را با `patterns` خودتان جایگزین می‌کنید؛ هیچ حالت پشتیبانی‌شده‌ای برای ارسال Log بدون Redaction وجود ندارد. |
+| `patterns`           | `RegExp[]` | -              | الگوهای اضافه برای پوشاندن Secretهایی با ساختار اختصاصی پروژهٔ شما (پیشوندهای Token داخلی، شناسه‌های مشتری). همیشه به‌صورت Global اعمال می‌شوند تا تطبیق به نخستین رخداد در یک خط محدود نشود.                                                                             |
+| `keys`               | `string[]` | -              | کلیدهایی که به فهرست داخلی اضافه می‌شوند و مقادیرشان به‌طور کامل پوشانده می‌شود (در Attributeهای Log، Headerها و Bodyهای ضبط‌شده و Query Stringهای URL). بدون حساسیت به بزرگی/کوچکی حروف و با نادیده گرفتن `-`/`_` مقایسه می‌شوند؛ بنابراین `apiKey`، `api_key` و `API-KEY` یک ورودی واحد هستند. |
+| `replacement`        | `string`   | `'[REDACTED]'` | متنی که جایگزین هر مورد منطبق می‌شود.                                                                                                                                                                                                                                   |
 
-> info **Hint** Even with `forwardLogs` off, the SDK augments `ConsoleLogger` so every line written inside a traced execution carries its trace id (`attachTraceIdToLogs`, see [Trace correlation](#trace-correlation)). That lets you correlate your own log aggregator with traces in the dashboard without shipping the log content anywhere.
+> info **نکته** حتی با خاموش بودن `forwardLogs`، SDK، `ConsoleLogger` را طوری گسترش می‌دهد که هر خط نوشته‌شده درون یک اجرای در حال Trace، شناسهٔ Trace آن را حمل کند (`attachTraceIdToLogs`، بخش [همبستگی Trace](#همبستگی-trace) را ببینید). این کار به شما اجازه می‌دهد سامانهٔ تجمیع Log خودتان را بدون ارسال محتوای Log به جای دیگری با Traceهای داشبورد همبسته کنید.
 
-##### Trace correlation
+##### همبستگی Trace
 
-These are also options of `createObserveModule()`. They shape how requests get a trace id and how that id shows up in your own logs:
+این موارد نیز گزینه‌های `createObserveModule()` هستند و تعیین می‌کنند Requestها چگونه Trace ID بگیرند و آن شناسه چگونه در Logهای خودتان ظاهر شود:
 
 ```typescript
 @@filename(app.module)
@@ -408,21 +408,21 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule({
 });
 ```
 
-| Option                | Type                       | Default                                                       | Description                                                                                                                         |
+| گزینه                 | نوع                        | پیش‌فرض                                                                                       | توضیح                                                                                                                               |
 | --------------------- | -------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `traceIdKey`          | `string`                   | `'traceId'`                                                   | The key used to store the trace id in the request context, for later retrieval through `TracerService`.                            |
-| `traceIdGenerator`    | `(req: unknown) => string` | Adopts a well-formed `x-request-id` (HTTP header, or microservice packet metadata) if present, else a UUID v7 | Generates the trace id per request. Called with the request object for HTTP; for other protocols it receives the transport context. |
-| `attachTraceIdToLogs` | `boolean`                  | `true`                                                        | Augments `ConsoleLogger` to include the trace id in log messages, so logs can be correlated with traces even without `forwardLogs`. In the default text format the id ends the line, after the message (`   Trace ID: <id>`); with [JSON logging](/application/logger#json-logging) it is a `traceId` field. Lines written outside a traced execution are unchanged. |
+| `traceIdKey`          | `string`                   | `'traceId'`                                                                                   | کلیدی که Trace ID زیر آن در Request Context ذخیره می‌شود تا بعداً از طریق `TracerService` بازیابی شود.                             |
+| `traceIdGenerator`    | `(req: unknown) => string` | در صورت وجود، `x-request-id` معتبر (Header در HTTP یا Metadata در Packet مربوط به Microservice) را می‌پذیرد و در غیر این صورت UUID v7 می‌سازد | Trace ID را به‌ازای هر Request تولید می‌کند. برای HTTP با شیء Request و برای سایر پروتکل‌ها با Transport Context فراخوانی می‌شود.   |
+| `attachTraceIdToLogs` | `boolean`                  | `true`                                                                                        | `ConsoleLogger` را برای افزودن Trace ID به پیام‌های Log گسترش می‌دهد تا Logها حتی بدون `forwardLogs` با Traceها همبسته شوند. در قالب متنی پیش‌فرض، شناسه پس از پیام در انتهای خط می‌آید (`   Trace ID: <id>`)؛ با [JSON Logging](/application/logger#json-logging) به‌صورت یک Field `traceId` است. خطوط نوشته‌شده خارج از یک اجرای در حال Trace تغییری نمی‌کنند. |
 
-Because the default generator adopts an incoming `x-request-id`, a chain of HTTP services already shares one trace with no extra configuration. Services instrumented with OpenTelemetry pass the trace on in `traceparent` instead, which the `openTelemetry` option of `forRoot()` reads and sends - see [Running beside OpenTelemetry](/observability/opentelemetry#running-beside-opentelemetry). The same applies to the microservice transports: TCP and Redis on `@nestjs/microservices` 12.0.4 or later, and NATS, Kafka, RabbitMQ, MQTT 5, and gRPC on 12.3.3 or later. Propagating across earlier versions and GraphQL takes a few lines - see [Distributed tracing](/observability/distributed-tracing).
+ازآنجاکه Generator پیش‌فرض یک `x-request-id` ورودی را می‌پذیرد، زنجیره‌ای از HTTP Serviceها بدون هیچ پیکربندی اضافه‌ای از پیش یک Trace مشترک دارند. Serviceهای Instrument شده با OpenTelemetry به‌جای آن Trace را در `traceparent` منتقل می‌کنند که گزینهٔ `openTelemetry` در `forRoot()` آن را می‌خواند و می‌فرستد؛ بخش [اجرا در کنار OpenTelemetry](/observability/opentelemetry#اجرا-در-کنار-opentelemetry) را ببینید. همین موضوع برای Microservice Transportها نیز صادق است: TCP و Redis در `@nestjs/microservices` نسخهٔ 12.0.4 یا بالاتر و NATS، Kafka، RabbitMQ، MQTT 5 و gRPC در نسخهٔ 12.3.3 یا بالاتر. انتشار در نسخه‌های قدیمی‌تر و GraphQL چند خط کد می‌خواهد؛ بخش [Distributed Tracing](/observability/distributed-tracing) را ببینید.
 
-#### Shaping what is recorded
+#### شکل‌دهی به آنچه ثبت می‌شود
 
-These options enrich what the SDK records (who a request was for, what it concerned) and keep out what you don't need.
+این گزینه‌ها داده‌های ثبت‌شده توسط SDK را غنی می‌کنند (Request برای چه کسی بوده و دربارهٔ چه چیزی بوده) و مواردی را که نیاز ندارید کنار می‌گذارند.
 
-##### Associating users with telemetry
+##### مرتبط کردن کاربران با Telemetry
 
-`getUserId` reads the incoming request and returns whatever identifier your system uses for a person: a user id, an account id, or a tenant-scoped id. Set it once and the **Users** view populates automatically:
+گزینهٔ `getUserId`، Request ورودی را می‌خواند و هر شناسه‌ای را که سامانهٔ شما برای یک شخص استفاده می‌کند (شناسهٔ کاربر، شناسهٔ حساب یا شناسهٔ در سطح Tenant) برمی‌گرداند. یک بار تنظیم کنید تا نمای **Users** به‌صورت خودکار پر شود:
 
 ```typescript
 ObserveModule.forRoot({
@@ -433,16 +433,16 @@ ObserveModule.forRoot({
 });
 ```
 
-The same option exists on `rpc` (receiving the transport id and the `BaseRpcContext`), `grpc` (receiving the call object), `graphql` (receiving the GraphQL context, for operations with no enclosing HTTP request), and `ws` (receiving the gateway message), each reading the transport's own context instead of an HTTP request. Reporting a user identifier is optional: traffic without one still shows up everywhere except the per-user views. The dashboard treats the identifier as an opaque string and never tries to resolve it into a name or an email, so prefer an opaque internal id over anything personally identifying.
+همین گزینه روی `rpc` (دریافت‌کنندهٔ شناسهٔ Transport و `BaseRpcContext`)، `grpc` (دریافت‌کنندهٔ شیء فراخوانی)، `graphql` (دریافت‌کنندهٔ GraphQL Context برای Operationهای بدون HTTP Request دربرگیرنده) و `ws` (دریافت‌کنندهٔ پیام Gateway) نیز وجود دارد و هر کدام به‌جای HTTP Request Context اختصاصی Transport خود را می‌خوانند. گزارش شناسهٔ کاربر اختیاری است: ترافیک بدون آن همچنان همه‌جا به‌جز نماهای به‌ازای هر کاربر دیده می‌شود. داشبورد این شناسه را به‌عنوان یک رشتهٔ غیرشفاف در نظر می‌گیرد و هرگز تلاش نمی‌کند آن را به نام یا ایمیل تبدیل کند؛ بنابراین یک شناسهٔ داخلی غیرشفاف را به هر دادهٔ شناسایی‌کنندهٔ شخصی ترجیح دهید.
 
-##### Tags and custom attributes
+##### Tagها و Attributeهای سفارشی
 
-`http`, `rpc`, `grpc`, `graphql`, and `jobs` each accept the same two options for attaching your own data to every request they cover:
+بخش‌های `http`، `rpc`، `grpc`، `graphql` و `jobs` هر کدام همین دو گزینه را برای پیوست دادن داده‌های خودتان به هر Request تحت پوشش می‌پذیرند:
 
-| Option          | Applies                                                       | Description                                                                                              |
+| گزینه           | نحوهٔ اعمال                                                        | توضیح                                                                                                   |
 | --------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `tags`          | The same static `Record<string, string>` to every request     | Sent to Observe. For constants that don't vary per call, e.g., `project`, `env`, `region`.               |
-| `setAttributes` | A function of the request/call/job, returning key-value pairs | Kept in your application. For per-call context your code reads later, e.g., a tenant id, a feature flag. |
+| `tags`          | همان `Record<string, string>` ایستا روی تمام Requestها             | به Observe ارسال می‌شود. برای ثابت‌هایی که در هر فراخوانی تغییر نمی‌کنند، مانند `project`، `env`، `region`. |
+| `setAttributes` | تابعی که از Request/فراخوانی/Job جفت‌های کلید-مقدار برمی‌گرداند    | در برنامهٔ شما می‌ماند. برای Context هر فراخوانی که کدتان بعداً می‌خواند، مانند شناسهٔ Tenant یا Feature Flag. |
 
 ```typescript
 ObserveModule.forRoot({
@@ -457,24 +457,24 @@ ObserveModule.forRoot({
 });
 ```
 
-`tags` appear as tags on the resulting request or job, and are searchable and visible on its detail page.
+مقادیر `tags` به‌عنوان Tag روی Request یا Job حاصل ظاهر می‌شوند و در صفحهٔ جزئیات آن قابل جست‌وجو و مشاهده هستند.
 
-`setAttributes` values are **not sent to Observe** and don't appear in the dashboard. As each call starts, they're written to its [request-scoped attributes](/observability/manual-instrumentation#request-scoped-attributes), the same as calling `setAttribute()` for each key yourself, so any code handling that call can read them with `getAttribute()`. The function receives whatever the transport has: the request for `http`, the transport id and `BaseRpcContext` for `rpc`, the call object for `grpc`, the resolve info and GraphQL context for `graphql`, and `{{ '{' }} queueName, name, id {{ '}' }}` for `jobs`.
+مقادیر `setAttributes` **به Observe ارسال نمی‌شوند** و در داشبورد ظاهر نمی‌شوند. با شروع هر فراخوانی، در [Attributeهای در سطح Request](/observability/manual-instrumentation#attributeهای-در-سطح-request) آن نوشته می‌شوند، دقیقاً مانند فراخوانی `setAttribute()` توسط خودتان برای هر کلید، تا هر کدی که آن فراخوانی را پردازش می‌کند بتواند با `getAttribute()` آن‌ها را بخواند. این تابع هر آنچه را Transport دارد دریافت می‌کند: شیء Request برای `http`، شناسهٔ Transport و `BaseRpcContext` برای `rpc`، شیء فراخوانی برای `grpc`، اطلاعات Resolve و GraphQL Context برای `graphql`، و `{{ '{' }} queueName, name, id {{ '}' }}` برای `jobs`.
 
-A key named like `traceIdKey`, or like one of the SDK's own `#`-prefixed keys, is left out with a warning, so a request can't choose its own trace id.
+کلیدی هم‌نام `traceIdKey` یا یکی از کلیدهای با پیشوند `#` اختصاصی SDK با یک هشدار کنار گذاشته می‌شود تا یک Request نتواند Trace ID خودش را انتخاب کند.
 
-To see a per-call value in the dashboard, add it as a tag on a span with `TracerService` (see [Manual instrumentation](/observability/manual-instrumentation)):
+برای دیدن یک مقدار به‌ازای هر فراخوانی در داشبورد، آن را با `TracerService` به‌عنوان Tag روی یک Span اضافه کنید (بخش [Instrumentation دستی](/observability/manual-instrumentation) را ببینید):
 
 ```typescript
 const span = await this.tracerService.activeSpan();
 span.addTags({ tenantId: String(this.tracerService.getAttribute('tenantId')) });
 ```
 
-> info **Hint** A GraphQL server is usually an HTTP endpoint, so its requests are already subject to the `http` options: `http.ignore` drops a request before the GraphQL layer sees it, and `http.getUserId` supplies the user for queries over HTTP. The `graphql` block tunes what happens _inside_ a request that was let through, per operation rather than per resolver, and `graphql.getUserId` is only consulted for operations that aren't already inside an HTTP trace, such as subscriptions over a WebSocket.
+> info **نکته** یک GraphQL Server معمولاً یک HTTP Endpoint است؛ بنابراین Requestهای آن از پیش مشمول گزینه‌های `http` هستند: `http.ignore` پیش از رسیدن Request به لایهٔ GraphQL، آن را از فرایند Trace کنار می‌گذارد و `http.getUserId` کاربر را برای Queryهای روی HTTP تأمین می‌کند. بلوک `graphql` رفتار _درون_ Requestهایی که از این فیلتر عبور کرده‌اند را به‌ازای هر Operation (نه هر Resolver) تنظیم می‌کند و `graphql.getUserId` تنها برای Operationهایی بررسی می‌شود که از پیش درون یک HTTP Trace نیستند، مانند Subscriptionها روی WebSocket.
 
-##### Ignoring noisy operations
+##### نادیده گرفتن Operationهای پرسروصدا
 
-Every inbound transport block (`http`, `rpc`, `grpc`, `graphql`, and `ws`) has an `ignore` option that skips instrumentation entirely for matching calls, such as a health check endpoint, an internal probe, or anything else not worth a trace:
+هر بلوک Transport ورودی (`http`، `rpc`، `grpc`، `graphql` و `ws`) یک گزینهٔ `ignore` دارد که برای فراخوانی‌های منطبق (مانند یک Health Check Endpoint، یک Probe داخلی یا هر چیزی که ارزش Trace ندارد) Instrumentation را به‌کلی غیرفعال می‌کند:
 
 ```typescript
 ObserveModule.forRoot({
@@ -495,13 +495,13 @@ ObserveModule.forRoot({
 });
 ```
 
-`http.ignore` accepts an array of paths, `{{ '{' }} method, path {{ '}' }}` pairs (`path` can be a string or a `RegExp`), and plain `RegExp`s or a single predicate function over the request. `rpc.ignore`, `grpc.ignore`, and `graphql.ignore` are predicates over the transport's own context (the `@nestjs/microservices` transport id and `BaseRpcContext`, the gRPC call object, and the GraphQL resolve info respectively). Matching a GraphQL field name skips the whole operation that field leads, not only that field: an operation is measured end to end, so it is either traced or not.
+گزینهٔ `http.ignore` آرایه‌ای از مسیرها، جفت‌های `{{ '{' }} method, path {{ '}' }}` (`path` می‌تواند رشته یا `RegExp` باشد) و `RegExp`های ساده یا یک تابع شرطی واحد روی Request را می‌پذیرد. گزینه‌های `rpc.ignore`، `grpc.ignore` و `graphql.ignore` توابع شرطی روی Context اختصاصی هر Transport (به‌ترتیب شناسهٔ Transport در `@nestjs/microservices` و `BaseRpcContext`، شیء فراخوانی gRPC و اطلاعات Resolve در GraphQL) هستند. اگر نام یک Field در GraphQL با شرط تطبیق داشته باشد، کل Operation که با آن Field آغاز شده از فرایند Trace کنار گذاشته می‌شود، نه فقط همان Field: یک Operation به‌صورت سرتاسری اندازه‌گیری می‌شود، بنابراین یا Trace می‌شود یا نه.
 
-`ignore` stops telemetry from being generated at all. The dashboard's spend-control drop filters are a different tool: they discard already-generated events at ingestion to reduce billed volume. Use `ignore` when you don't want a trace to exist, and drop filters when you want to tune cost on data the SDK is already producing.
+گزینهٔ `ignore` به‌کلی از تولید Telemetry جلوگیری می‌کند. فیلترهای حذف در کنترل‌های هزینهٔ داشبورد ابزار متفاوتی هستند: آن‌ها Eventهای از پیش تولیدشده را هنگام دریافت دور می‌ریزند تا حجم داده‌های مشمول هزینه کاهش یابد. هنگامی که نمی‌خواهید Trace وجود داشته باشد از `ignore` استفاده کنید و هنگامی که می‌خواهید هزینه را روی داده‌هایی که SDK از پیش تولید می‌کند تنظیم کنید از فیلترهای حذف استفاده کنید.
 
-`http` additionally takes `queryParamsObfuscateRegex`, a `RegExp` that masks sensitive query string values before they're sent. It is applied on top of the built-in redaction, which always masks well-known sensitive parameters (`token`, `password`, `code`, `signature`, and so on).
+بخش `http` علاوه‌بر این، گزینهٔ `queryParamsObfuscateRegex` را می‌پذیرد که یک `RegExp` برای پوشاندن مقادیر حساس Query String پیش از ارسال است. این گزینه روی Redaction داخلی اعمال می‌شود که همیشه پارامترهای حساس شناخته‌شده (`token`، `password`، `code`، `signature` و نظایر آن) را می‌پوشاند.
 
-##### Trace sampling and batching
+##### Sampling و Batching برای Traceها
 
 ```typescript
 ObserveModule.forRoot({
@@ -512,17 +512,17 @@ ObserveModule.forRoot({
 });
 ```
 
-| Option              | Type                                                                       | Default | Description                                                                                               |
+| گزینه               | نوع                                                                        | پیش‌فرض | توضیح                                                                                                     |
 | ------------------- | -------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `tracesSampleRate`  | `number \| ((protocol: 'http' \| 'rpc' \| 'grpc' \| 'graphql' \| 'ws', attributes) => boolean)` | `1.0`   | Fraction of traces sent, or a predicate for per-trace decisions. `0` counts as unset and sends everything; pass `() => false` to send none. `1.0` sends everything; `0.1` sends 10%. |
-| `maxTracesPerBatch` | `number`                                                                   | `1000`  | Caps how many traces go out per batch, to bound volume on high-traffic applications.                      |
-| `flushInterval`     | `number` (ms)                                                              | `5000`  | How often the SDK batches and sends collected traces.                                                     |
+| `tracesSampleRate`  | `number \| ((protocol: 'http' \| 'rpc' \| 'grpc' \| 'graphql' \| 'ws', attributes) => boolean)` | `1.0`   | کسری از Traceهای ارسالی، یا یک تابع شرطی برای تصمیم‌گیری به‌ازای هر Trace. مقدار `0` تنظیم‌نشده محسوب شده و همه را می‌فرستد؛ برای ارسال نکردن هیچ موردی `() => false` بدهید. `1.0` همه و `0.1` معادل 10% را می‌فرستد. |
+| `maxTracesPerBatch` | `number`                                                                   | `1000`  | سقف تعداد Traceهای ارسالی در هر Batch برای محدود کردن حجم در برنامه‌های پرترافیک.                         |
+| `flushInterval`     | `number` (ms)                                                              | `5000`  | فاصلهٔ زمانی دسته‌بندی و ارسال Traceهای جمع‌آوری‌شده توسط SDK.                                            |
 
-Telemetry is buffered in the process and shipped on the flush interval rather than inline with each request. Sampling here decides what the SDK _produces_. The dashboard's per-project spend controls (span sampling, rate caps, drop filters) act on what it has already sent, and you can change them without a redeploy.
+Telemetry درون Process در Buffer نگهداری می‌شود و به‌جای ارسال هم‌زمان با هر Request، در بازهٔ ارسال دسته‌ای فرستاده می‌شود. Sampling در اینجا تعیین می‌کند SDK چه چیزی _تولید_ کند. کنترل‌های هزینهٔ سطح پروژه در داشبورد (Sampling برای Spanها، سقف نرخ، فیلترهای حذف) روی آنچه از پیش ارسال شده عمل می‌کنند و بدون Deploy مجدد قابل تغییرند.
 
-#### Declaring objectives in code
+#### تعریف Objectiveها در کد
 
-`@Objective()` states what a route promises next to the handler that has to keep it, and Observe turns each promise into an [SLO](/observability/dashboard#slos). The objective is written, reviewed, and versioned with the route it covers, in the same change:
+Decorator `@Objective()` تعهد هر Route را در کنار Handler مسئول اجرای آن مشخص می‌کند و Observe هر تعهد را به یک [SLO](/observability/dashboard#slos) تبدیل می‌کند. این Objective همراه با Route تحت پوشش، در همان تغییر نوشته، بازبینی و نسخه‌بندی می‌شود:
 
 ```typescript
 import { Objective } from '@nestjs/observe';
@@ -537,48 +537,48 @@ export class OrdersController {
 }
 ```
 
-| Option         | What it promises                                                                         |
+| گزینه          | تعهد مربوط به آن                                                                                 |
 | -------------- | ---------------------------------------------------------------------------------------- |
-| `availability` | This percentage of requests don't fail with an unhandled error - `99.9` for three nines. |
-| `latency`      | `{{ '{' }} underMs, target {{ '}' }}`: `target` percent of requests finish in under `underMs` milliseconds. |
-| `windowDays`   | The rolling window it's judged over: 7, 14, 28 (the default), or 30 days.                |
-| `name`         | What the dashboard calls it, instead of the route and the promise.                       |
+| `availability` | درصدی از Requestها که با خطای مدیریت‌نشده شکست نمی‌خورند (`99.9` برای سه نُه).           |
+| `latency`      | `{{ '{' }} underMs, target {{ '}' }}`: `target` درصد از Requestها در کمتر از `underMs` میلی‌ثانیه تمام می‌شوند. |
+| `windowDays`   | بازهٔ لغزان ارزیابی: 7، 14، 28 (پیش‌فرض) یا 30 روز.                                      |
+| `name`         | نام نمایشی در داشبورد، به‌جای Route و تعهد.                                              |
 
-Targets run from 90 to 99.999, and a handler can carry up to ten `@Objective()`s; anything outside those bounds is logged and left out when the application starts. Each promise becomes its own SLO, scoped to the application and the route the handler serves, and appears once the route has had traffic. From then on the code owns it: change a target, a window, or a name and deploy, and the same SLO moves. The dashboard marks a declared SLO **in code** and doesn't edit it, and deleting it there doesn't last while the decorator is in place, because the SDK restates each route's objectives hourly. To retire one, remove the decorator, then delete the SLO. SLOs need a plan that has them (Scale or Enterprise); on any other plan, declarations are sent and ignored.
+مقدار هدف از 90 تا 99.999 است و یک Handler می‌تواند تا ده `@Objective()` داشته باشد؛ هر مقداری خارج از این بازه‌ها Log شده و هنگام شروع برنامه کنار گذاشته می‌شود. هر تعهد به SLO اختصاصی خود در سطح برنامه و Route مربوط به آن Handler تبدیل می‌شود و پس از دریافت ترافیک توسط Route ظاهر می‌شود. از آن پس، این SLO از طریق کد مدیریت می‌شود: هدف، بازه یا نام را تغییر دهید و Deploy کنید تا همان SLO به‌روز شود. داشبورد این SLO را با برچسب **in code** نشان می‌دهد و امکان ویرایش آن را نمی‌دهد. تا زمانی که Decorator در کد باقی بماند، حذف SLO از داشبورد موقتی است، زیرا SDK هر ساعت Objectiveهای هر Route را دوباره ارسال می‌کند. برای کنار گذاشتن یک Objective، ابتدا Decorator را بردارید و سپس SLO را حذف کنید. SLOها به پلنی نیاز دارند که شامل آن‌ها باشد (Scale یا Enterprise)؛ در هر پلن دیگری، تعریف Objectiveها ارسال می‌شود، اما نادیده گرفته می‌شود.
 
-#### Full configuration reference
+#### مرجع کامل پیکربندی
 
-All options at a glance. Options listed under `createObserveModule()` must be set there; everything else goes to `forRoot()`/`forRootAsync()`.
+تمام گزینه‌ها در یک نگاه. گزینه‌های فهرست‌شده زیر `createObserveModule()` باید در آنجا تنظیم شوند؛ سایر موارد در `forRoot()`/`forRootAsync()` قرار می‌گیرند.
 
-| Where                   | Option                                | Purpose                                                                   |
+| محل                     | گزینه                                 | کاربرد                                                                    |
 | ----------------------- | ------------------------------------- | ------------------------------------------------------------------------- |
-| `createObserveModule()` | `sourceContext`                       | Attach source lines to error stack frames                                 |
-| `createObserveModule()` | `traceIdKey`                          | Context key the trace id is stored under                                  |
-| `createObserveModule()` | `traceIdGenerator`                    | How each request obtains its trace id                                     |
-| `createObserveModule()` | `attachTraceIdToLogs`                 | Add the trace id to `ConsoleLogger` output                                |
-| `createObserveModule()` | `skipInstrumentation`                 | Predicate that excludes provider instances from instrumentation           |
-| `forRoot()`             | `appKey`, `appSecret`                 | Project API key pair (or `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET`)         |
-| `forRoot()`             | `endpoint`                            | Collector base URL (or `OBSERVE_ENDPOINT`)                                |
-| `forRoot()`             | `enabled`                             | `false` records and sends nothing, for development and CI                 |
-| `forRoot()`             | `serviceId`, `serviceVersion`         | Application and release identity (the release is inferred when unset)    |
-| `forRoot()`             | `http`, `rpc`, `grpc`, `graphql`      | Per-transport `tags`, `setAttributes`, `getUserId`, `ignore`              |
-| `forRoot()`             | `jobs`                                | `tags` and `setAttributes` for queue and scheduled jobs                   |
-| `forRoot()`             | `http.queryParamsObfuscateRegex`      | Mask sensitive query string values                                        |
-| `forRoot()`             | `http.capture`                        | Headers (and optionally body) recorded for failed and slow requests       |
-| `forRoot()`             | `outgoing`                            | Database query and outbound HTTP spans; `outgoing.llm` for model calls   |
-| `forRoot()`             | `openTelemetry`                       | W3C `traceparent` in and out, beside an OpenTelemetry SDK                 |
-| `forRoot()`             | `otlp`                                | Export spans over OTLP to your OpenTelemetry backend                      |
-| `forRoot()`             | `ws`                                  | WebSocket gateway `tags`, `setAttributes`, `getUserId`, `ignore`          |
-| `forRoot()`             | `runtimeMetrics`, `runtimeMetricsInterval` | Profiler samples and heartbeat                                       |
-| `forRoot()`             | `forwardLogs`, `redaction`            | Logs streaming and scrubbing                                              |
-| `forRoot()`             | `tracesSampleRate`                    | Fraction (or predicate) of traces to send                                 |
+| `createObserveModule()` | `sourceContext`                       | پیوست کردن خطوط کد منبع به Stack Frameهای خطا                             |
+| `createObserveModule()` | `traceIdKey`                          | کلید بافتی که Trace ID زیر آن ذخیره می‌شود                                |
+| `createObserveModule()` | `traceIdGenerator`                    | نحوهٔ دریافت Trace ID برای هر Request                                     |
+| `createObserveModule()` | `attachTraceIdToLogs`                 | افزودن Trace ID به خروجی `ConsoleLogger`                                  |
+| `createObserveModule()` | `skipInstrumentation`                 | تابع شرطی برای مستثنا کردن نمونه‌های Provider از Instrumentation          |
+| `forRoot()`             | `appKey`, `appSecret`                 | جفت کلید API پروژه (یا `OBSERVE_APP_KEY`، `OBSERVE_APP_SECRET`)           |
+| `forRoot()`             | `endpoint`                            | نشانی پایهٔ Collector (یا `OBSERVE_ENDPOINT`)                             |
+| `forRoot()`             | `enabled`                             | مقدار `false` هیچ چیزی ثبت و ارسال نمی‌کند، برای توسعه و CI               |
+| `forRoot()`             | `serviceId`, `serviceVersion`         | هویت برنامه و Release (در صورت تنظیم نشدن، Release استنتاج می‌شود)        |
+| `forRoot()`             | `http`, `rpc`, `grpc`, `graphql`      | گزینه‌های `tags`، `setAttributes`، `getUserId` و `ignore` به‌ازای هر Transport |
+| `forRoot()`             | `jobs`                                | گزینه‌های `tags` و `setAttributes` برای Jobهای Queue و زمان‌بندی‌شده      |
+| `forRoot()`             | `http.queryParamsObfuscateRegex`      | پوشاندن مقادیر حساس Query String                                          |
+| `forRoot()`             | `http.capture`                        | Headerها (و به‌صورت اختیاری Body) ثبت‌شده برای Requestهای ناموفق و کند    |
+| `forRoot()`             | `outgoing`                            | Spanهای Query پایگاه‌داده و HTTP خروجی؛ `outgoing.llm` برای فراخوانی‌های Model |
+| `forRoot()`             | `openTelemetry`                       | `traceparent` استاندارد W3C در ورود و خروج، در کنار یک OpenTelemetry SDK |
+| `forRoot()`             | `otlp`                                | Export کردن Spanها از طریق OTLP به Backend مربوط به OpenTelemetry شما     |
+| `forRoot()`             | `ws`                                  | گزینه‌های `tags`، `setAttributes`، `getUserId` و `ignore` برای WebSocket Gateway |
+| `forRoot()`             | `runtimeMetrics`, `runtimeMetricsInterval` | نمونه‌های Profiler و ضربان برنامه                                    |
+| `forRoot()`             | `forwardLogs`, `redaction`            | ارسال جریانی Logها و پاک‌سازی آن‌ها                                       |
+| `forRoot()`             | `tracesSampleRate`                    | کسری (یا تابع شرطی) از Traceها برای ارسال                                 |
 | `forRoot()`             | `maxTracesPerBatch`, `flushInterval`  | Batching                                                                  |
-| `forRoot()`             | `spanCollapse`                        | Collapse repeated sibling spans (default threshold `20`, keep slowest `3`) |
-| `forRoot()`             | `shutdownFlushTimeout`                | How long closing the application waits for the final send (default `2000` ms) |
-| `forRoot()`             | `debug`                               | SDK diagnostics                                                           |
+| `forRoot()`             | `spanCollapse`                        | ادغام Spanهای تکراری با والد مشترک (آستانهٔ پیش‌فرض `20`، نگهداری `3` Span با بیشترین زمان اجرا) |
+| `forRoot()`             | `shutdownFlushTimeout`                | مدت انتظار هنگام بستن برنامه برای ارسال پایانی (پیش‌فرض `2000` میلی‌ثانیه) |
+| `forRoot()`             | `debug`                               | اطلاعات تشخیصی SDK                                                        |
 
-#### Where to go next
+#### گام بعدی
 
-- [Manual instrumentation](/observability/manual-instrumentation) - add your own spans, capture handled errors, attach request-scoped attributes, and report custom metrics.
-- [Distributed tracing](/observability/distributed-tracing) - keep one trace across HTTP, gRPC, microservice transports, and GraphQL.
-- [Dashboard](/observability/dashboard) - what shows up once the SDK is running, and how the views relate to each other.
+- [Instrumentation دستی](/observability/manual-instrumentation): افزودن Spanهای سفارشی، ضبط خطاهای مدیریت‌شده، پیوست کردن Attributeهای در سطح Request و گزارش Metricهای سفارشی.
+- [Distributed Tracing](/observability/distributed-tracing): حفظ یک Trace واحد در HTTP، gRPC، Microservice Transportها و GraphQL.
+- [داشبورد](/observability/dashboard): آنچه پس از اجرای SDK نمایش داده می‌شود و ارتباط نماها با یکدیگر.

@@ -1,12 +1,12 @@
 ### OpenTelemetry
 
-[OpenTelemetry](https://opentelemetry.io/ 'OpenTelemetry') is the vendor-neutral standard for traces, metrics, and logs. You instrument an application once, send the data to any compatible backend - Jaeger, Grafana Tempo, or one of the many vendors that accept the OpenTelemetry protocol (OTLP) - and change backends later without touching application code.
+[OpenTelemetry](https://opentelemetry.io/ 'OpenTelemetry') استاندارد مستقل از فروشنده برای Traceها، Metricها و Logها است. برنامه را یک بار Instrument می‌کنید، داده‌ها را به هر Backend سازگار (مانند Jaeger، Grafana Tempo یا یکی از فروشندگان متعددی که پروتکل OpenTelemetry (OTLP) را می‌پذیرند) ارسال می‌کنید و بعداً بدون دست زدن به کد برنامه می‌توانید Backend خود را تغییر دهید.
 
-For the Nest services in your system, whether that's all of your backend or part of it, you don't have to choose between it and [NestJS Observe](/observability/overview): Observe works on its own, or beside the OpenTelemetry you already have, and services written in other languages share its traces through OpenTelemetry. This page shows what each records for a Nest application, how to [run the two together](#running-beside-opentelemetry), and how to [set OpenTelemetry up](#zero-code-setup) in one.
+برای Serviceهای Nest در سامانهٔ خود، چه کل Backend شما باشند و چه بخشی از آن، مجبور نیستید میان آن و [NestJS Observe](/observability/overview) یکی را انتخاب کنید: Observe به‌تنهایی یا در کنار OpenTelemetry فعلی شما کار می‌کند و Serviceهای نوشته‌شده با زبان‌های دیگر از طریق OpenTelemetry در Traceهای آن مشارکت می‌کنند. این صفحه نشان می‌دهد هر کدام چه چیزهایی را برای یک برنامهٔ Nest ثبت می‌کنند، چگونه [هر دو را در کنار هم اجرا کنید](#running-beside-opentelemetry) و چگونه [OpenTelemetry را در یک برنامهٔ Nest راه‌اندازی کنید](#zero-code-setup).
 
-#### What NestJS Observe adds
+#### آنچه NestJS Observe اضافه می‌کند
 
-OpenTelemetry instruments a Node.js application from the outside: it patches the HTTP server, the router, and the database driver as they load. It has no way to see the structure Nest builds in between, so a trace reads in the vocabulary of libraries. A slow `POST /orders` in an OpenTelemetry backend looks roughly like this on NestJS 11 (on NestJS 12, the two Nest spans are missing too):
+OpenTelemetry یک برنامهٔ Node.js را از بیرون Instrument می‌کند: هنگام بارگذاری، HTTP Server، Router و Driver پایگاه‌داده را Patch می‌کند. راهی برای دیدن ساختاری که Nest در این میان می‌سازد ندارد؛ بنابراین یک Trace با اصطلاحات کتابخانه‌ها نمایش داده می‌شود. یک Request کند `POST /orders` در یک Backend OpenTelemetry روی NestJS 11 تقریباً چنین شکلی دارد (در NestJS 12، آن دو Nest Span نیز وجود ندارند):
 
 ```bash
 POST /orders                          1,812 ms
@@ -16,7 +16,7 @@ POST /orders                          1,812 ms
       POST api.stripe.com             1,747 ms
 ```
 
-NestJS Observe instruments the framework from the inside. Nest hands it every provider it creates, through the `instrument` option of `NestFactory.create()`, so every method call on a controller, service, repository, guard, interceptor, or pipe becomes a span named the way you named it. The same request in Observe:
+NestJS Observe، Framework را از درون Instrument می‌کند. Nest هر Provider ساخته‌شده را از طریق گزینهٔ `instrument` در `NestFactory.create()` در اختیار آن می‌گذارد؛ بنابراین هر فراخوانی متد روی یک Controller، Service، Repository، Guard، Interceptor یا Pipe به یک Span با همان نامی که خودتان گذاشته‌اید تبدیل می‌شود. همان Request در Observe:
 
 ```bash
 POST /orders                          1,812 ms
@@ -30,28 +30,28 @@ POST /orders                          1,812 ms
         POST api.stripe.com           1,747 ms
 ```
 
-Nobody wrote a span for `PricingService.quote`, and nobody had to guess in advance that it might matter. Because the tree is complete, Observe can compute the time each method spent on its own (self time) instead of leaving it to guesswork. With OpenTelemetry, getting the same tree means adding a span by hand to every method you care about - code that has to be written, kept up to date, and only ever covers what someone already suspected (see [Adding your own spans](#adding-your-own-spans)).
+هیچ‌کس برای `PricingService.quote` یک Span ننوشته است و هیچ‌کس مجبور نبود از پیش حدس بزند که ممکن است مهم باشد. ازآنجاکه درخت کامل است، Observe می‌تواند زمانی را که هر متد به‌تنهایی صرف کرده است (زمان خالص) محاسبه کند، به‌جای اینکه آن را به حدس و گمان بسپارد. در OpenTelemetry، رسیدن به همین درخت به معنای افزودن دستی یک Span به تک‌تک متد‌های مهم است؛ کدی که باید نوشته شود، به‌روز نگه داشته شود و تنها مواردی را پوشش می‌دهد که کسی از پیش به آن‌ها مشکوک بوده است (بخش [افزودن Spanهای اختصاصی خودتان](#افزودن-spanهای-اختصاصی-خودتان) را ببینید).
 
-The difference continues past the request:
+تفاوت پس از سطح Request نیز ادامه دارد:
 
-- **Nothing to run.** An OpenTelemetry pipeline is an SDK, an exporter, usually a collector, and a backend to store, query, and alert on the data. Observe is one command, `npx @nestjs/observe link`, which installs the SDK, wires it into your application, and writes the API key into `.env`. There is no collector and no backend to operate.
-- **Nest's building blocks, recorded as what they are.** Queue consumers, `@Cron()` handlers, GraphQL resolvers, microservice handlers, and WebSocket gateways are each recorded as their own kind of operation, and a BullMQ or Bull job shares a trace with the request that enqueued it.
-- **Kept in step with the framework.** Observe is built and maintained by the Nest team, alongside Nest itself. OpenTelemetry's Nest instrumentation, by contrast, doesn't support NestJS 12 yet (see [What gets recorded for Nest](#what-gets-recorded-for-nest)).
-- **More than traces.** Error monitoring with source context, queue wait times and retries, a per-class breakdown of where time goes, runtime profiling, and releases come with the same SDK, on every plan, free tier included.
+- **بدون نیاز به اجرای زیرساخت اضافه.** یک Pipeline مربوط به OpenTelemetry شامل SDK، Exporter، معمولاً یک Collector و یک Backend برای ذخیره‌سازی، Query و Alert روی داده‌ها است. Observe تنها یک دستور یعنی `npx @nestjs/observe link` است که SDK را نصب می‌کند، آن را به برنامهٔ شما متصل می‌کند و کلید API را در `.env` می‌نویسد. نیازی به نگهداری هیچ Collector یا Backend نیست.
+- **اجزای سازندهٔ Nest دقیقاً به همان شکلی که هستند ثبت می‌شوند.** مصرف‌کننده‌های Queue، Handlerهای `@Cron()`، Resolverهای GraphQL، Handlerهای Microservice و Gatewayهای WebSocket هر کدام به‌عنوان نوع Operation اختصاصی خود ثبت می‌شوند و یک Job در BullMQ یا Bull با Request ثبت‌کنندهٔ آن در صف، Trace مشترک دارد.
+- **همگام با Framework.** Observe توسط تیم Nest در کنار خود Nest ساخته و نگهداری می‌شود. در مقابل، Instrumentation اختصاصی Nest در OpenTelemetry هنوز از NestJS 12 پشتیبانی نمی‌کند (بخش [چه چیزهایی برای Nest ثبت می‌شود](#چه-چیزهایی-برای-nest-ثبت-میشود) را ببینید).
+- **فراتر از Traceها.** پایش خطا با بافت کد منبع، زمان انتظار در Queue و تلاش‌های مجدد، تفکیک محل صرف زمان به‌ازای هر کلاس، Runtime Profiling و Releaseها همگی با همین SDK و در تمام پلن‌ها، از جمله پلن رایگان، عرضه می‌شوند.
 
-OpenTelemetry covers ground that Observe deliberately doesn't:
+OpenTelemetry حوزه‌هایی را پوشش می‌دهد که Observe به‌عمد وارد آن‌ها نمی‌شود:
 
-- It instruments NestJS on Node.js only. Services written in other languages share its traces through OpenTelemetry: with the [`openTelemetry` option](#running-beside-opentelemetry), a Nest service joins the W3C traces they propagate in the `traceparent` header, and with [OTLP export](#exporting-spans-over-otlp) its spans land in the backend that holds theirs. Without the option, services are correlated through the `x-request-id` header (see [Distributed tracing](/observability/distributed-tracing)).
-- It's a hosted service, and it doesn't ingest OTLP: spans from an OpenTelemetry SDK don't appear in Observe. It can export its own spans to your OpenTelemetry backend over OTLP, beside what it sends to Observe (see [Exporting spans over OTLP](#exporting-spans-over-otlp)).
-- Its library instrumentation records a client wherever it's called. Observe instruments database drivers and HTTP clients that way, and other clients as providers: a Redis or Kafka client registered as one, as it almost always is in a Nest application, gets a span for each call, but a client created outside dependency injection isn't recorded.
+- Observe تنها NestJS روی Node.js را Instrument می‌کند. Serviceهای نوشته‌شده با زبان‌های دیگر از طریق OpenTelemetry در Traceهای آن مشارکت می‌کنند: با [گزینهٔ `openTelemetry`](#running-beside-opentelemetry)، یک Service Nest به Traceهای W3C منتقل‌شده در Header `traceparent` می‌پیوندد و با [Export کردن Spanها از طریق OTLP](#export-کردن-spanها-از-طریق-otlp)، Spanهای این Service به همان Backend ارسال می‌شوند که Spanهای سایر Serviceها را نگه می‌دارد. بدون این گزینه، Serviceها از طریق Header `x-request-id` به هم مرتبط می‌شوند (بخش [Distributed Tracing](/observability/distributed-tracing) را ببینید).
+- این یک Hosted Service است و OTLP دریافت نمی‌کند: Spanهای یک OpenTelemetry SDK در Observe ظاهر نمی‌شوند. با این حال می‌تواند Spanهای خودش را در کنار آنچه به Observe می‌فرستد، از طریق OTLP به Backend مربوط به OpenTelemetry شما Export کند (بخش [Export کردن Spanها از طریق OTLP](#export-کردن-spanها-از-طریق-otlp) را ببینید).
+- Instrumentation سطح کتابخانه در OpenTelemetry یک Client را هر جا که فراخوانی شود ثبت می‌کند. Observe، Driverهای پایگاه‌داده و HTTP Clientها را به همان شیوه و سایر Clientها را به‌عنوان Provider Instrument می‌کند: اگر یک Client مربوط به Redis یا Kafka به‌عنوان Provider ثبت شده باشد (که در یک برنامهٔ Nest تقریباً همیشه چنین است)، برای هر فراخوانی یک Span می‌گیرد، اما یک Client ساخته‌شده خارج از Dependency Injection ثبت نمی‌شود.
 
-So the two fit together. OpenTelemetry is the foundation when vendor neutrality, keeping telemetry on your own infrastructure, or every service's spans in one backend is a requirement. NestJS Observe gives your Nest services the framework-level view: on its own, or [beside OpenTelemetry](#running-beside-opentelemetry), in the same traces as the rest of your system.
+بنابراین این دو مکمل یکدیگرند. زمانی که استقلال از فروشنده، نگهداری Telemetry روی زیرساخت خودتان یا جمع‌آوری Spanهای همهٔ Serviceها در یک Backend الزام باشد، OpenTelemetry پایه و اساس است. NestJS Observe دید در سطح Framework را به Serviceهای Nest شما می‌دهد: به‌تنهایی، یا [در کنار OpenTelemetry](#running-beside-opentelemetry) در همان Traceهای بقیهٔ سامانهٔ شما.
 
-For the full reasoning, see [NestJS and OpenTelemetry: why we instrument the framework itself](https://dev.to/nestjs/nestjs-and-opentelemetry-why-we-instrument-the-framework-instead-50i6).
+برای مطالعهٔ کامل دلایل طراحی، مقالهٔ [NestJS و OpenTelemetry: چرا خود Framework را Instrument می‌کنیم](https://dev.to/nestjs/nestjs-and-opentelemetry-why-we-instrument-the-framework-instead-50i6) را ببینید.
 
-#### Running beside OpenTelemetry
+#### اجرا در کنار OpenTelemetry
 
-NestJS Observe can cover the Nest services in a system that otherwise runs OpenTelemetry, and it can run in a Nest application next to the OpenTelemetry SDK. For either, turn on the `openTelemetry` option:
+NestJS Observe می‌تواند Serviceهای Nest را در سامانه‌ای پوشش دهد که در سایر بخش‌ها OpenTelemetry اجرا می‌کند، و همچنین می‌تواند درون یک برنامهٔ Nest در کنار OpenTelemetry SDK اجرا شود. برای هر دو حالت، گزینهٔ `openTelemetry` را روشن کنید:
 
 ```typescript
 ObserveModule.forRoot({
@@ -60,24 +60,24 @@ ObserveModule.forRoot({
 });
 ```
 
-With it on:
+با روشن بودن آن:
 
-- **A request in a W3C trace keeps that trace's id.** When a request arrives with a `traceparent` header - from a service instrumented with OpenTelemetry, in any language, or from a mesh or load balancer that traces - Observe reports it under that trace id, so it has the id the rest of the trace has in your OpenTelemetry backend. An `x-request-id` header is kept only when it names the same trace, which is what another service running Observe sends. An unrelated one, such as the id Envoy and Istio stamp on every request, gives way.
-- **Calls out of the service carry the trace on.** Each outbound call sends a `traceparent` beside `x-request-id`, with the call's own span as the parent, and passes on the caller's `tracestate` and sampling decision, so the next service's spans nest under the call. This covers `fetch` and `undici` on every supported Node.js version, and clients built on `node:http` on Node.js 22.12 and later.
-- **An OpenTelemetry SDK in the same process sets the trace.** Observe reports each request under the trace id of the span the SDK opened for it, including a request that starts a trace, and leaves `traceparent` on outbound calls to the SDK. A request then has one trace id in both tools, and every call carries exactly one `traceparent`. The SDK keeps recording its spans, and Observe adds the provider-level ones. If the SDK propagates B3 instead of W3C Trace Context, Observe follows its trace all the same, and adds a `traceparent` in that trace beside the B3 headers.
-- **Queue jobs and microservice messages stay in the request's trace in both tools.** From `@nestjs/observe` 0.3.23, a BullMQ or Bull job added while a request is handled, and a message sent through a client registered with `ClientsModule` over a transport that carries the trace id (TCP and Redis on `@nestjs/microservices` 12.0.4 or later; NATS, Kafka, RabbitMQ, MQTT 5, and gRPC on 12.3.3 or later), carry the request's W3C trace context beside its trace id. A consumer instrumented with OpenTelemetry, in any language, continues the trace from it. In a Nest service that runs the OpenTelemetry SDK, Observe hands the context to the SDK, which has no instrumentation for BullMQ or for Nest's TCP and Redis transports: the SDK's spans in the job or the handler, and the `traceparent` on the calls they make, belong to the request's trace, as the job and the handler do in Observe. Where an instrumentation does carry the trace - BullMQ's own [`bullmq-otel`](https://www.npmjs.com/package/bullmq-otel) add-on, or the SDK's gRPC instrumentation - the job's or the handler's spans nest under the span it opens for them (with `bullmq-otel`, from `@nestjs/observe` 0.3.24).
+- **یک Request در یک W3C Trace همان Trace ID را حفظ می‌کند.** هنگامی که یک Request با Header `traceparent` می‌رسد (از یک Service Instrument شده با OpenTelemetry به هر زبانی، یا از یک Mesh یا Load Balancer دارای Tracing)، Observe آن را تحت همان Trace ID گزارش می‌دهد تا همان شناسه‌ای را داشته باشد که بقیهٔ Trace در Backend مربوط به OpenTelemetry شما دارد. Header `x-request-id` تنها زمانی حفظ می‌شود که به همان Trace اشاره کند؛ یعنی همان چیزی که یک Service دیگر مجهز به Observe می‌فرستد. یک شناسهٔ نامرتبط، مانند شناسه‌ای که Envoy و Istio روی هر Request می‌گذارند، کنار گذاشته می‌شود.
+- **فراخوانی‌های خروجی از Service، Trace را ادامه می‌دهند.** هر فراخوانی خروجی در کنار `x-request-id` یک `traceparent` می‌فرستد که Span خود همان فراخوانی والد آن است، و `tracestate` و تصمیم Sampling فراخوانی‌کننده را نیز منتقل می‌کند تا Spanهای Service بعدی زیر آن فراخوانی تودرتو شوند. این رفتار شامل `fetch` و `undici` در تمام نسخه‌های پشتیبانی‌شدهٔ Node.js و Clientهای ساخته‌شده روی `node:http` در Node.js نسخهٔ 22.12 و بالاتر است.
+- **یک OpenTelemetry SDK در همان Process، Trace را تعیین می‌کند.** Observe هر Request را تحت Trace ID مربوط به Span بازشده توسط SDK برای آن (از جمله Request آغازگر یک Trace) گزارش می‌دهد و ارسال `traceparent` روی فراخوانی‌های خروجی را به SDK می‌سپارد. در نتیجه هر Request در هر دو ابزار یک Trace ID واحد دارد و هر فراخوانی دقیقاً یک `traceparent` حمل می‌کند. SDK همچنان Spanهای خود را ثبت می‌کند و Observe، Spanهای سطح Provider را اضافه می‌کند. اگر SDK به‌جای W3C Trace Context از B3 استفاده کند، Observe باز هم Trace آن را دنبال می‌کند و یک `traceparent` در همان Trace در کنار Headerهای B3 اضافه می‌کند.
+- **Jobهای Queue و پیام‌های Microservice در هر دو ابزار در Trace مربوط به Request می‌مانند.** از `@nestjs/observe` نسخهٔ 0.3.23 به بعد، یک Job در BullMQ یا Bull هنگام اضافه شدن حین پردازش یک Request و پیامی که از طریق یک Client ثبت‌شده با `ClientsModule` روی Transport حامل Trace ID (TCP و Redis در `@nestjs/microservices` نسخهٔ 12.0.4 یا بالاتر؛ NATS، Kafka، RabbitMQ، MQTT 5 و gRPC در نسخهٔ 12.3.3 یا بالاتر) ارسال می‌شود، W3C Trace Context مربوط به Request را در کنار Trace ID آن حمل می‌کنند. یک مصرف‌کنندهٔ Instrument شده با OpenTelemetry، به هر زبانی، Trace را از روی آن ادامه می‌دهد. در یک Service Nest مجهز به OpenTelemetry SDK، Observe این Context را به SDK تحویل می‌دهد که هیچ Instrumentation برای BullMQ یا Transportهای TCP و Redis در Nest ندارد: Spanهای SDK در Job یا Handler و `traceparent` روی فراخوانی‌های آن‌ها به Trace مربوط به Request تعلق دارند، درست همان‌طور که Job و Handler در Observe چنین‌اند. هر جا که یک Instrumentation خودش Trace را حمل کند (افزونهٔ [`bullmq-otel`](https://www.npmjs.com/package/bullmq-otel) در BullMQ یا Instrumentation مربوط به gRPC در SDK)، Spanهای Job یا Handler زیر Span بازشده توسط آن تودرتو می‌شوند (با `bullmq-otel`، از `@nestjs/observe` نسخهٔ 0.3.24).
 
-The trace id is shared. With [OTLP export](#exporting-spans-over-otlp) on, the Nest service's spans are too: your OpenTelemetry backend shows the whole trace, and Observe shows the Nest service's part. Without it, the backend shows the other services' part of a trace, and Observe the Nest service's. Observe writes a W3C trace id as a UUID, and either form works in Observe: `4bf92f3577b34da6a3ce929d0e0e4736` from Jaeger or Tempo finds the same trace as `4bf92f35-77b3-4da6-a3ce-929d0e0e4736`.
+Trace ID مشترک است. با فعال بودن [Export از طریق OTLP](#exporting-spans-over-otlp)، Spanهای Service Nest نیز مشترک می‌شوند: Backend مربوط به OpenTelemetry شما کل Trace را نشان می‌دهد و Observe بخش مربوط به Service Nest را. بدون آن، Backend بخش سایر Serviceها و Observe بخش Service Nest را نشان می‌دهد. Observe یک W3C Trace ID را به‌صورت UUID می‌نویسد و هر دو قالب در Observe کار می‌کنند: شناسهٔ `4bf92f3577b34da6a3ce929d0e0e4736` از Jaeger یا Tempo همان Trace مربوط به `4bf92f35-77b3-4da6-a3ce-929d0e0e4736` را پیدا می‌کند.
 
-Without the option, Observe reads and sends `x-request-id` alone, and leaves any OpenTelemetry SDK in the process alone. Jobs and messages still stay in the trace in Observe: a BullMQ or Bull job added while a request is handled runs under that request's trace id, whether its worker runs in the same process or in another service, and so does a message sent over a microservice transport that carries the trace id on its own ([Distributed tracing](/observability/distributed-tracing) shows which transports do, from which version).
+بدون این گزینه، Observe تنها `x-request-id` را می‌خواند و ارسال می‌کند و کاری به هیچ OpenTelemetry SDK در Process ندارد. Jobها و پیام‌ها همچنان در Observe درون همان Trace می‌مانند: اگر یک Job در BullMQ یا Bull حین پردازش یک Request اضافه شود، تحت Trace ID همان Request اجرا می‌شود، چه Worker آن در همان Process اجرا شود و چه در Service دیگری، و پیامی که روی یک Microservice Transport حامل خودکار Trace ID ارسال شود نیز همین‌گونه است (بخش [Distributed Tracing](/observability/distributed-tracing) نشان می‌دهد کدام Transportها و از چه نسخه‌ای چنین می‌کنند).
 
-> info **Hint** The option works beside reporting to NestJS Observe. From `@nestjs/observe` 0.3.24, it's on from the moment the application starts, so a new instance's first requests stay in the traces around it; before 0.3.24, it turned on with the first batch the collector accepted. It stays on through outages and rate limits at the collector, so an outage at Observe doesn't split the traces running through your other services. It pauses, with a line in the log, only while the collector refuses the application's credentials or the SDK's worker is down. Requests handled in between are traced as with the option off. With `enabled: false`, or without credentials, it never turns on.
+> info **نکته** این گزینه در کنار گزارش‌دهی به NestJS Observe کار می‌کند. از `@nestjs/observe` نسخهٔ 0.3.24 به بعد، از لحظهٔ شروع برنامه فعال است تا نخستین Requestهای یک نمونهٔ جدید نیز در Traceهای پیرامون آن بمانند؛ پیش از 0.3.24، با نخستین Batch پذیرفته‌شده توسط Collector روشن می‌شد. این گزینه در طول قطعی‌ها و Rate Limitهای Collector نیز روشن می‌ماند تا یک قطعی در Observe، Traceهای در حال عبور از سایر Serviceهای شما را تکه‌تکه نکند. تنها زمانی (همراه با یک خط در Log) متوقف می‌شود که Collector، Credentialهای برنامه را رد کند یا Worker مربوط به SDK از کار افتاده باشد. Requestهای پردازش‌شده در این فاصله مانند حالت خاموش بودن گزینه Trace می‌شوند. با `enabled: false` یا بدون Credentialها، هرگز روشن نمی‌شود.
 
-> warning **Warning** NestJS Observe and the OpenTelemetry SDK both hook the database drivers. The combination is tested with `pg`; try it with the drivers you use in a staging environment before production.
+> warning **هشدار** NestJS Observe و OpenTelemetry SDK هر دو Driverهای پایگاه‌داده را Hook می‌کنند. این ترکیب با `pg` آزمایش شده است؛ پیش از محیط Production، آن را با Driverهایی که استفاده می‌کنید در محیط Staging امتحان کنید.
 
-#### Exporting spans over OTLP
+#### Export کردن Spanها از طریق OTLP
 
-From `@nestjs/observe` 0.3.23, with the `openTelemetry` option on, Observe can also export the spans it records to your OpenTelemetry backend over OTLP/HTTP - an OpenTelemetry Collector, Jaeger, Grafana Tempo, or any vendor that accepts OTLP. The Nest service's part of a trace, down to the provider methods, then sits in the same waterfall as the services around it. Point the `otlp` option at the backend's OTLP/HTTP endpoint:
+از `@nestjs/observe` نسخهٔ 0.3.23 به بعد، با روشن بودن گزینهٔ `openTelemetry`، Observe می‌تواند Spanهایی را که ثبت می‌کند از طریق OTLP/HTTP به Backend مربوط به OpenTelemetry شما (یک OpenTelemetry Collector، Jaeger، Grafana Tempo یا هر فروشندهٔ پذیرندهٔ OTLP) نیز Export کند. در این حالت بخش مربوط به Service Nest از یک Trace، تا سطح متد‌های Provider، در همان Waterfall کنار سایر Serviceها قرار می‌گیرد. مقدار گزینهٔ `otlp` را روی Endpoint مربوط به OTLP/HTTP در Backend تنظیم کنید:
 
 ```typescript
 ObserveModule.forRoot({
@@ -89,28 +89,28 @@ ObserveModule.forRoot({
 });
 ```
 
-`otlp: true` reads the endpoint, headers, protocol, and service name from the standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME`, and `OTEL_RESOURCE_ATTRIBUTES` variables instead; those variables never turn export on by themselves. The default encoding is `http/protobuf`, and `protocol: 'http/json'` switches to JSON. gRPC isn't supported, so point the endpoint at the backend's HTTP port, 4318 by convention.
+تنظیم `otlp: true` به‌جای آن، Endpoint، Headerها، پروتکل و نام Service را از متغیرهای استاندارد `OTEL_EXPORTER_OTLP_*`، `OTEL_SERVICE_NAME` و `OTEL_RESOURCE_ATTRIBUTES` می‌خواند؛ آن متغیرها هرگز به‌تنهایی Export را روشن نمی‌کنند. کدگذاری پیش‌فرض `http/protobuf` است و `protocol: 'http/json'` آن را به JSON تغییر می‌دهد. gRPC پشتیبانی نمی‌شود؛ بنابراین Endpoint را روی پورت HTTP در Backend (به‌طور قراردادی 4318) تنظیم کنید.
 
-Each request becomes a server span, under the caller's span when it arrived in a trace, and each queue job a consumer span. The controller, provider, and manual spans under it become internal spans, and database queries and outbound calls client spans; an outbound call's span is the parent of what the next service exports. Errors are recorded as the span's status and an `exception` event, redacted as they are for Observe. A request whose caller sampled its trace out isn't exported.
+هر Request به یک Server Span (در صورت ورود در یک Trace، زیر Span فراخوانی‌کننده) و هر Job در Queue به یک Consumer Span تبدیل می‌شود. Spanهای Controller، Provider و دستی زیر آن به Internal Span و Queryهای پایگاه‌داده و فراخوانی‌های خروجی به Client Span تبدیل می‌شوند؛ Span یک فراخوانی خروجی والد چیزی است که Service بعدی Export می‌کند. خطاها به‌صورت وضعیت Span و یک Event از نوع `exception`، با همان پنهان‌سازی داده‌های حساس در Observe، ثبت می‌شوند. اگر فراخوانی‌کننده هنگام Sampling تصمیم گرفته باشد Trace یک Request را ثبت نکند، آن Request Export نمی‌شود.
 
-Export runs beside reporting to NestJS Observe, never instead of it, and every plan includes it:
+Export در کنار گزارش‌دهی به NestJS Observe اجرا می‌شود، نه به‌جای آن، و در تمام پلن‌ها وجود دارد:
 
-- **Paid plans** export every trace the SDK records, whatever Observe then keeps of its own copy.
-- **Free** exports what Observe keeps. Once your applications send 30,000 events in one UTC day, or the month's allowance is used, most waterfalls are paused, and the requests and jobs behind them are exported without the spans under them. Server errors, failed jobs, and anything over 1 s keep their full traces. While the collector can't be reached, what Observe keeps can't be known, so Free's export pauses a few minutes into the outage and resumes with the next batch the collector accepts.
+- **پلن‌های پولی** تمام Traceهایی را که SDK ثبت می‌کند Export می‌کنند، صرف‌نظر از اینکه Observe بعداً چه بخشی از نسخهٔ خودش را نگه می‌دارد.
+- **پلن Free** همان چیزی را Export می‌کند که Observe نگه می‌دارد. به‌محض اینکه برنامه‌های شما 30,000 Event در یک روز UTC ارسال کنند یا سهمیهٔ ماهانه تمام شود، بیشتر Waterfallها متوقف می‌شوند و Requestها و Jobهای پشت آن‌ها بدون Spanهای زیرمجموعه Export می‌شوند. خطاهای Server، Jobهای ناموفق و هر موردی بالای 1 ثانیه Trace کامل خود را حفظ می‌کنند. هنگامی که Collector در دسترس نباشد، مشخص نیست Observe چه چیزی را نگه می‌دارد؛ بنابراین Export در پلن Free چند دقیقه پس از شروع قطعی متوقف می‌شود و با Batch بعدی پذیرفته‌شده توسط Collector از سر گرفته می‌شود.
 
-> info **Hint** Export starts with the first batch the collector accepts, whose reply says what the application's plan includes, and the log says when it turns on. It pauses whenever the `openTelemetry` option does. Without the `openTelemetry` option, or without credentials, nothing is exported, and the SDK says why at startup.
+> info **نکته** Export با نخستین Batch پذیرفته‌شده توسط Collector شروع می‌شود که پاسخ آن مشخص می‌کند پلن برنامه چه مواردی را شامل می‌شود، و Log زمان روشن شدن آن را اعلام می‌کند. هر زمان که گزینهٔ `openTelemetry` متوقف شود، Export نیز متوقف می‌شود. بدون گزینهٔ `openTelemetry` یا بدون Credentialها، هیچ چیزی Export نمی‌شود و SDK هنگام راه‌اندازی دلیل آن را اعلام می‌کند.
 
-#### Zero-code setup
+#### راه‌اندازی بدون کد
 
-> info **Hint** Much of OpenTelemetry's Node.js documentation assumes the compiled application runs as CommonJS. Applications generated by `nest new` on Nest 12 are ES modules, which need an extra loader flag. Both variants are shown below. On Nest 12 a CommonJS build needs that flag too, because the `@nestjs/*` packages are ES modules and import Express themselves. Without it Express isn't instrumented and the HTTP span is named without its route.
+> info **نکته** بخش بزرگی از مستندات Node.js در OpenTelemetry فرض می‌کند برنامهٔ Compile شده به‌صورت CommonJS اجرا می‌شود. برنامه‌های ساخته‌شده با `nest new` در Nest 12 به‌صورت ES Module هستند و به یک Loader Flag اضافه نیاز دارند. هر دو حالت در ادامه آمده‌اند. در Nest 12 یک Build از نوع CommonJS نیز به آن Flag نیاز دارد، زیرا پکیج‌های `@nestjs/*` به‌صورت ES Module هستند و خودشان Express را Import می‌کنند. بدون آن، Express Instrument نمی‌شود و HTTP Span بدون Route خود نام‌گذاری می‌شود.
 
-The quickest way to get traces out of a Nest application is OpenTelemetry's zero-code instrumentation. Install the API and the auto-instrumentations bundle:
+سریع‌ترین راه برای گرفتن Trace از یک برنامهٔ Nest، Instrumentation بدون کد در OpenTelemetry است. پکیج مربوط به API و مجموعهٔ Auto-Instrumentationها را نصب کنید:
 
 ```bash
 $ npm i --save @opentelemetry/api @opentelemetry/auto-instrumentations-node
 ```
 
-The instrumentation has to be loaded before Nest and the libraries it patches, so it goes on the `node` command line rather than into `main.ts`. For a CommonJS build:
+Instrumentation باید پیش از Nest و کتابخانه‌هایی که Patch می‌کند بارگذاری شود؛ بنابراین به‌جای `main.ts` در خط فرمان `node` قرار می‌گیرد. برای یک Build از نوع CommonJS:
 
 ```bash
 $ OTEL_SERVICE_NAME=orders-api \
@@ -118,7 +118,7 @@ $ OTEL_SERVICE_NAME=orders-api \
   node --require @opentelemetry/auto-instrumentations-node/register dist/main.js
 ```
 
-For an ES module build, OpenTelemetry's loader hook is required as well:
+برای یک Build از نوع ES Module، Loader Hook مربوط به OpenTelemetry نیز الزامی است:
 
 ```bash
 $ OTEL_SERVICE_NAME=orders-api \
@@ -127,19 +127,19 @@ $ OTEL_SERVICE_NAME=orders-api \
   --import @opentelemetry/auto-instrumentations-node/register dist/main.js
 ```
 
-If your platform starts the process for you and you can't change the command, put the same flags in the `NODE_OPTIONS` environment variable.
+اگر پلتفرم شما Process را برایتان اجرا می‌کند و نمی‌توانید دستور را تغییر دهید، همین Flagها را در Environment Variable `NODE_OPTIONS` قرار دهید.
 
-Spans are sent over OTLP to the endpoint you configure. To look at them locally, Jaeger runs in a single container and accepts OTLP on port 4318:
+Spanها از طریق OTLP به Endpoint پیکربندی‌شدهٔ شما ارسال می‌شوند. برای مشاهدهٔ محلی آن‌ها، Jaeger در یک Container واحد اجرا می‌شود و OTLP را روی پورت 4318 می‌پذیرد:
 
 ```bash
 $ docker run --rm -p 16686:16686 -p 4318:4318 jaegertracing/jaeger
 ```
 
-Open `http://localhost:16686`, send a request to your application, and the trace appears under the service name you set.
+نشانی `http://localhost:16686` را باز کنید، یک Request به برنامهٔ خود بفرستید و Trace زیر نام Service تنظیم‌شدهٔ شما ظاهر می‌شود.
 
-#### Configuring the SDK in code
+#### پیکربندی SDK در کد
 
-To choose the exporter, sampler, or instrumentations yourself, start the SDK from a file of your own instead of the `register` entry point:
+برای اینکه Exporter، Sampler یا Instrumentationها را خودتان انتخاب کنید، به‌جای نقطهٔ ورود `register`، SDK را از یک فایل اختصاصی خودتان شروع کنید:
 
 ```bash
 $ npm i --save @opentelemetry/api @opentelemetry/sdk-node @opentelemetry/auto-instrumentations-node @opentelemetry/exporter-trace-otlp-http
@@ -160,7 +160,7 @@ export const otelSdk = new NodeSDK({
 otelSdk.start();
 ```
 
-`OTLPTraceExporter` reads its endpoint from `OTEL_EXPORTER_OTLP_ENDPOINT` and defaults to `http://localhost:4318`. Load the file before anything else, the same way as the zero-code entry point:
+`OTLPTraceExporter` نشانی Endpoint خود را از `OTEL_EXPORTER_OTLP_ENDPOINT` می‌خواند و مقدار پیش‌فرض آن `http://localhost:4318` است. فایل را پیش از هر چیز دیگری، دقیقاً مانند نقطهٔ ورود بدون کد، بارگذاری کنید:
 
 ```bash
 # CommonJS
@@ -171,29 +171,29 @@ $ node --experimental-loader=@opentelemetry/instrumentation/hook.mjs \
   --import ./dist/instrumentation.js dist/main.js
 ```
 
-In a CommonJS build you can instead import the file on the very first line of `main.ts`, before `@nestjs/core` and your `AppModule`. In an ES module build, and for Express on Nest 12, that isn't enough, because the loader hook has to be registered on the command line.
+در یک Build از نوع CommonJS می‌توانید به‌جای آن، فایل را در همان خط اول `main.ts` پیش از `@nestjs/core` و `AppModule` Import کنید. در یک Build از نوع ES Module و برای Express در Nest 12 این کار کافی نیست، زیرا Loader Hook باید در خط فرمان ثبت شود.
 
-The SDK exports spans in batches. To send the last batch when the application stops, call `otelSdk.shutdown()` once Nest has finished shutting down, for example from an `onApplicationShutdown()` hook with [shutdown hooks](/fundamentals/lifecycle-events#application-shutdown) enabled.
+SDK، Spanها را به‌صورت Batch Export می‌کند. برای ارسال آخرین Batch هنگام توقف برنامه، پس از پایان خاموش شدن Nest، `otelSdk.shutdown()` را فراخوانی کنید؛ برای مثال از یک Hook `onApplicationShutdown()` با فعال بودن [Shutdown Hookها](/fundamentals/lifecycle-events#application-shutdown).
 
-#### What gets recorded for Nest
+#### چه چیزهایی برای Nest ثبت می‌شود
 
-The auto-instrumentations bundle records incoming and outgoing HTTP requests (including `fetch`), Express, and the common database drivers such as `pg`, `mysql2`, `mongodb`, and Mongoose. ORMs built on those drivers, such as TypeORM, MikroORM, and Drizzle, show up through the queries they run.
+مجموعهٔ Auto-Instrumentationها، HTTP Requestهای ورودی و خروجی (از جمله `fetch`)، Express و Driverهای رایج پایگاه‌داده مانند `pg`، `mysql2`، `mongodb` و Mongoose را ثبت می‌کند. ORMهای ساخته‌شده روی این Driverها مانند TypeORM، MikroORM و Drizzle از طریق Queryهایی که اجرا می‌کنند دیده می‌شوند.
 
-Nest itself is covered by `@opentelemetry/instrumentation-nestjs-core`, which is part of the bundle. It emits three kinds of span:
+خود Nest توسط `@opentelemetry/instrumentation-nestjs-core`، که بخشی از این مجموعه است، پوشش داده می‌شود. این پکیج سه نوع Span منتشر می‌کند:
 
-| Span name                       | Type              | What it covers                                 |
+| نام Span                        | نوع               | آنچه پوشش می‌دهد                                  |
 | ------------------------------- | ----------------- | ---------------------------------------------- |
-| `Create Nest App`               | `app_creation`    | The `NestFactory.create()` call at startup     |
-| `<ControllerName>.<memberName>` | `request_context` | The whole request, from Nest's point of view   |
-| `<memberName>`                  | `handler`         | The controller method that handled the request |
+| `Create Nest App`               | `app_creation`    | فراخوانی `NestFactory.create()` هنگام راه‌اندازی |
+| `<ControllerName>.<memberName>` | `request_context` | کل Request از دید Nest                            |
+| `<memberName>`                  | `handler`         | متد مربوط به Controller پاسخ‌دهنده به Request  |
 
-> warning **Warning** At the time of writing, `@opentelemetry/instrumentation-nestjs-core` supports `@nestjs/core` versions below 12. On NestJS 12 the three spans above aren't recorded, and a trace contains the HTTP and database spans only. Check the package's supported versions for the release you install.
+> warning **هشدار** در زمان نگارش این متن، `@opentelemetry/instrumentation-nestjs-core` از نسخه‌های پایین‌تر از 12 در `@nestjs/core` پشتیبانی می‌کند. در NestJS 12 سه Span بالا ثبت نمی‌شوند و یک Trace تنها شامل Spanهای HTTP و پایگاه‌داده است. بررسی کنید نسخه‌ای از پکیج که نصب می‌کنید از کدام نسخه‌های NestJS پشتیبانی می‌کند.
 
-The spans stop at the controller. The providers it calls - services, repositories, and the guards, interceptors, and pipes around it - are not traced automatically, so the time spent in your own code shows up as one undivided span. On the Fastify adapter, route-level spans come from `@fastify/otel`, maintained by the Fastify team, which isn't part of the auto-instrumentations bundle.
+Spanها در سطح Controller متوقف می‌شوند. Providerهایی که Controller فراخوانی می‌کند (Serviceها، Repositoryها و Guardها، Interceptorها و Pipeهای پیرامون آن) به‌صورت خودکار Trace نمی‌شوند؛ بنابراین زمان صرف‌شده در کد خودتان به‌صورت یک Span یکپارچه و تقسیم‌نشده نمایش داده می‌شود. در Fastify Adapter، Spanهای سطح Route از `@fastify/otel` (نگهداری‌شده توسط تیم Fastify) می‌آیند که بخشی از مجموعهٔ Auto-Instrumentationها نیست.
 
-#### Adding your own spans
+#### افزودن Spanهای اختصاصی خودتان
 
-To see inside your providers, create spans with the OpenTelemetry API. `startActiveSpan()` makes the new span the parent of everything that runs inside the callback, including database and HTTP spans:
+برای دیدن درون Providerهای خود، با OpenTelemetry API، Span بسازید. `startActiveSpan()`، Span جدید را والد تمام کارهایی قرار می‌دهد که درون Callback اجرا می‌شوند، از جمله Spanهای پایگاه‌داده و HTTP:
 
 ```typescript
 @@filename(pricing.service)
@@ -221,6 +221,6 @@ export class PricingService {
 }
 ```
 
-Every span you start must be ended, including when the work fails, which is what the `finally` block is for. The API package is safe to import even when no SDK is running: without one, the calls do nothing.
+تمام Spanهایی که شروع می‌کنید باید پایان یابند، از جمله زمانی که کار با خطا مواجه می‌شود، و بلوک `finally` دقیقاً برای همین است. Import کردن پکیج مربوط به API حتی زمانی که هیچ SDK در حال اجرا نیست ایمن است: بدون SDK، فراخوانی‌ها کاری انجام نمی‌دهند.
 
-This is the work NestJS Observe does for you: with its SDK installed, every provider method is already a span, and the manual API is only needed for code that isn't a provider method.
+این دقیقاً همان کاری است که NestJS Observe برایتان انجام می‌دهد: با نصب بودن SDK آن، هر متد از Provider از پیش یک Span است و API دستی تنها برای کدی لازم است که متد یک Provider نیست.

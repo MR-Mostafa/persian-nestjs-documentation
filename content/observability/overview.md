@@ -1,117 +1,117 @@
-### Overview
+### نمای کلی
 
-[NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') is the official, auto-instrumented application performance monitoring (APM) and observability platform for NestJS applications. Install the SDK, add an API key, and your application starts streaming requests, background jobs, errors, logs, and traces to your dashboard - no manual span wiring, no collector to run, no schema to design, no dashboards to build by hand.
+[NestJS Observe](https://www.observe.nestjs.com/ 'NestJS Observe') پلتفرم رسمی پایش کارایی برنامه (APM) و Observability با Instrumentation خودکار برای برنامه‌های NestJS است. SDK را نصب کنید، یک کلید API اضافه کنید و برنامهٔ شما ارسال Requestها، Jobهای پس‌زمینه، خطاها، Logها و Traceها را به داشبورد آغاز می‌کند؛ بدون نیاز به پیکربندی دستی Spanها، اجرای Collector، طراحی Schema یا ساخت دستی داشبوردها.
 
-> info **Hint** This chapter covers how to instrument a NestJS application with the `@nestjs/observe` SDK and what that instrumentation gives you. If you're looking for the dashboard itself, go to [observe.nestjs.com](https://www.observe.nestjs.com/ 'NestJS Observe'), or open the [live demo](https://www.observe-demo.nestjs.com/dashboard 'NestJS Observe live demo') - the full dashboard over a busy service's data, with no signup and nothing to install.
+> info **نکته** این فصل نحوهٔ Instrument کردن یک برنامهٔ NestJS با SDK `@nestjs/observe` و امکاناتی را که این Instrumentation فراهم می‌کند پوشش می‌دهد. اگر به‌دنبال خود داشبورد هستید، به [observe.nestjs.com](https://www.observe.nestjs.com/ 'NestJS Observe') بروید یا [دموی زنده](https://www.observe-demo.nestjs.com/dashboard 'NestJS Observe live demo') را باز کنید؛ داشبورد کامل روی داده‌های یک Service پررفت‌وآمد، بدون ثبت‌نام و بدون نیاز به نصب چیزی.
 
-#### How it differs from a generic Node.js APM
+#### تفاوت آن با یک APM عمومی Node.js
 
-Generic Node.js APM agents attach to the HTTP server and the database driver and leave everything in between as a black box. NestJS Observe is built around Nest's own request lifecycle - controllers, guards, interceptors, pipes, resolvers, queue consumers - so telemetry is expressed in the vocabulary you wrote the code in: `OrdersService.recalculate`, not `POST /orders`. That is also why it can show time spent per NestJS **class and method**, not only per route, and why a trace waterfall from an unmodified application already reads like a call graph.
+Agentهای عمومی APM در Node.js به HTTP Server و Driver پایگاه‌داده متصل می‌شوند و آنچه میان این دو رخ می‌دهد برایشان مانند جعبهٔ سیاه است. NestJS Observe بر محور چرخهٔ حیات Request خود Nest (Controllerها، Guardها، Interceptorها، Pipeها، Resolverها و مصرف‌کننده‌های Queue) ساخته شده است؛ بنابراین Telemetry با همان واژگانی بیان می‌شود که کد را با آن نوشته‌اید: `OrdersService.recalculate`، نه `POST /orders`. به همین دلیل، Observe می‌تواند زمان صرف‌شده به‌ازای هر **کلاس و متد** در NestJS را نشان دهد (نه فقط به‌ازای هر Route) و حتی بدون تغییر در کد برنامه، می‌توانید Waterfall هر Trace را از همان ابتدا مانند یک Call Graph بخوانید.
 
-The SDK attaches to the framework through the `instrument` application option of `NestFactory.create()` (available since `@nestjs/core` v11.1.4), so it sees every controller, provider, resolver, and queue consumer as Nest wires them - no process-wide patching, and nothing to import before the rest of your code.
+SDK از طریق گزینهٔ `instrument` برنامه در `NestFactory.create()` (موجود از `@nestjs/core` v11.1.4) به Framework متصل می‌شود؛ بنابراین هر Controller، Provider، Resolver و مصرف‌کنندهٔ Queue را هنگام ثبت و اتصال آن‌ها توسط Nest می‌بیند؛ بدون Patch کردن در سطح کل Process و بدون نیاز به Import کردن چیزی پیش از بقیهٔ کد شما.
 
-It isn't a replacement for OpenTelemetry: Observe covers the Nest services in your system, whether that's all of your backend or part of it, on its own or beside the OpenTelemetry you already have, and services written in other languages share its traces through OpenTelemetry. See [OpenTelemetry](/observability/opentelemetry#running-beside-opentelemetry).
+این ابزار جایگزینی برای OpenTelemetry نیست: Observe، Serviceهای Nest سامانهٔ شما را (چه کل Backend شما باشند و چه بخشی از آن) به‌تنهایی یا در کنار OpenTelemetry فعلی شما پوشش می‌دهد و Serviceهای نوشته‌شده با زبان‌های دیگر از طریق OpenTelemetry در Traceهای آن مشارکت می‌کنند. بخش [OpenTelemetry](/observability/opentelemetry#opentelemetry) را ببینید.
 
-#### What it offers
+#### آنچه ارائه می‌دهد
 
-Once the SDK is running, every plan - including the free tier - gives you:
+به‌محض اجرا شدن SDK، تمام پلن‌ها (از جمله پلن رایگان) امکانات زیر را در اختیار شما می‌گذارند:
 
-- **Request monitoring** for HTTP, GraphQL, gRPC, and `@nestjs/microservices` transports: throughput, latency (average and p95), failure rate per operation, and a detail page for every single execution.
-- **Distributed tracing** with a waterfall of every span a request ran, self-time ranking to find where the time actually went, and correlation across services once a trace id is propagated (see [Distributed tracing](/observability/distributed-tracing)).
-- **Error monitoring** with the stack trace, the source lines around the failing frame, and server-side grouping of occurrences into defects.
-- **Jobs** - queue consumers and cron runs (for example, BullMQ) get the same treatment as requests, plus queue wait time and retry attempts.
-- **Services** - a per-class, per-method breakdown of own time vs. total time across your application.
-- **Runtime profiling** - CPU, memory, event loop delay and utilization, and garbage collection, sampled from inside the process and compared per instance.
-- **Releases** - every request and job records the version that served it, and each release gets a verdict: whether the deploy made things worse, and which queries, outbound calls, and methods behave differently since (see [Releases and their verdicts](/observability/dashboard#releases-and-their-verdicts)).
-- **Custom metrics** - counters, gauges, and summaries reported from your own code.
-- **Frontend monitoring** - a browser SDK, `@nestjs/observe-browser`, records your web frontend's page views with their Web Vitals, its JavaScript errors, and its calls to your API, and a page view shares one trace with the Nest requests it caused (see [The web frontend](/observability/dashboard#the-web-frontend)).
-- **Users** - per-user activity, grouped into the actions they actually performed, when your application reports a user identifier.
-- **Issues** - project-scoped tracking for the work your telemetry turns up, with an incident record, a check of whether a release fixed the error, and verification against the pre-incident baseline once you resolve one.
-- **Built-in alerts** - an email when an error Observe has never seen appears, and, for an application that runs around the clock, when its error rate turns unusual or it goes quiet.
-- **Copy agent prompt** - one click turns a failed request, slow job, or failing trace into a self-contained prompt for a coding agent.
+- **پایش Requestها** برای HTTP، GraphQL، gRPC و Transportهای `@nestjs/microservices`: Throughput، Latency (میانگین و p95)، نرخ شکست به‌ازای هر Operation و یک صفحهٔ جزئیات برای تک‌تک اجراها.
+- **Distributed Tracing** با Waterfall تمام Spanهایی که یک Request اجرا کرده، رتبه‌بندی بر اساس زمان خالص برای یافتن محل واقعی صرف زمان و همبستگی در میان Serviceها پس از انتشار Trace ID (بخش [Distributed Tracing](/observability/distributed-tracing) را ببینید).
+- **پایش خطا** به‌همراه Stack Trace، خطوط کد منبع اطراف Frame خطادار و گروه‌بندی رخدادها در سمت Server در قالب Defectها.
+- **Jobها**: مصرف‌کننده‌های Queue و اجراهای Cron (برای مثال BullMQ) دقیقاً مانند Requestها پایش می‌شوند، به‌علاوهٔ زمان انتظار در Queue و تعداد تلاش‌های مجدد.
+- **Serviceها**: نمایش جداگانهٔ زمان خالص و زمان کل به‌ازای هر کلاس و متد در سراسر برنامهٔ شما.
+- **Runtime Profiling**: CPU، حافظه، تأخیر و میزان بهره‌برداری Event Loop و Garbage Collection، با نمونه‌برداری از داخل Process و مقایسهٔ نتایج به‌ازای هر Instance.
+- **Releaseها**: هر Request و Job نسخه‌ای را که آن را پردازش کرده ثبت می‌کند و هر Release یک Verdict می‌گیرد: آیا Deploy اوضاع را بدتر کرده است و کدام Queryها، فراخوانی‌های خروجی و متد‌ها از آن پس رفتار متفاوتی دارند (بخش [Releaseها و Verdictهای آن‌ها](/observability/dashboard#releaseها-و-verdictهای-آنها) را ببینید).
+- **Metricهای سفارشی**: Counterها، Gaugeها و Summaryهای گزارش‌شده از کد خودتان.
+- **پایش Frontend**: یک Browser SDK یعنی `@nestjs/observe-browser` بازدید صفحات Frontend وب شما را همراه با Web Vitals، خطاهای JavaScript و فراخوانی‌های API آن ثبت می‌کند و هر بازدید صفحه با Requestهای Nest ایجادشده توسط آن یک Trace مشترک دارد (بخش [Frontend وب](/observability/dashboard#frontend-وب) را ببینید).
+- **کاربران**: فعالیت به‌ازای هر کاربر، گروه‌بندی‌شده در قالب Actionهایی که واقعاً انجام داده است، هنگامی که برنامهٔ شما یک شناسهٔ کاربر گزارش می‌دهد.
+- **Issueها**: پیگیری کارها در سطح پروژه بر اساس یافته‌های Telemetry، همراه با گزارش حادثه، بررسی اینکه آیا یک Release خطا را برطرف کرده است و اعتبارسنجی در برابر خط مبنای پیش از حادثه پس از حل شدن Issue.
+- **Alertهای داخلی**: یک ایمیل هنگام بروز خطایی که Observe هرگز ندیده است، و برای برنامه‌ای که شبانه‌روزی اجرا می‌شود، هنگام غیرعادی شدن نرخ خطا یا قطع ارسال Telemetry از آن.
+- **Copy agent prompt**: یک کلیک، یک Request ناموفق، Job کند یا Trace خطادار را به یک Prompt مستقل برای یک Coding Agent تبدیل می‌کند.
 
-Paid plans add **logs streaming** (correlated to traces, with redaction on by default), **alert rules** (thresholds, anomaly detection, absence detection, Slack/webhook/email channels, and a starter set for every application), **[production rules](/observability/production-rules)** checked against every kept trace, public **[status pages](/observability/dashboard#status-pages)**, a **[Slack channel](/observability/dashboard#a-projects-slack-channel)** per project for alerts, new errors, bad releases, and a weekly digest, a **[GitHub connection](/observability/dashboard#pull-requests-and-github)** that lists the pull requests in each release, tells an open pull request what its changes do in production, and comments again once a fix is live, an **[editor extension](/observability/dashboard#production-numbers-in-your-editor)** that shows production numbers above your methods, team management with an audit log, and an **MCP server** so an MCP-compatible agent can query your telemetry, judge its own deploys, and set up a new service (see [MCP server](/observability/mcp-server)). The higher tiers add **SSO** and **SLOs** with error budgets and burn-rate alerts.
+پلن‌های پولی امکانات زیر را اضافه می‌کنند: **ارسال جریانی Logها** (همبسته‌شده با Traceها و با پنهان‌سازی پیش‌فرض داده‌های حساس)، **قواعد Alert** (آستانه‌های ثابت، تشخیص ناهنجاری، تشخیص قطع گزارش‌دهی، کانال‌های Slack/Webhook/ایمیل و مجموعهٔ آغازین برای هر برنامه)، **[قواعد Production](/observability/production-rules)** بررسی‌شده روی هر Trace نگهداری‌شده، **[صفحات وضعیت](/observability/dashboard#صفحات-وضعیت)** عمومی، یک **[کانال Slack](/observability/dashboard#a-projects-slack-channel)** برای هر پروژه برای Alertها، خطاهای جدید، Releaseهای بد و خلاصهٔ هفتگی، **[اتصال GitHub](/observability/dashboard#pull-requests-and-github)** که Pull Requestهای هر Release را فهرست می‌کند، در هر Pull Request باز گزارش می‌دهد که تغییرات آن چه تأثیری بر Production دارند و پس از انتشار اصلاح در Production دیدگاه دیگری ثبت می‌کند، **[افزونهٔ ویرایشگر](/observability/dashboard#production-numbers-in-your-editor)** که آمار Production را بالای متد‌های شما نشان می‌دهد، مدیریت تیم با Audit Log، و یک **MCP Server** تا یک Agent سازگار با MCP بتواند Telemetry شما را Query کند، Deployهای خودش را ارزیابی کند و یک Service جدید راه‌اندازی کند (بخش [MCP Server](/observability/mcp-server) را ببینید). پلن‌های بالاتر **SSO** و **SLOها** را همراه با Error Budgetها و Alertهای Burn Rate اضافه می‌کنند.
 
-#### How it is organized
+#### سازمان‌دهی داده‌های Telemetry
 
-NestJS Observe organizes your telemetry in three layers:
+NestJS Observe داده‌های Telemetry شما را در سه لایه سازمان‌دهی می‌کند:
 
-- A **team** is a collection of users. Every project belongs to exactly one team, and team membership is how you grant someone access to more than one project at a time. Subscriptions are managed per team.
-- A **project** is a collection of applications that ship together, typically one per product or environment (e.g. `storefront-production`, `storefront-staging`). Projects are what alerts, issues, SLOs, and API keys are scoped to.
-- An **application** is a single NestJS service - a REST API, a worker, a microservice - instrumented with the SDK and reporting into a project. A project usually has more than one application (a web API and the queue workers behind it, for example), so you can see them as one system while still filtering down to either.
+- یک **تیم** مجموعه‌ای از کاربران است. هر پروژه دقیقاً متعلق به یک تیم است و عضویت در تیم راهی است برای اینکه به یک نفر هم‌زمان دسترسی به بیش از یک پروژه بدهید. اشتراک‌ها در سطح تیم مدیریت می‌شوند.
+- یک **پروژه** مجموعه‌ای از برنامه‌ها است که با هم عرضه می‌شوند، معمولاً یکی به‌ازای هر محصول یا محیط (برای مثال `storefront-production`، `storefront-staging`). Alertها، Issueها، SLOها و کلیدهای API در سطح پروژه تعریف می‌شوند.
+- یک **برنامه** یک Service NestJS منفرد است (یک REST API، یک Worker یا یک Microservice) که با SDK Instrument شده و به یک پروژه گزارش می‌دهد. یک پروژه معمولاً بیش از یک برنامه دارد (برای مثال یک Web API و Workerهای Queue پشت آن) تا بتوانید آن‌ها را به‌صورت یک سامانهٔ واحد ببینید و هم‌زمان روی هر کدام فیلتر کنید.
 
-<figure><img src="https://www.observe.nestjs.com/docs/overview/projects.webp" alt="Projects overview" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/overview/projects.webp" alt="نمای کلی پروژه‌ها" /></figure>
 
-Every project member has one of three access levels - **Read**, **Write**, or **Admin** - controlling whether they can view telemetry, create alert rules, applications, and API keys, or manage members and spend controls.
+هر عضو پروژه یکی از سه سطح دسترسی **Read**، **Write** یا **Admin** را دارد که تعیین می‌کند آیا می‌تواند Telemetry را ببیند، قواعد Alert و برنامه‌ها و کلیدهای API بسازد، یا اعضا و کنترل‌های هزینه را مدیریت کند.
 
-#### Subscribing
+#### اشتراک
 
-Sign up at [observe.nestjs.com](https://www.observe.nestjs.com/ 'NestJS Observe'). The **Free** plan needs no payment details and already includes error monitoring, distributed tracing, and auto-instrumentation, so you can instrument an application and see real traces before deciding whether you need more.
+در [observe.nestjs.com](https://www.observe.nestjs.com/ 'NestJS Observe') ثبت‌نام کنید. پلن **Free** نیازی به اطلاعات پرداخت ندارد و از پیش شامل پایش خطا، Distributed Tracing و Auto-Instrumentation است؛ بنابراین پیش از آنکه تصمیم بگیرید به امکانات بیشتری نیاز دارید یا نه، می‌توانید یک برنامه را Instrument کنید و Traceهای واقعی را ببینید.
 
-Usage is metered in **Observability Events (OEs)** - one per request, background job run, error, log entry, or trace span your applications report. Events add up rather than merge: a request that ran through three of your own methods, wrote two log lines, and raised one error is seven events. A page view from the [browser SDK](/observability/dashboard#the-web-frontend) counts as five. The agent's own database-query and outbound-HTTP spans don't count, because they are detail about a method span that is already counted. Your plan sets a monthly allowance of included events, a retention window, and which features are unlocked:
+مصرف بر حسب **Observability Eventها (OEs)** اندازه‌گیری می‌شود: یک Event به‌ازای هر Request، اجرای Job پس‌زمینه، خطا، خط Log یا Trace Span گزارش‌شده توسط برنامه‌های شما. Eventها به‌جای ادغام شدن با هم جمع می‌شوند: یک Request پس از عبور از سه متد خودتان، نوشتن دو خط Log و پرتاب یک خطا، معادل هفت Event است. یک بازدید صفحه از [Browser SDK](/observability/dashboard#the-web-frontend) معادل پنج Event محاسبه می‌شود. Spanهای Query پایگاه‌داده و HTTP خروجی خود Agent شمارش نمی‌شوند، زیرا جزئیات مربوط به Span یک متد را نشان می‌دهند و خود آن Span قبلاً شمارش شده است. پلن شما سهمیهٔ ماهانهٔ Eventهای گنجانده‌شده، بازهٔ نگهداری و قابلیت‌های در دسترس را تعیین می‌کند:
 
-| Plan       | Included events / month | Retention  | Logs & alerts | SSO & SLOs |
+| پلن        | Eventهای گنجانده‌شده / ماه | نگهداری   | Logها و Alertها | SSO و SLOها |
 | ---------- | ----------------------: | ---------- | ------------- | ---------- |
-| Free       |                    300k | 3 days     | ✗             | ✗          |
-| Pro        |                     25M | 30 days    | ✓             | ✗          |
-| Scale      |                    200M | 90 days    | ✓             | ✓          |
-| Enterprise |              Negotiated | Negotiated | ✓             | ✓          |
+| Free       |                       300k | 3 روز      | ✗               | ✗           |
+| Pro        |                        25M | 30 روز     | ✓               | ✗           |
+| Scale      |                       200M | 90 روز     | ✓               | ✓           |
+| Enterprise |                     توافقی | توافقی     | ✓               | ✓           |
 
-Free keeps recording requests, jobs, and errors past its allowance, and gives up detail in stages instead:
+پلن Free پس از پایان سهمیه همچنان به ثبت Requestها، Jobها و خطاها ادامه می‌دهد و به‌جای توقف کامل، جزئیات را در چند مرحله کاهش می‌دهد:
 
-- **A paced day.** Once your applications send 30,000 events in one UTC day (a tenth of the month's allowance), most trace waterfalls pause until 00:00 UTC, so one noisy day can't spend the month. The spans held back don't count toward the allowance.
-- **Reduced ingest, past 300k events.** Charts stay live, but most traces arrive without their spans.
-- **Refused, at 600k events.** At twice the allowance, the collector answers new telemetry with a `429` until the next period. It's dropped, not queued.
+- **محدودیت روزانه.** به‌محض اینکه برنامه‌های شما 30,000 Event در یک روز UTC (یک‌دهم سهمیهٔ ماهانه) ارسال کنند، بیشتر Trace Waterfallها تا ساعت 00:00 UTC متوقف می‌شوند تا یک روز شلوغ سهمیهٔ کل ماه را تمام نکند. Spanهای متوقف‌شده در سهمیه محاسبه نمی‌شوند.
+- **کاهش دریافت پس از 300k Event.** نمودارها زنده می‌مانند، اما بیشتر Traceها بدون Spanهای خود می‌رسند.
+- **رد شدن در 600k Event.** در دو برابر سهمیه، Collector به Telemetry جدید تا دورهٔ بعدی با `429` پاسخ می‌دهد. داده‌ها دور ریخته می‌شوند و در صف قرار نمی‌گیرند.
 
-While a day is paced or ingest is reduced, server errors, failed jobs, and anything slower than 1 second keep their full traces. Pro and Scale allow overage instead of a hard stop, billed per additional million events, so a busy month doesn't mean lost telemetry.
+هنگام اعمال محدودیت روزانه یا کاهش دریافت داده‌ها، خطاهای Server، Jobهای ناموفق و هر اجرایی که بیش از 1 ثانیه طول بکشد Trace کامل خود را حفظ می‌کنند. پلن‌های Pro و Scale پس از پایان سهمیه، دریافت داده را متوقف نمی‌کنند و هزینهٔ Overage را به‌ازای هر میلیون Event اضافه محاسبه می‌کنند تا یک ماه شلوغ به معنای از دست رفتن Telemetry نباشد.
 
-On plans that keep data longer than 7 days, the span tree of an execution that was both fast and successful (under 1 second, no 5xx, no failed job) is dropped after 7 days; slow and failed ones keep their waterfall for the full retention window. The executions themselves, and every percentile, error rate, and SLO, are kept for the whole window. Annual billing is discounted against the monthly price. For current prices, seat counts, and overage rates, see the [pricing page](https://www.observe.nestjs.com/ 'NestJS Observe').
+در پلن‌هایی که داده‌ها را بیش از 7 روز نگه می‌دارند، درخت Span مربوط به اجراهایی که هم سریع و هم موفق بوده‌اند (زیر 1 ثانیه، بدون 5xx، بدون Job ناموفق) پس از 7 روز حذف می‌شود؛ اجراهای کند یا ناموفق Waterfall خود را برای تمام بازهٔ نگهداری حفظ می‌کنند. خود اجراها و تمام صدک‌ها، نرخ خطا و SLOها برای کل بازه نگهداری می‌شوند. پرداخت سالانه نسبت به قیمت ماهانه تخفیف دارد. برای قیمت‌های فعلی، تعداد کاربران و تعرفه‌های Overage، [صفحهٔ قیمت‌گذاری](https://www.observe.nestjs.com/ 'NestJS Observe') را ببینید.
 
-To upgrade, open **Billing → Manage subscription** for the team that owns your projects. From the same area, the **Usage** page tracks your Observability Events against the allowance, broken down by project, and lets you set **quota notifications** (up to five thresholds, e.g. 50%, 80%, 100%) to get an email when usage crosses one.
+برای ارتقا، بخش **Billing → Manage subscription** را برای تیم مالک پروژه‌های خود باز کنید. از همان بخش، صفحهٔ **Usage** میزان مصرف Observability Eventهای شما را در برابر سهمیه به تفکیک پروژه پیگیری می‌کند و اجازه می‌دهد **اعلان‌های سهمیه** (تا پنج آستانه، مثلاً 50%، 80%، 100%) تنظیم کنید تا هنگام عبور مصرف از هر کدام ایمیل بگیرید.
 
-> info **Hint** Ingestion volume is controllable without a redeploy through per-project **spend controls**: trace-coherent span sampling, a per-minute rate cap, and drop filters for known-noisy traffic like `/health*`. Sampling always keeps server errors and slow traces. The rate cap is a ceiling for runaway volume: a batch refused over it is lost whole, errors included. You can also stop telemetry from being generated at all on the SDK side - see [Ignoring noisy operations](/observability/sdk#ignoring-noisy-operations).
+> info **نکته** حجم دریافت داده بدون نیاز به Deploy مجدد از طریق **کنترل‌های هزینه** در سطح هر پروژه قابل مدیریت است: Sampling یکپارچهٔ Spanهای هر Trace، سقف نرخ در دقیقه و فیلترهای حذف برای ترافیک پرسروصدای شناخته‌شده مانند `/health*`. Sampling همیشه خطاهای Server و Traceهای کند را نگه می‌دارد. سقف نرخ برای مهار افزایش بی‌رویهٔ حجم داده‌هاست. اگر یک Batch به دلیل عبور از این سقف رد شود، تمام محتوای آن، از جمله خطاها، از دست می‌رود. همچنین می‌توانید در سمت SDK از تولید Telemetry جلوگیری کنید؛ بخش [نادیده گرفتن Operationهای پرسروصدا](/observability/sdk#نادیده-گرفتن-operationهای-پرسروصدا) را ببینید.
 
-On Pro and Scale, **Billing → Spend controls** also caps what overage can cost. **Spike protection** (on by default on Pro, and for the first month on Scale) pauses overage when usage surges and this month's overage, at today's pace, would come to $50 or more. A **monthly overage budget** pauses it once the month's overage reaches the amount you set; a budget of $0 collects nothing past the included events. While overage is paused, server errors, failed jobs, and runtime and custom metrics keep flowing, unbilled; everything else past the included events is dropped, not billed, until the 1st, or until you resume, change the budget, or upgrade. SDK 0.3.13 and later switch to sending only what a pause keeps while it lasts.
+در پلن‌های Pro و Scale، بخش **Billing → Spend controls** برای هزینهٔ Overage نیز سقف تعیین می‌کند. **Spike protection** (به‌صورت پیش‌فرض روشن در Pro، و برای ماه اول در Scale) هنگامی که مصرف جهش یابد و با ادامهٔ روند امروز، هزینهٔ Overage این ماه $50 یا بیشتر برآورد شود، Overage را متوقف می‌کند. اگر **بودجهٔ ماهانهٔ Overage** تعیین کنید، به‌محض رسیدن هزینهٔ Overage آن ماه به مبلغ تعیین‌شده، دریافت داده‌های مازاد متوقف می‌شود؛ با بودجهٔ $0 هیچ داده‌ای بیش از سهمیهٔ Eventها جمع‌آوری نمی‌شود. در زمان توقف Overage، خطاهای Server، Jobهای ناموفق و Metricهای Runtime و سفارشی بدون هزینه به جریان خود ادامه می‌دهند؛ هر چیز دیگری فراتر از Eventهای گنجانده‌شده تا روز اول ماه بعد یا تا زمانی که دریافت را از سر بگیرید، بودجه را تغییر دهید یا ارتقا دهید، بدون محاسبهٔ هزینه دور ریخته می‌شود. SDK نسخهٔ 0.3.13 و بالاتر در طول این توقف تنها همان مواردی را ارسال می‌کند که نگه داشته می‌شوند.
 
-#### First project
+#### نخستین پروژه
 
-The quickest way to a first project starts in your terminal. Run `npx @nestjs/observe link` in your project's directory and approve the code it prints at [observe.nestjs.com/link](https://www.observe.nestjs.com/link 'Link a project to NestJS Observe'), signing up first if you don't have an account. Approving creates the project and the application if you don't have them yet and issues an API key, which the command writes into the project's `.env`. If the application doesn't use the [SDK](/observability/sdk) yet, the command also installs it and wires it in - see [Linking from the terminal](/observability/sdk#linking-from-the-terminal). A project generated by `nest new` with Observe offers this step right after installation.
+سریع‌ترین مسیر به نخستین پروژه از Terminal شما شروع می‌شود. دستور `npx @nestjs/observe link` را در پوشهٔ پروژهٔ خود اجرا کنید و کدی را که چاپ می‌کند در [observe.nestjs.com/link](https://www.observe.nestjs.com/link 'Link a project to NestJS Observe') تأیید کنید (و اگر حساب ندارید ابتدا ثبت‌نام کنید). با این تأیید، پروژه و برنامه (در صورت وجود نداشتن) ساخته می‌شوند و یک کلید API صادر می‌شود که دستور آن را در `.env` پروژه می‌نویسد. اگر برنامه هنوز از [SDK](/observability/sdk) استفاده نمی‌کند، دستور آن را نیز نصب و متصل می‌کند؛ بخش [اتصال از Terminal](/observability/sdk#اتصال-از-terminal) را ببینید. پروژه‌ای که با `nest new` همراه با Observe ساخته شود، این گام را بلافاصله پس از نصب پیشنهاد می‌دهد.
 
-Starting from the dashboard instead, a new account is offered a short **setup guide** that walks through the real pages - it highlights *Create Project*, then takes you into the new project to add an application and an API key, and finishes on the banner that waits for your first event. The same steps by hand:
+اگر به‌جای آن از داشبورد شروع کنید، برای حساب‌های جدید یک **راهنمای راه‌اندازی** کوتاه نمایش داده می‌شود که شما را در صفحات خود داشبورد راهنمایی می‌کند: ابتدا *Create Project* را برجسته می‌کند، سپس شما را به پروژهٔ جدید می‌برد تا یک برنامه و یک کلید API اضافه کنید و در پایان، بنری نمایش می‌دهد که منتظر دریافت نخستین Event شماست. همین مراحل به‌صورت دستی:
 
-1. **Create a project** and give it a name.
-2. **Add an application** to it. An application needs nothing beyond a name - the routes it serves, the jobs it processes, and the metrics it reports are all discovered from the telemetry the SDK sends.
-3. **Generate an API key** from the project's **API Keys** page. Each key has a name (one for local development, one for CI, one for production) and an optional expiration date. The key pair (`appKey` and `appSecret`) is shown once, at creation, so copy it into your secrets store right away. Keys are scoped to a project: every application whose telemetry should land in that project uses the same key.
-4. **Instrument your application** by following the [SDK](/observability/sdk) chapter. Telemetry starts appearing within moments of your application receiving traffic.
+1. **یک پروژه بسازید** و نامی برای آن بگذارید.
+2. **یک برنامه به آن اضافه کنید.** برای افزودن برنامه فقط به یک نام نیاز دارید: Routeهایی که ارائه می‌دهد، Jobهایی که پردازش می‌کند و Metricهایی که گزارش می‌دهد همگی از Telemetry ارسالی SDK کشف می‌شوند.
+3. از صفحهٔ **API Keys** پروژه **یک کلید API بسازید**. هر کلید نامی دارد (یکی برای توسعهٔ محلی، یکی برای CI، یکی برای Production) و تاریخ انقضای اختیاری. جفت کلید (`appKey` و `appSecret`) تنها یک بار هنگام ساخت نمایش داده می‌شود؛ بنابراین آن را بلافاصله در مخزن Secretهای خود ذخیره کنید. کلیدها در سطح پروژه تعریف می‌شوند: هر برنامه‌ای که Telemetry آن باید در آن پروژه قرار گیرد از همان کلید استفاده می‌کند.
+4. با دنبال کردن فصل [SDK](/observability/sdk)، **برنامهٔ خود را Instrument کنید**. Telemetry لحظاتی پس از دریافت ترافیک توسط برنامه شروع به ظاهر شدن می‌کند.
 
-> info **Hint** If you're setting up with a coding agent, use the **Copy setup prompt** button in the dialog that shows a new key's secret. It combines the install command, the three code edits, and the credentials into one prompt. An agent connected to the [MCP server](/observability/mcp-server#setting-up-a-service) can create the application and the key itself.
+> info **نکته** اگر با یک Coding Agent راه‌اندازی می‌کنید، از دکمهٔ **Copy setup prompt** در پنجره‌ای استفاده کنید که Secret کلید جدید را نشان می‌دهد. این دکمه دستور نصب، سه ویرایش کد و Credentialها را در یک Prompt ترکیب می‌کند. یک Agent متصل به [MCP Server](/observability/mcp-server#mcp-server) می‌تواند خود برنامه و کلید را نیز بسازد.
 
-<figure><img src="https://www.observe.nestjs.com/docs/applications/api-keys.webp" alt="API keys" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/applications/api-keys.webp" alt="کلیدهای API" /></figure>
 
-> warning **Warning** Treat `appKey` and `appSecret` like any other credential: read them from environment variables or a secrets manager, never commit them to source control. You can revoke a key from the same page at any time; applications still using it can no longer send telemetry.
+> warning **هشدار** با `appKey` و `appSecret` مانند هر Credential دیگری رفتار کنید: آن‌ها را از Environment Variableها یا یک Secrets Manager بخوانید و هرگز در کنترل نسخه Commit نکنید. هر زمان می‌توانید یک کلید را از همان صفحه لغو کنید؛ برنامه‌هایی که همچنان از آن استفاده می‌کنند دیگر نمی‌توانند Telemetry ارسال کنند.
 
-#### Performance overhead
+#### سربار عملکردی SDK
 
-The SDK adds very little to a request: about a tenth of a millisecond to the median latency of a typical endpoint, and a few microseconds of CPU per traced call. Spans are recorded on the thread that serves the request; every `flushInterval` that thread serializes the batch, and a worker thread compresses and sends it. Measured in October 2026 against the same Nest 12 application without the SDK, on Express, Node 24 and an Apple M1 Pro:
+سربار SDK برای هر Request بسیار کم است: میانهٔ Latency یک Endpoint معمولی را حدود یک‌دهم میلی‌ثانیه افزایش می‌دهد و به‌ازای هر فراخوانی Trace شده، چند میکروثانیه از زمان CPU را مصرف می‌کند. Spanها روی Thread پاسخ‌دهنده به Request ثبت می‌شوند؛ در پایان هر بازهٔ `flushInterval`، همان Thread، Batch را Serialize می‌کند و یک Worker Thread آن را فشرده و ارسال می‌کند. این اعداد در اکتبر 2026 با مقایسهٔ اجرای یک برنامهٔ Nest 12 با SDK و بدون آن روی Express، Node 24 و Apple M1 Pro به دست آمده‌اند:
 
-| Endpoint with                             | 1 traced call   | 9 traced calls | 102 traced calls |
+| Endpoint با                               | 1 فراخوانی Trace شده | 9 فراخوانی Trace شده | 102 فراخوانی Trace شده |
 | ----------------------------------------- | --------------- | -------------- | ---------------- |
-| Median latency added at 150 requests/s    | +0.10 ms        | +0.09 ms       | +0.45 ms         |
-| CPU added per request, process fully busy | +9 µs           | +29 µs         | +115 µs          |
-| CPU added at 150 requests/s               | +3.5% of a core | +4% of a core  | +10% of a core   |
+| میانهٔ Latency اضافه‌شده در 150 requests/s | +0.10 ms             | +0.09 ms             | +0.45 ms               |
+| CPU اضافه‌شده به‌ازای هر Request (Process کاملاً مشغول) | +9 µs | +29 µs | +115 µs |
+| CPU اضافه‌شده در 150 requests/s            | +3.5% یک هسته        | +4% یک هسته          | +10% یک هسته           |
 
-The nine calls are a guard, an interceptor, a pipe, a controller, a service and two repositories; the 102 are a service calling another provider in a loop. As a rule of thumb, the CPU cost is about 8 µs per request plus 1-2.5 µs per traced call, and at light load a request that takes 10 ms gets about 1% slower. Memory grows by about 11 MB at boot and 32-64 MB under load, and an idle process spends 0.3-0.6% of one core on the SDK, almost all of it on the worker thread.
+در حالت 9 فراخوانی، اجزای درگیر شامل یک Guard، یک Interceptor، یک Pipe، یک Controller، یک Service و دو Repository هستند. در حالت 102 فراخوانی، یک Service در یک حلقه Provider دیگری را فراخوانی می‌کند. به‌عنوان یک قاعدهٔ سرانگشتی، هزینهٔ CPU حدود 8 µs به‌ازای هر Request به‌علاوهٔ 1-2.5 µs به‌ازای هر فراخوانی Trace شده است و در بار سبک، یک Request که 10 ms زمان می‌برد حدود 1% کندتر می‌شود. مصرف حافظه هنگام راه‌اندازی حدود 11 MB و زیر بار 32-64 MB افزایش می‌یابد و یک Process بی‌کار 0.3-0.6% یک هسته را صرف SDK می‌کند که تقریباً تمام آن صرف اجرای Worker Thread می‌شود.
 
-For scale, the throughput other Node.js agents lose in third-party benchmarks on near-empty endpoints works out to 45 µs per request for Sentry, 130 µs for Datadog and 200 µs for New Relic ([NodeSource](https://benchmark.nodesource.com/ 'NodeSource Node.js benchmarks')), and 31-77 µs for OpenTelemetry ([Platformatic](https://blog.platformatic.dev/the-hidden-cost-of-context 'The hidden cost of context')). Worked out the same way, the SDK adds 7 µs on the one-call endpoint and 20 µs on the nine-call one. Machines, and what each agent records, differ, so read this as a direction rather than a ranking.
+برای مقایسهٔ مقیاس، Throughput ازدست‌رفته توسط سایر Agentهای Node.js در Benchmarkهای شخص ثالث روی Endpointهای تقریباً خالی معادل 45 µs به‌ازای هر Request برای Sentry، 130 µs برای Datadog و 200 µs برای New Relic ([NodeSource](https://benchmark.nodesource.com/ 'NodeSource Node.js benchmarks')) و 31-77 µs برای OpenTelemetry ([Platformatic](https://blog.platformatic.dev/the-hidden-cost-of-context 'The hidden cost of context')) محاسبه می‌شود. با همین روش محاسبه، SDK روی Endpoint تک‌فراخوانی 7 µs و روی Endpoint با 9 فراخوانی 20 µs اضافه می‌کند. دستگاه‌ها و مواردی که هر Agent ثبت می‌کند متفاوت‌اند؛ بنابراین این اعداد را به‌عنوان یک معیار تقریبی در نظر بگیرید، نه یک رتبه‌بندی.
 
-> info **Hint** The benchmark and its full results are in the [SDK repository](https://github.com/nestjs/observe/blob/master/bench/README.md 'NestJS Observe SDK benchmark'). Run `npm run bench` in a clone to reproduce them on your own hardware in about 8 minutes.
+> info **نکته** Benchmark و نتایج کامل آن در [مخزن SDK](https://github.com/nestjs/observe/blob/master/bench/README.md 'NestJS Observe SDK benchmark') موجود است. برای بازتولید آن‌ها روی سخت‌افزار خودتان ظرف حدود 8 دقیقه، دستور `npm run bench` را در یک Clone اجرا کنید.
 
-#### Where to go next
+#### گام بعدی
 
-- [SDK](/observability/sdk) - installation, the three-line quick start, and every configuration option.
-- [Manual instrumentation](/observability/manual-instrumentation) - custom spans, handled errors, request-scoped attributes, and custom metrics.
-- [Distributed tracing](/observability/distributed-tracing) - propagating a trace id across HTTP, gRPC, microservice transports, and GraphQL.
-- [Error monitoring](/observability/error-monitoring) - what gets captured, source context, grouping errors into defects, and getting from an error to a verified fix.
-- [Dashboard](/observability/dashboard) - what each view shows once telemetry is flowing, how alerts, SLOs, and issues build on it, and how it reaches Slack, GitHub, and your editor.
-- [Production rules](/observability/production-rules) - writing down what a request or job may do, checked on every kept trace.
-- [MCP server](/observability/mcp-server) - querying your telemetry from Claude Code, Cursor, VS Code, or your own agent.
+- [SDK](/observability/sdk): نصب، شروع سریع سه‌خطی و تمام گزینه‌های پیکربندی.
+- [Instrumentation دستی](/observability/manual-instrumentation): Spanهای سفارشی، خطاهای مدیریت‌شده، Attributeهای در سطح Request و Metricهای سفارشی.
+- [Distributed Tracing](/observability/distributed-tracing): انتشار Trace ID در HTTP، gRPC، Microservice Transportها و GraphQL.
+- [پایش خطا](/observability/error-monitoring): آنچه ضبط می‌شود، بافت کد منبع، گروه‌بندی خطاها در قالب Defectها و مسیر رسیدن از خطا به یک اصلاح تأییدشده.
+- [داشبورد](/observability/dashboard): آنچه هر نما پس از جریان یافتن Telemetry نشان می‌دهد، نحوهٔ ساخت Alertها، SLOها و Issueها بر پایهٔ آن و اتصال به Slack، GitHub و ویرایشگر شما.
+- [قواعد Production](/observability/production-rules): ثبت آنچه یک Request یا Job مجاز به انجام آن است، بررسی‌شده روی هر Trace نگهداری‌شده.
+- [MCP Server](/observability/mcp-server): Query گرفتن از Telemetry شما از طریق Claude Code، Cursor، VS Code یا Agent اختصاصی خودتان.

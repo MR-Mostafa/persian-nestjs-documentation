@@ -1,81 +1,81 @@
-### Production rules
+### قواعد Production
 
-A production rule says what one request or job may do, such as how many queries or model calls it makes, and NestJS Observe checks every kept trace against it.
+یک قاعدهٔ Production بیان می‌کند هر Request یا Job مجاز به انجام چه کارهایی است (مانند تعداد Queryها یا فراخوانی‌های Model)، و NestJS Observe هر Trace نگهداری‌شده را بر اساس آن بررسی می‌کند.
 
-Some bugs never throw. A retry charges a card twice, a new relation loads one row per product, an agent loop calls the model forty times - every request returns `200`, every test passes, and the dashboards stay green until the invoice, the latency, or a customer says otherwise.
+برخی Bugها هرگز خطا پرتاب نمی‌کنند. در اثر یک تلاش مجدد، مبلغ دو بار از کارت کسر می‌شود، یک رابطهٔ جدید به‌ازای هر محصول یک ردیف بارگذاری می‌کند، یک حلقهٔ Agent چهل بار Model را فراخوانی می‌کند؛ هر Request پاسخ `200` برمی‌گرداند، تمام Testها با موفقیت اجرا می‌شوند و داشبوردها سبز می‌مانند تا زمانی که صورت‌حساب، Latency یا یک مشتری خلاف آن را بگوید.
 
-A **production rule** writes down what one request or job may do - "checkout charges the payment provider exactly once", "the product list runs at most three queries", "no request makes more than five LLM calls" - and every kept trace is checked against it as it arrives. The trace that breaks a rule, and the release it came from, are in front of you the moment it happens. When a coding agent wrote the change, a rule is the cheapest review there is: one sentence of what production must keep doing, checked on every deploy without anyone re-reading the diff.
+یک **قاعدهٔ Production** مشخص می‌کند یک Request یا Job مجاز به چه کاری است («فرایند پرداخت دقیقاً یک بار از طریق ارائه‌دهندهٔ پرداخت مبلغ را کسر می‌کند»، «فهرست محصولات حداکثر سه Query اجرا می‌کند»، «هر Request حداکثر پنج بار LLM را فراخوانی می‌کند») و هر Trace نگهداری‌شده به‌محض رسیدن بر اساس آن بررسی می‌شود. Trace ناقض یک قاعده و Release مبدأ آن همان لحظه پیش روی شما قرار می‌گیرند. هنگامی که یک Coding Agent تغییری را نوشته است، یک قاعده کم‌هزینه‌ترین بازبینی ممکن است: یک جمله دربارهٔ آنچه محیط Production باید همچنان رعایت کند که در هر Deploy بدون نیاز به خواندن مجدد Diff بررسی می‌شود.
 
-Rules need no new instrumentation: they read the spans the [SDK](/observability/sdk) already records - your methods, the agent's database-query and outbound-HTTP spans, and LLM calls. They are included in every paid plan, up to 25 per project, under **Activity → Rules** in the dashboard. Members with **Write** or **Admin** access create and edit them; **Read** members see them. If a plan lapses, its rules are kept but no longer checked, and checking resumes once the project is on a paid plan again.
+قواعد نیازی به Instrumentation جدید ندارند: آن‌ها همان Spanهایی را می‌خوانند که [SDK](/observability/sdk) از پیش ثبت می‌کند (متد‌های شما، Spanهای Query پایگاه‌داده و HTTP خروجی مربوط به Agent و فراخوانی‌های LLM). این قابلیت در تمام پلن‌های پولی، تا 25 قاعده به‌ازای هر پروژه، در بخش **Activity → Rules** در داشبورد در دسترس است. اعضای دارای دسترسی **Write** یا **Admin** آن‌ها را ایجاد و ویرایش می‌کنند و اعضای دارای دسترسی **Read** آن‌ها را مشاهده می‌کنند. اگر یک پلن منقضی شود، قواعد آن حفظ می‌شوند اما دیگر بررسی نمی‌شوند، و به‌محض بازگشت پروژه به پلن پولی، بررسی از سر گرفته می‌شود.
 
-#### Rules worth writing
+#### قواعدی که ارزش نوشتن دارند
 
-| What must hold                  | The rule                                                             | What breaking it usually means                                        |
+| آنچه باید برقرار بماند            | قاعده                                                                       | نقض آن معمولاً به چه معناست                                                 |
 | ------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| A payment is taken once         | `POST /checkout/:orderId/pay` calls `POST api.stripe.com` exactly once | A retry or a duplicated handler charging twice, or a refactor that stopped charging |
-| The product list doesn't N+1    | `GET /products` runs `pg SELECT products` at most 3 times            | A relation now loaded once per row                                    |
-| An endpoint stays cheap to run  | Every request makes LLM calls at most 5 times                        | A tool or agent loop that keeps calling the model                     |
-| Admin changes are audited       | `PATCH /admin/users/:id` calls `AuditLogService.record` at least once | A new code path that skips the audit write                            |
-| A job sends one digest          | The `send-digest` job calls `POST api.postmarkapp.com` exactly once  | A job retried after a partial failure, mailing everyone twice         |
+| پرداخت تنها یک بار انجام می‌شود   | `POST /checkout/:orderId/pay` دقیقاً یک بار `POST api.stripe.com` را فراخوانی می‌کند | تلاش مجدد یا Handler تکراری که دو بار مبلغ را کسر می‌کند، یا بازآرایی کدی که کسر مبلغ را متوقف کرده است |
+| فهرست محصولات دچار N+1 نمی‌شود    | `GET /products` حداکثر 3 بار `pg SELECT products` را اجرا می‌کند            | رابطه‌ای که اکنون به‌ازای هر ردیف یک بار بارگذاری می‌شود                     |
+| هزینهٔ اجرای یک Endpoint پایین می‌ماند | هر Request حداکثر 5 بار فراخوانی LLM انجام می‌دهد                           | یک ابزار یا حلقهٔ Agent که پیوسته Model را فراخوانی می‌کند                  |
+| تغییرات Admin در گزارش ممیزی ثبت می‌شوند   | `PATCH /admin/users/:id` دست‌کم یک بار `AuditLogService.record` را فراخوانی می‌کند | مسیر کد جدیدی که از ثبت گزارش ممیزی صرف‌نظر می‌کند                          |
+| یک Job تنها یک خلاصه ارسال می‌کند | Job `send-digest` دقیقاً یک بار `POST api.postmarkapp.com` را فراخوانی می‌کند | یک Job که پس از شکست جزئی دوباره اجرا شده و برای همه دو بار ایمیل فرستاده است |
 
-The best rules come from a change you just made: what did it have to keep doing? A rule written while you still know the answer keeps holding production to it long after the diff is forgotten.
+بهترین قواعد از تغییری می‌آیند که به‌تازگی اعمال کرده‌اید: آن تغییر باید چه رفتاری را حفظ کند؟ اگر تا وقتی پاسخ را به یاد دارید قاعده‌ای بنویسید، آن قاعده مدت‌ها پس از فراموش شدن Diff هم بررسی می‌کند که این رفتار در Production حفظ شده باشد.
 
-#### What a rule says
+#### یک قاعده چه می‌گوید
 
-A rule reads as one sentence, and the dashboard's form shows that sentence as you write it:
+هر قاعده به‌صورت یک جمله خوانده می‌شود و فرم داشبورد هم‌زمان با نوشتن، آن جمله را نمایش می‌دهد:
 
-- **The operation**: one route and method (`POST /checkout/:orderId/pay`), one job by name, or every request or every job. A route that hasn't been served yet is fine: the rule reads **Unchecked** until a kept trace of it arrives.
-- **What it counts** in each execution:
-  - **Calls to a class or method**: a provider method such as `PaymentsService.charge`, or a driver's statement such as `pg SELECT orders`, named the way the **Services** view names them.
-  - **Outbound HTTP calls to a host**: `api.stripe.com`, optionally with one method. A host named without a port matches it on any port.
-  - **LLM calls**: every model call, or one provider's (OpenAI, Anthropic, Azure OpenAI and others, or a gateway you configured).
-- **The bound**: exactly, at most, or at least, a number of times per execution.
+- **Operation**: یک Route و متد (`POST /checkout/:orderId/pay`)، یک Job بر اساس نام، یا هر Request یا هر Job. اگر Route هنوز ترافیکی نداشته باشد مشکلی نیست: قاعده تا رسیدن یک Trace نگهداری‌شده از آن در وضعیت **Unchecked** می‌ماند.
+- **آنچه در هر اجرا می‌شمارد**:
+  - **فراخوانی‌های یک کلاس یا متد**: یک متد از Provider مانند `PaymentsService.charge` یا دستور یک Driver مانند `pg SELECT orders`، دقیقاً با همان نام‌گذاری نمای **Services**.
+  - **فراخوانی‌های HTTP خروجی به یک میزبان**: مانند `api.stripe.com`، به‌صورت اختیاری همراه با یک متد. میزبانی که بدون پورت نام برده شود روی هر پورتی تطبیق می‌یابد.
+  - **فراخوانی‌های LLM**: تمام فراخوانی‌های Model، یا فراخوانی‌های یک ارائه‌دهنده (OpenAI، Anthropic، Azure OpenAI و دیگران، یا یک Gateway پیکربندی‌شدهٔ خودتان).
+- **کران**: دقیقاً، حداکثر یا دست‌کم، به تعداد مشخصی در هر اجرا.
 
-An upper bound (exactly, at most) is held by every execution, failed ones included. A lower bound (exactly, at least) is held only by executions that succeeded - no error, status below `400` - because a request that failed halfway never got the chance to make its calls.
+کران بالا (دقیقاً، حداکثر) برای تمام اجراها، از جمله اجراهای ناموفق، بررسی می‌شود. کران پایین (دقیقاً، دست‌کم) تنها برای اجراهای موفق (بدون خطا، Status Code پایین‌تر از `400`) بررسی می‌شود، زیرا یک Request شکست‌خورده در میانهٔ راه هرگز فرصتی برای انجام فراخوانی‌های خود پیدا نکرده است.
 
-Only spans the SDK records itself are counted; spans you open by hand with [`TracerService`](/observability/manual-instrumentation) never are. When one method makes more than 20 identical calls, the SDK keeps the slowest few and folds the rest into a single span (see `spanCollapse` in the [configuration reference](/observability/sdk#full-configuration-reference)). A rule counts the folded calls at their real number, so an N+1 of fifty queries counts as fifty.
+تنها Spanهایی که خود SDK ثبت می‌کند شمرده می‌شوند؛ Spanهایی که به‌صورت دستی با [`TracerService`](/observability/manual-instrumentation) باز می‌کنید هرگز شمارش نمی‌شوند. هنگامی که یک متد بیش از 20 فراخوانی یکسان انجام دهد، SDK چند فراخوانی با بیشترین زمان اجرا را نگه می‌دارد و بقیه را در یک Span واحد ادغام می‌کند (`spanCollapse` را در [مرجع کامل پیکربندی](/observability/sdk#مرجع-کامل-پیکربندی) ببینید). یک قاعده فراخوانی‌های ادغام‌شده را با تعداد واقعی آن‌ها می‌شمارد؛ بنابراین یک N+1 با پنجاه Query به‌عنوان پنجاه مورد شمارش می‌شود.
 
-<figure><img src="https://www.observe.nestjs.com/docs/rules/rules.webp" alt="Production rules" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/rules/rules.webp" alt="قواعد Production" /></figure>
 
-#### Writing one where the evidence is
+#### نوشتن قاعده در همان جایی که شواهد را می‌بینید
 
-You can write a rule from scratch under **Activity → Rules**, but two shortcuts start one from the telemetry that suggests it:
+می‌توانید یک قاعده را از صفر در بخش **Activity → Rules** بنویسید، اما با دو میان‌بر هم می‌توانید مستقیماً از روی داده‌های Telemetry که نیاز به قاعده را نشان می‌دهند، نوشتن آن را شروع کنید:
 
-- **Pin as a rule**, on the **Releases** page. Each query, outbound call, or method a release added, or now makes more often, opens the form with the call and a starting bound taken from the release's numbers. The route is left for you to choose, because the release's numbers are averages over every request.
-- **Guard with a rule**, in a trace's waterfall. A run of calls the SDK folded into one span - the shape of an N+1 - opens the form filled in with that trace's own route or job, the call, and a bound of at most 3.
+- **Pin as a rule**، در صفحهٔ **Releases**. برای هر Query، فراخوانی خروجی یا متدی که یک Release اضافه کرده یا اکنون بیشتر اجرا می‌کند، این گزینه فرمی باز می‌کند که در آن، فراخوانی مربوط و کران اولیه بر اساس آمار همان Release مشخص شده‌اند. انتخاب Route به عهدهٔ شما گذاشته می‌شود، زیرا آمار Release از میانگین‌گیری روی تمام Requestها به دست می‌آید.
+- **Guard with a rule**، در Waterfall یک Trace. برای مجموعهٔ فراخوانی‌هایی که SDK در یک Span ادغام کرده است (الگوی N+1)، این گزینه فرمی باز می‌کند که Route یا Job همان Trace، فراخوانی مربوط و کران بالای 3 از پیش در آن مشخص شده‌اند.
 
-Neither saves anything until you press **Create**.
+هیچ‌یک از این دو تا زمانی که روی **Create** کلیک نکنید چیزی ذخیره نمی‌کنند.
 
-#### Checked on kept traces
+#### بررسی روی Traceهای نگهداری‌شده
 
-Rules are checked by the trace worker on the traces it keeps, from the moment a rule is saved - never on earlier ones. Edits and switches take effect within about 30 seconds. What that means for the numbers:
+Trace Worker از لحظهٔ ذخیرهٔ هر قاعده، آن را فقط روی Traceهایی بررسی می‌کند که از آن لحظه به بعد نگه می‌دارد. ویرایش، فعال‌سازی و غیرفعال‌سازی قواعد ظرف حدود 30 ثانیه اعمال می‌شود. این موضوع برای اعداد چه معنایی دارد:
 
-- **A violation is certain.** It is an execution that happened, and its trace is a click away.
-- **A rule holding is evidence, not proof.** When [spend controls](/observability/overview#subscribing) sample spans, server errors and traces slower than a second are always kept and the rest at the keep rate, so the traces checked lean towards slow and failing ones.
-- **Counts are traces checked, not requests.** A share of checked traces is not a share of requests.
-- **A thinned window says so.** On a day when fewer traces were kept than usual, rules were checked on those alone, and the rule's page warns above its numbers.
+- **نقض ثبت‌شدهٔ قاعده قطعی است.** این نقض در یک اجرای واقعی رخ داده است و با یک کلیک می‌توانید Trace آن را ببینید.
+- **رعایت قاعده در Traceهای بررسی‌شده شاهدی بر درستی رفتار است، اما آن را به‌طور قطعی اثبات نمی‌کند.** هنگامی که [کنترل‌های هزینه](/observability/overview#subscribing) Spanها را Sample می‌کنند، خطاهای Server و Traceهای کندتر از یک ثانیه همیشه نگه داشته می‌شوند و بقیه با نرخ نگهداری Sample می‌شوند؛ بنابراین Traceهای بررسی‌شده بیشتر به سمت موارد کند و ناموفق متمایل‌اند.
+- **شمارش‌ها مربوط به Traceهای بررسی‌شده است، نه Requestها.** سهم Traceهای بررسی‌شده برابر با سهم Requestها نیست.
+- **اگر تعداد نمونه‌ها در بازه‌ای کمتر از معمول باشد، هشدار نمایش داده می‌شود.** در روزی که Traceهای کمتری نسبت به معمول نگهداری شده باشد، قواعد تنها روی همان‌ها بررسی شده‌اند و صفحهٔ قاعده بالای اعدادش هشدار می‌دهد.
 
-Each rule shows its status for the window you pick (the last 24 hours or the last 7 days):
+هر قاعده وضعیت خود را برای بازهٔ انتخابی شما (24 ساعت گذشته یا 7 روز گذشته) نشان می‌دهد:
 
-| Status    | Meaning                                                           |
+| وضعیت     | معنا                                                                      |
 | --------- | ----------------------------------------------------------------- |
-| Violated  | At least one checked trace broke the rule in the window           |
-| Holding   | Checked, and never broken                                         |
-| Unchecked | No kept trace of the operation arrived, so the rule wasn't judged |
-| Disabled  | Switched off; the counts are from before                          |
+| Violated  | دست‌کم یک Trace بررسی‌شده در این بازه قاعده را نقض کرده است               |
+| Holding   | بررسی شده و هرگز نقض نشده است                                             |
+| Unchecked | هیچ Trace نگهداری‌شده‌ای از این Operation نرسیده، بنابراین قاعده ارزیابی نشده است |
+| Disabled  | خاموش شده است؛ شمارش‌ها مربوط به پیش از آن است                            |
 
-A rule's own page lists the newest traces that broke it, each opening its waterfall, and its checks and violations per release, with when each version started and stopped breaking it - which release broke a rule is usually the first question.
+صفحهٔ اختصاصی هر قاعده تازه‌ترین Traceهای ناقض آن را (که هر کدام Waterfall خود را باز می‌کنند) و همچنین تعداد بررسی‌ها و نقض‌ها را به‌ازای هر Release به‌همراه زمان شروع و پایان نقض در هر نسخه فهرست می‌کند؛ زیرا اینکه کدام Release قاعده‌ای را شکسته معمولاً نخستین پرسش است.
 
-<figure><img src="https://www.observe.nestjs.com/docs/rules/rule.webp" alt="A production rule's page" /></figure>
+<figure><img src="https://www.observe.nestjs.com/docs/rules/rule.webp" alt="صفحهٔ یک قاعدهٔ Production" /></figure>
 
-#### Alerts on a rule
+#### Alert روی یک قاعده
 
-Turn on **Alert me when this rule breaks** when you create a rule, and an alert is created with it: more than 0 violations over an hour, severity High, in-app and by email. It fires on the first violating trace and resolves an hour after the last one, once per episode rather than once per request. Any [alert rule](/observability/dashboard#alerts) can also watch the **Production rule violations** metric, for one rule or for every rule in a project or application.
+هنگام ساخت یک قاعده، گزینهٔ **Alert me when this rule breaks** را روشن کنید تا یک Alert همراه آن ساخته شود: بیش از 0 نقض در طول یک ساعت، شدت High، درون‌برنامه‌ای و از طریق ایمیل. این Alert با نخستین Trace ناقض فعال می‌شود و یک ساعت پس از آخرین نقض برطرف می‌شود؛ یک بار به‌ازای هر دورهٔ رخداد نه یک بار به‌ازای هر Request. هر [قاعدهٔ Alert](/observability/dashboard#alerts) همچنین می‌تواند Metric **Production rule violations** را برای یک قاعده یا برای تمام قواعد یک پروژه یا برنامه زیر نظر بگیرد.
 
-#### From a coding agent
+#### از یک Coding Agent
 
-Over the [MCP server](/observability/mcp-server), on every paid plan, `create_production_rule` lets the agent that shipped a change pin what production must keep doing while it still knows, and `list_rule_violations` reads the same report the dashboard shows. Editing and deleting rules stay in the dashboard.
+از طریق [MCP Server](/observability/mcp-server)، در تمام پلن‌های پولی، ابزار `create_production_rule` به Agent منتشرکنندهٔ تغییر اجازه می‌دهد تا وقتی جزئیات را به یاد دارد، رفتاری را که باید در Production حفظ شود در قالب یک قاعده ثبت کند، و `list_rule_violations` همان گزارشی را می‌خواند که داشبورد نشان می‌دهد. ویرایش و حذف قواعد در داشبورد باقی می‌ماند.
 
-An agent doesn't need to be told rules exist. The instructions the server sends when a client connects name `create_production_rule` as the write to reach for after shipping a change, `get_context_pack` lists the project's rules and how each held over the last day, and when a release added an outbound call or a statement, or makes one more often, `get_release_verdict` ends with a line saying what is worth pinning.
+نیازی نیست به Agent بگویید قواعد وجود دارند. دستورالعمل‌هایی که Server هنگام اتصال یک Client ارسال می‌کند، `create_production_rule` را به‌عنوان ابزار ثبت قاعده پس از عرضهٔ تغییر معرفی می‌کنند، `get_context_pack` قواعد پروژه و وضعیت رعایت هر کدام در روز گذشته را فهرست می‌کند، و هنگامی که یک Release یک فراخوانی خروجی یا دستور جدید اضافه کرده یا بیشتر اجرا می‌کند، `get_release_verdict` با سطری پایان می‌یابد که می‌گوید چه چیزی ارزش ثبت در قالب یک قاعده را دارد.
 
-> info **Hint** A rule only reads the traces the SDK already sends. Neither the dashboard nor an agent can use one to widen what the SDK captures.
+> info **نکته** یک قاعده تنها Traceهایی را می‌خواند که SDK از پیش ارسال می‌کند. نه داشبورد و نه یک Agent نمی‌توانند از آن برای گسترش دامنهٔ داده‌های ضبط‌شده توسط SDK استفاده کنند.
