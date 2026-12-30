@@ -1,27 +1,27 @@
-### Idempotency keys
+### Idempotency Keyها
 
-`@nestjs/idempotency` makes routes, GraphQL mutations and message handlers safe to retry: each `Idempotency-Key` runs the handler once, and retries get its result.
+پکیج `@nestjs/idempotency` امکان تلاش مجدد ایمن را برای Routeها، GraphQL Mutationها و Message Handlerها فراهم می‌کند. به‌ازای هر `Idempotency-Key`، Handler فقط یک بار اجرا می‌شود و در تلاش‌های بعدی همان نتیجه برمی‌گردد.
 
-A customer of an online store for cat food and supplies pays for salmon kibble and cat litter in the store's mobile app, on a phone on a train. The app sends `POST /orders/ord_1001/pay`. The server charges the card through the payment provider, but the response never reaches the phone. The app can't tell a lost request from a lost response, so it retries. Without protection, the retry goes wrong in one of two ways:
+یکی از مشتریان فروشگاه آنلاین غذا و لوازم گربه در قطار است و با اپلیکیشن فروشگاه روی گوشی خود هزینهٔ غذای خشک سالمون و خاک گربه را می‌پردازد. اپلیکیشن، Request `POST /orders/ord_1001/pay` را ارسال می‌کند. Server از طریق ارائه‌دهندهٔ پرداخت مبلغ را از کارت کسر می‌کند، اما پاسخ هرگز به گوشی نمی‌رسد. اپلیکیشن نمی‌تواند تشخیص دهد که Request به Server نرسیده یا Response به گوشی نرسیده است؛ بنابراین دوباره تلاش می‌کند. بدون محافظت، این تلاش مجدد به یکی از دو شکل زیر به خطا می‌رود:
 
-- It arrives after the first request finished. The order is already `paid`, so the customer gets an error for a payment that went through.
-- It arrives while the first request is still waiting for the payment provider. Both requests pass the "is the order still pending?" check, and the card is charged twice.
+- Request دوم پس از پایان Request نخست می‌رسد. سفارش از پیش `paid` شده است؛ بنابراین مشتری برای پرداختی که با موفقیت انجام شده پیام خطا می‌گیرد.
+- Request دوم زمانی می‌رسد که Request نخست هنوز منتظر پاسخ ارائه‌دهندهٔ پرداخت است. هر دو Request از بررسی «آیا سفارش هنوز در وضعیت pending است؟» عبور می‌کنند و مبلغ دو بار از کارت کسر می‌شود.
 
-An **idempotency key** fixes both. The client generates a unique key for each payment attempt and sends it in the `Idempotency-Key` header with every retry. The server runs the handler once per key, stores the result, and answers every retry with that result. `@nestjs/idempotency` implements this for HTTP routes, GraphQL mutations and microservice handlers with one decorator, `@Idempotent()`. Its HTTP behavior follows the IETF [Idempotency-Key header draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/).
+یک **Idempotency Key** هر دو مشکل را حل می‌کند. Client برای هر بار اقدام به پرداخت یک کلید یکتا تولید می‌کند و آن را در Header `Idempotency-Key` با هر تلاش مجدد ارسال می‌کند. Server به‌ازای هر کلید، Handler را یک بار اجرا می‌کند، نتیجه را ذخیره می‌کند و به تمام تلاش‌های مجدد با همان نتیجه پاسخ می‌دهد. `@nestjs/idempotency` این سازوکار را برای HTTP Routeها، GraphQL Mutationها و Microservice Handlerها تنها با یک Decorator یعنی `@Idempotent()` پیاده‌سازی می‌کند. رفتار HTTP آن از [پیش‌نویس Header Idempotency-Key در IETF](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) پیروی می‌کند.
 
-In this tutorial, you'll make the payment endpoint idempotent, teach the mobile app to retry safely, move the keys to PostgreSQL (or to Redis), encrypt the stored receipts, protect the GraphQL mutation, and deduplicate the `order.paid` events that the shipping service consumes.
+در این آموزش، Endpoint پرداخت را Idempotent می‌کنید، اپلیکیشن موبایل را طوری پیاده‌سازی می‌کنید که بتواند به‌صورت ایمن دوباره تلاش کند، کلیدها را به PostgreSQL (یا Redis) منتقل می‌کنید، رسیدهای ذخیره‌شده را رمزنگاری می‌کنید، از GraphQL Mutation محافظت می‌کنید و از پردازش تکراری Eventهای `order.paid` در Service ارسال جلوگیری می‌کنید.
 
-#### Prerequisites
+#### پیش‌نیازها
 
-This tutorial starts from the store's order API, which already has:
+این آموزش از API سفارش‌های فروشگاه آغاز می‌شود که از پیش موارد زیر را دارد:
 
-- An `OrdersModule` with an `OrdersService` and an `OrdersController`. An `Order` has an `id`, a `userId`, `items`, a `total` in cents, and a `status` of `'pending'`, `'paid'`, `'shipped'` or `'refunded'`.
-- A `PaymentProviderClient` that wraps the payment provider's SDK. It throws a 402 `HttpException` when a card is declined, and a `ServiceUnavailableException` (503) when the provider is down.
-- An `AuthGuard` that validates the bearer token and sets `req.user` (see [Authentication](/security/authentication#issue-tokens-to-the-mobile-app)), plus a `@CurrentUser()` parameter decorator that reads it.
-- A global `ValidationPipe`, and a TCP client for the shipping service, registered as `SHIPPING_SERVICE`.
-- Its data in PostgreSQL, through Drizzle, with the database registered by `@nestjs/drizzle` (see [Drizzle](/data/drizzle)). Using TypeORM? [Store keys in PostgreSQL](/reliability/idempotency#store-keys-in-postgresql) ends with the store for TypeORM.
+- یک `OrdersModule` با `OrdersService` و `OrdersController`. هر `Order` دارای `id`، `userId`، `items`، `total` به سنت و `status` با مقادیر `'pending'`، `'paid'`، `'shipped'` یا `'refunded'` است.
+- یک `PaymentProviderClient` که SDK ارائه‌دهندهٔ پرداخت را Wrap می‌کند. هنگامی که کارت رد شود یک `HttpException` با کد 402 و هنگامی که ارائه‌دهنده از دسترس خارج باشد یک `ServiceUnavailableException` (503) پرتاب می‌کند.
+- یک `AuthGuard` که Bearer Token را اعتبارسنجی کرده و `req.user` را تنظیم می‌کند (بخش [Authentication](/security/authentication#authentication) را ببینید)، و یک Parameter Decorator به نام `@CurrentUser()` که آن را می‌خواند.
+- یک `ValidationPipe` سراسری و یک TCP Client برای Service ارسال که با نام `SHIPPING_SERVICE` ثبت شده است.
+- داده‌های آن از طریق Drizzle در PostgreSQL ذخیره می‌شوند و پایگاه‌داده توسط `@nestjs/drizzle` ثبت شده است (بخش [Drizzle](/data/drizzle) را ببینید). از TypeORM استفاده می‌کنید؟ بخش [ذخیره‌سازی کلیدها در PostgreSQL](/reliability/idempotency#ذخیرهسازی-کلیدها-در-postgresql) با پیاده‌سازی Store برای TypeORM پایان می‌یابد.
 
-This is the method we need to protect:
+باید از متد زیر محافظت کنیم:
 
 ```typescript
 @@filename(orders/orders.service)
@@ -51,17 +51,17 @@ async pay(orderId: string, user: User, dto: PayOrderDto): Promise<PaymentReceipt
 }
 ```
 
-The status check can't stop a double charge on its own: two requests that arrive together both see `pending` before either one reaches `markPaid()`.
+بررسی وضعیت به‌تنهایی نمی‌تواند از دو بار کسر شدن مبلغ جلوگیری کند: اگر دو Request هم‌زمان برسند، پیش از آنکه حتی یکی از آن‌ها به `markPaid()` برسد، هر دو وضعیت `pending` را می‌بینند.
 
-Install the package:
+پکیج را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/idempotency
 ```
 
-#### Make the payment endpoint idempotent
+#### Idempotent کردن Endpoint پرداخت
 
-Register `IdempotencyModule` once, in the root module:
+`IdempotencyModule` را یک بار در Root Module ثبت کنید:
 
 ```typescript
 @@filename(app.module)
@@ -82,11 +82,11 @@ import { OrdersModule } from './orders/orders.module.js';
 export class AppModule {}
 ```
 
-The module is global. It registers one app-wide interceptor, which does nothing for handlers that aren't marked with `@Idempotent()`, so no other route changes behavior.
+این Module سراسری است و یک Interceptor در سطح کل برنامه ثبت می‌کند که برای Handlerهایی که با `@Idempotent()` علامت‌گذاری نشده‌اند کاری انجام نمی‌دهد؛ بنابراین رفتار هیچ Route دیگری تغییر نمی‌کند.
 
-`scope` gives every user's keys their own namespace. Without it, all clients share one namespace, and a key that one user picks could replay another user's receipt. With it, Alice and Bob can both send `Idempotency-Key: 1` without ever seeing each other's results. Because guards run before interceptors, `req.user` is already set when `scope` runs, and an unauthenticated request is rejected before it can use up a key. If a signed-in user calls an `@Idempotent()` handler that has no `scope`, the module logs a warning, once for each handler. Where one shared namespace is deliberate, such as a webhook keyed by the provider's event ids, set `scope: false`.
+گزینهٔ `scope` به کلیدهای هر کاربر فضای نام اختصاصی خودش را می‌دهد. بدون آن، تمام Clientها یک فضای نام مشترک دارند و کلیدی که یک کاربر انتخاب می‌کند می‌تواند رسید کاربر دیگری را Replay کند. با وجود آن، آلیس و باب هر دو می‌توانند `Idempotency-Key: 1` بفرستند بدون اینکه هرگز نتایج یکدیگر را ببینند. ازآنجاکه Guardها پیش از Interceptorها اجرا می‌شوند، هنگام اجرای `scope` مقدار `req.user` از پیش تنظیم شده است و یک Request احراز هویت‌نشده پیش از آنکه بتواند کلیدی مصرف کند رد می‌شود. اگر کاربری پس از ورود به سیستم یک Handler دارای `@Idempotent()` بدون `scope` را فراخوانی کند، Module یک بار به‌ازای هر Handler هشدار Log می‌کند. در مواردی که یک فضای نام مشترک عمدی است (مانند یک Webhook کلیدگذاری‌شده با شناسه‌های Event ارائه‌دهنده)، مقدار `scope: false` را تنظیم کنید.
 
-Now mark the handler:
+اکنون Handler را علامت‌گذاری کنید:
 
 ```typescript
 @@filename(orders/orders.controller)
@@ -115,34 +115,34 @@ export class OrdersController {
 }
 ```
 
-`required: true` rejects a request without a key with a 400 `IDEMPOTENCY_KEY_REQUIRED` error, before the handler runs. A payment without a key can't be retried safely, so it's better to refuse it than to charge the card unprotected.
+گزینهٔ `required: true` هر Request بدون کلید را پیش از اجرای Handler با خطای 400 و کد `IDEMPOTENCY_KEY_REQUIRED` رد می‌کند. تکرار پرداخت بدون کلید ایمن نیست. بهتر است چنین پرداختی را رد کنید تا خطر کسر مجدد مبلغ از کارت پیش نیاید.
 
-Here's what happens to a request that carries a key:
+برای یک Request دارای کلید، مراحل زیر رخ می‌دهد:
 
-1. The interceptor computes a **fingerprint** of the request: a SHA-256 hash of the scope, the method, the URL (which includes the order id) and the body, with object keys sorted.
-2. It atomically takes a lock on the **record key** `<scope>:<key>`, for example `usr_alice:5e0f6d0e-…`. If a record already exists, the handler doesn't run (see the table below). While the handler runs, the interceptor keeps renewing the lock, so a slow handler never loses it to a retry.
-3. The handler runs. When it finishes, the lock becomes a completed record that holds the response: the status code, the body, and the headers from a short allowlist (`Location`, `Content-Type`, `Content-Language`, `Content-Location`, `ETag` and `Last-Modified`) if the handler or a middleware set them. They describe the stored body, so a retry sent with another `Accept-Language` still gets the stored body's `Content-Language`. Cookies, CORS and rate-limit headers belong to the original request and are never replayed.
+1. Interceptor یک **Fingerprint** از Request محاسبه می‌کند: یک Hash از نوع SHA-256 از Scope، متد، URL (شامل شناسهٔ سفارش) و Body، با کلیدهای مرتب‌شده در اشیا.
+2. به‌صورت Atomic روی **کلید Record** یعنی `<scope>:<key>` (برای مثال `usr_alice:5e0f6d0e-…`) یک Lock می‌گیرد. اگر Record از پیش وجود داشته باشد، Handler اجرا نمی‌شود (جدول زیر را ببینید). در طول اجرای Handler، Interceptor پیوسته Lock را تمدید می‌کند تا یک Handler کند هرگز آن را به یک تلاش مجدد واگذار نکند.
+3. Handler اجرا می‌شود. پس از پایان آن، Lock به یک Record تکمیل‌شده تبدیل می‌شود که Response را نگه می‌دارد: Status Code، Body و Headerهای یک فهرست مجاز کوتاه (`Location`، `Content-Type`، `Content-Language`، `Content-Location`، `ETag` و `Last-Modified`) در صورت تنظیم شدن توسط Handler یا Middleware. این Headerها Body ذخیره‌شده را توصیف می‌کنند؛ بنابراین تلاش مجددی که با `Accept-Language` متفاوت ارسال شود همچنان `Content-Language` مربوط به Body ذخیره‌شده را می‌گیرد. Cookieها و Headerهای مربوط به CORS و Rate Limiting متعلق به Request اصلی هستند و هرگز Replay نمی‌شوند.
 
-Every later request with the same key gets one of these answers:
+هر Request بعدی با همان کلید یکی از پاسخ‌های زیر را دریافت می‌کند:
 
-| Situation                              | Response                                                                                |
+| وضعیت                                  | پاسخ                                                                                    |
 | -------------------------------------- | --------------------------------------------------------------------------------------- |
-| The first request is still running     | 409 `IDEMPOTENCY_KEY_IN_USE`, with a `Retry-After` header                               |
-| The first request completed            | The stored status and body, plus `Idempotent-Replayed: true`. The handler doesn't run.  |
-| Same key, but a different body or URL  | 422 `IDEMPOTENCY_KEY_REUSED`                                                            |
+| Request نخست هنوز در حال اجرا است       | 409 `IDEMPOTENCY_KEY_IN_USE`، به‌همراه Header `Retry-After`                             |
+| Request نخست کامل شده است              | Status و Body ذخیره‌شده، به‌علاوهٔ `Idempotent-Replayed: true`. Handler اجرا نمی‌شود.   |
+| همان کلید، اما با Body یا URL متفاوت   | 422 `IDEMPOTENCY_KEY_REUSED`                                                            |
 
-Errors can be stored too. [Tune TTLs and failure handling](/reliability/idempotency#tune-ttls-and-failure-handling) covers which ones.
+خطاها نیز قابل ذخیره‌سازی هستند. بخش [تنظیم TTLها و مدیریت خطا](/reliability/idempotency#تنظیم-ttlها-و-مدیریت-خطا) توضیح می‌دهد کدام خطاها ذخیره می‌شوند.
 
-Because the interceptor is global, it runs outside the interceptors of your controllers and handlers. The stored body is exactly what the client received, after serializers and other interceptors ran, and a replay skips all of them. Pipes run inside it, so a `ValidationPipe` 400 is stored like any other client error. Other global interceptors are a different matter, as the production checklist explains.
+ازآنجاکه Interceptor سراسری است، بیرون از Interceptorهای Controllerها و Handlerهای شما اجرا می‌شود. Body ذخیره‌شده دقیقاً همان چیزی است که Client پس از اجرای Serializerها و سایر Interceptorها دریافت کرده است و در یک Replay هیچ‌یک از آن‌ها اجرا نمی‌شود. Pipeها درون آن اجرا می‌شوند؛ بنابراین خطای 400 از `ValidationPipe` مانند هر خطای Client دیگری ذخیره می‌شود. سایر Interceptorهای سراسری موضوع متفاوتی هستند، همان‌طور که چک‌لیست Production توضیح می‌دهد.
 
-Until you [store keys in PostgreSQL](/reliability/idempotency#store-keys-in-postgresql), records live in memory, in the default `InMemoryIdempotencyStore`. That's fine for a single instance in development, but every instance of the API has its own records, and they're lost on restart. When `NODE_ENV` is `production`, the app refuses to start this way, with an error that says how to register a store.
+تا زمانی که [کلیدها را در PostgreSQL ذخیره کنید](/reliability/idempotency#store-keys-in-postgresql)، Recordها در حافظه و در `InMemoryIdempotencyStore` پیش‌فرض نگهداری می‌شوند. این وضعیت برای یک نمونهٔ منفرد در محیط توسعه مناسب است، اما هر نمونه از API Recordهای اختصاصی خودش را دارد و این Recordها با راه‌اندازی مجدد از بین می‌روند. هنگامی که `NODE_ENV` برابر `production` باشد، برنامه با این پیکربندی راه‌اندازی نمی‌شود و خطایی می‌دهد که نحوهٔ ثبت یک Store را توضیح می‌دهد.
 
-#### Send keys from the mobile app
+#### ارسال کلیدها از اپلیکیشن موبایل
 
-The server can only deduplicate what the client sends consistently. The app follows two rules:
+Server فقط در صورتی می‌تواند Requestهای تکراری را تشخیص دهد که Client هر بار آن‌ها را به یک شکل بفرستد. اپلیکیشن از دو قاعده پیروی می‌کند:
 
-- It creates the key when the customer taps **Pay**, not once per request. Every retry of that payment sends the same key, even after the app is killed and restarted, so the key is saved with the pending payment.
-- It creates a new key only for a new decision by the customer, such as choosing another card after a decline. Sending an old key with a different body is a 422.
+- کلید را زمانی می‌سازد که مشتری روی **Pay** ضربه بزند، نه به‌ازای هر Request. تمام تلاش‌های مجدد آن پرداخت همان کلید را ارسال می‌کنند، حتی اگر اپلیکیشن بسته و دوباره باز شود؛ بنابراین کلید همراه با پرداخت در انتظار ذخیره می‌شود.
+- کلید جدید را تنها برای یک تصمیم تازه از سوی مشتری می‌سازد، مانند انتخاب کارت دیگر پس از رد شدن پرداخت. ارسال یک کلید قدیمی با Body متفاوت خطای 422 می‌دهد.
 
 ```typescript
 @@filename(mobile/pay-order)
@@ -222,38 +222,38 @@ export async function payOrder(
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 ```
 
-`crypto.randomUUID()` is available in browsers and Node.js. In React Native, use a UUID library, such as `randomUUID()` from `expo-crypto`.
+متد `crypto.randomUUID()` در مرورگرها و Node.js در دسترس است. در React Native از یک کتابخانهٔ UUID مانند `randomUUID()` در `expo-crypto` استفاده کنید.
 
-These are the responses the app can get, and what they mean for a retry:
+پاسخ‌هایی که اپلیکیشن ممکن است دریافت کند و معنای آن‌ها برای تلاش مجدد عبارت‌اند از:
 
-| Response                                                      | Meaning                                                                  | Retry with the same key?                          |
+| پاسخ                                                          | معنا                                                                     | تلاش مجدد با همان کلید؟                           |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
-| No response (network error, timeout)                          | The card may or may not have been charged                                | Yes                                               |
-| 2xx                                                           | Done. With `Idempotent-Replayed: true`, it's the first attempt's result  | No, show the receipt                              |
-| 409 with the code `IDEMPOTENCY_KEY_IN_USE`                    | The first attempt is still running                                       | Yes, after `Retry-After` seconds                  |
-| 5xx                                                           | The attempt failed, and the server released the key                      | Yes, with backoff                                 |
-| 429                                                           | Rate limited before the handler ran                                      | Yes, after `Retry-After` seconds                  |
-| 422 `IDEMPOTENCY_KEY_REUSED`                                  | A bug: the key was reused for a different request                        | No                                                |
-| Any other 4xx: 400, 402 (declined), 404, 409 (already paid)   | Final. Every retry with this key gets the same answer                    | No. Show the error; a new attempt gets a new key  |
+| بدون پاسخ (خطای شبکه، Timeout)                                | ممکن است مبلغ از کارت کسر شده یا نشده باشد                               | بله                                               |
+| 2xx                                                           | انجام شد. با `Idempotent-Replayed: true`، نتیجهٔ تلاش نخست است           | خیر، رسید را نشان دهید                            |
+| 409 با کد `IDEMPOTENCY_KEY_IN_USE`                            | تلاش نخست هنوز در حال اجرا است                                            | بله، پس از `Retry-After` ثانیه                    |
+| 5xx                                                           | تلاش شکست خورد و Server کلید را آزاد کرد                                 | بله، با Backoff                                   |
+| 429                                                           | پیش از اجرای Handler Rate Limiting اعمال شده است                           | بله، پس از `Retry-After` ثانیه                    |
+| 422 `IDEMPOTENCY_KEY_REUSED`                                  | یک Bug: کلید برای Request متفاوتی دوباره استفاده شده است                 | خیر                                               |
+| هر 4xx دیگر: 400، 402 (ردشده)، 404، 409 (از پیش پرداخت‌شده)   | قطعی است. هر تلاش مجدد با این کلید همان پاسخ را می‌گیرد                  | خیر. خطا را نشان دهید؛ تلاش جدید کلید جدید می‌گیرد |
 
-Check `code`, not just the status. A 409 can also mean that the order is already paid, and that one is final.
+مقدار `code` را بررسی کنید، نه فقط Status را. کد 409 می‌تواند به این معنا نیز باشد که سفارش از پیش پرداخت شده است و آن پاسخ قطعی است.
 
-#### Store keys in PostgreSQL
+#### ذخیره‌سازی کلیدها در PostgreSQL
 
-The in-memory store isn't enough in production. Its records vanish whenever the process stops, on every deploy or replaced container, so a retry that arrives afterwards runs the payment again. And once the API runs on more than one instance, a retry that lands on another instance wouldn't find the record, and two instances could both take the lock. The records need a shared store that can "create unless it exists" atomically.
+Store درون‌حافظه‌ای در محیط Production کافی نیست. Recordهای آن هر زمان Process متوقف شود (در هر Deploy یا جایگزینی Container) ناپدید می‌شوند؛ بنابراین تلاش مجددی که پس از آن برسد پرداخت را دوباره اجرا می‌کند. علاوه‌بر این، به‌محض اجرای API روی بیش از یک نمونه، تلاش مجددی که به نمونهٔ دیگر برسد Record را پیدا نمی‌کند و دو نمونه می‌توانند هر دو Lock را بگیرند. Recordها به یک Store مشترک نیاز دارند که بتواند عمل «ایجاد در صورت نبودن» را به‌صورت Atomic انجام دهد.
 
-`@nestjs/idempotency` doesn't ship one. It defines the contract, the `IdempotencyStore` interface, and you implement it in a provider of your app, with the database or the Redis client it already has. The interface has four methods. Each one takes the record key and an owner first, and durations arrive in whole milliseconds:
+`@nestjs/idempotency` چنین Store مشترکی ارائه نمی‌کند؛ بلکه قرارداد یعنی Interface `IdempotencyStore` را تعریف می‌کند و شما آن را در یک Provider در برنامهٔ خود با پایگاه‌داده یا Redis Client موجود پیاده‌سازی می‌کنید. این Interface چهار متد دارد که هر کدام ابتدا کلید Record و یک Owner دریافت می‌کنند و مدت‌زمان‌ها برحسب میلی‌ثانیه و به‌صورت عدد صحیح ارسال می‌شوند:
 
-- `acquire(key, owner, fingerprint, lockTtl)` creates the lock, or returns the existing record: in flight, or completed with its response. It must be atomic: of any number of concurrent calls for a free key, exactly one may win.
-- `complete(key, owner, response, ttl)` turns the lock into a completed record, if `owner` still holds it.
-- `release(key, owner)` deletes the lock, if `owner` still holds it, so a retry can run the handler again.
-- `extend(key, owner, lockTtl)` resets the lock's expiry to `lockTtl` from now, if `owner` still holds it. The interceptor calls it every `lockTtl / 3` while the handler runs and its result is being stored.
+- `acquire(key, owner, fingerprint, lockTtl)` Lock را ایجاد می‌کند یا Record موجود (در حال اجرا یا تکمیل‌شده همراه با Response آن) را برمی‌گرداند. باید Atomic باشد: از میان هر تعداد فراخوانی هم‌روند برای یک کلید آزاد، فقط یکی می‌تواند Lock را بگیرد.
+- `complete(key, owner, response, ttl)` در صورتی که `owner` همچنان دارندهٔ Lock باشد، آن را به یک Record تکمیل‌شده تبدیل می‌کند.
+- `release(key, owner)` در صورتی که `owner` همچنان دارندهٔ Lock باشد، آن را حذف می‌کند تا یک تلاش مجدد بتواند Handler را دوباره اجرا کند.
+- `extend(key, owner, lockTtl)` در صورتی که `owner` همچنان دارندهٔ Lock باشد، زمان انقضای Lock را به اندازهٔ `lockTtl` از لحظهٔ فعلی تعیین می‌کند. Interceptor در طول اجرای Handler و ذخیره‌سازی نتیجهٔ آن، هر `lockTtl / 3` یک بار این متد را فراخوانی می‌کند.
 
-`owner` is a random id for each attempt, known as a fencing token. If an attempt stops renewing its lock (its instance crashed, say) and a retry takes over after `lockTtl`, the old attempt's `extend()`, `complete()` or `release()` does nothing, instead of overwriting the retry's record. So "if `owner` still holds it" has to be checked in the same atomic operation that writes: checked in a separate read first, a takeover could slip in between.
+مقدار `owner` یک شناسهٔ تصادفی برای هر تلاش است که به آن Fencing Token می‌گویند. اگر یک تلاش از تمدید Lock خود باز بماند (برای مثال نمونهٔ آن متوقف شود) و یک تلاش مجدد پس از `lockTtl` کلید را تصاحب کند، فراخوانی‌های `extend()`، `complete()` یا `release()` از تلاش قدیمی به‌جای بازنویسی Record تلاش مجدد کاری انجام نمی‌دهند. بنابراین بررسی شرط «آیا `owner` همچنان دارندهٔ Lock است؟» باید در همان عملیات Atomic نوشتن انجام شود: اگر این شرط را ابتدا با یک عملیات خواندن جداگانه بررسی کنید، ممکن است در فاصلهٔ خواندن و نوشتن، تلاش دیگری Lock را بگیرد.
 
-This section shows that store twice: first with Drizzle, which is the tutorial's path, and then, under "With TypeORM" at the end of the section, the same store for an application whose ORM is TypeORM. Take one of the two.
+در این بخش، این Store دو بار نشان داده شده است: ابتدا با Drizzle (مسیر اصلی این آموزش) و سپس زیر عنوان «با TypeORM» در پایان بخش، همان Store برای برنامه‌ای که ORM آن TypeORM است. یکی از این دو را انتخاب کنید.
 
-The store keeps its data in PostgreSQL, with Drizzle, so the records get a table in its Drizzle schema:
+فروشگاه داده‌های خود را با Drizzle در PostgreSQL نگه می‌دارد؛ بنابراین در Schema مربوط به Drizzle جدولی برای Recordها در نظر می‌گیریم:
 
 ```typescript
 @@filename(database/schema)
@@ -279,7 +279,7 @@ export const idempotencyKeys = pgTable(
 );
 ```
 
-The primary key is a SHA-256 hash of the record key, because record keys (a scope, the client's key and, for GraphQL, the field's path) can be longer than PostgreSQL allows in an index entry. The response is `json` rather than `jsonb`, because `jsonb` rejects a `\u0000` inside a string, and a response body can contain one. Generate the migration with drizzle-kit, and apply it with `npx drizzle-kit migrate` as usual:
+کلید اصلی یک Hash از نوع SHA-256 از کلید Record است، زیرا کلیدهای Record (شامل Scope، کلید Client و در GraphQL مسیر Field) می‌توانند طولانی‌تر از حد مجاز PostgreSQL برای یک ورودی Index باشند. ستون Response از نوع `json` است نه `jsonb`، زیرا `jsonb` نویسهٔ `\u0000` درون یک رشته را رد می‌کند و یک Response Body ممکن است حاوی آن باشد. Migration را با drizzle-kit بسازید و مانند همیشه با `npx drizzle-kit migrate` اعمال کنید:
 
 ```bash
 $ npx drizzle-kit generate --name=idempotency
@@ -299,7 +299,7 @@ CREATE TABLE "idempotency_keys" (
 CREATE INDEX "idempotency_keys_expires_at_idx" ON "idempotency_keys" USING btree ("expires_at");
 ```
 
-The store implements each method with Drizzle's query builder. It injects the database with `@InjectDrizzle()` from `@nestjs/drizzle`, and the constructor registers the store with `IdempotencyStorage`, a registry that `IdempotencyModule` exports:
+این Store هر متد را با Query Builder مربوط به Drizzle پیاده‌سازی می‌کند. پایگاه‌داده را با `@InjectDrizzle()` از `@nestjs/drizzle` تزریق می‌کند و Constructor، Store را در `IdempotencyStorage` (یعنی یک Registry که `IdempotencyModule` آن را Export می‌کند) ثبت می‌کند:
 
 ```typescript
 @@filename(idempotency/drizzle-idempotency.store)
@@ -434,15 +434,15 @@ function hashOf(key: string) {
 }
 ```
 
-The database is typed as `NodePgDatabase`, and the tests below cast their PGlite database to it, since the store only uses the query builder both drivers share. Each method is a single statement that PostgreSQL runs atomically, without a transaction:
+نوع پایگاه‌داده `NodePgDatabase` است و Testهای بخش بعدی، پایگاه‌دادهٔ PGlite خود را به آن Cast می‌کنند، زیرا Store تنها از Query Builder مشترک هر دو Driver استفاده می‌کند. هر متد یک دستور واحد است که PostgreSQL بدون نیاز به Transaction به‌صورت Atomic اجرا می‌کند:
 
-- `acquire()` inserts the lock, or takes over an expired row, with one `INSERT ... ON CONFLICT DO UPDATE ... WHERE expires_at <= now`. When several callers race for a key, PostgreSQL lets one of them write and checks the `WHERE` again for the others against the winner's row, so they get no row back and read the winner's lock instead. If that row disappears in between (released, or expired), `acquire()` goes round again.
-- `complete()`, `extend()` and `release()` check the owner, and that the lock hasn't expired, in the `WHERE` of the statement that writes. They count the rows that `returning()` gives back, which works the same on every Drizzle driver.
-- Expired rows are ignored at once, and the next request with the same key reuses its row. To delete the rest, call `prune()` from a scheduled job, for example with `@Interval()` from `@nestjs/schedule`. It checks the expiry again in the `DELETE` itself, so a row that a retry took over in the meantime stays.
+- `acquire()` Lock را درج می‌کند یا یک ردیف منقضی‌شده را با یک `INSERT ... ON CONFLICT DO UPDATE ... WHERE expires_at <= now` تصاحب می‌کند. هنگامی که چند فراخوانی‌کننده برای یک کلید رقابت کنند، PostgreSQL به یکی اجازهٔ نوشتن می‌دهد و شرط `WHERE` را برای بقیه در برابر ردیف برنده دوباره بررسی می‌کند؛ بنابراین هیچ ردیفی دریافت نمی‌کنند و به‌جای آن Lock برنده را می‌خوانند. اگر آن ردیف در این میان ناپدید شود (آزاد یا منقضی شود)، `acquire()` دوباره چرخه را تکرار می‌کند.
+- `complete()`، `extend()` و `release()` در بخش `WHERE` دستور نوشتن، Owner و منقضی نشدن Lock را بررسی می‌کنند و تعداد ردیف‌های بازگشتی از `returning()` را می‌شمارند که روی تمام Driverهای Drizzle یکسان کار می‌کند.
+- ردیف‌های منقضی‌شده بلافاصله نادیده گرفته می‌شوند و Request بعدی با همان کلید از ردیف آن دوباره استفاده می‌کند. برای حذف بقیه، `prune()` را از یک Job زمان‌بندی‌شده (برای مثال با `@Interval()` از `@nestjs/schedule`) فراخوانی کنید. این متد در خود `DELETE` دوباره انقضا را بررسی می‌کند تا ردیفی که در این میان توسط یک تلاش مجدد تصاحب شده باقی بماند.
 
-Expiry times come from each instance's clock (`Date.now()`), so keep the clocks in sync, as NTP does. Every idempotent request adds one or two statements to the connection pool, plus an `UPDATE` every `lockTtl / 3` while its handler runs.
+زمان‌های انقضا از ساعت هر نمونه (`Date.now()`) می‌آیند؛ بنابراین ساعت‌ها را همگام نگه دارید (کاری که NTP انجام می‌دهد). هر Request از نوع Idempotent یک یا دو دستور به Connection Pool اضافه می‌کند، به‌علاوهٔ یک `UPDATE` هر `lockTtl / 3` در طول اجرای Handler آن.
 
-The store is an ordinary provider. Register the database with `DrizzleModule` (see [Drizzle](/data/drizzle)), and add the store to the providers of `AppModule`:
+این Store یک Provider معمولی است. پایگاه‌داده را با `DrizzleModule` ثبت کنید (بخش [Drizzle](/data/drizzle) را ببینید) و Store را به Providerهای `AppModule` اضافه کنید:
 
 ```typescript
 @@filename(app.module)
@@ -470,15 +470,15 @@ import { OrdersModule } from './orders/orders.module.js';
 export class AppModule {}
 ```
 
-> info **Hint** The app reads `DATABASE_URL`, and, once receipts are encrypted, `IDEMPOTENCY_KEYS`, from `process.env`. An application loads its environment through `@nestjs/config`, with a validation schema that stops startup when a variable is missing, and injects `ConfigService` into these factories instead.
+> info **نکته** برنامه مقادیر `DATABASE_URL` و پس از رمزنگاری رسیدها، `IDEMPOTENCY_KEYS` را از `process.env` می‌خواند. یک برنامهٔ واقعی Environment Variableهای خود را از طریق `@nestjs/config` و با یک Schema اعتبارسنجی بارگذاری می‌کند تا در صورت نبودن هر متغیر، راه‌اندازی را متوقف کند، و به‌جای آن `ConfigService` را به این Factoryها تزریق می‌کند.
 
-At startup, the module logs the store it uses, `IdempotencyStorage: DrizzleIdempotencyStore`, and then it stops taking registrations:
+هنگام راه‌اندازی، Module نام Store مورد استفاده را Log می‌کند (`IdempotencyStorage: DrizzleIdempotencyStore`) و پس از آن دیگر ثبت جدیدی نمی‌پذیرد:
 
-- An app has one store. A second `registerSource()` call throws, naming both classes.
-- Register from the constructor of a singleton provider. The registry locks when `IdempotencyModule` initializes, so a store that registers later (from a lifecycle hook, per request, or in a lazy-loaded module) throws instead of being silently ignored.
-- Without a registered store, the module keeps records in memory. In production (`NODE_ENV=production`), it refuses to start that way, unless you set `allowInMemoryStorage: true`, which accepts that every restart or deploy forgets the records.
+- هر برنامه یک Store دارد. فراخوانی دوم `registerSource()` با نام بردن از هر دو کلاس خطا پرتاب می‌کند.
+- Store را در Constructor یک Provider از نوع Singleton ثبت کنید. Registry هنگام مقداردهی اولیهٔ `IdempotencyModule` قفل می‌شود؛ بنابراین اگر Store را دیرتر ثبت کنید (از یک Lifecycle Hook، به‌ازای هر Request یا در یک Lazy-Loaded Module) به‌جای اینکه ثبت آن بی‌سروصدا نادیده گرفته شود، خطا دریافت می‌کنید.
+- بدون یک Store ثبت‌شده، Module Recordها را در حافظه نگه می‌دارد. در محیط Production (`NODE_ENV=production`) از شروع به این شکل خودداری می‌کند، مگر اینکه `allowInMemoryStorage: true` را تنظیم کنید که به معنای پذیرش از دست رفتن Recordها در هر راه‌اندازی مجدد یا Deploy است.
 
-Every store is tested with the same contract suite, which `@nestjs/idempotency/testing` exports as plain test cases for any test runner. It covers each method, the owner checks, expiry, and, with `concurrent`, the races that a store that reads and then writes gets wrong. The example project runs it against this store on PGlite, and on PostgreSQL through a `pg` pool, where 32 callers race for each key on up to 16 connections:
+برای آزمایش همهٔ Storeها از یک مجموعهٔ Contract Test استفاده می‌شود که `@nestjs/idempotency/testing` آن را به‌صورت Test Caseهای ساده برای هر Test Runner Export می‌کند. این مجموعه تمام متد‌ها، بررسی‌های Owner، انقضا و با گزینهٔ `concurrent`، Race Conditionهایی را پوشش می‌دهد که یک Store با الگوی خواندن و سپس نوشتن در آن‌ها خطا می‌کند. پروژهٔ نمونه آن را روی این Store در PGlite و در PostgreSQL از طریق یک `pg` Pool اجرا می‌کند، جایی که 32 فراخوانی‌کننده روی حداکثر 16 اتصال برای هر کلید رقابت می‌کنند:
 
 ```typescript
 @@filename(test/step-3.drizzle-store.spec)
@@ -521,7 +521,7 @@ describe('DrizzleIdempotencyStore on PGlite', () => {
 });
 ```
 
-**With TypeORM.** The same store for an application whose ORM is TypeORM, on the same table. Drizzle stays the tutorial's path: take this store instead of the one above, not next to it. The table is an entity, and every column states its type, so that the TypeORM CLI, which loads it without decorator metadata, sees the same schema as the application:
+**با TypeORM.** اگر ORM برنامهٔ شما TypeORM است، می‌توانید همان Store را روی همان جدول پیاده‌سازی کنید. در ادامهٔ آموزش همچنان از Drizzle استفاده می‌کنیم. این Store جایگزین Store قبلی است و نباید هر دو را با هم به کار ببرید. جدول یک Entity است و هر ستون نوع خود را صریح اعلام می‌کند تا TypeORM CLI (که آن را بدون Decorator Metadata بارگذاری می‌کند) همان Schema برنامه را ببیند:
 
 ```typescript
 @@filename(typeorm/idempotency-key.entity)
@@ -566,7 +566,7 @@ export class IdempotencyKeyEntity {
 }
 ```
 
-TypeORM returns a `bigint` column as a string, so a transformer reads `expiresAt` back as a number. The response column is typed `object` rather than `IdempotencyStoredPayload`, because the payload's `unknown` body doesn't fit TypeORM's insert types; the store casts it when it reads a record. The TypeORM CLI and `TypeOrmModule` share one set of options, in a data source file:
+TypeORM ستون `bigint` را به‌صورت رشته برمی‌گرداند؛ بنابراین یک Transformer مقدار `expiresAt` را به‌صورت عدد می‌خواند. نوع ستون Response به‌جای `IdempotencyStoredPayload` برابر `object` است، زیرا Body از نوع `unknown` در Payload با Typeهای مورد استفادهٔ TypeORM برای عملیات Insert سازگار نیست؛ Store هنگام خواندن یک Record آن را Cast می‌کند. TypeORM CLI و `TypeOrmModule` یک مجموعه گزینهٔ مشترک در فایل Data Source دارند:
 
 ```typescript
 @@filename(typeorm/data-source)
@@ -586,7 +586,7 @@ export const dataSourceOptions = {
 export default new DataSource(dataSourceOptions);
 ```
 
-Generate the migration from the entity, apply it, and check that the entity and the database agree. The CLI needs a TypeScript loader for the data source file; this uses `tsx`:
+Migration را از روی Entity بسازید، اعمال کنید و بررسی کنید که Entity و پایگاه‌داده با هم منطبق‌اند. CLI به یک TypeScript Loader برای فایل Data Source نیاز دارد؛ در اینجا از `tsx` استفاده شده است:
 
 ```bash
 $ npx tsx ./node_modules/typeorm/cli.js migration:generate src/typeorm/migrations/Idempotency -d src/typeorm/data-source.ts --pretty
@@ -596,7 +596,7 @@ $ npx tsx ./node_modules/typeorm/cli.js migration:generate src/typeorm/migration
 No changes in database schema were found
 ```
 
-The migration it wrote, `1790321611502-Idempotency.ts`, is the `CREATE TABLE` and `CREATE INDEX` statements of the Drizzle migration, and `migrations` in the data source lists it. Now the store, under the same rules as the Drizzle one:
+Migration تولیدشده یعنی `1790321611502-Idempotency.ts` همان دستورات `CREATE TABLE` و `CREATE INDEX` در Migration مربوط به Drizzle است و `migrations` در Data Source آن را فهرست می‌کند. اکنون Store، با همان قواعد Store مربوط به Drizzle:
 
 ```typescript
 @@filename(typeorm/typeorm-idempotency.store)
@@ -725,11 +725,11 @@ function hashOf(key: string) {
 }
 ```
 
-- **`acquire()`** is the same `INSERT ... ON CONFLICT DO UPDATE ... WHERE expires_at <= now`, through the insert query builder: `orUpdate()` lists the columns a takeover overwrites, its `overwriteCondition` option is the `WHERE`, and `returning()` gives back a row only to the caller that wrote.
-- **`complete()`, `extend()` and `release()`** are `update()` and `delete()` on the entity manager, with the owner and `MoreThan(now)` in their criteria, and they read `affected`. Never `save()`: it reads the row first, so a takeover could slip in between.
-- **`prune()`** builds the subquery that picks the expired rows with a select query builder, and puts its SQL in the `WHERE` of the `DELETE`, next to the expiry check.
+- **`acquire()`** همان `INSERT ... ON CONFLICT DO UPDATE ... WHERE expires_at <= now` از طریق Insert Query Builder است: `orUpdate()` ستون‌هایی را که هنگام تصاحب ردیف بازنویسی می‌شوند فهرست می‌کند، گزینهٔ `overwriteCondition` آن همان شرط `WHERE` است و `returning()` فقط برای فراخوانی‌کننده‌ای ردیف برمی‌گرداند که عملیات نوشتن را انجام داده است.
+- **`complete()`، `extend()` و `release()`** از متد‌های `update()` و `delete()` در Entity Manager استفاده می‌کنند، Owner و `MoreThan(now)` را در شرط‌ها می‌گنجانند و مقدار `affected` را می‌خوانند. هرگز از `save()` استفاده نکنید: ابتدا ردیف را می‌خواند و ممکن است در فاصلهٔ خواندن و نوشتن، تلاش دیگری ردیف را تصاحب کند.
+- **`prune()`** Subquery مربوط به انتخاب ردیف‌های منقضی‌شده را با یک Select Query Builder می‌سازد و SQL آن را در `WHERE` مربوط به `DELETE` کنار بررسی انقضا قرار می‌دهد.
 
-The store injects the `DataSource` that `TypeOrmModule` provides. Register the module with the data source's options in place of `DrizzleModule`, and the store in place of `DrizzleIdempotencyStore`:
+این Store، `DataSource` ارائه‌شده توسط `TypeOrmModule` را تزریق می‌کند. Module را با گزینه‌های Data Source به‌جای `DrizzleModule` و این Store را به‌جای `DrizzleIdempotencyStore` ثبت کنید:
 
 ```typescript
 @@filename(typeorm/app.module)
@@ -758,7 +758,7 @@ import { TypeOrmIdempotencyStore } from './typeorm-idempotency.store.js';
 export class AppModule {}
 ```
 
-The contract suite runs on it unchanged. TypeORM connects through `pg`, so the suite needs a PostgreSQL server and is skipped without one. One more case checks that the entity and the migration agree, which is what `migration:generate --check` checks:
+مجموعهٔ Contract Test بدون تغییر روی آن اجرا می‌شود. TypeORM از طریق `pg` متصل می‌شود؛ بنابراین مجموعه به یک PostgreSQL Server نیاز دارد و در نبود آن اجرا نمی‌شود. یک Test دیگر نیز بررسی می‌کند که Entity و Migration با هم منطبق باشند، دقیقاً همان کاری که `migration:generate --check` انجام می‌دهد:
 
 ```typescript
 @@filename(test/typeorm-idempotency.store.spec)
@@ -809,15 +809,15 @@ describe.skipIf(!postgres)(`TypeOrmIdempotencyStore on PostgreSQL${postgres ? ''
 });
 ```
 
-`startPostgres()` is a test helper that creates a throwaway database on a PostgreSQL server, or skips the suite without one. The example also runs two instances of the TypeORM `AppModule` on one database, one charging while the other answers 409.
+`startPostgres()` یک Helper برای Test است که یک پایگاه‌دادهٔ موقت روی PostgreSQL Server می‌سازد یا بدون آن از اجرای مجموعه صرف‌نظر می‌کند. مثال همچنین دو نمونه از `AppModule` مربوط به TypeORM را روی یک پایگاه‌داده اجرا می‌کند، به‌طوری که یکی مبلغ را کسر می‌کند و دیگری پاسخ 409 می‌دهد.
 
-> info **Hint** Using Prisma? [The store contract](/reliability/idempotency#the-store-contract), after the tutorial, shows how Prisma expresses these statements. Check your store with the same suite.
+> info **نکته** از Prisma استفاده می‌کنید؟ بخش [قرارداد Store](/reliability/idempotency#قرارداد-store) پس از آموزش، نحوهٔ بیان این دستورات در Prisma را نشان می‌دهد. Store خود را با همان مجموعه بررسی کنید.
 
-#### Store keys in Redis instead
+#### ذخیره‌سازی کلیدها در Redis به‌جای PostgreSQL
 
-If your API already runs Redis, it can keep the records there instead of in PostgreSQL. Redis suits this store well: a record is a small hash that Redis expires on its own, so there's no pruning job, and a hot key, such as a client retrying one payment every second, costs a round trip to memory instead of a row lock in the primary database. The price is a second store to run, protect and back up, and Redis has to be configured never to evict the records (see the production checklist).
+اگر API شما از قبل از Redis استفاده می‌کند، می‌تواند به‌جای PostgreSQL Recordها را در آنجا نگه دارد. Redis برای این Store بسیار مناسب است: هر Record یک Hash کوچک است که Redis به‌طور خودکار منقضی می‌کند (بنابراین نیازی به Job پاک‌سازی نیست)، و برای دسترسی به کلیدهای پرترافیک، به‌جای گرفتن Row Lock در پایگاه‌دادهٔ اصلی، تنها یک رفت‌وبرگشت به حافظه لازم است. نمونهٔ چنین کلیدی، کلیدی است که Client هنگام تلاش مجدد برای یک پرداخت، هر ثانیه می‌فرستد. هزینهٔ آن، نگهداری، محافظت و پشتیبان‌گیری از یک Store دوم است و Redis باید طوری پیکربندی شود که هرگز Recordها را Evict نکند (چک‌لیست Production را ببینید).
 
-Each method is one Lua script, which Redis runs atomically:
+هر متد یک Lua Script واحد است که Redis به‌صورت Atomic اجرا می‌کند:
 
 ```typescript
 @@filename(idempotency/redis-idempotency.store)
@@ -930,9 +930,9 @@ export class RedisIdempotencyStore implements IdempotencyStore {
 }
 ```
 
-Each record is a hash at `idem:<scope>:<key>`, with the fields `state`, `fp` (the fingerprint), `owner` and `resp` (the stored response as JSON). The hash expires on its own: `lockTtl` after the last renewal while it's in flight, and after `ttl` once it's completed, so no cleanup job is needed. Each script touches a single key, so the store also works with Redis Cluster. Redis runs a script atomically, but it doesn't undo the script's writes when a later command fails. `PEXPIRE`, for one, rejects a fraction of a millisecond, and failing after the `HSET`, it would leave a lock that never expires. That's why the interceptor hands the store whole milliseconds.
+هر Record یک Hash در نشانی `idem:<scope>:<key>` با Fieldهای `state`، `fp` (Fingerprint)، `owner` و `resp` (Response ذخیره‌شده به‌صورت JSON) است. این Hash به‌صورت خودکار منقضی می‌شود: اگر پردازش هنوز ادامه داشته باشد، `lockTtl` پس از آخرین تمدید و اگر تمام شده باشد، `ttl` پس از اتمام پردازش؛ بنابراین نیازی به Job پاک‌سازی نیست. هر Script فقط با یک کلید کار می‌کند، بنابراین Store با Redis Cluster نیز کار می‌کند. Redis یک Script را به‌صورت Atomic اجرا می‌کند، اما هنگامی که دستور بعدی شکست بخورد، تغییرات قبلی Script را لغو نمی‌کند. برای نمونه `PEXPIRE` مقادیر کسری میلی‌ثانیه را نمی‌پذیرد و اگر پس از `HSET` شکست بخورد، یک Lock بدون انقضا باقی می‌گذارد. به همین دلیل Interceptor زمان را برحسب میلی‌ثانیه و به‌صورت عدد صحیح به Store می‌دهد.
 
-Nest injects the Redis client, and the constructor registers the store, as in the PostgreSQL store. An app has one store, so `RedisIdempotencyStore` takes the place of the other one in `AppModule`:
+Nest، Redis Client را تزریق می‌کند و Constructor، Store را ثبت می‌کند، دقیقاً مانند Store مربوط به PostgreSQL. هر برنامه یک Store دارد؛ بنابراین `RedisIdempotencyStore` در `AppModule` جایگزین Store قبلی می‌شود:
 
 ```typescript
 @@filename(app.module)
@@ -956,9 +956,9 @@ import { RedisModule } from './redis/redis.module.js';
 export class AppModule {}
 ```
 
-`RedisModule` stands for your app's Redis module: a global module that provides an ioredis client under the `REDIS` token, for example with `useFactory: () => new Redis(process.env.REDIS_URL!)`, and closes it with `quit()` in its `onApplicationShutdown()`, after the package has finished the requests in flight. `RedisClient` asks for nothing but `eval()`, which an ioredis `Redis` instance provides as is. At startup, the log line reads `IdempotencyStorage: RedisIdempotencyStore`, and the registry's rules from the PostgreSQL store apply: one store, registered from a constructor.
+`RedisModule` نماد Redis Module برنامهٔ شما است: یک Module سراسری که یک Client از ioredis را زیر Token `REDIS` (برای مثال با `useFactory: () => new Redis(process.env.REDIS_URL!)`) فراهم می‌کند و آن را در `onApplicationShutdown()` پس از اینکه پکیج پردازش Requestهای در جریان را به پایان رساند، با `quit()` می‌بندد. `RedisClient` فقط به `eval()` نیاز دارد و نمونهٔ `Redis` در ioredis این متد را بدون نیاز به تغییر در اختیار می‌گذارد. هنگام راه‌اندازی، خط Log عبارت `IdempotencyStorage: RedisIdempotencyStore` را نشان می‌دهد و قواعد Registry از Store مربوط به PostgreSQL اعمال می‌شوند: یک Store، ثبت‌شده در Constructor.
 
-The example project runs the contract suite against this store too:
+پروژهٔ نمونه مجموعهٔ Contract Test را روی این Store نیز اجرا می‌کند:
 
 ```typescript
 @@filename(test/step-4.redis-store.spec)
@@ -980,15 +980,15 @@ describe('RedisIdempotencyStore, the IdempotencyStore contract (on FakeRedis)', 
 });
 ```
 
-> info **Hint** This tutorial's example project has no Redis server, so its tests run the store against an in-process fake that implements the same four scripts in JavaScript. That covers the store's logic and the way it reads replies, but not the Lua itself. Run the contract suite against a real Redis, for example in a container, before you rely on the store. Without `advanceTime`, the suite waits for real expiry, which takes about ten seconds.
+> info **نکته** پروژهٔ نمونهٔ این آموزش Redis Server ندارد؛ بنابراین در Testها، Store را با یک Fake در همان Process آزمایش می‌کنند. این Fake همان چهار Script را با JavaScript پیاده‌سازی می‌کند. این کار منطق Store و نحوهٔ خواندن پاسخ‌ها را پوشش می‌دهد، اما خود Lua را نه. پیش از اتکا به این Store، مجموعهٔ Contract Test را روی یک Redis واقعی (برای مثال در یک Container) اجرا کنید. بدون `advanceTime`، مجموعه منتظر انقضای واقعی می‌ماند که حدود ده ثانیه طول می‌کشد.
 
-The remaining steps show `DrizzleIdempotencyStore` in their module listings. With Redis, register `RedisIdempotencyStore` in its place: encryption, the shipping service and the tuning options work the same, and with encryption on, the `resp` field holds the sealed envelope instead of the `response` column.
+در نمونه‌کدهای Module در ادامهٔ آموزش از `DrizzleIdempotencyStore` استفاده می‌شود. با Redis، به‌جای آن `RedisIdempotencyStore` را ثبت کنید: رمزنگاری، Service ارسال و گزینه‌های تنظیم دقیقاً یکسان کار می‌کنند و با فعال بودن رمزنگاری، Field `resp` به‌جای ستون `response` Envelope رمزنگاری‌شده را نگه می‌دارد.
 
-#### Encrypt stored receipts
+#### رمزنگاری رسیدهای ذخیره‌شده
 
-The stored response is the whole receipt: the payment provider's receipt id, the amount, and the card's last four digits. They sit in `idempotency_keys` in plain text, in every backup and every dump of the database, so encrypt the records at rest.
+Response ذخیره‌شده کل رسید است: شناسهٔ رسید ارائه‌دهندهٔ پرداخت، مبلغ و چهار رقم آخر کارت. این اطلاعات در جدول `idempotency_keys` به‌صورت متن ساده، در هر نسخهٔ پشتیبان و هر Dump از پایگاه‌داده قرار می‌گیرند؛ بنابراین Recordها را در حالت سکون رمزنگاری کنید.
 
-The encryption keys are secrets that the app should read when it starts, not when `app.module.ts` is imported, so switch to `forRootAsync()`. The store stays as it is, a provider of `AppModule` that registers itself, and the factory returns the options:
+کلیدهای رمزنگاری Secretهایی هستند که بهتر است برنامه آن‌ها را هنگام راه‌اندازی بخواند و از خواندنشان هنگام Import شدن `app.module.ts` بپرهیزد. به همین دلیل از `forRootAsync()` استفاده کنید. Store تغییری نمی‌کند و همچنان یک Provider در `AppModule` است که خودش را ثبت می‌کند. Factory هم گزینه‌ها را برمی‌گرداند:
 
 ```typescript
 @@filename(app.module)
@@ -1003,27 +1003,27 @@ IdempotencyModule.forRootAsync({
 }),
 ```
 
-Generate a key with `openssl rand -base64 32`, and store it in your secret manager as `IDEMPOTENCY_KEYS`. With encryption on, the `response` column holds a sealed envelope, `v1.<keyId>.<iv>.<ciphertext>.<tag>`, instead of the receipt:
+یک کلید با `openssl rand -base64 32` بسازید و آن را با نام `IDEMPOTENCY_KEYS` در Secret Manager خود ذخیره کنید. با فعال بودن رمزنگاری، ستون `response` به‌جای رسید، یک Envelope رمزنگاری‌شده به شکل `v1.<keyId>.<iv>.<ciphertext>.<tag>` نگه می‌دارد:
 
-- Records are encrypted with AES-256-GCM, with a random IV for each record.
-- The fingerprint stays in plain text. The store has to compare it, and it's a hash anyway.
-- The record key is authenticated along with the data, so a record copied under another user's key fails to open instead of replaying there.
-- While encryption is on, plain-text records are rejected, so nobody with write access to the table can plant a response.
-- A string key must be at least 32 characters, and it's expanded with HKDF-SHA256. That's fine for a random secret like the one above, but it isn't a password hash, so don't use a password that a person chose. A shorter key, or one with spaces around it (`IDEMPOTENCY_KEYS=new, old` splits into a second key that starts with a space), stops the app at startup, with an error that names it.
+- Recordها با AES-256-GCM و یک IV تصادفی به‌ازای هر Record رمزنگاری می‌شوند.
+- Fingerprint به‌صورت متن ساده باقی می‌ماند. Store باید آن را مقایسه کند و در هر حال یک Hash است.
+- اصالت کلید Record همراه با داده‌ها بررسی می‌شود. بنابراین اگر Record را زیر کلید کاربر دیگری کپی کنید، رمزگشایی آن شکست می‌خورد و برای آن کاربر Replay نمی‌شود.
+- تا زمانی که رمزنگاری فعال است، Recordهای متن ساده رد می‌شوند تا هیچ‌کس با دسترسی نوشتن به جدول نتواند یک Response جعلی درج کند.
+- یک کلید رشته‌ای باید دست‌کم 32 کاراکتر باشد و با HKDF-SHA256 بسط داده می‌شود. این روش برای یک Secret تصادفی مانند مورد بالا مناسب است، اما Password Hash نیست؛ بنابراین از رمز عبوری که یک انسان انتخاب کرده استفاده نکنید. اگر کلید کوتاه‌تر باشد یا در ابتدا یا انتهای آن فاصله باشد، راه‌اندازی برنامه با خطایی که کلید مشکل‌دار را مشخص می‌کند متوقف می‌شود (برای مثال، در `IDEMPOTENCY_KEYS=new, old` کلید دوم با فاصله شروع می‌شود).
 
-Turn encryption on before the endpoint stores its first record. It changes the record format both ways: a plain-text record stored before the switch, like a sealed record after encryption is turned off, fails to open until it expires, and its replays get the 500 described below.
+رمزنگاری را پیش از ذخیره شدن نخستین Record در Endpoint فعال کنید. این تنظیم قالب Record را در هر دو جهت تغییر می‌دهد: با فعال کردن رمزنگاری، Recordهایی که قبلاً به‌صورت متن ساده ذخیره شده‌اند دیگر خوانده نمی‌شوند. با غیرفعال کردن آن نیز Recordهای رمزنگاری‌شده خوانده نمی‌شوند. در هر دو حالت، تا زمان انقضای این Recordها، تلاش برای Replay آن‌ها به خطای 500 می‌انجامد که در ادامه توضیح می‌دهیم.
 
-To rotate the key without breaking replays:
+برای چرخش کلید بدون ایجاد اختلال در Replayها:
 
-1. Generate a new key and deploy `IDEMPOTENCY_KEYS=old-key,new-key`. Instances still seal records with the old key, but they can open records sealed with the new one.
-2. Once every instance runs that configuration, deploy `IDEMPOTENCY_KEYS=new-key,old-key`. New records are sealed with the new key, and old records still open. During the rolling deploy, instances that haven't restarted yet can already open the new records, thanks to the first step.
-3. When `ttl` has passed (48 hours, see [Tune TTLs and failure handling](/reliability/idempotency#tune-ttls-and-failure-handling)), every record sealed with the old key has expired. Deploy `IDEMPOTENCY_KEYS=new-key`.
+1. کلید جدیدی بسازید و `IDEMPOTENCY_KEYS=old-key,new-key` را Deploy کنید. نمونه‌ها همچنان Recordها را با کلید قدیمی رمزنگاری می‌کنند، اما می‌توانند Recordهای رمزنگاری‌شده با کلید جدید را رمزگشایی کنند.
+2. پس از اینکه تمام نمونه‌ها با این پیکربندی اجرا شدند، `IDEMPOTENCY_KEYS=new-key,old-key` را Deploy کنید. Recordهای جدید با کلید جدید رمزنگاری می‌شوند و Recordهای قدیمی همچنان قابل رمزگشایی‌اند. در طول Rolling Deploy، نمونه‌هایی که هنوز راه‌اندازی مجدد نشده‌اند به‌دلیل اجرای گام اول می‌توانند Recordهای جدید را رمزگشایی کنند.
+3. پس از سپری شدن `ttl` (48 ساعت؛ بخش [تنظیم TTLها و مدیریت خطا](/reliability/idempotency#تنظیم-ttlها-و-مدیریت-خطا) را ببینید)، تمام Recordهای رمزنگاری‌شده با کلید قدیمی منقضی شده‌اند. `IDEMPOTENCY_KEYS=new-key` را Deploy کنید.
 
-If you remove a key too early, replays of records sealed with it **fail closed**. The client gets a 500 `IDEMPOTENCY_RECORD_UNREADABLE` error, the failure is logged, and the handler doesn't run again: the record proves that the card was already charged, so running the handler could charge it twice. The error stops when the record expires.
+اگر کلیدی را زودتر از موعد حذف کنید، هنگام Replay کردن Recordهای رمزنگاری‌شده با آن کلید، سیستم به شیوهٔ **Fail-Closed** عمل می‌کند. Client خطای 500 با کد `IDEMPOTENCY_RECORD_UNREADABLE` می‌گیرد، شکست Log می‌شود و Handler دوباره اجرا نمی‌شود: وجود Record نشان می‌دهد که مبلغ قبلاً از کارت کسر شده است و اجرای مجدد Handler ممکن است باعث شود مبلغ دوباره کسر شود. این خطا با منقضی شدن Record برطرف می‌شود.
 
-#### Pay through GraphQL
+#### پرداخت از طریق GraphQL
 
-The store's website pays through a GraphQL mutation. Register `GraphQLModule` in `AppModule`:
+وب‌سایت فروشگاه از طریق یک GraphQL Mutation پرداخت انجام می‌دهد. `GraphQLModule` را در `AppModule` ثبت کنید:
 
 ```typescript
 @@filename(app.module)
@@ -1033,7 +1033,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-Then add the mutation to the orders resolver, next to its queries. In GraphQL, the key can come from the `Idempotency-Key` header, as with REST, or from an argument. An argument puts the key in the schema, where code generators and reviewers can see it. It also suits GraphQL clients, which usually set headers once per connection rather than per operation. `@Idempotent()` reads a mutation's `idempotencyKey` argument when it has one, and the header otherwise, so the resolver only has to declare the argument:
+سپس Mutation را کنار Queryهای Orders Resolver اضافه کنید. در GraphQL، کلید می‌تواند مانند REST از Header `Idempotency-Key` یا از یک Argument بیاید. یک Argument کلید را در Schema قرار می‌دهد، جایی که Code Generatorها و بازبین‌ها آن را می‌بینند. همچنین برای GraphQL Clientها مناسب‌تر است که معمولاً Headerها را به‌جای هر Operation، یک بار به‌ازای هر اتصال تنظیم می‌کنند. `@Idempotent()` در صورت وجود Argument `idempotencyKey` روی Mutation آن را می‌خواند و در غیر این صورت از Header استفاده می‌کند؛ بنابراین Resolver تنها کافی است این Argument را اعلان کند:
 
 ```typescript
 @@filename(orders/orders.resolver)
@@ -1049,7 +1049,7 @@ payOrder(
 }
 ```
 
-`PayOrderDto` is the class the REST endpoint uses, with `@InputType()` and `@Field()` added, and `PaymentReceipt` is an `@ObjectType()` with the receipt's fields. The resolver uses the same `AuthGuard`, which reads the request from the GraphQL context. The module's `scope` receives that same request, so keys are per user here too. The argument is a non-null `String`, so GraphQL validation already rejects an operation without it:
+`PayOrderDto` همان کلاسی است که REST Endpoint از آن استفاده می‌کند، با این تفاوت که `@InputType()` و `@Field()` به آن اضافه شده‌اند. `PaymentReceipt` یک `@ObjectType()` با Fieldهای رسید است. Resolver از همان `AuthGuard` استفاده می‌کند که Request را از GraphQL Context می‌خواند. `scope` در Module نیز همان Request را می‌گیرد، بنابراین کلیدها در اینجا نیز به‌ازای هر کاربر هستند. این Argument یک `String` غیر Null است؛ بنابراین اعتبارسنجی GraphQL از پیش هر Operation بدون آن را رد می‌کند:
 
 ```graphql
 mutation PayOrder($orderId: ID!, $paymentMethod: String!, $key: String!) {
@@ -1062,9 +1062,9 @@ mutation PayOrder($orderId: ID!, $paymentMethod: String!, $key: String!) {
 }
 ```
 
-A retry with the same variables returns the stored `payOrder` result, with the same types the resolver returned, so a `Date` field replays as a `Date`. The record key gets the field's path appended, as in `usr_alice:<key>:payOrder`, because one operation can contain several mutations. Each field is stored and replayed on its own, and aliases are part of the path, so a retry must send the same document.
+تلاش مجدد با همان متغیرها نتیجهٔ ذخیره‌شدهٔ `payOrder` را با همان Typeهایی که Resolver برگردانده بازمی‌گرداند؛ بنابراین یک Field از نوع `Date` به‌صورت `Date` Replay می‌شود. مسیر Field به انتهای کلید Record اضافه می‌شود (مانند `usr_alice:<key>:payOrder`)، زیرا یک Operation می‌تواند شامل چندین Mutation باشد. هر Field به‌طور مجزا ذخیره و Replay می‌شود و Aliasها بخشی از مسیر هستند؛ بنابراین تلاش مجدد باید همان Document را ارسال کند.
 
-A rejection is an error on that field, not an HTTP status. The response is still a 200, because other fields in the same operation may have succeeded, and the status and the retry delay are in `extensions` (`locations` omitted):
+هر رد شدن، خطایی روی همان Field است نه یک HTTP Status. Response همچنان 200 است، زیرا سایر Fieldها در همان Operation ممکن است موفق شده باشند، و Status و زمان انتظار تلاش مجدد در `extensions` قرار دارند (`locations` حذف شده است):
 
 ```json
 {
@@ -1083,13 +1083,13 @@ A rejection is an error on that field, not an HTTP status. The response is still
 }
 ```
 
-For the same reason, GraphQL replays don't set the `Idempotent-Replayed` header.
+به همین دلیل، Replayهای GraphQL Header `Idempotent-Replayed` را تنظیم نمی‌کنند.
 
-#### Deduplicate order.paid events
+#### جلوگیری از پردازش تکراری Eventهای order.paid
 
-After a payment, `OrdersService` emits an `order.paid` event, and the shipping service arranges a courier. In practice, events are delivered at least once. A publisher that retries after a timeout, or a broker (RabbitMQ, Kafka, NATS JetStream) that redelivers an unacknowledged message, can deliver the same event twice, and the customer gets two parcels.
+پس از پرداخت، `OrdersService` یک Event `order.paid` منتشر می‌کند و Service ارسال پیک را هماهنگ می‌کند. در عمل، Eventها دست‌کم یک بار تحویل داده می‌شوند. یک Publisher که پس از Timeout دوباره تلاش می‌کند، یا یک Broker (مانند RabbitMQ، Kafka، NATS JetStream) که پیام Acknowledge نشده را دوباره تحویل می‌دهد، می‌تواند همان Event را دو بار ارسال کند و مشتری دو بسته دریافت کند.
 
-Deduplicating events needs an id that's the same for every delivery of an event, so it's derived from the data rather than generated on each send. An order is paid once, so `OrdersService` uses `order-paid:` followed by the order id. Mark the [event handler](/microservices/basics#event-based) with `@Idempotent()`, and point `keyFrom` at that id:
+برای جلوگیری از پردازش تکراری Eventها به شناسه‌ای نیاز دارید که در هر بار تحویل یک Event ثابت بماند. به همین دلیل، شناسه را از داده‌ها استخراج می‌کنیم و در هر ارسال شناسهٔ جدیدی نمی‌سازیم. هر سفارش یک بار پرداخت می‌شود؛ بنابراین `OrdersService` از `order-paid:` به‌همراه شناسهٔ سفارش استفاده می‌کند. [Event Handler](/microservices/basics#event-based) را با `@Idempotent()` علامت‌گذاری کنید و `keyFrom` را روی آن شناسه تنظیم کنید:
 
 ```typescript
 @@filename(shipping/shipping.controller)
@@ -1115,9 +1115,9 @@ export class ShippingController {
 }
 ```
 
-By default, microservice handlers read the key from the payload's `idempotencyKey` property, then from a transport header named by the `header` option. Here, `keyFrom` reads `eventId` instead, and `required: true` rejects events that don't have one.
+به‌صورت پیش‌فرض، Microservice Handlerها کلید را از Property `idempotencyKey` در Payload و سپس از Transport Header نام‌گذاری‌شده توسط گزینهٔ `header` می‌خوانند. در اینجا، `keyFrom` به‌جای آن `eventId` را می‌خواند و `required: true` Eventهایی را که فاقد آن هستند رد می‌کند.
 
-The shipping service is a separate application, with its own database and its own `IdempotencyModule`, and it registers the same store class:
+Service ارسال یک برنامهٔ مستقل با پایگاه‌داده و `IdempotencyModule` اختصاصی خودش است و همان کلاس پیاده‌ساز Store را ثبت می‌کند:
 
 ```typescript
 @@filename(shipping/shipping.module)
@@ -1160,22 +1160,22 @@ async function bootstrap() {
 bootstrap();
 ```
 
-A few details differ from the API:
+چند نکته با API متفاوت است:
 
-- There's no `scope`, because event ids are unique across the whole system.
-- `ttl` is 7 days, because a message can come back from a dead-letter queue long after it was first handled.
-- Records belong to a handler: the record key ends with the handler's class and method, as in `order-paid%3Aord_1001:ShippingController.onOrderPaid`. Nest runs every handler registered for an event, so a second handler for `order.paid`, one that emails the tracking number, say, keeps its own records and still handles every event once.
+- از `scope` استفاده نمی‌شود، زیرا شناسه‌های Event در کل سامانه یکتا هستند.
+- مقدار `ttl` برابر 7 روز است، زیرا یک پیام می‌تواند مدت‌ها پس از نخستین پردازش از یک Dead-Letter Queue بازگردد.
+- Recordها متعلق به هر Handler هستند: کلید Record به نام کلاس و متد مربوط به Handler ختم می‌شود، مانند `order-paid%3Aord_1001:ShippingController.onOrderPaid`. Nest تمام Handlerهای ثبت‌شده برای یک Event را اجرا می‌کند؛ بنابراین یک Handler دوم برای `order.paid` (مثلاً برای ایمیل کردن کد رهگیری) Recordهای اختصاصی خودش را نگه می‌دارد و همچنان هر Event را یک بار پردازش می‌کند.
 
-A duplicate event is handled in one of two ways:
+یک Event تکراری به یکی از دو شکل مدیریت می‌شود:
 
-- If the first delivery has completed, the duplicate is skipped. The stored result is "replayed", and since events have no reply, nothing happens.
-- If the first delivery is still running, the duplicate is rejected with `IDEMPOTENCY_KEY_IN_USE`, and Nest logs the error. With a transport that acknowledges messages, such as RabbitMQ or Kafka, don't acknowledge that delivery as processed. Let the transport redeliver it later, when it'll be skipped.
+- اگر تحویل نخست تکمیل شده باشد، مورد تکراری نادیده گرفته می‌شود. نتیجهٔ ذخیره‌شده «Replay» می‌شود و ازآنجاکه Eventها پاسخی ندارند، اتفاقی نمی‌افتد.
+- اگر تحویل نخست هنوز در حال اجرا باشد، مورد تکراری با `IDEMPOTENCY_KEY_IN_USE` رد می‌شود و Nest خطا را Log می‌کند. در یک Transport که پیام‌ها را Acknowledge می‌کند (مانند RabbitMQ یا Kafka)، آن تحویل را به‌عنوان پردازش‌شده Acknowledge نکنید. اجازه دهید Transport آن را بعداً دوباره تحویل دهد تا در آن زمان نادیده گرفته شود.
 
-Either way, the courier is booked once. Retries of the HTTP payment don't produce duplicate events in the first place, because a replayed request never reaches `OrdersService`.
+در هر دو حالت، پیک تنها یک بار رزرو می‌شود. تلاش‌های مجدد پرداخت HTTP از ابتدا Event تکراری تولید نمی‌کنند، زیرا Request در صورت Replay هرگز به `OrdersService` نمی‌رسد.
 
-#### Tune TTLs and failure handling
+#### تنظیم TTLها و مدیریت خطا
 
-The defaults are a starting point. This is the API's final configuration:
+مقادیر پیش‌فرض نقطهٔ شروع هستند. این پیکربندی نهایی API است:
 
 ```typescript
 @@filename(app.module)
@@ -1197,40 +1197,40 @@ IdempotencyModule.forRootAsync({
 }),
 ```
 
-Every duration takes milliseconds, or a string such as `'45s'`, `'48h'` or `'7d'`. A value that doesn't parse stops the app at startup, with an error that names the option.
+برای تعیین مدت‌زمان، تعداد میلی‌ثانیه‌ها یا رشته‌ای مانند `'45s'`، `'48h'` یا `'7d'` وارد کنید. مقداری که Parse نشود برنامه را هنگام راه‌اندازی با خطایی که نام گزینه را ذکر می‌کند متوقف می‌کند.
 
-- **`ttl`** (default: `'24h'`) is how long a completed result can be replayed. It must be longer than the longest time a client keeps retrying. The app queues payments made offline for up to a day, so it's 48 hours here. After `ttl`, the key is forgotten, and a retry runs the handler again. In this app, that ends in a 409 "already paid" error rather than a second charge, but the customer doesn't get the receipt.
-- **`lockTtl`** (default: `'60s'`) is how long an in-flight lock survives after the instance running the handler crashes. While the handler runs, the interceptor renews the lock every `lockTtl / 3`, here every 15 seconds, so a charge that takes longer than 45 seconds still keeps it, and a retry gets a 409. Once renewals stop, the lock expires and a retry takes over the key. A shorter `lockTtl` frees keys sooner after a crash, but renews more often. If the store can't be reached to renew a lock, the interceptor logs a warning that the lock was lost.
-- **`maxLockHold`** (default: `'1h'`) is how long a running handler keeps its lock renewed. A handler that hangs past it stops being renewed, so its lock expires after `lockTtl` and a retry may run the handler a second time. If the handler does finish, its result is stored only if no retry took the key over.
-- **`retryAfter`** (default: `'1s'`) is the value of the `Retry-After` header on a 409, in whole seconds. Card charges usually take a second or two, so the API asks clients to wait 2 seconds rather than check back after one.
+- **`ttl`** (پیش‌فرض: `'24h'`) مدت‌زمانی است که یک نتیجهٔ تکمیل‌شده می‌تواند Replay شود. باید طولانی‌تر از بیشترین مدتی باشد که یک Client به تلاش مجدد ادامه می‌دهد. اپلیکیشن پرداخت‌های آفلاین را تا یک روز در صف نگه می‌دارد، بنابراین اینجا 48 ساعت است. پس از `ttl`، کلید فراموش می‌شود و تلاش مجدد Handler را دوباره اجرا می‌کند. در این برنامه، مبلغ دوباره از کارت کسر نمی‌شود و در عوض خطای 409 «قبلاً پرداخت شده است» برمی‌گردد، اما مشتری رسید را دریافت نمی‌کند.
+- **`lockTtl`** (پیش‌فرض: `'60s'`) مدتی است که Lock پس از ازکارافتادن نمونهٔ اجراکنندهٔ Handler معتبر می‌ماند. در طول اجرای Handler، Interceptor هر `lockTtl / 3` (اینجا هر 15 ثانیه) Lock را تمدید می‌کند؛ بنابراین پرداختی که بیش از 45 ثانیه طول بکشد همچنان آن را حفظ می‌کند و تلاش مجدد کد 409 می‌گیرد. وقتی تمدیدها متوقف شوند، Lock در پایان مهلت اعتبارش منقضی می‌شود و در تلاش بعدی می‌توان کلید را گرفت. `lockTtl` کوتاه‌تر پس از توقف ناگهانی، کلیدها را زودتر آزاد می‌کند اما دفعات تمدید بیشتری دارد. اگر Store برای تمدید Lock در دسترس نباشد، Interceptor هشداری مبنی بر از دست رفتن Lock Log می‌کند.
+- **`maxLockHold`** (پیش‌فرض: `'1h'`) حداکثر مدتی است که Lock در طول اجرای Handler تمدید می‌شود. اگر Handler بیش از این مدت معلق بماند، تمدید Lock متوقف می‌شود؛ بنابراین Lock آن پس از `lockTtl` منقضی می‌شود و یک تلاش مجدد ممکن است Handler را برای بار دوم اجرا کند. اگر Handler در نهایت تمام شود، نتیجه‌اش تنها در صورتی ذخیره می‌شود که هیچ تلاش مجددی کلید را تصاحب نکرده باشد.
+- **`retryAfter`** (پیش‌فرض: `'1s'`) مقدار Header `Retry-After` روی پاسخ 409 به ثانیهٔ کامل است. کسر از کارت معمولاً یک یا دو ثانیه زمان می‌برد؛ بنابراین API از Clientها می‌خواهد به‌جای یک ثانیه، 2 ثانیه صبر کنند.
 
-`@Idempotent()` accepts `required`, `ttl`, `lockTtl`, `maxLockHold`, `retryAfter`, `keyFrom`, `scope`, `fingerprint` and `storeIf`, which override the module's options for that handler. `fingerprint` selects what a retry must repeat, for example the body without a client timestamp; the method and the URL always count. The decorator also works on a controller or resolver class, where it covers the handlers that change state: GET routes and GraphQL queries are skipped unless they have their own `@Idempotent()`. A handler's own `@Idempotent()` is merged with the class's options, so a class-level `required: true` still applies to a handler that only sets `lockTtl`.
+Decorator `@Idempotent()` گزینه‌های `required`، `ttl`، `lockTtl`، `maxLockHold`، `retryAfter`، `keyFrom`، `scope`، `fingerprint` و `storeIf` را می‌پذیرد که گزینه‌های Module را برای آن Handler بازنویسی می‌کنند. گزینهٔ `fingerprint` مشخص می‌کند تلاش مجدد چه چیزهایی را باید تکرار کند، برای مثال Body بدون Timestamp سمت Client؛ متد و URL همیشه در محاسبهٔ Fingerprint لحاظ می‌شوند. این Decorator روی کلاس یک Controller یا Resolver نیز کار می‌کند و Handlerهای تغییردهندهٔ وضعیت را پوشش می‌دهد: Routeهای GET و Queryهای GraphQL نادیده گرفته می‌شوند مگر اینکه `@Idempotent()` اختصاصی خودشان را داشته باشند. `@Idempotent()` اختصاصی یک Handler با گزینه‌های کلاس ادغام می‌شود؛ بنابراین `required: true` در سطح کلاس همچنان روی هر Handler که تنها `lockTtl` را تنظیم کرده، اعمال می‌شود.
 
-A `scope` function runs for every kind of handler, and what it receives depends on the handler: the request for HTTP and GraphQL, but the message payload for a microservice handler. In an app that serves both from one `IdempotencyModule`, pass `scope` an object instead, with one function per context under the `http`, `graphql` and `rpc` keys. Each function is typed for what its context passes in, and a context without one isn't scoped.
+تابع `scope` برای هر نوع Handler اجرا می‌شود و ورودی آن به نوع Handler بستگی دارد: Request برای HTTP و GraphQL، اما Payload پیام برای یک Microservice Handler. در برنامه‌ای که هر دو را از یک `IdempotencyModule` ارائه می‌دهد، به‌جای تابع، شیئی با یک تابع به‌ازای هر Context زیر کلیدهای `http`، `graphql` و `rpc` به `scope` بدهید. هر تابع برای ورودی همان Context دارای Type است و Context بدون تابع دارای Scope نخواهد بود.
 
-Not every outcome is stored. By default, anything below 500 is:
+همهٔ نتایج ذخیره نمی‌شوند. به‌صورت پیش‌فرض هر نتیجه‌ای با کد وضعیت کمتر از 500 ذخیره می‌شود:
 
-| Outcome                                                                     | Default                                                     | Why                                                        |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
-| 2xx                                                                         | Stored and replayed                                         | The payment succeeded                                      |
-| 4xx `HttpException` (validation 400, declined 402, 404, 409 already paid)   | Stored, and thrown again on every replay                    | It's deterministic: the same request gets the same answer  |
-| Another error with a 4xx `status` (`AuthorizationError`, 403)               | Stored as Nest's exception for that status, and replayed    | Its package turns it into that status                      |
-| 5xx or an unknown error (payment provider 503, database down)                        | Not stored. The key is released, so a retry runs again      | Most failures happen before the side effect                |
-| `StreamableFile`, streams, `@Res()` without `passthrough`                   | Not stored. The key is released, and a warning is logged    | They can't be replayed                                     |
+| نتیجه                                                                       | پیش‌فرض                                                      | دلیل                                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
+| 2xx                                                                         | ذخیره و Replay می‌شود                                        | پرداخت موفق بوده است                                       |
+| 4xx `HttpException` (اعتبارسنجی 400، ردشده 402، 404، 409 از پیش پرداخت‌شده) | ذخیره می‌شود و در هر Replay دوباره پرتاب می‌شود              | قطعی است: همان Request همان پاسخ را می‌گیرد                |
+| خطای دیگری با `status` از نوع 4xx (`AuthorizationError`، 403)               | به‌صورت Exception متناظر Nest برای آن Status ذخیره و Replay می‌شود | پکیج آن را به همان Status تبدیل می‌کند                |
+| 5xx یا خطای ناشناخته (ارائه‌دهندهٔ پرداخت 503، ازکارافتادگی پایگاه‌داده)    | ذخیره نمی‌شود. کلید آزاد می‌شود تا در تلاش بعدی Handler دوباره اجرا شود | بیشتر شکست‌ها پیش از اثر جانبی رخ می‌دهند                  |
+| `StreamableFile`، Streamها، `@Res()` بدون `passthrough`                     | ذخیره نمی‌شود. کلید آزاد شده و هشداری Log می‌شود             | قابل Replay نیستند                                         |
 
-A replayed error is rebuilt as a plain `HttpException` with the stored status and body, and it passes through your exception filters again. A filter that checks `instanceof` against a custom exception class sees the base class on a replay.
+یک خطای Replay شده به‌صورت یک `HttpException` ساده با Status و Body ذخیره‌شده بازسازی می‌شود و دوباره از Exception Filterهای شما عبور می‌کند. هر Filter که `instanceof` را در برابر یک کلاس Exception سفارشی بررسی کند، هنگام Replay، کلاس پایه را می‌بیند.
 
-The `storeIf` option changes the rule. It receives the status and, when the handler threw, the error. For example, `storeIf: () => true` stores 5xx errors too, as Stripe does. That matters for the one gap the default leaves: a 5xx that happens **after** the side effect. If the payment provider charges the card and then `markPaid()` fails, the key is released, and the retry charges again. There are three ways to close the gap:
+گزینهٔ `storeIf` این قاعده را تغییر می‌دهد. این تابع Status و در صورت پرتاب خطا توسط Handler، خود خطا را دریافت می‌کند. برای مثال، `storeIf: () => true` خطاهای 5xx را نیز مانند Stripe ذخیره می‌کند. این موضوع برای تنها خلأ باقی‌مانده در رفتار پیش‌فرض اهمیت دارد: خطای 5xx که **پس از** اثر جانبی رخ دهد. اگر ارائه‌دهندهٔ پرداخت مبلغ را از کارت کسر کند و سپس `markPaid()` شکست بخورد، کلید آزاد می‌شود و تلاش مجدد دوباره مبلغ را کسر می‌کند. سه راه برای پر کردن این خلأ وجود دارد:
 
-- Pass the payment provider a key derived from the user's id and the idempotency key. Most payment providers accept an idempotency key of their own, so the provider deduplicates the charge too. The idempotency key alone isn't enough, because two users can send the same one.
-- Store 5xx errors for this handler with `storeIf`, and have the app start a new attempt after a 5xx. To store only the failure that follows a charge, throw a dedicated exception there and check for it: `storeIf: (status, error) => status < 500 || error instanceof ChargeCapturedError`.
-- Write the payment and the event in one transaction, with a [transactional outbox](/reliability/outbox#prerequisites).
+- به ارائه‌دهندهٔ پرداخت کلیدی برگرفته از شناسهٔ کاربر و Idempotency Key ارسال کنید. بیشتر ارائه‌دهندگان پرداخت Idempotency Key اختصاصی خود را می‌پذیرند، بنابراین ارائه‌دهنده نیز از کسر مجدد مبلغ جلوگیری می‌کند. Idempotency Key به‌تنهایی کافی نیست، زیرا دو کاربر می‌توانند کلید یکسانی بفرستند.
+- خطاهای 5xx را برای این Handler با `storeIf` ذخیره کنید و از اپلیکیشن بخواهید پس از 5xx تلاش جدیدی آغاز کند. برای اینکه فقط خطای پس از کسر مبلغ ذخیره شود، در همان نقطه یک Exception اختصاصی پرتاب کنید و نوع آن را بررسی کنید: `storeIf: (status, error) => status < 500 || error instanceof ChargeCapturedError`.
+- پرداخت و Event را در یک Transaction واحد با یک [Transactional Outbox](/reliability/outbox#prerequisites) بنویسید.
 
-#### Try it
+#### آزمایش کنید
 
-Start the shipping service, and the API with `DATABASE_URL` (migrations applied), `IDEMPOTENCY_KEYS` and the payment provider's sandbox configured. The sandbox takes about half a second to answer. The outputs below are trimmed to the relevant headers.
+Service ارسال و همچنین API را با پیکربندی `DATABASE_URL` (پس از اعمال Migrationها)، `IDEMPOTENCY_KEYS` و Sandbox ارائه‌دهندهٔ پرداخت اجرا کنید. پاسخ Sandbox حدود نیم ثانیه طول می‌کشد. از میان Headerها فقط موارد مرتبط در خروجی‌های زیر آمده‌اند.
 
-A payment without a key is refused:
+پرداخت بدون کلید رد می‌شود:
 
 ```bash
 $ curl -i localhost:3000/orders/ord_1001/pay \
@@ -1241,7 +1241,7 @@ HTTP/1.1 400 Bad Request
 {"statusCode":400,"error":"Bad Request","code":"IDEMPOTENCY_KEY_REQUIRED","message":"An idempotency key is required for this operation."}
 ```
 
-The first call with a key charges the card:
+نخستین فراخوانی با کلید مبلغ را از کارت کسر می‌کند:
 
 ```bash
 $ KEY=$(uuidgen)
@@ -1255,7 +1255,7 @@ Content-Type: application/json; charset=utf-8
 {"orderId":"ord_1001","receiptId":"ch_0001","amount":4098,"cardLast4":"4242","paidAt":"2026-09-22T11:09:25.813Z"}
 ```
 
-A retry with the same key gets the same receipt, down to `paidAt`, and the payment provider isn't called:
+تلاش مجدد با همان کلید دقیقاً همان رسید را با همان مقدار `paidAt` دریافت می‌کند و ارائه‌دهندهٔ پرداخت فراخوانی نمی‌شود:
 
 ```bash
 $ curl -i localhost:3000/orders/ord_1001/pay \
@@ -1269,7 +1269,7 @@ Content-Type: application/json; charset=utf-8
 {"orderId":"ord_1001","receiptId":"ch_0001","amount":4098,"cardLast4":"4242","paidAt":"2026-09-22T11:09:25.813Z"}
 ```
 
-The same key with a different card is a client bug:
+همان کلید با کارت متفاوت یک Bug سمت Client است:
 
 ```bash
 $ curl -i localhost:3000/orders/ord_1001/pay \
@@ -1281,7 +1281,7 @@ HTTP/1.1 422 Unprocessable Entity
 {"statusCode":422,"error":"Unprocessable Entity","code":"IDEMPOTENCY_KEY_REUSED","message":"This idempotency key was already used for a different request."}
 ```
 
-Finally, send two requests with a new key at the same time, for the other order. One is charged, and the other gets a 409 with `Retry-After: 2` while the payment provider is still working:
+در نهایت، دو Request با یک کلید جدید هم‌زمان برای سفارش دیگر ارسال کنید. یکی مبلغ را کسر می‌کند و دیگری درحالی‌که ارائه‌دهندهٔ پرداخت هنوز مشغول کار است، کد 409 با `Retry-After: 2` دریافت می‌کند:
 
 ```bash
 $ KEY=$(uuidgen)
@@ -1296,13 +1296,13 @@ done; wait
 201
 ```
 
-> info **Hint** `--json` needs curl 7.82 or later, and `%header` in `-w` needs curl 7.84 or later.
+> info **نکته** گزینهٔ `--json` به curl نسخهٔ 7.82 یا بالاتر و `%header` در `-w` به curl نسخهٔ 7.84 یا بالاتر نیاز دارد.
 
-#### Testing
+#### Test کردن
 
-In end-to-end tests, keep the app's real configuration, but override the `DrizzleIdempotencyStore` provider with a plain `InMemoryIdempotencyStore`. A plain instance doesn't register itself, so the module falls back to its in-memory store, and since Nest never creates `DrizzleIdempotencyStore`, nothing queries the database (a node-postgres pool connects on the first query, so `DrizzleModule` opens no connection either). The encryption key still comes from `IDEMPOTENCY_KEYS`, so set it in the test environment, for example with `test.env` in `vitest.config.mts`.
+در E2E Testها، پیکربندی واقعی برنامه را حفظ کنید اما Provider `DrizzleIdempotencyStore` را با یک `InMemoryIdempotencyStore` ساده بازنویسی کنید. یک نمونهٔ ساده خودش را ثبت نمی‌کند؛ بنابراین Module به Store درون‌حافظه‌ای خودش برمی‌گردد و ازآنجاکه Nest هرگز `DrizzleIdempotencyStore` را نمی‌سازد، برنامه هیچ Query به پایگاه‌داده نمی‌فرستد (یک Pool مربوط به node-postgres در نخستین Query متصل می‌شود، بنابراین `DrizzleModule` نیز هیچ اتصالی باز نمی‌کند). کلید رمزنگاری همچنان از `IDEMPOTENCY_KEYS` می‌آید؛ بنابراین آن را در محیط Test، برای مثال با `test.env` در `vitest.config.mts` تنظیم کنید.
 
-Mock the payment provider with a small delay, so that two requests sent together overlap:
+ارائه‌دهندهٔ پرداخت را با یک تأخیر کوچک Mock کنید تا پردازش دو Request که هم‌زمان ارسال می‌شوند، هم‌پوشانی داشته باشد:
 
 ```typescript
 @@filename(test/pay-order.e2e-spec)
@@ -1372,107 +1372,107 @@ describe('POST /orders/:id/pay', () => {
 });
 ```
 
-Once the app is initialized, `app.get(IdempotencyStorage).source` returns the store in use, here the in-memory one. Its `peek(key)` method returns the raw record under a record key such as `usr_alice:key-1` (`state`, `fingerprint` and `response`), for assertions such as "the declined payment was stored". Test your own store separately, with the contract suite from [Store keys in PostgreSQL](/reliability/idempotency#store-keys-in-postgresql), against a real server. To keep the Drizzle store in end-to-end tests instead, replace the database that `DrizzleModule` registered, with `overrideProvider(getDrizzleToken()).useValue(db)` (`getDrizzleToken` comes from `@nestjs/drizzle`), where `db` is a Drizzle database on PGlite migrated with your migrations. The example project tests encryption, GraphQL, events and tuning that way.
+پس از مقداردهی اولیهٔ برنامه، `app.get(IdempotencyStorage).source` Store مورد استفاده (در اینجا نمونهٔ درون‌حافظه‌ای) را برمی‌گرداند. متد `peek(key)` آن Record خام زیر یک کلید Record مانند `usr_alice:key-1` (`state`، `fingerprint` و `response`) را برای Assertهایی مانند «پرداخت ردشده ذخیره شده است» برمی‌گرداند. Store اختصاصی خود را جداگانه با مجموعهٔ Contract Test از بخش [ذخیره‌سازی کلیدها در PostgreSQL](/reliability/idempotency#ذخیرهسازی-کلیدها-در-postgresql) در برابر یک Server واقعی آزمایش کنید. اگر می‌خواهید به‌جای آن Drizzle Store را در E2E Testها نگه دارید، پایگاه‌دادهٔ ثبت‌شده توسط `DrizzleModule` را با `overrideProvider(getDrizzleToken()).useValue(db)` (`getDrizzleToken` از `@nestjs/drizzle` می‌آید) جایگزین کنید، که در آن `db` یک پایگاه‌دادهٔ Drizzle روی PGlite است که Migrationهای شما روی آن اعمال شده‌اند. پروژهٔ نمونه رمزنگاری، GraphQL، Eventها و تنظیمات را به همین روش آزمایش می‌کند.
 
-See [End-to-end testing](/fundamentals/testing#end-to-end-testing) for more about the testing setup.
+برای اطلاعات بیشتر دربارهٔ راه‌اندازی Testها، بخش [End-to-End Testing](/fundamentals/testing#end-to-end-testing) را ببینید.
 
-#### Production checklist
+#### چک‌لیست Production
 
-- Register a shared store (your database, or Redis), even for a single instance: in-memory records are lost on every restart or deploy, and a retry after one runs the handler again. Run the contract suite against it with `concurrent` on. In production, the app refuses to start without one, unless `allowInMemoryStorage` is set. With Redis, configure `maxmemory-policy noeviction`. A record evicted early is a double charge waiting to happen, and since every idempotency record has a TTL, the `volatile-*` policies would evict them too.
-- Set `required: true` on every endpoint that moves money or creates something a customer would notice twice.
-- Set `scope` for every client-facing endpoint. Without it, one user's key can replay another user's response. The module logs a warning when a signed-in user calls a handler that has none.
-- Keep the idempotency interceptor outside your other global interceptors. Global interceptors run in the order they were registered, and the `APP_INTERCEPTOR` providers of `AppModule` register before those of the modules it imports, so they run outside it and see every replay. The module warns about them at startup. It refuses to start when one of them is `ClassSerializerInterceptor`, because a replay would hand it a plain object and send the fields that `@Exclude()` hides. Register such interceptors with `app.useGlobalInterceptors()` in `main.ts`, or in a module imported after `IdempotencyModule`.
-- With a database store, create its table through your migrations, size the connection pool for its statements, keep the instances' clocks in sync, and call `prune()` on a schedule.
-- Keep `ttl` above the client's retry window. `lockTtl` only needs to cover a crash, since the lock is renewed while the handler runs.
-- Watch the events. `IdempotencyEvents` is injectable, and its `events$` stream reports every replay, every rejection with its `code`, and every lost lock. The same events are published on the `nestjs:idempotency:replayed`, `nestjs:idempotency:rejected` and `nestjs:idempotency:lock-lost` diagnostics channels for tracing tools. Alert on `lock-lost`: it means the attempt's outcome isn't in the store, because renewals failed (the store was unreachable, or the event loop was blocked for longer than `lockTtl`) or because the store failed when the result was written, and a retry may run the handler again.
-- Turn on `encryption` when responses contain personal or payment data, before the endpoint stores its first record. Keep the keys in a secret manager, rotate them in the three steps above, and never remove a key before `ttl` has passed.
-- Pass the payment provider a key derived from the user's id and the idempotency key, to cover a failure after the charge.
-- When several services share one Redis, give each one its own key prefix (the `idem:` in the store) or its own database. Record keys are only unique within one service: two services can each have a handler class with the same name, and a client could send one key to both.
-- Keep the state check in the service, ideally as a conditional database update. An idempotency key deduplicates retries of one attempt, but two taps that create two keys are two attempts.
-- Let browsers send the header. For cross-origin clients, add `Idempotency-Key` to the CORS `allowedHeaders`, and `Idempotent-Replayed` and `Retry-After` to `exposedHeaders`.
-- Keep idempotent responses small. The whole response body is stored, and the package has no size limit yet.
+- یک Store مشترک (پایگاه‌داده یا Redis) ثبت کنید، حتی برای یک نمونهٔ منفرد: Recordهای درون‌حافظه‌ای در هر راه‌اندازی مجدد یا Deploy از بین می‌روند و تلاش مجدد پس از آن Handler را دوباره اجرا می‌کند. مجموعهٔ Contract Test را با گزینهٔ `concurrent` فعال روی آن اجرا کنید. در Production، برنامه بدون Store راه‌اندازی نمی‌شود مگر اینکه `allowInMemoryStorage` تنظیم شده باشد. در Redis، `maxmemory-policy noeviction` را پیکربندی کنید. اگر Record پیش از انقضا Evict شود، ممکن است مبلغ دوباره از کارت کسر شود و ازآنجاکه هر Record مربوط به Idempotency دارای TTL است، سیاست‌های `volatile-*` نیز آن‌ها را Evict می‌کنند.
+- روی هر Endpoint که پول جابه‌جا می‌کند یا چیزی می‌سازد که تکرار آن برای مشتری محسوس است، `required: true` را تنظیم کنید.
+- برای هر Endpoint که در دسترس Client است، گزینهٔ `scope` را تنظیم کنید. بدون آن، کلید یک کاربر می‌تواند پاسخ کاربر دیگری را Replay کند. Module هنگام فراخوانی Handler بدون Scope توسط کاربر واردشده هشدار Log می‌کند.
+- Interceptor مربوط به Idempotency را بیرون از سایر Interceptorهای سراسری نگه دارید. Interceptorهای سراسری به ترتیب ثبت اجرا می‌شوند و Providerهای `APP_INTERCEPTOR` در `AppModule` پیش از Providerهای متناظر در Moduleهای واردشده به آن ثبت می‌شوند. بنابراین این Interceptorها در لایه‌ای بیرون از Interceptor مربوط به Idempotency اجرا می‌شوند و تمام Replayها را می‌بینند. Module هنگام راه‌اندازی دربارهٔ آن‌ها هشدار می‌دهد و اگر یکی از آن‌ها `ClassSerializerInterceptor` باشد از شروع خودداری می‌کند، زیرا Replay یک شیء ساده به آن تحویل می‌دهد و Fieldهایی را که `@Exclude()` پنهان می‌کند ارسال می‌کند. چنین Interceptorهایی را با `app.useGlobalInterceptors()` در `main.ts` یا در یک Module Import شده پس از `IdempotencyModule` ثبت کنید.
+- در یک Store پایگاه‌داده‌ای، جدول آن را از طریق Migrationهای خود بسازید، اندازهٔ Connection Pool را برای دستورات آن تنظیم کنید، ساعت نمونه‌ها را همگام نگه دارید و `prune()` را طبق زمان‌بندی فراخوانی کنید.
+- `ttl` را بالاتر از پنجرهٔ تلاش مجدد Client نگه دارید. `lockTtl` تنها نیاز دارد یک توقف ناگهانی را پوشش دهد، زیرا Lock در طول اجرای Handler تمدید می‌شود.
+- Eventها را زیر نظر بگیرید. `IdempotencyEvents` تزریق‌پذیر است و جریان `events$` آن هر Replay، هر رد شدن همراه با `code` آن و هر Lock ازدست‌رفته را گزارش می‌دهد. همین Eventها روی کانال‌های Diagnostics `nestjs:idempotency:replayed`، `nestjs:idempotency:rejected` و `nestjs:idempotency:lock-lost` برای ابزارهای Tracing منتشر می‌شوند. روی `lock-lost` هشدار تنظیم کنید: به این معناست که نتیجهٔ تلاش در Store نیست (به‌دلیل شکست تمدیدها در اثر در دسترس نبودن Store یا مسدود شدن Event Loop بیش از `lockTtl`، یا شکست Store هنگام نوشتن نتیجه) و یک تلاش مجدد ممکن است Handler را دوباره اجرا کند.
+- هنگامی که پاسخ‌ها حاوی داده‌های شخصی یا پرداخت هستند، `encryption` را پیش از ذخیره شدن نخستین Record در Endpoint روشن کنید. کلیدها را در Secret Manager نگه دارید، برای تعویضشان سه گام بالا را انجام دهید و هرگز کلیدی را پیش از گذشت `ttl` حذف نکنید.
+- به ارائه‌دهندهٔ پرداخت کلیدی برگرفته از شناسهٔ کاربر و Idempotency Key ارسال کنید تا شکست پس از کسر مبلغ پوشش داده شود.
+- هنگامی که چند Service یک Redis مشترک دارند، به هر کدام پیشوند کلید اختصاصی (`idem:` در Store) یا پایگاه‌دادهٔ مجزا بدهید. کلیدهای Record تنها درون یک Service یکتا هستند: دو Service می‌توانند هر دو یک کلاس Handler هم‌نام داشته باشند و یک Client ممکن است یک کلید را به هر دو بفرستد.
+- بررسی وضعیت را در Service، ترجیحاً به‌صورت یک Update شرطی در پایگاه‌داده، نگه دارید. یک Idempotency Key از پردازش تکراری یک اقدام جلوگیری می‌کند، اما اگر کاربر دو بار روی دکمه بزند و دو کلید ساخته شود، دو اقدام مجزا انجام داده است.
+- به مرورگرها اجازهٔ ارسال Header را بدهید. برای Clientهای Cross-Origin، `Idempotency-Key` را به `allowedHeaders` در CORS و `Idempotent-Replayed` و `Retry-After` را به `exposedHeaders` اضافه کنید.
+- پاسخ‌های Idempotent را کوچک نگه دارید. کل Response Body ذخیره می‌شود و پکیج هنوز محدودیت اندازه ندارد.
 
-#### The store contract
+#### قرارداد Store
 
-The tutorial wrote the store with Drizzle, with TypeORM, and for Redis. This section sums up what any `IdempotencyStore` must do, for writing one with another ORM. The package README's "Implementing a store" has every method in detail.
+در این آموزش Store با Drizzle، TypeORM و Redis نوشته شد. این بخش وظایف هر `IdempotencyStore` را برای نوشتن آن با ORM دیگری خلاصه می‌کند. بخش «Implementing a store» در README مربوط به پکیج تمام متد‌ها را با جزئیات شرح داده است.
 
-**Registration.** The store is an ordinary singleton provider that calls `registerSource(this)` on the injectable `IdempotencyStorage` in its constructor. The registry checks the shape at once, refuses a second registration unless it passes `replace: true`, and locks when `IdempotencyModule` initializes, logging the store in use. With nothing registered, the module uses `InMemoryIdempotencyStore`, which one instance can't share with another, and which loses its records on restart. With `NODE_ENV=production`, startup fails instead, unless you set `allowInMemoryStorage: true`, which accepts losing the records on every restart or deploy.
+**ثبت کردن.** Store یک Provider معمولی از نوع Singleton است که در Constructor خود `registerSource(this)` را روی `IdempotencyStorage` تزریق‌پذیر فراخوانی می‌کند. Registry بلافاصله ساختار را بررسی می‌کند، ثبت دوم را فقط با گزینهٔ `replace: true` می‌پذیرد و هنگام مقداردهی اولیهٔ `IdempotencyModule` قفل می‌شود و نام Store مورد استفاده را Log می‌کند. اگر چیزی ثبت نشود، Module از `InMemoryIdempotencyStore` استفاده می‌کند که نمی‌توان آن را بین نمونه‌ها به اشتراک گذاشت و Recordهای خود را در راه‌اندازی مجدد از دست می‌دهد. در حالت `NODE_ENV=production`، راه‌اندازی با خطا متوقف می‌شود مگر اینکه `allowInMemoryStorage: true` تنظیم شود که از دست رفتن Recordها را در هر راه‌اندازی مجدد یا Deploy می‌پذیرد.
 
-**The methods.** All four are atomic: each one decides who holds a key, and a read followed by a separate write lets two requests both run the handler, which is the double charge the package exists to prevent. None takes your transaction: an idempotency record is written on its own, never as part of your business transaction.
+**متد‌ها.** هر چهار مورد Atomic هستند: هر کدام تعیین می‌کنند چه کسی دارندهٔ یک کلید است و اگر خواندن و نوشتن دو عملیات جداگانه باشند، ممکن است هر یک از دو Request همان Handler را اجرا کند و مبلغ دو بار کسر شود. هدف این پکیج جلوگیری از همین مشکل است. هیچ‌کدام Transaction شما را دریافت نمی‌کنند: یک Record مربوط به Idempotency مستقل نوشته می‌شود و هرگز بخشی از Business Transaction شما نیست.
 
-| Method | What it does | How it stays atomic |
+| متد | وظیفه | نحوهٔ حفظ Atomic بودن |
 | --- | --- | --- |
-| `acquire(key, owner, fingerprint, lockTtl)` | Takes the lock on a free or expired key, or returns the record it found | One insert that takes over an expired row in the same statement, so of many concurrent callers exactly one wins; the others read the winner's record |
-| `complete(key, owner, response, ttl)` | Turns the owner's live lock into a completed record | A compare-and-set: the owner and expiry checks are in the `WHERE` of the statement that writes |
-| `release(key, owner)` | Deletes the owner's live lock, so a retry can run the handler | A compare-and-set, as `complete()` |
-| `extend(key, owner, lockTtl)` | Renews the owner's live lock | A compare-and-set, as `complete()` |
+| `acquire(key, owner, fingerprint, lockTtl)` | Lock را روی کلید آزاد یا منقضی‌شده می‌گیرد یا Record یافت‌شده را برمی‌گرداند | یک Insert که یک ردیف منقضی‌شده را در همان دستور تصاحب می‌کند، تا از میان فراخوانی‌کنندگان هم‌روند دقیقاً یکی برنده شود و بقیه Record برنده را بخوانند |
+| `complete(key, owner, response, ttl)` | Lock فعال Owner را به یک Record تکمیل‌شده تبدیل می‌کند | یک Compare-and-Set: بررسی Owner و انقضا در `WHERE` دستور نوشتن انجام می‌شود |
+| `release(key, owner)` | Lock فعال Owner را حذف می‌کند تا تلاش مجدد بتواند Handler را اجرا کند | یک Compare-and-Set، همانند `complete()` |
+| `extend(key, owner, lockTtl)` | Lock فعال Owner را تمدید می‌کند | یک Compare-and-Set، همانند `complete()` |
 
-**With Prisma.** The Drizzle and TypeORM stores are the model, with the same table:
+**با Prisma.** Storeهای Drizzle و TypeORM الگو هستند، با همان جدول:
 
-- **`acquire()`** is one `INSERT ... ON CONFLICT (key_hash) DO UPDATE ... WHERE expires_at <= now RETURNING`. Prisma's `upsert()` has no condition on the update, so use `$queryRaw`. When no row comes back, read the record, as the other stores do.
-- **`complete()`, `release()` and `extend()`** put the owner and the expiry in the `WHERE` and count the rows: `updateMany()` or `deleteMany()` with `keyHash`, `owner` and a `gt: now` filter on `expiresAt` in `where`, and `count === 1`. Not `update()` after a `findUnique()`: it reads first.
-- **The response column** is `json` rather than `jsonb`, in any ORM: `jsonb` rejects a `\u0000` inside a string, and a response body can contain one.
+- **`acquire()`** یک `INSERT ... ON CONFLICT (key_hash) DO UPDATE ... WHERE expires_at <= now RETURNING` است. متد `upsert()` در Prisma شرطی روی Update ندارد؛ بنابراین از `$queryRaw` استفاده کنید. هنگامی که هیچ ردیفی برنگشت، مانند سایر Storeها Record را بخوانید.
+- **`complete()`، `release()` و `extend()`** Owner و انقضا را در `WHERE` قرار می‌دهند و تعداد ردیف‌ها را می‌شمارند: `updateMany()` یا `deleteMany()` با `keyHash`، `owner` و شرط `gt: now` روی `expiresAt` در `where` و بررسی `count === 1`. از `update()` پس از `findUnique()` استفاده نکنید، چون در این حالت خواندن پیش از نوشتن و جدا از آن انجام می‌شود.
+- **ستون Response** در هر ORM از نوع `json` است نه `jsonb`: نوع `jsonb` نویسهٔ `\u0000` درون یک رشته را رد می‌کند و یک Response Body می‌تواند حاوی آن باشد.
 
-**Test it** with the suite from `@nestjs/idempotency/testing`, as the Drizzle, TypeORM and Redis stores do. `idempotencyStoreContract()` returns cases for any test runner. `concurrent: true` races 16 callers for each key; run it against PostgreSQL with a connection pool, where the calls really overlap. `advanceTime` moves the store's clock for the expiry cases, and without it they wait in real time.
+Store را با مجموعهٔ `@nestjs/idempotency/testing` **آزمایش کنید**، همان‌طور که برای Storeهای Drizzle، TypeORM و Redis انجام می‌شود. `idempotencyStoreContract()` موارد Test را برای هر Test Runner برمی‌گرداند. `concurrent: true` تعداد 16 فراخوانی‌کننده را برای هر کلید به رقابت می‌گذارد؛ آن را روی PostgreSQL با Connection Pool اجرا کنید، جایی که فراخوانی‌ها واقعاً هم‌پوشانی دارند. `advanceTime` ساعت Store را برای موارد انقضا جلو می‌برد و بدون آن، Testها تا انقضای واقعی منتظر می‌مانند.
 
-#### Reference
+#### مرجع
 
-##### Module options
+##### گزینه‌های Module
 
-`IdempotencyModule.forRoot()` takes these options. `forRootAsync()` takes `isGlobal` and `imports` at the top level, next to `useFactory`, `useClass` or `useExisting`, and the factory returns the rest. Every option except `header`, `replayHeaders`, `storeTimeout`, `encryption`, `allowInMemoryStorage` and `isGlobal` can also be set per class or handler in `@Idempotent()`, where it is merged field by field over the module's.
+`IdempotencyModule.forRoot()` گزینه‌های زیر را می‌پذیرد. `forRootAsync()` گزینه‌های `isGlobal` و `imports` را در سطح بالا، کنار `useFactory`، `useClass` یا `useExisting` می‌پذیرد و Factory بقیه را برمی‌گرداند. تمام گزینه‌ها به‌جز `header`، `replayHeaders`، `storeTimeout`، `encryption`، `allowInMemoryStorage` و `isGlobal` می‌توانند به‌ازای هر کلاس یا Handler در `@Idempotent()` نیز تنظیم شوند و هنگام ادغام با گزینه‌های Module، به‌ازای هر Field اولویت دارند.
 
-| Option | Type | Default | Description |
+| گزینه | نوع | پیش‌فرض | توضیح |
 | --- | --- | --- | --- |
-| `required` | `boolean` | `false` | Rejects calls without a key with `IDEMPOTENCY_KEY_REQUIRED`. See [Make the payment endpoint idempotent](/reliability/idempotency#make-the-payment-endpoint-idempotent). |
-| `scope` | function, object or `false` | none | The key namespace, such as the user id. An object has one function per context, under `http`, `graphql` and `rpc`. `false` shares one namespace on purpose. |
-| `ttl` | `Duration` | `'24h'` | How long a completed result is replayed. See [Tune TTLs and failure handling](/reliability/idempotency#tune-ttls-and-failure-handling). |
-| `lockTtl` | `Duration` | `'60s'` | How long an in-flight lock survives after renewals stop. The lock is renewed every `lockTtl / 3`. |
-| `maxLockHold` | `Duration` | `'1h'` | How long a running handler keeps its lock renewed. See [Tune TTLs and failure handling](/reliability/idempotency#tune-ttls-and-failure-handling). |
-| `retryAfter` | `Duration` | `'1s'` | The wait sent with `IDEMPOTENCY_KEY_IN_USE`, in whole seconds, rounded up. |
-| `keyFrom` | source, or one source per context | see below | Where the key comes from: `header`, `arg` (GraphQL), `payload` (microservices) or a function of the `ExecutionContext`. |
-| `fingerprint` | `(payload, context) => unknown` | the whole payload | What a retry must repeat. The method and URL, GraphQL field or message pattern, and the scope always count. |
-| `storeIf` | `(status, error) => boolean` | `status < 500` | Which outcomes are stored and replayed. Others release the key. |
-| `header` | `string` | `'Idempotency-Key'` | The HTTP header, also read by GraphQL, and the transport header name for microservices. |
-| `replayHeaders` | `string[]` | none | Response headers replayed in addition to `Location`, `Content-Type`, `Content-Language`, `Content-Location`, `ETag` and `Last-Modified`. `Set-Cookie` and headers the platform writes for every response are refused at startup. |
-| `storeTimeout` | `Duration` | `'10s'` | How long each store call (`acquire()`, `complete()`, `release()` and `extend()`) may take. See [Errors](/reliability/idempotency#errors). |
-| `encryption` | an object with `keys` | off | AES-256-GCM encryption of stored records. `keys` lists 32-byte `Buffer`s or strings of at least 32 characters, newest first. See [Encrypt stored receipts](/reliability/idempotency#encrypt-stored-receipts). |
-| `allowInMemoryStorage` | `boolean` | `false` | Lets a production app start without a registered store. |
-| `isGlobal` | `boolean` | `true` | Registers the module globally. |
+| `required` | `boolean` | `false` | فراخوانی‌های بدون کلید را با `IDEMPOTENCY_KEY_REQUIRED` رد می‌کند. بخش [Idempotent کردن Endpoint پرداخت](/reliability/idempotency#idempotent-کردن-endpoint-پرداخت) را ببینید. |
+| `scope` | تابع، شیء یا `false` | ندارد | فضای نام کلید، مانند شناسهٔ کاربر. یک شیء به‌ازای هر Context یک تابع زیر `http`، `graphql` و `rpc` دارد. `false` عمداً یک فضای نام مشترک می‌سازد. |
+| `ttl` | `Duration` | `'24h'` | مدت‌زمان قابل Replay بودن یک نتیجهٔ تکمیل‌شده. بخش [تنظیم TTLها و مدیریت خطا](/reliability/idempotency#تنظیم-ttlها-و-مدیریت-خطا) را ببینید. |
+| `lockTtl` | `Duration` | `'60s'` | مدت اعتبار Lock فعال پس از توقف تمدیدها. Lock هر `lockTtl / 3` تمدید می‌شود. |
+| `maxLockHold` | `Duration` | `'1h'` | حداکثر مدتی که Lock در طول اجرای Handler تمدید می‌شود. بخش [تنظیم TTLها و مدیریت خطا](/reliability/idempotency#تنظیم-ttlها-و-مدیریت-خطا) را ببینید. |
+| `retryAfter` | `Duration` | `'1s'` | زمان انتظار ارسالی با `IDEMPOTENCY_KEY_IN_USE` به ثانیهٔ کامل (گردشده به بالا). |
+| `keyFrom` | منبع، یا یک منبع به‌ازای هر Context | ادامه را ببینید | محل خواندن کلید: `header`، `arg` (GraphQL)، `payload` (Microserviceها) یا تابعی از `ExecutionContext`. |
+| `fingerprint` | `(payload, context) => unknown` | کل Payload | آنچه تلاش مجدد باید تکرار کند. متد و URL، Field در GraphQL یا الگوی پیام و Scope همیشه در محاسبهٔ Fingerprint لحاظ می‌شوند. |
+| `storeIf` | `(status, error) => boolean` | `status < 500` | کدام نتایج ذخیره و Replay می‌شوند. بقیه کلید را آزاد می‌کنند. |
+| `header` | `string` | `'Idempotency-Key'` | نام HTTP Header مورد استفاده (که در GraphQL نیز خوانده می‌شود) و نام Transport Header برای Microserviceها. |
+| `replayHeaders` | `string[]` | ندارد | Response Headerهایی که علاوه‌بر `Location`، `Content-Type`، `Content-Language`، `Content-Location`، `ETag` و `Last-Modified` Replay می‌شوند. `Set-Cookie` و Headerهایی که پلتفرم برای هر Response می‌نویسد هنگام راه‌اندازی رد می‌شوند. |
+| `storeTimeout` | `Duration` | `'10s'` | حداکثر مدت‌زمان مجاز برای هر فراخوانی Store (`acquire()`، `complete()`، `release()` و `extend()`). بخش [خطاها](/reliability/idempotency#خطاها) را ببینید. |
+| `encryption` | شیئی دارای `keys` | خاموش | رمزنگاری AES-256-GCM روی Recordهای ذخیره‌شده. `keys` فهرستی از `Buffer`های 32 بایتی یا رشته‌های دست‌کم 32 کاراکتری است که جدیدترین کلید در ابتدای آن قرار می‌گیرد. بخش [رمزنگاری رسیدهای ذخیره‌شده](/reliability/idempotency#رمزنگاری-رسیدهای-ذخیرهشده) را ببینید. |
+| `allowInMemoryStorage` | `boolean` | `false` | به یک برنامهٔ Production اجازه می‌دهد بدون Store ثبت‌شده شروع شود. |
+| `isGlobal` | `boolean` | `true` | Module را به‌صورت سراسری ثبت می‌کند. |
 
-Every duration takes milliseconds or a string such as `'45s'`, `'48h'` or `'7d'`.
+برای تعیین مدت‌زمان، تعداد میلی‌ثانیه‌ها یا رشته‌ای مانند `'45s'`، `'48h'` یا `'7d'` وارد کنید.
 
-The key comes from these sources by default:
+کلید به‌صورت پیش‌فرض از منابع زیر می‌آید:
 
-| Context | Default source |
+| Context | منبع پیش‌فرض |
 | --- | --- |
-| HTTP | The `Idempotency-Key` header (the `header` option) |
-| GraphQL | The mutation's `idempotencyKey` argument, then the header |
-| Microservices | The payload's `idempotencyKey` property, then the transport header named by `header` |
+| HTTP | Header `Idempotency-Key` (گزینهٔ `header`) |
+| GraphQL | Argument `idempotencyKey` در Mutation، سپس Header |
+| Microserviceها | Property `idempotencyKey` در Payload، سپس Transport Header نام‌گذاری‌شده توسط `header` |
 
-A key is 1 to 255 printable ASCII characters. A number in a payload counts as its digits.
+هر کلید از 1 تا 255 کاراکتر قابل‌چاپ ASCII تشکیل می‌شود. اگر کلید در Payload عدد باشد، ارقام آن به‌عنوان کلید در نظر گرفته می‌شوند.
 
-##### Events
+##### Eventها
 
-`IdempotencyEvents.events$` emits every event, and each is also published on a diagnostics channel. Every payload has `type`, `context` (`'http'`, `'graphql'` or `'rpc'`), `handler` (such as `OrdersController.pay`), `key` and, when there is one, `scope`.
+`IdempotencyEvents.events$` تمام Eventها را منتشر می‌کند و هر کدام روی یک کانال Diagnostics نیز منتشر می‌شود. هر Payload دارای `type`، `context` (`'http'`، `'graphql'` یا `'rpc'`)، `handler` (مانند `OrdersController.pay`)، `key` و در صورت وجود `scope` است.
 
-| Type | Channel | Payload type | Other fields | When |
+| نوع | کانال | Type مربوط به Payload | سایر Fieldها | زمان وقوع |
 | --- | --- | --- | --- | --- |
-| `replayed` | `nestjs:idempotency:replayed` | `IdempotencyReplayedEvent` | `status` | A retry got the stored result, or a duplicate event was skipped |
-| `rejected` | `nestjs:idempotency:rejected` | `IdempotencyRejectedEvent` | `code`, `status` | A call was refused before its handler ran. There is no `key` for `IDEMPOTENCY_KEY_REQUIRED` and `IDEMPOTENCY_KEY_INVALID`. |
-| `lock-lost` | `nestjs:idempotency:lock-lost` | `IdempotencyLockLostEvent` | `phase` (`'extend'`, `'complete'` or `'release'`) | The attempt's outcome isn't in the store, so a retry may run the handler again |
+| `replayed` | `nestjs:idempotency:replayed` | `IdempotencyReplayedEvent` | `status` | یک تلاش مجدد نتیجهٔ ذخیره‌شده را گرفت یا یک Event تکراری نادیده گرفته شد |
+| `rejected` | `nestjs:idempotency:rejected` | `IdempotencyRejectedEvent` | `code`، `status` | یک فراخوانی پیش از اجرای Handler رد شد. برای `IDEMPOTENCY_KEY_REQUIRED` و `IDEMPOTENCY_KEY_INVALID` مقدار `key` وجود ندارد. |
+| `lock-lost` | `nestjs:idempotency:lock-lost` | `IdempotencyLockLostEvent` | `phase` (`'extend'`، `'complete'` یا `'release'`) | نتیجهٔ تلاش در Store نیست، بنابراین تلاش مجدد ممکن است Handler را دوباره اجرا کند |
 
-`IdempotencyEvent` is the union of the three payload types.
+`IdempotencyEvent` یک Union از هر سه نوع Payload است.
 
-##### Errors
+##### خطاها
 
-Rejections carry one of these codes, typed as `IdempotencyErrorCode`. Over HTTP, the code is in the response body. In GraphQL, it's in the field error's `extensions`, with `httpStatus` and, for a 409, `retryAfter`. On microservices, the `RpcException` payload has `status`, `code`, `statusCode`, `message` and, for a 409, `retryAfter`.
+هنگام رد شدن فراخوانی، یکی از کدهای زیر از نوع `IdempotencyErrorCode` برگردانده می‌شود. در HTTP، کد در Response Body است. در GraphQL، در `extensions` خطای Field به‌همراه `httpStatus` و برای 409 به‌همراه `retryAfter` قرار دارد. در Microserviceها، Payload مربوط به `RpcException` دارای `status`، `code`، `statusCode`، `message` و برای 409 دارای `retryAfter` است.
 
-| Code | Status | Message | Cause |
+| کد | Status | پیام | علت |
 | --- | --- | --- | --- |
-| `IDEMPOTENCY_KEY_REQUIRED` | 400 | An idempotency key is required for this operation. | No key, with `required: true` |
-| `IDEMPOTENCY_KEY_INVALID` | 400 | The idempotency key must be 1 to 255 printable ASCII characters. | A key that is too long, has other characters, or isn't a string or number |
-| `IDEMPOTENCY_KEY_IN_USE` | 409, with `Retry-After` | A request with this idempotency key is still being processed. | The first call with the key is still running |
-| `IDEMPOTENCY_KEY_REUSED` | 422 | This idempotency key was already used for a different request. | The same key with a different fingerprint |
-| `IDEMPOTENCY_RECORD_UNREADABLE` | 500 | The stored result for this idempotency key could not be read. | The stored record fails to decrypt, for example because its key was removed |
+| `IDEMPOTENCY_KEY_REQUIRED` | 400 | An idempotency key is required for this operation. | نبود کلید، با `required: true` |
+| `IDEMPOTENCY_KEY_INVALID` | 400 | The idempotency key must be 1 to 255 printable ASCII characters. | کلید بیش از حد طولانی، دارای کاراکترهای دیگر، یا غیررشته‌ای و غیرعددی |
+| `IDEMPOTENCY_KEY_IN_USE` | 409، با `Retry-After` | A request with this idempotency key is still being processed. | فراخوانی نخست با این کلید هنوز در حال اجرا است |
+| `IDEMPOTENCY_KEY_REUSED` | 422 | This idempotency key was already used for a different request. | همان کلید با Fingerprint متفاوت |
+| `IDEMPOTENCY_RECORD_UNREADABLE` | 500 | The stored result for this idempotency key could not be read. | رمزگشایی Record ذخیره‌شده شکست خورده است، مثلاً به‌دلیل حذف کلید آن |
 
-A store call that takes longer than `storeTimeout` fails. A timed-out `acquire()` fails the request with `IdempotencyStoreTimeoutError`, exported from `@nestjs/idempotency`. A timed-out `complete()` or `release()` is reported as a lost lock, and the result still goes to the caller.
+هر فراخوانی Store در صورتی که بیش از `storeTimeout` طول بکشد، شکست می‌خورد. Timeout در `acquire()` باعث شکست Request با `IdempotencyStoreTimeoutError` (Export شده از `@nestjs/idempotency`) می‌شود. Timeout در `complete()` یا `release()` به‌صورت یک Lock ازدست‌رفته گزارش می‌شود و نتیجه همچنان به فراخوانی‌کننده ارسال می‌شود.

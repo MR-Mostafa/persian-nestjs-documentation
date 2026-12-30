@@ -1,28 +1,27 @@
-### Health checks
+### Health Checkها
 
-The Terminus integration provides **readiness/liveness** health checks. Health checks are crucial in complex backend setups. In web development, a health check usually consists of a dedicated address, for example, `https://my-website.com/health/readiness`.
-A service or component of your infrastructure (e.g., [Kubernetes](https://kubernetes.io/)) checks this address continuously. Depending on the HTTP status code returned from a `GET` request to this address, the service takes action when it receives an "unhealthy" response.
-Because the definition of "healthy" or "unhealthy" varies with the type of service you provide, the **Terminus** integration offers a set of **health indicators**.
+یکپارچه‌سازی Terminus قابلیت Health Checkهای **Readiness و Liveness** را فراهم می‌کند. Health Checkها در معماری‌های پیچیدهٔ Backend حیاتی هستند. در توسعهٔ وب، معمولاً برای Health Check آدرس جداگانه‌ای در نظر می‌گیرند، برای نمونه `https://my-website.com/health/readiness`.
+یک Service یا مؤلفه‌ای از زیرساخت شما (مانند [Kubernetes](https://kubernetes.io/)) این آدرس را به‌صورت پیوسته بررسی می‌کند. بسته به کد وضعیت HTTP بازگشتی از یک Request `GET` به این آدرس، آن Service در صورت دریافت پاسخ «ناسالم» اقدام لازم را انجام می‌دهد.
+ازآنجاکه تعریف «سالم» یا «ناسالم» بسته به نوع Service ارائه‌شده توسط شما متفاوت است، یکپارچه‌سازی **Terminus** مجموعه‌ای از **Health Indicatorها** را ارائه می‌دهد.
 
-For example, if your web server uses MongoDB to store its data, whether MongoDB is still up and running is vital information.
-In that case, you can use the `MongooseHealthIndicator`. Once configured (as described below), your health check address returns
-a healthy or unhealthy HTTP status code, depending on whether MongoDB is running.
+برای نمونه، اگر Web Server شما داده‌هایش را در MongoDB ذخیره می‌کند، باید بدانید که آیا MongoDB همچنان در حال اجراست یا خیر.
+در این حالت، می‌توانید از `MongooseHealthIndicator` استفاده کنید. پس از پیکربندی (مطابق توضیح زیر)، آدرس Health Check شما بسته به فعال بودن یا نبودن MongoDB، یک کد وضعیت HTTP سالم یا ناسالم برمی‌گرداند.
 
-#### Getting started
+#### شروع کار
 
-To get started with `@nestjs/terminus`, install the required dependency:
+برای شروع کار با `@nestjs/terminus`، وابستگی مورد نیاز را نصب کنید:
 
 ```bash
 $ npm install --save @nestjs/terminus
 ```
 
-#### Setting up a health check
+#### راه‌اندازی یک Health Check
 
-A health check represents a summary of **health indicators**. A health indicator checks whether a service is in a healthy or unhealthy state. A health check is positive if all the assigned health indicators are up and running.
+یک Health Check خلاصه‌ای از **Health Indicatorها** را نمایش می‌دهد. هر Health Indicator بررسی می‌کند آیا یک Service در وضعیت سالم قرار دارد یا ناسالم. نتیجهٔ Health Check زمانی مثبت است که تمام Health Indicatorهای اختصاص‌داده‌شده فعال و در حال اجرا باشند.
 
-To get started with our first health check, let's create the `HealthModule` and add the `TerminusModule` to its `imports` array.
+برای شروع نخستین Health Check، `HealthModule` را ایجاد و `TerminusModule` را به آرایهٔ `imports` آن اضافه کنید.
 
-> info **Hint** To create the module using the [Nest CLI](/cli/overview), run the `$ nest g module health` command.
+> info **نکته** برای ایجاد این Module با استفاده از [Nest CLI](/cli/overview)، دستور `$ nest g module health` را اجرا کنید.
 
 ```typescript
 @@filename(health.module)
@@ -35,22 +34,22 @@ import { TerminusModule } from '@nestjs/terminus';
 export class HealthModule {}
 ```
 
-Health checks are executed by a [controller](/controllers), which you can generate with the [Nest CLI](/cli/overview).
+یک [Controller](/controllers) اجرای Health Checkها را بر عهده دارد. این Controller را می‌توانید با [Nest CLI](/cli/overview) تولید کنید.
 
 ```bash
 $ nest g controller health
 ```
 
-> info **Hint** We highly recommend enabling shutdown hooks in your application. When they are enabled, the Terminus integration uses this lifecycle event to report the `'shutting_down'` status and to apply the [graceful shutdown timeout](#graceful-shutdown-timeout). Learn more in the [application shutdown](/fundamentals/lifecycle-events#application-shutdown) section.
+> info **نکته** اکیداً توصیه می‌کنیم Shutdown Hookها را در برنامهٔ خود فعال کنید. با فعال شدن این Hookها، Terminus از این Lifecycle Event برای گزارش وضعیت `'shutting_down'` و اعمال [Timeout مربوط به Graceful Shutdown](#timeout-مربوط-به-graceful-shutdown) استفاده می‌کند. در بخش [خاموش شدن برنامه](/fundamentals/lifecycle-events#application-shutdown) بیشتر بخوانید.
 
-#### Liveness and readiness
+#### Liveness و Readiness
 
-Once you have installed `@nestjs/terminus`, imported the `TerminusModule`, and created a new controller, you are ready to create a health check.
+پس از نصب `@nestjs/terminus`، Import کردن `TerminusModule` و ایجاد یک Controller جدید، آمادهٔ ساخت یک Health Check هستید.
 
-Orchestrators such as Kubernetes ask two different questions, so most applications have two health checks:
+Orchestratorهایی مانند Kubernetes دو پرسش متفاوت می‌پرسند، بنابراین بیشتر برنامه‌ها دو Health Check دارند:
 
-- **Liveness**: is the process broken? If this check fails, the orchestrator restarts the container. Don't check dependencies here. A restart doesn't repair a database that is down.
-- **Readiness**: can the application serve requests right now? If this check fails, the orchestrator stops sending traffic until the check passes again. Check the dependencies the application can't work without.
+- **Liveness**: آیا Process از کار افتاده است؟ اگر این بررسی شکست بخورد، Orchestrator، Container را دوباره راه‌اندازی می‌کند. وابستگی‌ها را اینجا بررسی نکنید. راه‌اندازی مجدد Container مشکل پایگاه‌داده‌ای را که از دسترس خارج شده است برطرف نمی‌کند.
+- **Readiness**: آیا برنامه همین حالا می‌تواند به Requestها پاسخ دهد؟ اگر این بررسی شکست بخورد، Orchestrator ارسال ترافیک را تا زمانی که بررسی دوباره موفق شود متوقف می‌کند. وابستگی‌هایی را بررسی کنید که برنامه بدون آن‌ها نمی‌تواند کار کند.
 
 ```typescript
 @@filename(health.controller)
@@ -110,10 +109,9 @@ export class HealthController {
 }
 ```
 
-The liveness check has no indicators: an answer shows that the process is alive. You can still add indicators that only look at the process itself, such as the [memory health indicator](#memory-health-indicator).
+بررسی Liveness هیچ‌گونه Indicator ندارد: دریافت پاسخ نشان می‌دهد Process زنده است. همچنان می‌توانید Indicatorهایی اضافه کنید که تنها خود Process را بررسی می‌کنند، مانند [Memory Health Indicator](#memory-health-indicator).
 
-If the payment API answers and less than 90% of the disk is used, the route at `http://localhost:3000/health/ready` returns
-the following object with a `200` status code:
+اگر API پرداخت پاسخ دهد و کمتر از 90% فضای Disk اشغال شده باشد، Route موجود در `http://localhost:3000/health/ready` شیء زیر را با کد وضعیت `200` برمی‌گرداند:
 
 ```json
 {
@@ -130,45 +128,45 @@ the following object with a `200` status code:
 }
 ```
 
-The `@nestjs/terminus` package exports the type of this response object as `HealthCheckResult`.
+پکیج `@nestjs/terminus` نوع این شیء پاسخ را با نام `HealthCheckResult` Export می‌کند.
 
 |           |                                                                                                                                                                                             |                                      |
 |-----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|
-| `status`  | If any health indicator failed, the status is `'error'`. If no indicator failed but at least one is `'degraded'`, the status is `'degraded'`. If the Nest application is shutting down but still accepting HTTP requests, the status is `'shutting_down'`. | `'error' \| 'ok' \| 'degraded' \| 'shutting_down'` |
-| `info`    | Object containing information about each health indicator whose status is `'up'` or `'degraded'`, in other words, "still serving".                                                                              | `object`                             |
-| `error`   | Object containing information about each health indicator whose status is `'down'`, in other words, "unhealthy".                                                                          | `object`                             |
-| `details` | Object containing information about every health indicator.                                                                                                                                | `object`                             |
+| `status`  | اگر حتی یک Health Indicator شکست خورده باشد، وضعیت `'error'` است. اگر هیچ‌یک از Indicatorها شکست نخورده باشند اما دست‌کم یکی `'degraded'` باشد، وضعیت `'degraded'` است. اگر برنامهٔ Nest در حال خاموش شدن باشد اما همچنان Requestهای HTTP را بپذیرد، وضعیت `'shutting_down'` است. | `'error' \| 'ok' \| 'degraded' \| 'shutting_down'` |
+| `info`    | شیئی شامل اطلاعات مربوط به هر Health Indicator با وضعیت `'up'` یا `'degraded'`، به بیان دیگر «همچنان در حال سرویس‌دهی».                                                                              | `object`                             |
+| `error`   | شیئی شامل اطلاعات مربوط به هر Health Indicator با وضعیت `'down'`، به بیان دیگر «ناسالم».                                                                          | `object`                             |
+| `details` | شیئی شامل اطلاعات مربوط به تمام Health Indicatorها.                                                                                                                                | `object`                             |
 
-The status of the health check follows from its indicators:
+وضعیت کلی Health Check از Indicatorهای آن به دست می‌آید:
 
-| Indicators | `status` | HTTP status code |
+| Indicatorها | `status` | کد وضعیت HTTP |
 |---|---|---|
-| All `'up'` | `'ok'` | `200` |
-| At least one `'degraded'`, none `'down'` | `'degraded'` | `200` |
-| At least one `'down'` | `'error'` | `503` |
+| همه `'up'` | `'ok'` | `200` |
+| دست‌کم یکی `'degraded'`، هیچ‌کدام `'down'` نباشند | `'degraded'` | `200` |
+| دست‌کم یکی `'down'` | `'error'` | `503` |
 
-#### Built-in health indicators
+#### Health Indicatorهای داخلی
 
-Because many applications need similar health indicators, [`@nestjs/terminus`](https://github.com/nestjs/terminus) provides a set of predefined indicators:
+ازآنجاکه بسیاری از برنامه‌ها به Health Indicatorهای مشابه نیاز دارند، [`@nestjs/terminus`](https://github.com/nestjs/terminus) مجموعه‌ای از Indicatorهای ازپیش‌تعریف‌شده را فراهم می‌کند:
 
-| Indicator | Checks that | Required packages |
+| Indicator | آنچه بررسی می‌کند | پکیج‌های مورد نیاز |
 |---|---|---|
-| [`FetchHealthIndicator`](#http-health-check) (replaces the deprecated `HttpHealthIndicator`) | an HTTP endpoint answers | none |
-| [`TypeOrmHealthIndicator`](#typeorm-health-indicator) | the database answers a query | `@nestjs/typeorm`, `typeorm` |
-| [`MongooseHealthIndicator`](#other-database-indicators) | the database answers a ping | `@nestjs/mongoose`, `mongoose` |
-| [`SequelizeHealthIndicator`](#other-database-indicators) | the database answers a query | `@nestjs/sequelize`, `sequelize` |
-| [`MikroOrmHealthIndicator`](#other-database-indicators) | the database answers a query | `@mikro-orm/nestjs`, `@mikro-orm/core` |
-| [`PrismaHealthIndicator`](#other-database-indicators) | the database answers a query | `@prisma/client` |
-| [`MicroserviceHealthIndicator`](#microservice-health-indicator) | a microservice transport connects | `@nestjs/microservices` |
-| [`GRPCHealthIndicator`](#grpc-health-indicator) | a gRPC service reports `SERVING` | `@nestjs/microservices`, `@grpc/grpc-js`, `@grpc/proto-loader` |
-| [`MemoryHealthIndicator`](#memory-health-indicator) | the process stays below a memory limit | none |
-| [`DiskHealthIndicator`](#disk-health-indicator) | the disk stays below a usage limit | none |
+| [`FetchHealthIndicator`](#http-health-check) (جایگزین `HttpHealthIndicator` منسوخ‌شده) | پاسخ دادن یک HTTP Endpoint | ندارد |
+| [`TypeOrmHealthIndicator`](#typeorm-health-indicator) | پاسخ دادن پایگاه‌داده به یک Query | `@nestjs/typeorm`، `typeorm` |
+| [`MongooseHealthIndicator`](#other-database-indicators) | پاسخ دادن پایگاه‌داده به یک Ping | `@nestjs/mongoose`، `mongoose` |
+| [`SequelizeHealthIndicator`](#other-database-indicators) | پاسخ دادن پایگاه‌داده به یک Query | `@nestjs/sequelize`، `sequelize` |
+| [`MikroOrmHealthIndicator`](#other-database-indicators) | پاسخ دادن پایگاه‌داده به یک Query | `@mikro-orm/nestjs`، `@mikro-orm/core` |
+| [`PrismaHealthIndicator`](#other-database-indicators) | پاسخ دادن پایگاه‌داده به یک Query | `@prisma/client` |
+| [`MicroserviceHealthIndicator`](#microservice-health-indicator) | برقراری اتصال به یک Microservice Transport | `@nestjs/microservices` |
+| [`GRPCHealthIndicator`](#grpc-health-indicator) | گزارش وضعیت `SERVING` توسط یک gRPC Service | `@nestjs/microservices`، `@grpc/grpc-js`، `@grpc/proto-loader` |
+| [`MemoryHealthIndicator`](#memory-health-indicator) | ماندن مصرف حافظهٔ Process زیر حد مجاز | ندارد |
+| [`DiskHealthIndicator`](#disk-health-indicator) | ماندن مصرف Disk زیر حد مجاز | ندارد |
 
-Terminus only loads the packages of the indicators you inject.
+Terminus تنها پکیج‌های مربوط به Indicatorهایی را که تزریق می‌کنید بارگذاری می‌کند.
 
-#### HTTP health check
+#### HTTP Health Check
 
-The `FetchHealthIndicator` checks an HTTP endpoint with the native `fetch()` function:
+`FetchHealthIndicator` یک HTTP Endpoint را با تابع بومی `fetch()` بررسی می‌کند:
 
 ```typescript
 @@filename(health.controller)
@@ -183,16 +181,13 @@ check() {
 }
 ```
 
-If the address answers with a `2xx` status code within one second, the indicator is `'up'`.
+اگر آدرس ظرف یک ثانیه با یک کد وضعیت `2xx` پاسخ دهد، Indicator برابر `'up'` است.
 
-##### Check for specific HTTP response codes
+##### بررسی کدهای مشخص پاسخ HTTP
 
-In certain cases, you might want to check for specific criteria and validate the response. For example, assume
-`https://my-external-service.com` returns a `204` response code. With the `verify` option, you can
-check for that response code specifically and treat all other codes as unhealthy.
+در برخی موارد ممکن است بخواهید معیارهای خاصی را بررسی و پاسخ را اعتبارسنجی کنید. برای نمونه، فرض کنید `https://my-external-service.com` کد پاسخ `204` برمی‌گرداند. با گزینهٔ `verify` می‌توانید به‌طور مشخص همان کد پاسخ را بررسی کنید و تمام کدهای دیگر را ناسالم در نظر بگیرید.
 
-`verify` is a function (sync or async) that receives the response and returns a boolean indicating whether
-it is considered healthy (`true`) or unhealthy (`false`).
+`verify` تابعی (Sync یا Async) است که پاسخ را دریافت می‌کند و یک مقدار Boolean برمی‌گرداند که نشان می‌دهد آیا پاسخ سالم (`true`) در نظر گرفته می‌شود یا ناسالم (`false`).
 
 ```typescript
 @@filename(health.controller)
@@ -210,13 +205,13 @@ check() {
 }
 ```
 
-If the service answers with an unhealthy response, the `statusCode` and `statusText` of that response are added to the result.
+اگر Service پاسخ ناسالم برگرداند، `statusCode` و `statusText` آن پاسخ به نتیجه اضافه می‌شوند.
 
-##### Use another HTTP client
+##### استفاده از یک HTTP Client دیگر
 
-By default, the request is sent with the native `fetch()` function. To use your own HTTP client, pass a function with the `fetch` option.
+به‌صورت پیش‌فرض، تابع بومی `fetch()`، Request را ارسال می‌کند. برای استفاده از HTTP Client خودتان، تابعی را با گزینهٔ `fetch` ارسال کنید.
 
-With [`@nestjs/http-client`](/application/http-client), pass the `request()` method:
+اگر از [`@nestjs/http-client`](/application/http-client) استفاده می‌کنید، متد `request()` را ارسال کنید:
 
 ```typescript
 this.http.pingCheck('billing', 'https://billing.example.com/health', {
@@ -224,7 +219,7 @@ this.http.pingCheck('billing', 'https://billing.example.com/health', {
 });
 ```
 
-The client throws on a `4xx` or `5xx` response, and by default retries some of them, such as a `503`, within the timeout of the check. To check such a response with `verify`, set `throwOnHttpError` and `retry` to `false`:
+این Client در پاسخ‌های `4xx` یا `5xx` خطا پرتاب می‌کند و به‌صورت پیش‌فرض در صورت دریافت برخی از این پاسخ‌ها (مانند `503`)، تا پیش از پایان Timeout مربوط به Health Check دوباره تلاش می‌کند. برای بررسی چنین پاسخی با `verify`، مقادیر `throwOnHttpError` و `retry` را برابر `false` تنظیم کنید:
 
 ```typescript
 this.http.pingCheck('billing', 'https://billing.example.com/health', {
@@ -233,7 +228,7 @@ this.http.pingCheck('billing', 'https://billing.example.com/health', {
 });
 ```
 
-With `@nestjs/axios`, turn the Observable into a Promise:
+با `@nestjs/axios`، Observable را به Promise تبدیل کنید:
 
 ```typescript
 this.http.pingCheck('billing', 'https://billing.example.com/health', {
@@ -241,16 +236,15 @@ this.http.pingCheck('billing', 'https://billing.example.com/health', {
 });
 ```
 
-> warning **Warning** The `HttpHealthIndicator`, which requires the `@nestjs/axios` package, is deprecated. Use the `FetchHealthIndicator` instead.
+> warning **هشدار** `HttpHealthIndicator`، که به پکیج `@nestjs/axios` نیاز دارد، منسوخ شده است. به‌جای آن از `FetchHealthIndicator` استفاده کنید.
 
-#### TypeOrm health indicator
+#### TypeOrm Health Indicator
 
-Terminus lets you add database checks to your health check. Before using this health indicator, read the
-[database](/data/typeorm) chapter and make sure your application's database connection is established.
+Terminus به شما اجازه می‌دهد بررسی‌های پایگاه‌داده را به Health Check خود اضافه کنید. پیش از استفاده از این Health Indicator، فصل [پایگاه‌داده](/data/typeorm) را بخوانید و مطمئن شوید اتصال پایگاه‌دادهٔ برنامهٔ شما برقرار است.
 
-> info **Hint** Behind the scenes, the `TypeOrmHealthIndicator` executes a `SELECT 1` SQL command, which is commonly used to verify whether the database is still alive. For Oracle databases, it uses `SELECT 1 FROM DUAL`, and for SAP HANA, `SELECT now() FROM dummy`.
+> info **نکته** `TypeOrmHealthIndicator` در پشت صحنه دستور SQL `SELECT 1` را اجرا می‌کند که معمولاً برای بررسی زنده بودن پایگاه‌داده استفاده می‌شود. برای پایگاه‌داده‌های Oracle از `SELECT 1 FROM DUAL` و برای SAP HANA از `SELECT now() FROM dummy` استفاده می‌کند.
 
-Inject the `TypeOrmHealthIndicator` into your `HealthController` and add it to the health check:
+`TypeOrmHealthIndicator` را در `HealthController` خود تزریق کنید و آن را به Health Check اضافه کنید:
 
 ```typescript
 @@filename(health.controller)
@@ -265,7 +259,7 @@ check() {
 }
 ```
 
-If your database is reachable, a `GET` request to `http://localhost:3000/health` returns the following JSON result:
+اگر پایگاه‌دادهٔ شما در دسترس باشد، یک Request `GET` به `http://localhost:3000/health` نتیجهٔ JSON زیر را برمی‌گرداند:
 
 ```json
 {
@@ -280,8 +274,7 @@ If your database is reachable, a `GET` request to `http://localhost:3000/health`
 }
 ```
 
-If your application uses [multiple databases](/data/typeorm#multiple-databases), inject each
-data source into your `HealthController`. Then, pass the data source reference to the `TypeOrmHealthIndicator` using the `connection` option.
+اگر برنامهٔ شما از [چند پایگاه‌داده](/data/typeorm#چند-پایگاهداده) استفاده می‌کند، هر Data Source را در `HealthController` خود تزریق کنید. سپس ارجاع Data Source را با گزینهٔ `connection` به `TypeOrmHealthIndicator` ارسال کنید.
 
 ```typescript
 @@filename(health.controller)
@@ -308,9 +301,9 @@ export class HealthController {
 ```
 
 
-#### Other database indicators
+#### سایر Indicatorهای پایگاه‌داده
 
-The other database indicators work like the `TypeOrmHealthIndicator`. Inject the indicator and add its check:
+سایر Indicatorهای پایگاه‌داده مانند `TypeOrmHealthIndicator` کار می‌کنند. Indicator را تزریق کنید و بررسی آن را اضافه کنید:
 
 ```typescript
 this.mongoose.pingCheck('mongodb');
@@ -319,11 +312,10 @@ this.mikroOrm.pingCheck('database');
 this.prisma.pingCheck('database', this.prismaClient);
 ```
 
-#### Disk health indicator
+#### Disk Health Indicator
 
-The `DiskHealthIndicator` checks how much storage is in use. To get started, inject the `DiskHealthIndicator`
-into your `HealthController`. The following example checks the storage used by the path `/` (on Windows, use `C:\\`).
-If more than 50% of the total storage space is used, the health check reports an unhealthy state.
+`DiskHealthIndicator` میزان فضای ذخیره‌سازی مصرف‌شده را بررسی می‌کند. برای شروع، `DiskHealthIndicator` را در `HealthController` خود تزریق کنید. مثال زیر فضای مصرف‌شدهٔ مسیر `/` (در Windows از `C:\\` استفاده کنید) را بررسی می‌کند.
+اگر بیش از 50% کل فضای ذخیره‌سازی مصرف شده باشد، Health Check وضعیت ناسالم گزارش می‌دهد.
 
 ```typescript
 @@filename(health.controller)
@@ -338,8 +330,8 @@ check() {
 }
 ```
 
-The `DiskHealthIndicator.checkStorage()` method can also check against a fixed amount of space.
-The following example is unhealthy if the storage used by the path `/` exceeds 250GB.
+متد `DiskHealthIndicator.checkStorage()` می‌تواند فضای مصرف‌شده را با یک مقدار ثابت نیز مقایسه کند.
+در مثال زیر، اگر فضای مصرف‌شده در مسیر `/` از 250GB بیشتر شود، Health Check وضعیت ناسالم گزارش می‌دهد.
 
 ```typescript
 @@filename(health.controller)
@@ -354,12 +346,12 @@ check() {
 }
 ```
 
-#### Memory health indicator
+#### Memory Health Indicator
 
-Use the `MemoryHealthIndicator` to make sure your process doesn't exceed a certain memory limit.
-The following example checks the heap of your process.
+از `MemoryHealthIndicator` استفاده کنید تا مطمئن شوید Process شما از یک حد مجاز حافظه فراتر نمی‌رود.
+مثال زیر Heap مربوط به Process شما را بررسی می‌کند.
 
-> info **Hint** The heap is the portion of memory where dynamically allocated memory resides. `checkHeap()` compares the `heapUsed` value reported by `process.memoryUsage()` (the V8 heap memory currently in use) against the given threshold: a number of bytes or a string such as `'512kb'`, `'150mb'` or `'2gb'`.
+> info **نکته** حافظه‌ای که به‌صورت پویا تخصیص می‌یابد در بخش Heap قرار دارد. `checkHeap()` مقدار `heapUsed` را که `process.memoryUsage()` گزارش می‌دهد (میزان حافظهٔ Heap که V8 در حال حاضر استفاده می‌کند) با آستانهٔ تعیین‌شده مقایسه می‌کند: عددی برحسب بایت یا رشته‌ای مانند `'512kb'`، `'150mb'` یا `'2gb'`.
 
 ```typescript
 @@filename(health.controller)
@@ -374,12 +366,10 @@ check() {
 }
 ```
 
-You can also verify the RSS of your process with `MemoryHealthIndicator.checkRSS()`. The following example
-returns an unhealthy response code if your process has more than 150MB allocated.
+همچنین می‌توانید RSS مربوط به Process خود را با `MemoryHealthIndicator.checkRSS()` بررسی کنید. در مثال زیر، اگر بیش از 150MB حافظه به Process تخصیص یافته باشد، کد وضعیت پاسخ نشان‌دهندهٔ وضعیت ناسالم خواهد بود.
 
-> info **Hint** RSS (Resident Set Size) shows how much memory is allocated to the process and held in RAM.
-> It doesn't include memory that is swapped out. It does include memory from shared libraries, as long as the pages from
-> those libraries are actually in memory, as well as all stack and heap memory.
+> info **نکته** RSS (Resident Set Size) نشان می‌دهد چه مقدار حافظه به Process تخصیص داده شده و در RAM نگهداری می‌شود.
+> این مقدار شامل حافظه‌ای که Swap شده نیست، اما حافظهٔ کتابخانه‌های اشتراکی را (تا زمانی که Pageهای آن کتابخانه‌ها واقعاً در حافظه باشند) و همچنین تمام حافظهٔ Stack و Heap را در بر می‌گیرد.
 
 
 ```typescript
@@ -396,11 +386,11 @@ check() {
 ```
 
 
-#### Microservice health indicator
+#### Microservice Health Indicator
 
-The `MicroserviceHealthIndicator` checks that your application can connect to a [microservice transport](/microservices/basics), such as Redis, NATS, or TCP. It requires the `@nestjs/microservices` package and the package of the transport.
+`MicroserviceHealthIndicator` بررسی می‌کند آیا برنامهٔ شما می‌تواند به یک [Microservice Transport](/microservices/basics) مانند Redis، NATS یا TCP متصل شود یا نه. به پکیج `@nestjs/microservices` و پکیج مربوط به همان Transport نیاز دارد.
 
-Pass the same `transport` and `options` that you use for the client of that transport. The following example checks a Redis server:
+همان `transport` و `options` را که برای Client آن Transport استفاده می‌کنید ارسال کنید. مثال زیر یک Redis Server را بررسی می‌کند:
 
 ```typescript
 @@filename(health.controller)
@@ -419,13 +409,13 @@ check() {
 }
 ```
 
-If the connection isn't established within one second, the indicator is `'down'`.
+اگر اتصال ظرف یک ثانیه برقرار نشود، Indicator برابر `'down'` است.
 
-#### gRPC health indicator
+#### gRPC Health Indicator
 
-The `GRPCHealthIndicator` checks a [gRPC](/microservices/grpc) service that implements the standard [gRPC health checking protocol](https://github.com/grpc/grpc/blob/master/doc/health-checking.md). It requires the `@nestjs/microservices`, `@grpc/grpc-js`, and `@grpc/proto-loader` packages.
+`GRPCHealthIndicator` یک Service [gRPC](/microservices/grpc) را بررسی می‌کند که [پروتکل استاندارد Health Checking در gRPC](https://github.com/grpc/grpc/blob/master/doc/health-checking.md) را پیاده‌سازی کرده است. به پکیج‌های `@nestjs/microservices`، `@grpc/grpc-js` و `@grpc/proto-loader` نیاز دارد.
 
-The second argument is the name of the service to ask for. The indicator is `'up'` if the service reports `SERVING` within one second.
+آرگومان دوم نام Service مورد پرس‌وجو است. اگر Service ظرف یک ثانیه وضعیت `SERVING` را گزارش دهد، Indicator برابر `'up'` است.
 
 ```typescript
 @@filename(health.controller)
@@ -443,11 +433,11 @@ check() {
 }
 ```
 
-#### Custom health indicator
+#### Health Indicator سفارشی
 
-In some cases, the predefined health indicators provided by `@nestjs/terminus` don't cover all of your health check requirements. In that case, you can create a custom health indicator.
+در برخی موارد، Health Indicatorهای ازپیش‌تعریف‌شدهٔ ارائه‌شده توسط `@nestjs/terminus` تمام نیازهای Health Check شما را پوشش نمی‌دهند. در این حالت می‌توانید یک Health Indicator سفارشی بسازید.
 
-Most health indicators follow the same pattern: run an operation, then mark the indicator as `'up'` if it succeeds and as `'down'` if it fails. The `HealthIndicatorService` implements this pattern with `attempt()`. To show how an indicator is structured, we will create an example `QueueHealthIndicator`. It has the state `'up'` as long as the `emails` [queue](/application/queues) answers within one second.
+بیشتر Health Indicatorها از الگوی یکسانی پیروی می‌کنند: یک عملیات را اجرا کنید، اگر موفق شد Indicator را `'up'` و اگر شکست خورد `'down'` علامت‌گذاری کنید. `HealthIndicatorService` این الگو را با `attempt()` پیاده‌سازی می‌کند. برای نمایش ساختار یک Indicator، یک مثال به نام `QueueHealthIndicator` می‌سازیم که تا زمانی که [Queue](/application/queues) `emails` ظرف یک ثانیه پاسخ دهد، وضعیت `'up'` دارد.
 
 ```typescript
 @@filename(queue.health)
@@ -494,9 +484,9 @@ export class QueueHealthIndicator {
 }
 ```
 
-`attempt()` accepts a sync or async function and marks the indicator as `'up'` once it resolves. `withSuccessData()` receives the value the function returned and chooses the data that is added to the result (see [Additional data](#additional-data)). If the function throws, the indicator is marked as `'down'` and the error message is added to the result. In both cases, the time the function took is reported as `responseTime`. `withTimeout()` limits the time the attempt can take (see [Configuring a check](#configuring-a-check)).
+`attempt()` یک تابع Sync یا Async می‌پذیرد و به‌محض اینکه اجرای تابع با موفقیت به پایان برسد، Indicator را `'up'` علامت‌گذاری می‌کند. `withSuccessData()` مقدار بازگشتی تابع را دریافت می‌کند و داده‌ای را که به نتیجه اضافه می‌شود انتخاب می‌کند (بخش [داده‌های اضافی](#دادههای-اضافی) را ببینید). اگر تابع خطا پرتاب کند، Indicator به شکل `'down'` علامت‌گذاری می‌شود و پیام خطا به نتیجه اضافه می‌شود. در هر دو حالت، مدت‌زمان اجرای تابع با نام `responseTime` گزارش می‌شود. `withTimeout()` مدت‌زمانی را که Attempt می‌تواند طول بکشد محدود می‌کند (بخش [پیکربندی یک بررسی](#پیکربندی-یک-بررسی) را ببینید).
 
-Next, register the health indicator as a provider:
+سپس Health Indicator را به‌عنوان یک Provider ثبت کنید:
 
 ```typescript
 @@filename(health.module)
@@ -514,7 +504,7 @@ import { QueueHealthIndicator } from './queue.health.js';
 export class HealthModule {}
 ```
 
-The last step is to add the new health indicator to the health check endpoint:
+گام آخر افزودن Health Indicator جدید به Endpoint مربوط به Health Check است:
 
 ```typescript
 @@filename(health.controller)
@@ -560,7 +550,7 @@ export class HealthController {
 }
 ```
 
-If the queue answers in time, the health check returns the following result:
+اگر Queue به‌موقع پاسخ دهد، Health Check نتیجهٔ زیر را برمی‌گرداند:
 
 ```json
 {
@@ -575,11 +565,11 @@ If the queue answers in time, the health check returns the following result:
 }
 ```
 
-> info **Hint** Terminus executes attempts itself, so you can pass an attempt to `health.check([...])` either directly (`this.queueHealthIndicator.isHealthy('queue')`) or wrapped in a function, as in the example above.
+> info **نکته** Terminus خودش Attemptها را اجرا می‌کند، بنابراین می‌توانید یک Attempt را یا به‌صورت مستقیم (`this.queueHealthIndicator.isHealthy('queue')`) یا در قالب یک تابع (مانند مثال بالا) به `health.check([...])` ارسال کنید.
 
-##### Explicit control with up() and down()
+##### کنترل صریح با up() و down()
 
-Sometimes "healthy" means more than "the operation didn't throw". To decide the state yourself, return `up()` or `down()` directly instead of using `attempt()`. The following indicator is only healthy while the cache is connected.
+گاهی «سالم» معنایی فراتر از «عملیات خطا پرتاب نکرد» دارد. برای اینکه خودتان دربارهٔ وضعیت تصمیم بگیرید، به‌جای استفاده از `attempt()` مستقیماً `up()` یا `down()` برگردانید. Indicator زیر تنها تا زمانی سالم است که Cache متصل باشد.
 
 ```typescript
 @@filename(cache.health)
@@ -603,11 +593,11 @@ export class CacheHealthIndicator {
 }
 ```
 
-Both `up()` and `down()` accept either an object with additional data, which is appended to the result, or a string, which is added as the `message` property.
+هر دو متد `up()` و `down()` یا شیئی شامل داده‌های اضافی (که به نتیجه اضافه می‌شود) یا یک رشته (که به‌عنوان Property با نام `message` اضافه می‌شود) را می‌پذیرند.
 
-##### Degraded state
+##### وضعیت Degraded
 
-Not every problem justifies taking the application out of rotation. An unreachable cache, for example, slows the application down but doesn't break it. For such cases, an indicator can return `degraded()`. A degraded indicator doesn't fail the health check: it is listed under `info`, the overall status becomes `'degraded'`, and the HTTP status code stays `200`. Orchestrators keep routing traffic, while the state remains visible in monitoring.
+هر مشکلی دلیل موجهی برای خارج کردن برنامه از چرخهٔ سرویس‌دهی نیست. برای نمونه، در دسترس نبودن یک Cache برنامه را کند می‌کند اما آن را از کار نمی‌اندازد. برای چنین مواردی، یک Indicator می‌تواند `degraded()` برگرداند. یک Indicator در وضعیت Degraded باعث شکست Health Check نمی‌شود: زیر `info` فهرست می‌شود، وضعیت کلی `'degraded'` می‌شود و کد وضعیت HTTP همچنان `200` می‌ماند. Orchestratorها به ارسال ترافیک ادامه می‌دهند، درحالی‌که این وضعیت در پایش قابل مشاهده می‌ماند.
 
 ```typescript
 @@filename(cache.health)
@@ -630,19 +620,19 @@ if (!isConnected) {
 }
 ```
 
-Like `up()` and `down()`, `degraded()` accepts either an object with additional data or a message string. As soon as any indicator is `'down'`, the overall status is `'error'` regardless of degraded indicators.
+مانند `up()` و `down()`، `degraded()` نیز یا شیئی شامل داده‌های اضافی یا یک رشتهٔ پیام را می‌پذیرد. به‌محض اینکه وضعیت یکی از Indicatorها برابر `'down'` شود، صرف‌نظر از Indicatorهای Degraded، وضعیت کلی `'error'` خواهد بود.
 
-> warning **Warning** A health indicator built with `up()`, `down()`, and `degraded()` reports its state by returning one of them. An error thrown by such an indicator is treated as a bug, not an unhealthy state: it aborts the whole health check and results in a `500` response instead of a `503`. If your indicator wraps an operation that may throw, use `attempt()`, which translates a thrown error into a `'down'` state.
+> warning **هشدار** یک Health Indicator ساخته‌شده با `up()`، `down()` و `degraded()` وضعیت خود را با برگرداندن یکی از آن‌ها گزارش می‌دهد. اگر این Health Indicator خطا پرتاب کند، Terminus آن را خطای برنامه‌نویسی تلقی می‌کند. در این حالت به‌جای گزارش وضعیت ناسالم، کل Health Check متوقف می‌شود و به‌جای `503` پاسخ `500` برمی‌گردد. اگر Indicator شما عملیاتی را Wrap می‌کند که ممکن است خطا پرتاب کند، از `attempt()` استفاده کنید که خطای پرتاب‌شده را به وضعیت `'down'` تبدیل می‌کند.
 
-#### Configuring a check
+#### پیکربندی یک بررسی
 
-Every check built with `attempt()` returns a `HealthCheckAttempt`. This includes your custom indicators as well as the built-in indicators, except the deprecated `HttpHealthIndicator`. Before the attempt is executed, you can configure it by chaining the methods below. The order in which you chain them doesn't matter.
+هر بررسی ساخته‌شده با `attempt()` یک `HealthCheckAttempt` برمی‌گرداند. این شامل Indicatorهای سفارشی شما و همچنین Indicatorهای داخلی (به‌جز `HttpHealthIndicator` منسوخ‌شده) می‌شود. پیش از اجرای Attempt، می‌توانید آن را با فراخوانی زنجیره‌ای متد‌های زیر پیکربندی کنید. ترتیب زنجیره کردن آن‌ها اهمیتی ندارد.
 
-Every time value takes milliseconds or a string such as `'200ms'`, `'2s'` or `'15m'`.
+برای تعیین مدت‌زمان می‌توانید تعداد میلی‌ثانیه‌ها یا رشته‌ای مانند `'200ms'`، `'2s'` یا `'15m'` را وارد کنید.
 
-##### Timeouts
+##### Timeoutها
 
-`withTimeout()` limits the time the attempt can take. Once the time is up, the indicator is marked as `'down'` and the `AbortSignal` that your function receives as the `signal` property of its argument is aborted. Pass that `signal` to the underlying operation, for example to `fetch()`, so that it is canceled as well, rather than lingering in the background.
+`withTimeout()` مدت‌زمانی را که Attempt می‌تواند طول بکشد محدود می‌کند. به‌محض پایان زمان، Indicator برابر `'down'` علامت‌گذاری می‌شود و شیئی از نوع `AbortSignal` که تابع شما به‌عنوان Property `signal` از آرگومان خود دریافت می‌کند، Abort می‌شود. آن `signal` را به عملیات اصلی (برای نمونه به `fetch()`) ارسال کنید تا آن هم لغو شود و در پس‌زمینه باقی نماند.
 
 ```typescript
 @@filename(health.controller)
@@ -657,7 +647,7 @@ check() {
 }
 ```
 
-If the queue from the custom indicator doesn't answer within one second, the health check responds with the following result:
+اگر Queue در Indicator سفارشی ظرف یک ثانیه پاسخ ندهد، Health Check با نتیجهٔ زیر پاسخ می‌دهد:
 
 ```json
 {
@@ -675,11 +665,11 @@ If the queue from the custom indicator doesn't answer within one second, the hea
 }
 ```
 
-> warning **Warning** The `timeout` option of the built-in database, microservice, and gRPC indicators (e.g., `this.db.pingCheck('database', {{ '{' }} timeout: 1500 {{ '}' }})`) is deprecated. Chain `.withTimeout()` on the returned attempt instead.
+> warning **هشدار** گزینهٔ `timeout` در Indicatorهای داخلی پایگاه‌داده، Microservice و gRPC (برای نمونه `this.db.pingCheck('database', {{ '{' }} timeout: 1500 {{ '}' }})`) منسوخ شده است. به‌جای آن `.withTimeout()` را روی Attempt بازگشتی به‌صورت زنجیره‌ای فراخوانی کنید.
 
 ##### Caching
 
-Orchestrators typically poll health checks every few seconds, and some checks are too expensive to run on every request. `cacheFor()` caches the result of an attempt for the given time. While a fresh result exists, the function isn't executed again, and concurrent health checks share a single in-flight execution. The cache is shared across requests and keyed by the indicator key.
+Orchestratorها معمولاً هر چند ثانیه یک بار Health Checkها را Poll می‌کنند و اجرای برخی بررسی‌ها در هر Request بیش از حد پرهزینه است. `cacheFor()` نتیجهٔ یک Attempt را برای مدت‌زمان داده‌شده Cache می‌کند. تا زمانی که نتیجهٔ ذخیره‌شده معتبر است، تابع دوباره اجرا نمی‌شود. اگر اجرای تابع در جریان باشد، همهٔ Health Checkهای هم‌زمان از نتیجهٔ همان اجرا استفاده می‌کنند. Cache میان Requestها مشترک است و کلید آن همان کلید Indicator است.
 
 ```typescript
 @@filename(health.controller)
@@ -693,7 +683,7 @@ check() {
 }
 ```
 
-Results served from the cache are marked with `cachedResponse: true`:
+نتایج ارائه‌شده از Cache با `cachedResponse: true` علامت‌گذاری می‌شوند:
 
 ```json
 {
@@ -708,9 +698,9 @@ Results served from the cache are marked with `cachedResponse: true`:
 }
 ```
 
-##### Slow checks
+##### بررسی‌های کند
 
-A dependency that still answers, but slowly, isn't `'down'`. `degradedAfter()` marks an attempt as `'degraded'` instead of `'up'` if it succeeds but takes the given time or longer. Combine it with `withTimeout()` to decide when slow becomes `'down'`.
+وابستگی‌ای که همچنان پاسخ می‌دهد اما کند است، `'down'` نیست. `degradedAfter()` یک Attempt را در صورتی که موفق شود اما دست‌کم به اندازهٔ زمان تعیین‌شده طول بکشد، به‌جای `'up'` برابر `'degraded'` علامت‌گذاری می‌کند. آن را با `withTimeout()` ترکیب کنید تا تعیین کنید از چه زمانی وضعیت وابستگی کُند به `'down'` تبدیل می‌شود.
 
 ```typescript
 @@filename(health.controller)
@@ -725,7 +715,7 @@ check() {
 }
 ```
 
-If the database answers after 800 milliseconds, the health check still responds with the status code `200`, but reports the `'degraded'` state (see [Degraded state](#degraded-state)):
+اگر پایگاه‌داده پس از 800 میلی‌ثانیه پاسخ دهد، Health Check همچنان با کد وضعیت `200` پاسخ می‌دهد، اما وضعیت `'degraded'` را گزارش می‌کند (بخش [وضعیت Degraded](#وضعیت-degraded) را ببینید):
 
 ```json
 {
@@ -740,9 +730,9 @@ If the database answers after 800 milliseconds, the health check still responds 
 }
 ```
 
-##### Non-critical checks
+##### بررسی‌های غیربحرانی
 
-Some dependencies aren't required to serve requests. If the `emails` queue is unreachable, for example, emails are sent later, but the application still works. You want to see the problem in the health check, but the orchestrator shouldn't take the application out of rotation. `degradedOnFailure()` marks a failed attempt as `'degraded'` instead of `'down'`. This applies to thrown errors as well as to timeouts. The error message stays in the result.
+برخی وابستگی‌ها برای پاسخ‌دهی به Requestها ضروری نیستند. برای نمونه، اگر Queue `emails` در دسترس نباشد، ایمیل‌ها بعداً ارسال می‌شوند اما برنامه همچنان کار می‌کند. شما می‌خواهید مشکل را در Health Check ببینید، اما Orchestrator نباید برنامه را از چرخهٔ سرویس‌دهی خارج کند. `degradedOnFailure()` یک Attempt ناموفق را به‌جای `'down'` برابر `'degraded'` علامت‌گذاری می‌کند. این رفتار هم برای خطاهای پرتاب‌شده و هم برای Timeoutها اعمال می‌شود. پیام خطا در نتیجه باقی می‌ماند.
 
 ```typescript
 @@filename(health.controller)
@@ -757,7 +747,7 @@ check() {
 }
 ```
 
-If the queue doesn't answer in time, the health check responds with the status code `200` and the following result:
+اگر Queue به‌موقع پاسخ ندهد، Health Check با کد وضعیت `200` و نتیجهٔ زیر پاسخ می‌دهد:
 
 ```json
 {
@@ -774,15 +764,15 @@ If the queue doesn't answer in time, the health check responds with the status c
 }
 ```
 
-You can combine both methods on the same attempt. A slow attempt and a failed attempt are then both `'degraded'`; only the failed one has a `message`.
+می‌توانید هر دو متد را روی یک Attempt ترکیب کنید. در این صورت، بررسی کند و بررسی ناموفق هر دو وضعیت `'degraded'` می‌گیرند؛ اما تنها مورد ناموفق دارای `message` است.
 
-##### Additional data
+##### داده‌های اضافی
 
-Three methods add your own data to the result of a check:
+سه متد داده‌های خودتان را به نتیجهٔ یک بررسی اضافه می‌کنند:
 
-- `withData()` adds static data to every result, such as the team that owns a dependency.
-- `withSuccessData()` picks data from the value returned by the attempt function, when the check succeeds.
-- `withFailureData()` picks data from the error, when the check fails.
+- `withData()` داده‌های ایستا را به هر نتیجه اضافه می‌کند، مانند تیم مالک یک وابستگی.
+- `withSuccessData()` هنگام موفقیت بررسی، داده‌ها را از مقدار بازگشتی تابع Attempt انتخاب می‌کند.
+- `withFailureData()` هنگام شکست بررسی، داده‌ها را از خطا انتخاب می‌کند.
 
 ```typescript
 this.healthIndicatorService
@@ -793,7 +783,7 @@ this.healthIndicatorService
   .withFailureData((error) => ({ code: (error as PaymentError).code }));
 ```
 
-If the payment service refuses the connection, the result looks like this:
+اگر Service پرداخت اتصال را رد کند، نتیجه به این شکل خواهد بود:
 
 ```json
 {
@@ -808,21 +798,20 @@ If the payment service refuses the connection, the result looks like this:
 }
 ```
 
-`withSuccessData()` and `withFailureData()` accept a sync or async function, or an object. The methods also work on the built-in indicators, for example `this.db.pingCheck('database').withData({{ '{' }} owner: 'team-billing' {{ '}' }})`.
+`withSuccessData()` و `withFailureData()` یک تابع Sync یا Async، یا یک شیء را می‌پذیرند. این متد‌ها روی Indicatorهای داخلی نیز کار می‌کنند، برای نمونه `this.db.pingCheck('database').withData({{ '{' }} owner: 'team-billing' {{ '}' }})`.
 
-Keep the following in mind when you add data:
+هنگام افزودن داده این نکات را در نظر داشته باشید:
 
-- Calls to the same method are merged, and the last one wins.
-- The keys `status`, `responseTime`, and `cachedResponse` are reserved by Terminus. In your data, they are ignored and a warning is logged once per indicator.
+- فراخوانی‌های چندبارهٔ یک متد با هم ادغام می‌شوند و آخرین فراخوانی اولویت دارد.
+- کلیدهای `status`، `responseTime` و `cachedResponse` توسط Terminus رزرو شده‌اند. در داده‌های شما نادیده گرفته می‌شوند و یک بار به‌ازای هر Indicator هشداری Log می‌شود.
 
 #### Logging
 
-By default, Terminus logs an error when a health check fails. When a graceful shutdown timeout is configured, it also logs the progress of the shutdown. The `TerminusModule.forRoot()` method gives you more control over how errors are logged, and lets you take over logging entirely.
+به‌صورت پیش‌فرض، Terminus هنگام شکست یک Health Check یک خطا Log می‌کند. هنگامی که یک Timeout برای Graceful Shutdown پیکربندی شده باشد، پیشرفت خاموش شدن را نیز Log می‌کند. متد `TerminusModule.forRoot()` کنترل بیشتری بر نحوهٔ Log کردن خطاها به شما می‌دهد و اجازه می‌دهد Logging را به‌طور کامل در اختیار بگیرید.
 
-This section walks you through creating a custom logger, `TerminusLogger`. This logger extends the built-in `ConsoleLogger`,
-so you can choose which parts of the logger to override.
+این بخش گام‌به‌گام ساخت یک Logger سفارشی به نام `TerminusLogger` را نشان می‌دهد. این Logger از `ConsoleLogger` داخلی ارث می‌برد تا بتوانید انتخاب کنید کدام بخش‌های Logger را بازنویسی کنید.
 
-> info **Hint** To learn more about custom loggers in Nest, see [injecting a custom logger](/application/logger#injecting-a-custom-logger).
+> info **نکته** برای یادگیری بیشتر دربارهٔ Loggerهای سفارشی در Nest، بخش [تزریق Logger سفارشی](/application/logger#تزریق-یک-logger-سفارشی) را ببینید.
 
 
 ```typescript
@@ -844,7 +833,7 @@ export class TerminusLogger extends ConsoleLogger {
 }
 ```
 
-Once you have created your custom logger, pass it to `TerminusModule.forRoot()`:
+پس از ساخت Logger سفارشی، آن را به `TerminusModule.forRoot()` ارسال کنید:
 
 ```typescript
 @@filename(health.module)
@@ -859,7 +848,7 @@ export class HealthModule {}
 ```
 
 
-To suppress all log messages from Terminus, including error messages, set the `logger` option to `false`:
+برای غیرفعال کردن تمام پیام‌های Log از سوی Terminus (از جمله پیام‌های خطا)، گزینهٔ `logger` را برابر `false` تنظیم کنید:
 
 ```typescript
 @@filename(health.module)
@@ -875,14 +864,14 @@ export class HealthModule {}
 
 
 
-You can also configure how health check errors are displayed in your logs.
+همچنین می‌توانید نحوهٔ نمایش خطاهای Health Check را در Logهای خود پیکربندی کنید.
 
-| Error Log Style          | Description                                                                                                                        | Example                                                              |
+| سبک Log خطا          | توضیح                                                                                                                        | مثال                                                              |
 |:------------------|:-----------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------|
-| `json`  (default) | Prints a summary of the health check result as a JSON object when a check fails                                                    | <figure><img src="/assets/Terminus_Error_Log_Json.png" /></figure>   |
-| `pretty`          | Prints a summary of the health check result in formatted boxes when a check fails, highlighting successful and failed results      | <figure><img src="/assets/Terminus_Error_Log_Pretty.png" /></figure> |
+| `json` (پیش‌فرض) | هنگام شکست یک بررسی، خلاصهٔ نتیجهٔ Health Check را به‌صورت یک شیء JSON چاپ می‌کند                                                    | <figure><img src="/assets/Terminus_Error_Log_Json.png" /></figure>   |
+| `pretty`          | هنگام شکست یک بررسی، خلاصهٔ نتیجهٔ Health Check را در کادرهای قالب‌بندی‌شده با برجسته‌سازی نتایج موفق و ناموفق چاپ می‌کند      | <figure><img src="/assets/Terminus_Error_Log_Pretty.png" /></figure> |
 
-To change the log style, use the `errorLogStyle` configuration option:
+برای تغییر سبک Log، از گزینهٔ پیکربندی `errorLogStyle` استفاده کنید:
 
 ```typescript
 @@filename(health.module)
@@ -896,11 +885,11 @@ To change the log style, use the `errorLogStyle` configuration option:
 export class HealthModule {}
 ```
 
-#### Graceful shutdown timeout
+#### Timeout مربوط به Graceful Shutdown
 
-If your application needs to postpone its shutdown, Terminus can handle it for you with the `gracefulShutdownTimeoutMs` option (in milliseconds, `0` by default).
-This setting is particularly useful with an orchestrator such as Kubernetes.
-By setting a delay slightly longer than the readiness check interval, you can achieve zero downtime when shutting down containers: as soon as a termination signal is received, the health check reports `'shutting_down'` with a `503` status code, so the orchestrator stops routing new traffic while the application finishes in-flight requests during the delay.
+اگر لازم است برنامه با تأخیر خاموش شود، Terminus می‌تواند این تأخیر را با گزینهٔ `gracefulShutdownTimeoutMs` (به میلی‌ثانیه، پیش‌فرض `0`) برای شما مدیریت کند.
+این تنظیم به‌ویژه در کنار یک Orchestrator مانند Kubernetes بسیار مفید است.
+با تعیین تأخیری کمی طولانی‌تر از فاصلهٔ بین دو بررسی Readiness، می‌توانید هنگام خاموش کردن Containerها به Zero Downtime دست یابید: به‌محض دریافت Signal خاتمه، Health Check وضعیت `'shutting_down'` را با کد وضعیت `503` گزارش می‌دهد تا Orchestrator ارسال ترافیک جدید را متوقف کند، درحالی‌که برنامه در طول این تأخیر پردازش Requestهای در جریان را به پایان می‌رساند.
 
 ```typescript
 @@filename(health.module)
@@ -914,13 +903,13 @@ By setting a delay slightly longer than the readiness check interval, you can ac
 export class HealthModule {}
 ```
 
-> warning **Warning** The delay is only applied on `SIGTERM`, which is the signal orchestrators such as Kubernetes send when stopping a container. Other signals (e.g. `SIGINT` from `Ctrl+C`) still switch the health check to `'shutting_down'` but shut the application down immediately. Make sure [shutdown hooks](/fundamentals/lifecycle-events#application-shutdown) are enabled; otherwise, Terminus never receives the signal.
+> warning **هشدار** این تأخیر تنها روی `SIGTERM` اعمال می‌شود، یعنی همان Signal ارسالی توسط Orchestratorهایی مانند Kubernetes هنگام متوقف کردن یک Container. Signalهای دیگر (مانند `SIGINT` از `Ctrl+C`) همچنان Health Check را به `'shutting_down'` تغییر می‌دهند، اما برنامه را بلافاصله خاموش می‌کنند. مطمئن شوید [Shutdown Hookها](/fundamentals/lifecycle-events#application-shutdown) فعال باشند؛ در غیر این صورت Terminus هرگز آن Signal را دریافت نمی‌کند.
 
-#### Swagger documentation
+#### مستندسازی Swagger
 
-If the `@nestjs/swagger` package is installed, the `@HealthCheck()` decorator documents the endpoint for you. It describes the `200` and the `503` response and registers two schemas that all your health check endpoints share: `TerminusHealthCheckResult` and `TerminusHealthIndicatorResult`.
+اگر پکیج `@nestjs/swagger` نصب شده باشد، Decorator `@HealthCheck()` این Endpoint را برای شما مستندسازی می‌کند. پاسخ‌های `200` و `503` را توصیف می‌کند و دو Schema ثبت می‌کند که میان تمام Endpointهای Health Check شما مشترک هستند: `TerminusHealthCheckResult` و `TerminusHealthIndicatorResult`.
 
-To turn the documentation off for an endpoint, set the `swaggerDocumentation` option to `false`:
+برای غیرفعال کردن مستندسازی یک Endpoint، گزینهٔ `swaggerDocumentation` را برابر `false` تنظیم کنید:
 
 ```typescript
 @@filename(health.controller)
@@ -934,9 +923,9 @@ check() {
 
 #### Bundling
 
-Terminus loads its optional peer dependencies (for example, `@nestjs/typeorm` or `@nestjs/mongoose`) with `import()`, so that bundlers can include them. If your build keeps `node_modules` external, which is the default of the Nest CLI, you don't need to do anything.
+Terminus، Peer Dependencyهای اختیاری خود (برای نمونه `@nestjs/typeorm` یا `@nestjs/mongoose`) را با `import()` بارگذاری می‌کند تا Bundlerها بتوانند آن‌ها را در Bundle بگنجانند. اگر Build شما `node_modules` را به‌صورت External نگه می‌دارد (که پیش‌فرض Nest CLI است)، نیازی نیست کاری انجام دهید.
 
-If you bundle your application together with its dependencies, the bundler also looks for the optional peer dependencies that you haven't installed, and the build fails. Mark those packages as external. For example, with esbuild:
+اگر برنامهٔ خود را همراه با وابستگی‌هایش Bundle می‌کنید، Bundler برای یافتن Peer Dependencyهای اختیاری نصب‌نشده هم تلاش می‌کند و Build شکست می‌خورد. آن پکیج‌ها را به‌عنوان External علامت‌گذاری کنید. برای نمونه با esbuild:
 
 ```typescript
 await build({
@@ -947,13 +936,13 @@ await build({
 });
 ```
 
-With webpack or Rspack, use the `externals` option or the `IgnorePlugin`. Rollup, Rolldown, and Vite keep packages they can't resolve external by default.
+با webpack یا Rspack از گزینهٔ `externals` یا `IgnorePlugin` استفاده کنید. Rollup، Rolldown و Vite پکیج‌هایی را که نتوانند Resolve کنند به‌صورت پیش‌فرض External نگه می‌دارند.
 
-The `@nestjs/swagger` package is the exception: Terminus loads it with `require()`, which only webpack follows. With other bundlers, keep `@nestjs/swagger` external, or the health check endpoints are missing in the [Swagger documentation](#swagger-documentation). They are also missing in a CommonJS bundle built with esbuild, its default output for `platform: 'node'`, because Terminus can't load the package there.
+پکیج `@nestjs/swagger` استثنا است: Terminus آن را با `require()` بارگذاری می‌کند که تنها webpack آن را دنبال می‌کند. با سایر Bundlerها، `@nestjs/swagger` را External نگه دارید، وگرنه Endpointهای Health Check در [مستندسازی Swagger](#مستندسازی-swagger) وجود نخواهند داشت. این Endpointها در مستندات یک CommonJS Bundle ساخته‌شده با esbuild (خروجی پیش‌فرض آن برای `platform: 'node'`) نیز نمایش داده نمی‌شوند، زیرا Terminus در آن حالت نمی‌تواند آن پکیج را بارگذاری کند.
 
-#### Testing
+#### Test کردن
 
-To test how your application reports a failing dependency, replace the indicator in an [end-to-end test](/fundamentals/testing#end-to-end-testing):
+برای Test کردن اینکه برنامهٔ شما اختلال در یکی از وابستگی‌ها را چگونه گزارش می‌دهد، Indicator را در یک [End-to-End Test](/fundamentals/testing#end-to-end-testing) جایگزین کنید:
 
 ```typescript
 const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -969,13 +958,13 @@ await app.init();
 await request(app.getHttpServer()).get('/health').expect(503);
 ```
 
-> info **Hint** `@nestjs/terminus` is published as ES modules. If your tests run on Jest, see the [migration guide](/migration-guide#testing-stack).
+> info **نکته** `@nestjs/terminus` به‌صورت ES Module منتشر شده است. اگر Testهای شما روی Jest اجرا می‌شوند، [راهنمای مهاجرت](/migration-guide#testing-stack) را ببینید.
 
 #### Observability
 
-A health check answers one question for the orchestrator: should this instance get traffic? It doesn't tell you which route got slower after the last deploy, or what the instance that failed its readiness probe was busy with. [NestJS Observe](https://www.observe.nestjs.com/?ref=docs-terminus 'NestJS Observe'), our official observability platform, records the rest - requests, jobs, errors, queries, and traces, plus CPU, memory, and event loop delay sampled from inside each instance - and two of its settings work alongside the checks in this chapter.
+هر Health Check به یک پرسش Orchestrator پاسخ می‌دهد: آیا این نمونه باید ترافیک دریافت کند؟ به شما نمی‌گوید کدام Route پس از آخرین Deploy کندتر شده یا نمونه‌ای که در Readiness Probe شکست خورده مشغول چه کاری بوده است. [NestJS Observe](https://www.observe.nestjs.com/?ref=docs-terminus 'NestJS Observe')، پلتفرم رسمی Observability ما، Requestها، Jobها، خطاها، Queryها و Traceها را ثبت می‌کند و از میزان مصرف CPU و حافظه و تأخیر Event Loop در هر نمونه نیز نمونه‌برداری می‌کند. دو مورد از تنظیمات این پلتفرم در کنار بررسی‌های این فصل کاربرد دارند.
 
-Probes call the health endpoint every few seconds, and left in, they bury real traffic in the request metrics. Leave them out with the SDK's `http.ignore` option (see [Ignoring noisy operations](/observability/sdk#ignoring-noisy-operations)):
+Probeها هر چند ثانیه یک بار Health Endpoint را فراخوانی می‌کنند و اگر نادیده گرفته نشوند، ترافیک واقعی را در میان Metricهای Request پنهان می‌کنند. آن‌ها را با گزینهٔ `http.ignore` در SDK کنار بگذارید (بخش [نادیده گرفتن عملیات پرسروصدا](/observability/sdk#ignoring-noisy-operations) را ببینید):
 
 ```typescript
 @@filename(app.module)
@@ -985,10 +974,10 @@ ObserveModule.forRoot({
 });
 ```
 
-A passing liveness check also doesn't mean anything is being served. For an application that runs around the clock, a built-in alert emails you when it goes quiet or its error rate turns unusual, on every plan including the free tier. See the [Observability](/observability/overview) chapter.
+موفق بودن یک بررسی Liveness نیز به این معنا نیست که برنامه در حال سرویس‌دهی است. برای برنامه‌هایی که شبانه‌روزی اجرا می‌شوند، همهٔ طرح‌ها، حتی طرح رایگان، هشدار داخلی دارند. اگر فعالیت برنامه متوقف شود یا نرخ خطای آن غیرعادی شود، این هشدار از طریق ایمیل به شما اطلاع می‌دهد. فصل [Observability](/observability/overview) را ببینید.
 
-#### More examples
+#### مثال‌های بیشتر
 
-The [kitchen sink sample](https://github.com/nestjs/terminus/tree/master/sample/000-kitchen-sink-app) is a small application that combines most of this chapter: a liveness and a readiness check, built-in and custom health indicators, the `'degraded'` state, and tests. It needs no database.
+[نمونهٔ kitchen sink](https://github.com/nestjs/terminus/tree/master/sample/000-kitchen-sink-app) یک برنامهٔ کوچک است که بیشتر مطالب این فصل را ترکیب می‌کند: بررسی Liveness و Readiness، Health Indicatorهای داخلی و سفارشی، وضعیت `'degraded'` و Testها. به هیچ پایگاه‌داده‌ای نیاز ندارد.
 
-More working examples, one per built-in health indicator, are available in the [Terminus samples directory](https://github.com/nestjs/terminus/tree/master/sample).
+مثال‌های قابل‌اجرای بیشتر (یکی به‌ازای هر Health Indicator داخلی) در [پوشهٔ نمونه‌های Terminus](https://github.com/nestjs/terminus/tree/master/sample) در دسترس‌اند.

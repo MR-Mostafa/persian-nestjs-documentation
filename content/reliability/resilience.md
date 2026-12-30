@@ -1,16 +1,16 @@
 ### Resilience
 
-`@nestjs/resilience` adds retries, timeouts, circuit breakers, bulkheads and fallbacks to controllers, resolvers, message handlers and gateways, as decorators.
+پکیج `@nestjs/resilience` قابلیت‌های Retry، Timeout، Circuit Breaker، Bulkhead و Fallback را در قالب Decorator به Controllerها، Resolverها، Message Handlerها و Gatewayها اضافه می‌کند.
 
-Sooner or later, every application that calls another system meets one that is slow or down. Without a plan, a slow dependency ties up your request handlers, your clients wait until their own timeouts fire, and retries from every layer pile even more load onto the service that is already struggling.
+دیر یا زود، هر برنامه‌ای که سامانهٔ دیگری را فراخوانی می‌کند با سامانه‌ای کند یا از دسترس خارج‌شده روبه‌رو می‌شود. بدون یک راهکار مشخص، یک وابستگی کند Request Handlerهای شما را اشغال می‌کند، Clientها تا پایان مهلت تعیین‌شدهٔ خود منتظر می‌مانند و تلاش‌های مجدد در هر لایه فشار روی Service را که از قبل زیر بار است بیشتر می‌کنند.
 
-`@nestjs/resilience` gives you the usual tools as decorators: **retry**, **timeout**, **circuit breaker**, **bulkhead** and **fallback**. They apply to your application's **entrypoints**, which are controllers, GraphQL resolvers, microservice message handlers and WebSocket gateways. For code inside services, the same settings are available as policy objects. A single global interceptor applies the decorators, so they behave the same on every transport, and each failure becomes that transport's native error. Over HTTP, for example, a timeout answers `504 Gateway Timeout` and an open breaker answers `503 Service Unavailable` with a `Retry-After` header.
+`@nestjs/resilience` ابزارهای معمول را در قالب Decorator در اختیار شما می‌گذارد: **Retry**، **Timeout**، **Circuit Breaker**، **Bulkhead** و **Fallback**. این ابزارها روی **Entrypointها** در برنامهٔ شما اعمال می‌شوند، یعنی Controllerها، GraphQL Resolverها، Message Handlerهای Microservice و WebSocket Gatewayها. برای کدهای درون Serviceها، همان تنظیمات به‌صورت Policy Object در دسترس هستند. یک Global Interceptor واحد Decoratorها را اعمال می‌کند، بنابراین رفتار آن‌ها روی هر Transport یکسان است و هر شکست به خطای بومی همان Transport تبدیل می‌شود. برای نمونه روی HTTP، یک Timeout پاسخ `504 Gateway Timeout` و یک Circuit Breaker باز پاسخ `503 Service Unavailable` همراه با Header `Retry-After` برمی‌گرداند.
 
-In this tutorial you'll harden the order API of an online store for cat food and supplies. Checkout asks the shipping carrier for quotes, and the carrier's quotes API is slow at the best of times and occasionally down. By the end, a slow carrier costs checkout about three seconds at most. Once the carrier is known to be down, checkout stops waiting for it altogether: customers see flat-rate shipping instead of an error, and a background job stops calling the carrier until it recovers.
+در این آموزش، API سفارش‌های یک فروشگاه آنلاین غذا و لوازم گربه را در برابر اختلال‌ها مقاوم می‌کنید. در مرحلهٔ تسویه‌حساب، برنامه هزینهٔ ارسال را از شرکت حمل‌ونقل استعلام می‌گیرد و API استعلام قیمت شرکت حمل‌ونقل در بهترین حالت کند است و گاهی از دسترس خارج می‌شود. در پایان، کندی API شرکت حمل‌ونقل تسویه‌حساب را حداکثر حدود سه ثانیه به تأخیر می‌اندازد. به‌محض اینکه مشخص شود شرکت حمل‌ونقل از دسترس خارج شده است، برنامه در مرحلهٔ تسویه‌حساب دیگر منتظر پاسخ آن نمی‌ماند: مشتریان به‌جای خطا، نرخ ثابت ارسال را می‌بینند و یک Job پس‌زمینه تا زمانی که API شرکت حمل‌ونقل دوباره در دسترس قرار بگیرد، آن را فراخوانی نمی‌کند.
 
-#### Prerequisites
+#### پیش‌نیازها
 
-This tutorial assumes an `OrdersModule` that exports an `OrdersService`. The service needs these methods: `findOne(id)` (which throws `NotFoundException` for an unknown id), `findAll()`, `update(id, changes)` and `exportCsv()`. Orders look like this:
+در این آموزش فرض بر این است که یک `OrdersModule` دارید که `OrdersService` را Export می‌کند. این Service به متد‌های زیر نیاز دارد: `findOne(id)` (که برای شناسهٔ ناشناخته `NotFoundException` پرتاب می‌کند)، `findAll()`، `update(id, changes)` و `exportCsv()`. ساختار سفارش‌ها به این شکل است:
 
 ```typescript
 @@filename(orders/order)
@@ -33,17 +33,17 @@ export function subtotal(order: Order): number {
 }
 ```
 
-Install the package:
+پکیج را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/resilience
 ```
 
-[Retry a POST safely](/reliability/resilience#retry-a-post-safely) also uses `@nestjs/idempotency` (see [Idempotency keys](/reliability/idempotency)).
+بخش [تلاش مجدد ایمن برای یک POST](/reliability/resilience#تلاش-مجدد-ایمن-برای-یک-post) همچنین از `@nestjs/idempotency` استفاده می‌کند (بخش [Idempotency Keyها](/reliability/idempotency) را ببینید).
 
-#### Register the module
+#### ثبت Module
 
-Import `ResilienceModule` into the root module. Configure field defaults and one named preset, `carrier`, that describes how the application should treat the carrier:
+`ResilienceModule` را در Root Module Import کنید. مقادیر پیش‌فرض Fieldها و یک Preset با نام `carrier` را پیکربندی کنید که نحوهٔ برخورد برنامه با شرکت حمل‌ونقل را توصیف می‌کند:
 
 ```typescript
 @@filename(app.module)
@@ -74,18 +74,18 @@ import { ShippingModule } from './shipping/shipping.module.js';
 export class AppModule {}
 ```
 
-The two options do different jobs:
+این دو گزینه کارهای متفاوتی انجام می‌دهند:
 
-- `defaults` fills in the fields of any stage that a decorator or preset turns on. Defaults never turn a stage on themselves. Here, a retry first waits a random time between 0 and 200 ms (the `delay`), then up to 400 ms, doubling each time up to 2 s (the `maxDelay`). A bare `@Timeout()` means 5 seconds.
-- `presets` holds named sets of stages, usually one per dependency. The `carrier` preset gives each attempt 2 seconds, makes at most 2 attempts, and adds a circuit breaker. That breaker is **shared under the name `carrier`** by every route, handler and service that uses the preset. The carrier is one dependency, so it gets one breaker.
+- `defaults` مقادیر پیش‌فرض Fieldهای هر مرحله‌ای را پر می‌کند که یک Decorator یا Preset آن را فعال کرده است. مقادیر پیش‌فرض هرگز به‌خودی‌خود مرحله‌ای را فعال نمی‌کنند. در اینجا، یک Retry ابتدا مدت‌زمانی تصادفی بین 0 و 200 ms (`delay`) منتظر می‌ماند، سپس تا 400 ms و هر بار سقف زمان انتظار دو برابر می‌شود تا به سقف 2 ثانیه (`maxDelay`) برسد. یک `@Timeout()` بدون آرگومان به معنای 5 ثانیه است.
+- `presets` مجموعه‌های نام‌گذاری‌شده‌ای از مراحل را نگه می‌دارد، معمولاً یکی به‌ازای هر وابستگی. Preset مربوط به `carrier` به هر تلاش 2 ثانیه فرصت می‌دهد، حداکثر 2 تلاش انجام می‌دهد و یک Circuit Breaker اضافه می‌کند. تمام Routeها، Handlerها و Serviceهایی که از این Preset استفاده می‌کنند، این Breaker را **با نام `carrier` به اشتراک می‌گذارند**. شرکت حمل‌ونقل یک وابستگی است و به همین دلیل یک Breaker دارد.
 
-Every time-valued option takes milliseconds or a string such as `'200ms'`, `'2s'` or `'30s'`.
+هر گزینهٔ دارای مقدار زمانی، میلی‌ثانیه یا رشته‌ای مانند `'200ms'`، `'2s'` یا `'30s'` را می‌پذیرد.
 
-The module is global, so import it once, in the root module. It registers one app-wide interceptor, which does nothing for handlers without resilience decorators apart from error mapping. It checks its configuration at bootstrap: an unknown preset name, an invalid duration or number (such as the `NaN` of an unset environment variable), a missing fallback method or one breaker name configured in two different ways fails the boot instead of the first request. Use `ResilienceModule.forRootAsync()` to build the options from configuration.
+این Module سراسری است، بنابراین آن را یک بار در Root Module Import کنید. یک Interceptor در سطح کل برنامه ثبت می‌کند که برای Handlerهای بدون Resilience Decorator، به‌جز نگاشت خطا، کاری انجام نمی‌دهد. Module هنگام راه‌اندازی پیکربندی خود را بررسی می‌کند. ناشناخته بودن نام Preset، نامعتبر بودن مدت‌زمان یا عدد (مانند `NaN` حاصل از یک Environment Variable تنظیم‌نشده)، نبود متد مربوط به Fallback یا تعریف دو پیکربندی متفاوت برای یک Breaker با نام یکسان باعث می‌شود راه‌اندازی برنامه شکست بخورد و خطا به اولین Request موکول نشود. برای ساخت گزینه‌ها از روی پیکربندی از `ResilienceModule.forRootAsync()` استفاده کنید.
 
-#### Put a time budget on the quotes route
+#### تعیین بودجهٔ زمانی برای Route استعلام قیمت
 
-Start with a client for the carrier. Every method takes an `AbortSignal` and hands it to `fetch()`:
+با یک Client برای شرکت حمل‌ونقل شروع کنید. هر متد یک `AbortSignal` می‌گیرد و آن را به `fetch()` ارسال می‌کند:
 
 ```typescript
 @@filename(shipping/carrier.client)
@@ -138,7 +138,7 @@ export class CarrierClient {
 }
 ```
 
-The service passes the signal through. It also has a flat-rate price list and a booking method, which the circuit breaker and the retried POST use below:
+Service این Signal را به Client می‌دهد. همچنین فهرستی از نرخ‌های ثابت و متدی برای ثبت ارسال محموله دارد که در ادامه به‌ترتیب در Circuit Breaker و هنگام تلاش مجدد برای POST به کار می‌روند:
 
 ```typescript
 @@filename(shipping/shipping.service)
@@ -169,7 +169,7 @@ export class ShippingService {
 }
 ```
 
-Now the route. `@Resilience('carrier')` applies the preset, and `@Signal()` injects the current attempt's `AbortSignal`:
+اکنون نوبت Route است. `@Resilience('carrier')` این Preset را اعمال می‌کند و `@Signal()` شیء `AbortSignal` مربوط به تلاش فعلی را تزریق می‌کند:
 
 ```typescript
 @@filename(shipping/shipping.controller)
@@ -190,17 +190,17 @@ export class ShippingController {
 }
 ```
 
-Register `CarrierClient` and `ShippingService` as providers, and `ShippingController` as a controller, of a `ShippingModule` that imports `OrdersModule`.
+`CarrierClient` و `ShippingService` را به‌عنوان Provider و `ShippingController` را به‌عنوان Controller در `ShippingModule` (که `OrdersModule` را Import می‌کند) ثبت کنید.
 
-Checkout can't wait long, so `@Timeout('1.5s')` gives this route a tighter budget than the preset's. Settings resolve **stage by stage**: a decorator on the handler wins over the preset for its own stage, and the preset still supplies the retry and the breaker. A bare `@Timeout()` would take the preset's 2 seconds, and fall back to `defaults.timeout` only where no preset or class-level `@Timeout()` sets a duration.
+در مرحلهٔ تسویه‌حساب فرصت زیادی برای انتظار نیست. به همین دلیل `@Timeout('1.5s')` برای این Route مهلت کوتاه‌تری نسبت به Preset تعیین می‌کند. تنظیمات **مرحله‌به‌مرحله** تعیین می‌شوند: Decorator روی Handler برای مرحلهٔ خودش بر Preset اولویت دارد و Preset همچنان Retry و Breaker را تأمین می‌کند. یک `@Timeout()` بدون آرگومان همان 2 ثانیهٔ Preset را می‌گیرد و تنها زمانی به `defaults.timeout` برمی‌گردد که هیچ Preset یا `@Timeout()` در سطح کلاس مدت‌زمانی تعیین نکرده باشد.
 
-When an attempt runs out of time, three things happen:
+هنگامی که زمان یک تلاش تمام شود، سه اتفاق می‌افتد:
 
-1. The attempt is rejected with a `ResilienceTimeoutError`.
-2. The signal is aborted with that same error. `fetch()` rejects and closes the connection, so nothing keeps waiting for an answer nobody will read. Cancellation is cooperative: code that ignores the signal keeps running in the background, and its result is dropped.
-3. Because `GET` is a safe method, the preset's retry makes a second attempt. Only the pipes, inner interceptors and handler run again. Guards and middleware run once per request.
+1. آن تلاش با یک `ResilienceTimeoutError` رد می‌شود.
+2. Signal با همان خطا Abort می‌شود. `fetch()` اتصال را می‌بندد و Promise آن Reject می‌شود. به این ترتیب برنامه منتظر پاسخی نمی‌ماند که دیگر مصرف‌کننده‌ای ندارد. لغو عملیات به‌صورت مشارکتی است: کدی که Signal را نادیده بگیرد در پس‌زمینه به اجرا ادامه می‌دهد و نتیجه‌اش کنار گذاشته می‌شود.
+3. ازآنجاکه `GET` یک متد ایمن است، Retry موجود در Preset تلاش دومی انجام می‌دهد. تنها Pipeها، Interceptorهای داخلی و Handler دوباره اجرا می‌شوند. Guardها و Middleware به‌ازای هر Request یک بار اجرا می‌شوند.
 
-If the second attempt times out as well, the client gets a `504`:
+اگر تلاش دوم نیز Timeout شود، Client پاسخ `504` دریافت می‌کند:
 
 ```json
 {
@@ -211,21 +211,21 @@ If the second attempt times out as well, the client gets a `504`:
 }
 ```
 
-The timeout applies **per attempt**, so a carrier that hangs costs this route about 3.2 seconds: two attempts of 1.5 s plus up to 200 ms of backoff. The status is 504 rather than 408 on purpose. A 408 claims that the _client_ was too slow to send its request, and some clients and proxies repeat 408s automatically, even for `POST` requests.
+Timeout **به‌ازای هر تلاش** اعمال می‌شود؛ بنابراین اگر API شرکت حمل‌ونقل پاسخ ندهد، اجرای این Route حدود 3.2 ثانیه طول می‌کشد: دو تلاش 1.5 ثانیه‌ای به‌علاوهٔ حداکثر 200 ms Backoff. وضعیت 504 به‌عمد به‌جای 408 انتخاب شده است. کد 408 نشان می‌دهد _Client_ در ارسال Request خود بیش از حد کند بوده است و برخی Clientها و Proxyها پس از دریافت پاسخ 408، Request را به‌طور خودکار دوباره می‌فرستند، حتی اگر متد آن `POST` باشد.
 
-Client errors are not failures. A request for an unknown order throws `NotFoundException` before the carrier is called. It answers 404, and it is neither retried nor counted by the breaker.
+خطاهای Client شکست محسوب نمی‌شوند. اگر شناسهٔ سفارش ناشناخته باشد، برنامه پیش از فراخوانی API شرکت حمل‌ونقل، `NotFoundException` پرتاب می‌کند و پاسخ 404 برمی‌گرداند. این Request تکرار نمی‌شود و Breaker هم آن را نمی‌شمارد.
 
-> info **Hint** Code that can't take the signal as a parameter can inject `ResilienceContext` and read its `signal` and `attempt`. It reads the current attempt from `AsyncLocalStorage`, so it works in any service the handler calls, on every transport. A policy object used inside the attempt inherits its signal too, so the route's timeout also stops that policy's retries.
+> info **نکته** کدی که نمی‌تواند Signal را به‌عنوان پارامتر دریافت کند می‌تواند `ResilienceContext` را تزریق کند و `signal` و `attempt` آن را بخواند. این Context تلاش فعلی را از `AsyncLocalStorage` می‌خواند، بنابراین در هر Service فراخوانی‌شده توسط Handler و روی هر Transport کار می‌کند. هر Policy Object مورد استفاده درون تلاش نیز Signal آن را به ارث می‌برد، بنابراین Timeout مربوط به Route تلاش‌های مجدد آن Policy را نیز متوقف می‌کند.
 
-#### Fail fast with a circuit breaker
+#### شکست سریع با Circuit Breaker
 
-The preset's breaker records the outcome of every attempt. The `carrier` breaker opens once it has seen at least `minimumCalls` (10) calls, and at least `failureRateThreshold` (50%) of them failed. By default it looks at the last 20 calls. Every error counts as a failure, timeouts included, except client errors and rejections from other policies. A client error is a 4xx `HttpException`, or any other error with a 4xx `status` or `statusCode` property. That covers `CarrierError`: when the carrier answers `422` to a malformed request, it isn't down, so the breaker ignores the error and the retry doesn't repeat it. A `408` or `429` from the carrier is the exception, because it means the carrier is pushing back, so it counts like a `5xx`. An `HttpException` with one of those statuses is still a client error: the handler threw it to answer its own caller, and that says nothing about the carrier. To change what counts, pass a `recordIf` function in the breaker options.
+Breaker موجود در Preset نتیجهٔ هر تلاش را ثبت می‌کند. Breaker مربوط به `carrier` به‌محض اینکه دست‌کم `minimumCalls` (10) فراخوانی ثبت کرده باشد و دست‌کم `failureRateThreshold` (50%) از آن‌ها شکست خورده باشند باز می‌شود. به‌صورت پیش‌فرض 20 فراخوانی آخر را بررسی می‌کند. هر خطایی (از جمله Timeoutها) شکست محسوب می‌شود، به‌جز خطاهای Client و مواردی که Policyهای دیگر رد می‌کنند. خطای Client یک `HttpException` از نوع 4xx یا هر خطای دیگری با Property به نام `status` یا `statusCode` در بازهٔ 4xx است. این شامل `CarrierError` نیز می‌شود: وقتی شرکت حمل‌ونقل به یک Request نامعتبر پاسخ `422` می‌دهد، از دسترس خارج نشده است؛ بنابراین Breaker خطا را نادیده می‌گیرد و Retry آن را تکرار نمی‌کند. کد `408` یا `429` از سوی شرکت حمل‌ونقل استثنا است، زیرا به معنای آن است که API شرکت حمل‌ونقل در حال محدود کردن بار ورودی است و مانند `5xx` شمرده می‌شود. یک `HttpException` با یکی از این وضعیت‌ها همچنان خطای Client است: Handler آن را برای پاسخ به فراخوانی‌کنندهٔ خودش پرتاب کرده و ربطی به وضعیت شرکت حمل‌ونقل ندارد. برای تغییر معیار شمارش، یک تابع `recordIf` در گزینه‌های Breaker ارسال کنید.
 
-While the breaker is **open**, calls fail immediately and the carrier is not called at all. The client gets a `503` with a `Retry-After` header: the number of seconds until the breaker lets a probe call through. The retry wraps the breaker, so a rejection is never retried.
+تا زمانی که Breaker **باز** است، فراخوانی‌ها بلافاصله شکست می‌خورند و شرکت حمل‌ونقل اصلاً فراخوانی نمی‌شود. Client پاسخ `503` همراه با Header `Retry-After` دریافت می‌کند. این Header نشان می‌دهد چند ثانیه مانده تا Breaker اجازهٔ عبور یک فراخوانی Probe را بدهد. لایهٔ Retry بیرون از Breaker قرار دارد، بنابراین اگر Breaker درخواستی را رد کند، هرگز برای آن تلاش مجدد انجام نمی‌شود.
 
-After `openDuration` (30 s), the breaker is **half-open**. It lets one probe call through (see `halfOpenMaxCalls`). If the probe succeeds, the breaker closes and starts over with an empty window. If it fails, the breaker opens for another 30 seconds. The breaker doesn't use a timer for this. It checks the state on the next call.
+پس از `openDuration` (30 ثانیه)، Breaker در حالت **Half-Open** قرار می‌گیرد و اجازهٔ عبور یک فراخوانی Probe را می‌دهد (`halfOpenMaxCalls` را ببینید). اگر Probe موفق شود، Breaker بسته می‌شود و با یک پنجرهٔ خالی از نو شروع می‌کند. اگر شکست بخورد، Breaker برای 30 ثانیهٔ دیگر باز می‌شود. Breaker برای این کار از Timer استفاده نمی‌کند؛ وضعیت را در فراخوانی بعدی بررسی می‌کند.
 
-A 503 is correct, but checkout can do better. Add a fallback that serves flat-rate quotes while the carrier is known to be down (import `Fallback` and `CircuitOpenError` from `@nestjs/resilience`):
+پاسخ 503 درست است، اما در مرحلهٔ تسویه‌حساب راه بهتری هم وجود دارد. یک Fallback اضافه کنید که تا زمانی که مشخص است شرکت حمل‌ونقل از دسترس خارج شده، نرخ‌های ثابت را برگرداند (`Fallback` و `CircuitOpenError` را از `@nestjs/resilience` Import کنید):
 
 ```typescript
 @@filename(shipping/shipping.controller)
@@ -244,15 +244,15 @@ flatRateQuotes() {
 }
 ```
 
-`@Fallback()` takes the name of a method on the same class, or a function. TypeScript checks that the class has a method with that name. The fallback is called with the error and the `ExecutionContext`, and whatever it returns becomes the response. It can be a value, a `Promise` or an `Observable`. Fallback is the outermost stage, so it also sees the breaker's rejections.
+`@Fallback()` نام یکی از متد‌های همان کلاس یا یک تابع را می‌پذیرد. TypeScript بررسی می‌کند که کلاس یک متد با آن نام داشته باشد. Fallback با خطا و `ExecutionContext` فراخوانی می‌شود و هر چه برگرداند به پاسخ تبدیل می‌شود؛ می‌تواند یک مقدار، یک `Promise` یا یک `Observable` باشد. Fallback بیرونی‌ترین مرحله است، بنابراین مواردی را که Breaker رد می‌کند نیز دریافت می‌کند.
 
-By default, a fallback replaces every error except client errors. The `handleIf` option narrows that down. Flat rates cost the store money on heavy parcels, such as bags of litter, so here they're a last resort: they're served only when the breaker says the carrier is down, and a single slow answer still gets a 504.
+به‌صورت پیش‌فرض، یک Fallback جایگزین همهٔ خطاها به‌جز خطاهای Client می‌شود. گزینهٔ `handleIf` این دامنه را محدودتر می‌کند. ارسال بسته‌های سنگینی مانند کیسه‌های خاک گربه با نرخ ثابت برای فروشگاه هزینه دارد، بنابراین در این مثال نرخ‌های ثابت آخرین راه‌حل‌اند: تنها زمانی ارائه می‌شوند که Breaker اعلام کند شرکت حمل‌ونقل از دسترس خارج است، و اگر فقط یک پاسخ با تأخیر برسد، Client همچنان کد 504 دریافت می‌کند.
 
-> info **Hint** To look at a breaker from your own code, inject `ResilienceService` and call `circuitBreaker('carrier')`. The breaker exposes `state` and `stats`, and you can force it open or closed with `trip()` and `reset()`.
+> info **نکته** برای بررسی یک Breaker از درون کد خودتان، `ResilienceService` را تزریق کنید و `circuitBreaker('carrier')` را فراخوانی کنید. Breaker مقادیر `state` و `stats` را در دسترس می‌گذارد و می‌توانید با `trip()` و `reset()` آن را به‌اجبار باز یا بسته کنید.
 
-#### Cap concurrent CSV exports with a bulkhead
+#### محدود کردن Exportهای هم‌زمان CSV با Bulkhead
 
-The back office downloads all orders as a CSV file. Building the file reads every order and is heavy on both the database and the CPU. Two exports at a time are fine, but twenty would slow checkout down for everyone. A bulkhead caps how many run at the same time:
+بخش عملیات داخلی تمام سفارش‌ها را به‌صورت یک فایل CSV دانلود می‌کند. برای ساخت این فایل باید همهٔ سفارش‌ها خوانده شوند که بار زیادی به پایگاه‌داده و CPU تحمیل می‌کند. دو Export هم‌زمان مشکلی ندارد، اما بیست Export هم‌زمان تسویه‌حساب را برای همه کند می‌کند. یک Bulkhead تعداد اجراهای هم‌زمان را محدود می‌کند:
 
 ```typescript
 @@filename(orders/orders.controller)
@@ -273,7 +273,7 @@ export class OrdersController {
 }
 ```
 
-Two exports run at a time. Up to three more wait for a slot, for at most 10 seconds each. A sixth request gets a `503` right away, and so does a waiting request once its 10 seconds are up:
+دو Export به‌صورت هم‌زمان اجرا می‌شوند. حداکثر سه Request دیگر، هر کدام تا 10 ثانیه، منتظر خالی شدن یک Slot می‌مانند. ششمین Request بلافاصله پاسخ `503` می‌گیرد و هر Request در صف انتظار نیز پس از پایان 10 ثانیه همین پاسخ را دریافت می‌کند:
 
 ```json
 {
@@ -284,19 +284,19 @@ Two exports run at a time. Up to three more wait for a slot, for at most 10 seco
 }
 ```
 
-This 503 has no `Retry-After` header, because nobody knows when a slot will free up. The status is 503 rather than 429 because a 429 blames the client's request rate, while a full bulkhead means the server is at capacity for everyone.
+این پاسخ 503 فاقد Header `Retry-After` است، زیرا کسی نمی‌داند چه زمانی یک Slot آزاد می‌شود. وضعیت 503 به‌جای 429 انتخاب شده است، زیرا 429 نشان می‌دهد که نرخ ارسال Request از سوی Client بیش از حد مجاز است، درحالی‌که پر شدن Bulkhead به معنای تکمیل ظرفیت Server برای همه است.
 
-A slot stays taken until the handler finishes, or until a timeout on the route gives up on the attempt. A handler that ignores its signal then keeps running in the background, outside the bulkhead's count, which is one more reason to pass the signal to every call that takes one. A bulkhead without a name belongs to its handler, and is registered under the handler's name. To read its load, inject `ResilienceService` and look at `bulkhead('OrdersController.export')`, which has `active` and `queued` counts. Give the bulkhead a `name` to share one pool of slots between several handlers.
+یک Slot تا پایان کار Handler یا تا پایان مهلتی که Timeout مربوط به Route برای آن تلاش تعیین کرده است اشغال می‌ماند. اگر Handler، Signal خود را نادیده بگیرد، در پس‌زمینه به اجرا ادامه می‌دهد، اما Bulkhead دیگر آن را نمی‌شمارد. این هم دلیل دیگری برای انتقال Signal به همهٔ فراخوانی‌هایی است که آن را می‌پذیرند. یک Bulkhead بدون نام متعلق به Handler خودش است و با نام آن Handler ثبت می‌شود. برای خواندن بار آن، `ResilienceService` را تزریق کنید و `bulkhead('OrdersController.export')` را بررسی کنید که شمارنده‌های `active` و `queued` دارد. برای اشتراک‌گذاری یک Pool از Slotها میان چند Handler، به Bulkhead یک `name` بدهید.
 
-#### Retry a POST safely
+#### تلاش مجدد ایمن برای یک POST
 
-So far, retries have only happened on `GET`. That's deliberate. On HTTP, a retry applies only to the safe methods `GET`, `HEAD` and `OPTIONS`, and on GraphQL only to queries. Running a `POST` twice might create two shipments, and the package can't know whether that's harmless. So a preset's retry is simply skipped on a `POST`. A `@Retry()` decorator placed directly on a `POST` handler is skipped too, and bootstrap warns about it:
+تا اینجا، تلاش‌های مجدد تنها روی `GET` انجام شده‌اند. این رفتار عمدی است. روی HTTP، Retry تنها روی متد‌های ایمن `GET`، `HEAD` و `OPTIONS` و روی GraphQL تنها روی Queryها اعمال می‌شود. اجرای دوبارهٔ یک `POST` ممکن است دو محموله ایجاد کند و پکیج نمی‌تواند بداند آیا این بی‌خطر است یا نه. بنابراین از Retry یک Preset روی `POST` به‌سادگی صرف‌نظر می‌شود. اگر Decorator `@Retry()` به‌صورت مستقیم روی یک Handler از نوع `POST` گذاشته شود نیز از آن صرف‌نظر می‌شود و هنگام راه‌اندازی هشدار داده می‌شود:
 
 ```bash
 WARN [ResilienceModule] @Retry() on ShippingController.createShipment() is inactive: it only re-runs safe operations (GET, HEAD, OPTIONS, GraphQL queries). If the handler is safe to repeat, use @Retry({ idempotent: true }).
 ```
 
-Booking a shipment _is_ safe to repeat, because the carrier deduplicates shipments by `reference`, which is the order id. That matters for another reason too: a booking that timed out may still have gone through on the carrier's side, so the retry has to be safe anyway. Setting `idempotent: true` on `@Retry()` is how you state that running the handler twice within one request is fine:
+ثبت مجدد درخواست ارسال محموله _ایمن_ است، زیرا شرکت حمل‌ونقل با استفاده از `reference` (همان شناسهٔ سفارش) از ثبت تکراری محموله‌ها جلوگیری می‌کند. این موضوع به دلیل دیگری نیز اهمیت دارد: حتی اگر مهلت ثبت درخواست تمام شده باشد، ممکن است شرکت حمل‌ونقل آن را ثبت کرده باشد، بنابراین تلاش مجدد در هر حال باید ایمن باشد. تنظیم `idempotent: true` روی `@Retry()` روشی است که با آن اعلام می‌کنید اجرای دوبارهٔ Handler درون یک Request مشکلی ندارد:
 
 ```typescript
 @@filename(shipping/shipping.controller)
@@ -333,14 +333,14 @@ export class ShippingController {
 }
 ```
 
-A handler-level `@Retry()` merges into the preset's retry, field by field. The fields you set win, and the rest come from the preset, then from `defaults.retry`. So this route keeps the preset's 2 attempts and adds only `idempotent: true`. The preset's 2-second timeout and its breaker still apply. Only a decorator can say `idempotent: true`: a preset can't declare every handler that uses it safe to repeat.
+`@Retry()` در سطح Handler، به‌صورت Field به Field با Retry موجود در Preset ادغام می‌شود. Fieldهایی که شما تنظیم می‌کنید اولویت دارند و بقیه از Preset و سپس از `defaults.retry` می‌آیند. بنابراین این Route همان 2 تلاش Preset را نگه می‌دارد و تنها `idempotent: true` را اضافه می‌کند. Timeout با مدت‌زمان 2 ثانیه و Breaker موجود در Preset همچنان اعمال می‌شوند. تنها یک Decorator می‌تواند `idempotent: true` را اعلام کند: یک Preset نمی‌تواند اعلام کند که اجرای مجدد تمام Handlerهایی که از آن استفاده می‌کنند ایمن است.
 
-`idempotent: true` and `@Idempotent()` solve two different problems:
+`idempotent: true` و `@Idempotent()` دو مسئلهٔ متفاوت را حل می‌کنند:
 
-- `idempotent: true` lets the **server** re-run the handler within one request.
-- `@Idempotent()` deduplicates the **client's** retries of the whole request. When a client repeats a request with the same `Idempotency-Key` header, it gets the stored response back and the handler doesn't run again.
+- `idempotent: true` به **Server** اجازه می‌دهد Handler را درون یک Request دوباره اجرا کند.
+- `@Idempotent()` هنگام ارسال مجدد کل Request از سوی **Client**، از اجرای تکراری آن جلوگیری می‌کند. هنگامی که یک Client درخواستی را با همان Header `Idempotency-Key` تکرار کند، پاسخ ذخیره‌شده را پس می‌گیرد و Handler دوباره اجرا نمی‌شود.
 
-Register `IdempotencyModule` **before** `ResilienceModule`:
+`IdempotencyModule` را **پیش از** `ResilienceModule` ثبت کنید:
 
 ```typescript
 @@filename(app.module)
@@ -374,18 +374,18 @@ import { ShippingModule } from './shipping/shipping.module.js';
 export class AppModule {}
 ```
 
-Both modules register a global interceptor, and the one imported first runs outermost. With this order:
+هر Module یک Global Interceptor ثبت می‌کند. Interceptor مربوط به Module اول در ترتیب Import در بیرونی‌ترین لایه اجرا می‌شود. با این ترتیب:
 
-- A replay, or a `409` for a key that is still in flight, is answered before any retry, breaker or timeout runs. A booking that already succeeded replays even while the breaker is open.
-- All the retries of one request happen under a single claimed key.
-- The stored response is the final outcome, after retries and any fallback.
-- A `503` or `504` is a 5xx response, so the key is released and the client can try again later with the same key.
+- پیش از اجرای هرگونه Retry، Breaker یا Timeout، پاسخ ذخیره‌شده بازگردانده می‌شود یا اگر پردازش Request با آن کلید هنوز ادامه داشته باشد، پاسخ `409` برمی‌گردد. اگر درخواست ارسال محموله قبلاً با موفقیت ثبت شده باشد، حتی وقتی Breaker باز است، همان پاسخ قبلی برمی‌گردد.
+- تمام تلاش‌های مجدد یک Request تحت یک کلید Claim شدهٔ واحد انجام می‌شوند.
+- پاسخ ذخیره‌شده نتیجهٔ نهایی پس از تلاش‌های مجدد و هر Fallback است.
+- یک `503` یا `504` پاسخ 5xx است، بنابراین کلید آزاد می‌شود و Client می‌تواند بعداً با همان کلید دوباره تلاش کند.
 
-Releasing the key on a `504` has a catch. The key is released as soon as the timeout answers, but the timed-out run may still be in progress, or may already have reached the carrier, so a retry with the same key can overlap it. That's why the side effect has to be safe to repeat downstream, as the carrier makes it with `reference`. Passing the signal on, as `createShipment()` does, stops the local work sooner.
+آزاد کردن کلید روی `504` یک نکتهٔ حساس دارد. کلید به‌محض پاسخ Timeout آزاد می‌شود، اما ممکن است عملیات پس از پایان مهلت همچنان در جریان باشد یا Request قبلاً به API شرکت حمل‌ونقل رسیده باشد؛ بنابراین تلاش مجدد با همان کلید می‌تواند با آن هم‌پوشانی پیدا کند. به همین دلیل اثر جانبی در سامانهٔ پایین‌دستی باید برای تکرار ایمن باشد، همان‌طور که شرکت حمل‌ونقل با `reference` آن را ایمن کرده است. ارسال Signal، مانند کاری که `createShipment()` انجام می‌دهد، کار محلی را زودتر متوقف می‌کند.
 
-#### Use the same policies inside services
+#### استفاده از همان Policyها درون Serviceها
 
-Pending orders include a shipping estimate in their `total`. Every 15 minutes, a background job re-quotes them. The job isn't an entrypoint, so it uses a **policy object**, which you get from `ResilienceService`:
+مقدار `total` سفارش‌های در انتظار، هزینهٔ تخمینی ارسال را هم در بر می‌گیرد. هر 15 دقیقه، یک Job پس‌زمینه هزینهٔ ارسال را دوباره استعلام می‌گیرد. این Job یک Entrypoint نیست، بنابراین از یک **Policy Object** استفاده می‌کند که از `ResilienceService` می‌گیرید:
 
 ```typescript
 @@filename(shipping/repricing.service)
@@ -434,38 +434,38 @@ export class RepricingService {
 }
 ```
 
-Add `RepricingService` to the providers of `ShippingModule`, and call `repricePendingOrders()` from a scheduled job (see [Task scheduling](/application/task-scheduling#declarative-cron-jobs)).
+`RepricingService` را به Providerهای `ShippingModule` اضافه کنید و `repricePendingOrders()` را از یک Job زمان‌بندی‌شده فراخوانی کنید (بخش [زمان‌بندی وظایف](/application/task-scheduling#cron-jobهای-declarative) را ببینید).
 
-`resilience.preset('carrier')` returns the preset as one policy. Its breaker is the **same instance** that the routes use, so the job and checkout share what they learn about the carrier in both directions:
+`resilience.preset('carrier')` این Preset را به‌صورت یک Policy برمی‌گرداند. Breaker این Policy **همان نمونه‌ای** است که Routeها هم از آن استفاده می‌کنند. بنابراین Job و بخش تسویه‌حساب هر دو از اطلاعاتی که دیگری دربارهٔ وضعیت شرکت حمل‌ونقل به دست می‌آورد استفاده می‌کنند:
 
-- While the breaker is open, the job gets a `CircuitOpenError` immediately and stops, instead of spending a timeout on every order.
-- If the job is the first to find the carrier failing, its failures open the breaker, and checkout serves flat rates without waiting on timeouts first.
+- تا زمانی که Breaker باز است، Job بلافاصله `CircuitOpenError` می‌گیرد و متوقف می‌شود، بدون اینکه برای هر سفارش تا پایان Timeout منتظر بماند.
+- اگر Job زودتر از بخش تسویه‌حساب متوجه اختلال در API شرکت حمل‌ونقل شود، تلاش‌های ناموفق آن Breaker را باز می‌کنند و بخش تسویه‌حساب بدون انتظار برای پایان Timeoutها نرخ ثابت را نمایش می‌دهد.
 
-A few details differ from entrypoints:
+چند نکته با Entrypointها تفاوت دارد:
 
-- `execute()` passes your function the attempt's `signal` and `attempt` number. The `source` option labels the events this call emits.
-- A call that returns normally with a bad result, such as a `fetch()` that resolves with a 503 `Response`, isn't an error, so `retryIf` never sees it. Set `retryOnResult(result, attempt)` in the `retry` options of `create()` or of a preset to retry it. Entrypoints ignore it, and `@Retry()` has no such option.
-- A policy object has no `GET` or `POST` to look at, so the preset's retry **always** applies. Only wrap calls that are safe to repeat (a quote is).
-- The route's `@Timeout('1.5s')` belongs to the route. The job gets the preset's 2 seconds.
-- Create the policy once, for example in the constructor, not on every call. For options that aren't a preset, use `resilience.create(options, name)`.
+- `execute()` مقدار `signal` و شمارهٔ تلاش (`attempt`) را به تابع شما می‌دهد. گزینهٔ `source` رویدادهایی را که این فراخوانی Emit می‌کند برچسب‌گذاری می‌کند.
+- فراخوانی‌ای که به‌طور عادی با یک نتیجهٔ نامطلوب برگردد (مانند فراخوانی `fetch()` که با یک `Response` با وضعیت 503 به نتیجه می‌رسد) خطا نیست، بنابراین `retryIf` هرگز آن را نمی‌بیند. برای تلاش مجدد روی آن، `retryOnResult(result, attempt)` را در گزینه‌های `retry` مربوط به `create()` یا یک Preset تنظیم کنید. Entrypointها آن را نادیده می‌گیرند و `@Retry()` چنین گزینه‌ای ندارد.
+- یک Policy Object هیچ `GET` یا `POST` برای بررسی ندارد، بنابراین Retry موجود در Preset **همیشه** اعمال می‌شود. تنها فراخوانی‌هایی را Wrap کنید که تکرار آن‌ها ایمن است (استعلام قیمت چنین است).
+- `@Timeout('1.5s')` فقط روی همان Route اعمال می‌شود. مهلت Job همان 2 ثانیه‌ای است که Preset تعیین می‌کند.
+- Policy را یک بار بسازید (برای نمونه در Constructor)، نه در هر فراخوانی. برای گزینه‌هایی که Preset نیستند از `resilience.create(options, name)` استفاده کنید.
 
-Why not put `@Retry()` on `repricePendingOrders()`? Resilience decorators are metadata that the global interceptor reads, and interceptors only run around entrypoints. On a provider method, a decorator would do nothing, so bootstrap warns instead:
+چرا `@Retry()` را روی `repricePendingOrders()` نگذاریم؟ Resilience Decoratorها نوعی Metadata هستند که Global Interceptor آن را می‌خواند و Interceptorها تنها پیرامون Entrypointها اجرا می‌شوند. این Decorator روی متد Provider اثری ندارد، بنابراین هنگام راه‌اندازی هشدار می‌گیرید:
 
 ```bash
 WARN [ResilienceModule] Resilience decorators on RepricingService.repricePendingOrders() have no effect: RepricingService is not a controller, resolver or gateway. They apply to entrypoints only. Inside services, use a policy object (ResilienceService.preset() or create(), or new RetryPolicy() etc.).
 ```
 
-This is a deliberate choice, for three reasons:
+این رفتار به سه دلیل عمدی است:
 
-- Wrapping arbitrary provider methods would miss request-scoped and transient instances, which Nest creates after bootstrap.
-- Retries hidden deep inside services multiply. A route that makes 3 attempts, calling a service that makes 3 attempts, calling an SDK that makes 3 attempts, sends up to 27 requests to a dependency that is already struggling.
-- A policy object is visible at the call site, where you can see what it does.
+- Wrap کردن متد‌های دلخواه Providerها نمونه‌های Request-Scoped و Transient را که Nest پس از راه‌اندازی می‌سازد پوشش نمی‌دهد.
+- تلاش‌های مجدد پنهان‌شده در عمق Serviceها در هم ضرب می‌شوند. یک Route با 3 تلاش که یک Service با 3 تلاش را صدا می‌زند و آن هم یک SDK با 3 تلاش را فراخوانی می‌کند، تا 27 Request به وابستگی‌ای می‌فرستد که از پیش تحت فشار است.
+- یک Policy Object در محل فراخوانی قابل مشاهده است و دقیقاً می‌بینید چه کاری انجام می‌دهد.
 
-> info **Hint** An entrypoint without decorators still maps resilience errors. If a service throws a `CircuitOpenError` inside a plain route, the client gets a `503` with `Retry-After`. Set `mapErrors: false` in the module options to turn this off.
+> info **نکته** یک Entrypoint بدون Decorator نیز همچنان خطاهای Resilience را نگاشت می‌کند. اگر یک Service درون یک Route ساده `CircuitOpenError` پرتاب کند، Client پاسخ `503` همراه با `Retry-After` می‌گیرد. برای خاموش کردن این رفتار، `mapErrors: false` را در گزینه‌های Module تنظیم کنید.
 
-#### Other transports
+#### سایر Transportها
 
-The same decorators work on microservice handlers. The warehouse service asks for quotes over TCP when it re-packs an order:
+همان Decoratorها روی Handlerهای Microservice نیز کار می‌کنند. Service انبار هنگام بسته‌بندی مجدد یک سفارش از طریق TCP استعلام قیمت می‌گیرد:
 
 ```typescript
 @@filename(shipping/shipping.handlers)
@@ -487,15 +487,15 @@ export class ShippingHandlers {
 }
 ```
 
-Add `ShippingHandlers` to the `controllers` of `ShippingModule`.
+`ShippingHandlers` را به `controllers` در `ShippingModule` اضافه کنید.
 
-A message has no `GET` or `POST` to tell whether it's safe to repeat, so on message, event and WebSocket handlers, only a `@Retry()` on the handler itself turns retries on. A preset's retry, or a class-level `@Retry()` without `idempotent: true`, doesn't apply there on its own, so reusing the `carrier` preset can't silently re-run a handler with side effects. Here the handler's `@Retry()` opts in, and its `attempts: 3` raises the preset's 2 attempts to 3. Only use it on handlers that are safe to run twice. Errors reach the caller as an `RpcException` with a structured payload:
+پیام‌ها متدی مانند `GET` یا `POST` ندارند که ایمن بودن تکرار آن‌ها را مشخص کند؛ بنابراین روی Message Handlerها، Event Handlerها و WebSocket Handlerها تنها یک `@Retry()` روی خود Handler تلاش مجدد را فعال می‌کند. Retry یک Preset یا `@Retry()` در سطح کلاس بدون `idempotent: true` به‌تنهایی آنجا اعمال نمی‌شود تا استفادهٔ مجدد از Preset `carrier` نتواند بی‌صدا یک Handler دارای اثر جانبی را دوباره اجرا کند. در اینجا `@Retry()` روی Handler آن را فعال می‌کند و `attempts: 3` تعداد تلاش‌های تعیین‌شده در Preset را از 2 به 3 افزایش می‌دهد. تنها روی Handlerهایی از آن استفاده کنید که اجرای دو بار آن‌ها ایمن است. خطاها به‌صورت یک `RpcException` با Payload ساختاریافته به فراخوانی‌کننده می‌رسند:
 
 ```json
 { "status": "error", "code": "CIRCUIT_OPEN", "statusCode": 503, "message": "Service temporarily unavailable", "retryAfter": 30 }
 ```
 
-A timeout has `"code": "TIMEOUT"` and `"statusCode": 504`, and no `retryAfter`. In a hybrid application, connect the microservice with `inheritAppConfig: true`, or the global interceptor won't reach its handlers (see [Hybrid application](/faq/hybrid-application#sharing-configuration)):
+یک Timeout دارای `"code": "TIMEOUT"` و `"statusCode": 504` و بدون `retryAfter` است. در یک برنامهٔ ترکیبی، Microservice را با `inheritAppConfig: true` متصل کنید، وگرنه Global Interceptor به Handlerهای آن نمی‌رسد (بخش [برنامهٔ ترکیبی](/faq/hybrid-application#sharing-configuration) را ببینید):
 
 ```typescript
 @@filename(main)
@@ -515,7 +515,7 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-GraphQL resolvers work the same way. If your application serves GraphQL, add a resolver to `ShippingModule`'s providers:
+GraphQL Resolverها به همین شکل کار می‌کنند. اگر برنامهٔ شما GraphQL ارائه می‌دهد، یک Resolver به Providerهای `ShippingModule` اضافه کنید:
 
 ```typescript
 @@filename(shipping/shipping.resolver)
@@ -543,7 +543,7 @@ export class ShippingResolver {
 }
 ```
 
-Queries are retried, while mutations need `idempotent: true`, just like `POST` requests. A failure fails only its own field. The response still has status 200, and the error carries the code in `extensions`:
+برای Queryها تلاش مجدد انجام می‌شود، درحالی‌که Mutationها درست مانند Requestهای `POST` به `idempotent: true` نیاز دارند. هر خطا تنها باعث شکست همان Field می‌شود. پاسخ همچنان وضعیت 200 دارد و کد خطا در `extensions` قرار می‌گیرد:
 
 ```graphql
 { shippingQuotes(orderId: "1001") { service price } }
@@ -563,11 +563,11 @@ Queries are retried, while mutations need `idempotent: true`, just like `POST` r
 }
 ```
 
-An open breaker reports `"code": "CIRCUIT_OPEN"`, `"httpStatus": 503` and `"retryAfter"` in seconds. The package sets `httpStatus` rather than Apollo's `extensions.http`, because Apollo would apply `extensions.http` to the whole response, although only one field failed.
+یک Breaker باز مقادیر `"code": "CIRCUIT_OPEN"`، `"httpStatus": 503` و زمان انتظار را در `"retryAfter"` برحسب ثانیه گزارش می‌دهد. پکیج به‌جای `extensions.http` در Apollo مقدار `httpStatus` را تنظیم می‌کند، زیرا Apollo مقدار `extensions.http` را روی کل پاسخ اعمال می‌کند، درحالی‌که تنها یک Field شکست خورده است.
 
-#### Observe breaker transitions
+#### مشاهدهٔ تغییر وضعیت‌های Breaker
 
-Every policy emits typed events: `retry`, `timeout`, `circuit-open`, `circuit-half-open`, `circuit-closed`, `circuit-rejected`, `bulkhead-rejected`, `rate-limited` and `fallback`. Each event carries the `policy` name, and its `source` when there is one: the entrypoint (such as `ShippingController.getQuotes`) or the label passed to `execute()`. Inject `ResilienceEvents` to get them: its `events$` is an RxJS stream of every event from this application's policies. Log the ones someone should see:
+هر Policy رویدادهای دارای نوع Emit می‌کند: `retry`، `timeout`، `circuit-open`، `circuit-half-open`، `circuit-closed`، `circuit-rejected`، `bulkhead-rejected`، `rate-limited` و `fallback`. هر رویداد شامل نام `policy` و در صورت وجود، `source` آن است: Entrypoint (مانند `ShippingController.getQuotes`) یا برچسب ارسال‌شده به `execute()`. برای دریافت آن‌ها `ResilienceEvents` را تزریق کنید: `events$` آن یک جریان RxJS از تمام رویدادهای Policyهای این برنامه است. مواردی را که باید دیده شوند Log کنید:
 
 ```typescript
 @@filename(resilience.logger)
@@ -600,9 +600,9 @@ export class ResilienceLogger implements OnModuleInit {
 }
 ```
 
-Add `ResilienceLogger` to the `providers` array of `AppModule`.
+`ResilienceLogger` را به آرایهٔ `providers` در `AppModule` اضافه کنید.
 
-Every policy also publishes each event on a [diagnostics channel](https://nodejs.org/api/diagnostics_channel.html) of its own, such as `nestjs:resilience:timeout` or `nestjs:resilience:circuit-open`, including policies created without the module. Metrics and tracing tools can subscribe without any dependency on this package. `ResilienceTimeoutEvent` is the type of one channel's messages, and `ResilienceEvent` the union of them all:
+هر Policy، حتی اگر بدون Module ساخته شده باشد، هر رویداد را روی [Diagnostics Channel](https://nodejs.org/api/diagnostics_channel.html) اختصاصی خود مانند `nestjs:resilience:timeout` یا `nestjs:resilience:circuit-open` منتشر می‌کند. ابزارهای Metrics و Tracing می‌توانند بدون هیچ وابستگی به این پکیج در آن‌ها مشترک شوند. `ResilienceTimeoutEvent` نوع پیام‌های یکی از کانال‌ها و `ResilienceEvent` یک Union از همهٔ آن‌ها است:
 
 ```typescript
 import { subscribe } from 'node:diagnostics_channel';
@@ -616,32 +616,32 @@ subscribe('nestjs:resilience:timeout', (message) => {
 });
 ```
 
-[NestJS Observe](/observability/overview#what-it-offers) already reads outbound HTTP from Node's diagnostics channels (see [Database queries and outbound HTTP](/observability/sdk#database-queries-and-outbound-http)). It doesn't subscribe to the `nestjs:resilience` channels yet. Once it does, it can attach retries and timeouts to the request's span, chart breaker state per name, and alert on bulkhead rejections, with no code in either package that depends on the other.
+[NestJS Observe](/observability/overview#what-it-offers) از پیش HTTP خروجی را از Diagnostics Channelهای Node می‌خواند (بخش [Queryهای پایگاه‌داده و HTTP خروجی](/observability/sdk#queryهای-پایگاهداده-و-http-خروجی) را ببینید). هنوز در کانال‌های `nestjs:resilience` مشترک نشده است. پس از آنکه مشترک شود، می‌تواند تلاش‌های مجدد و Timeoutها را به Span مربوط به Request متصل کند، از وضعیت هر Breaker به‌تفکیک نام نمودار بکشد و روی رد شدن‌های Bulkhead هشدار دهد، بدون آنکه هیچ کدی در هیچ‌یک از دو پکیج به دیگری وابسته باشد.
 
-#### Try it
+#### امتحان کنید
 
-Start the application with `CARRIER_URL` pointing at a carrier stub you control, such as a mock server or a few lines of `node:http`. While the carrier answers, checkout gets live quotes:
+برنامه را با تنظیم `CARRIER_URL` روی یک Stub شرکت حمل‌ونقل که تحت کنترل شما است (مانند یک Mock Server یا چند خط `node:http`) راه‌اندازی کنید. تا زمانی که شرکت حمل‌ونقل پاسخ می‌دهد، بخش تسویه‌حساب نرخ‌های لحظه‌ای را دریافت می‌کند:
 
 ```bash
 $ curl "localhost:3000/shipping/quotes?orderId=1001"
 [{"service":"ground","price":6.9,"estimatedDays":4},{"service":"express","price":14.5,"estimatedDays":1}]
 ```
 
-Now make the stub hang. The same request answers `504` after about 3 seconds, and the stub sees both of its requests cancelled:
+اکنون کاری کنید Stub به Requestها پاسخ ندهد. همان Request پس از حدود 3 ثانیه پاسخ `504` برمی‌گرداند و Stub می‌بیند هر دو Request آن لغو شده‌اند:
 
 ```bash
 $ curl "localhost:3000/shipping/quotes?orderId=1001"
 {"statusCode":504,"error":"Gateway Timeout","message":"The operation timed out","code":"TIMEOUT"}
 ```
 
-Keep sending it. Each request records two failed attempts. On the fifth slow request, the breaker has 10 calls in its window and 9 of them failed. The breaker opens, the request's second attempt is rejected, and the fallback answers. The application logs:
+به ارسال آن ادامه دهید. هر Request دو تلاش ناموفق ثبت می‌کند. در پنجمین Request کند، Breaker تعداد 10 فراخوانی در پنجرهٔ خود دارد که 9 مورد از آن‌ها شکست خورده‌اند. Breaker باز می‌شود، تلاش دوم Request رد می‌شود و Fallback پاسخ می‌دهد. برنامه این را Log می‌کند:
 
 ```bash
 WARN [Resilience] Circuit "carrier" went from closed to open
 LOG [Resilience] ShippingController.getQuotes answered with its fallback
 ```
 
-From now on, booking a shipment fails fast without calling the carrier:
+از این پس، ثبت درخواست ارسال محموله بلافاصله و بدون فراخوانی API شرکت حمل‌ونقل شکست می‌خورد:
 
 ```bash
 $ curl -i -X POST localhost:3000/shipping/shipments \
@@ -654,25 +654,25 @@ Retry-After: 30
 {"statusCode":503,"error":"Service Unavailable","message":"Service temporarily unavailable","code":"CIRCUIT_OPEN"}
 ```
 
-Quotes, meanwhile, answer immediately with the flat rate:
+در همین حال، در پاسخ به استعلام قیمت بلافاصله نرخ ثابت برگردانده می‌شود:
 
 ```bash
 $ curl "localhost:3000/shipping/quotes?orderId=1002"
 [{"service":"flat-rate","price":4.99,"estimatedDays":5}]
 ```
 
-Let the stub answer again and wait 30 seconds. The next quote request is the probe. It succeeds, so the breaker closes and checkout shows live quotes again:
+اجازه دهید Stub دوباره پاسخ دهد و 30 ثانیه صبر کنید. درخواست استعلام قیمت بعدی همان Probe است. این درخواست موفق می‌شود، بنابراین Breaker بسته می‌شود و بخش تسویه‌حساب دوباره نرخ‌های لحظه‌ای را نمایش می‌دهد:
 
 ```bash
 WARN [Resilience] Circuit "carrier" went from open to half-open
 WARN [Resilience] Circuit "carrier" went from half-open to closed
 ```
 
-Repeating the booking with the same `Idempotency-Key` now creates the shipment and returns `201`. The earlier 503 released the key.
+ثبت مجدد درخواست ارسال محموله با همان `Idempotency-Key` اکنون محموله را ایجاد می‌کند و `201` برمی‌گرداند. پاسخ 503 قبلی کلید را آزاد کرده بود.
 
-#### Testing
+#### Test کردن
 
-Resilience behavior is worth testing, but not by waiting 30 seconds for a breaker. Replace `CarrierClient` with a fake, and use Vitest's fake timers for the clock. Fake only `setTimeout`, `clearTimeout` and `Date`, so that the HTTP server and supertest keep working with real I/O:
+بهتر است رفتار Resilience را Test کنید، اما لازم نیست برای این کار 30 ثانیه منتظر Breaker بمانید. `CarrierClient` را با یک Fake جایگزین کنید و از Fake Timerهای Vitest برای ساعت استفاده کنید. تنها `setTimeout`، `clearTimeout` و `Date` را Fake کنید تا HTTP Server و supertest همچنان با I/O واقعی کار کنند:
 
 ```typescript
 @@filename(test/shipping.e2e-spec)
@@ -746,92 +746,92 @@ describe('Shipping quotes', () => {
 });
 ```
 
-A few things make this work:
+چند نکته باعث کارکرد درست این Test می‌شود:
 
-- `vi.waitFor()` waits until the request has actually reached the carrier. Only then are there timers to advance. With fake timers enabled, `vi.waitFor()` also moves the clock by its polling interval (50 ms), which stays well within the 1.5-second budget.
-- `vi.advanceTimersByTimeAsync()` fires the timeouts and the backoff in order, and lets the promises in between settle.
-- `trip()` opens the breaker directly, so you don't have to produce ten failures to test the open state. Because the breaker checks `openDuration` against `Date` on the next call, moving the fake clock forward is enough to make that call a probe.
-- Breakers, bulkheads and outbound rate limits belong to the application that created them, so every test application starts with fresh state.
-- To test with different settings, such as a shorter `openDuration`, override the module's options with `overrideProvider(RESILIENCE_MODULE_OPTIONS)`.
+- `vi.waitFor()` منتظر می‌ماند تا Request واقعاً به شرکت حمل‌ونقل برسد. تنها در آن زمان Timerهایی برای جلو بردن وجود دارد. با فعال بودن Fake Timerها، `vi.waitFor()` ساعت را به اندازهٔ بازهٔ Polling خود (50 ms) نیز جلو می‌برد که همچنان بسیار کمتر از بودجهٔ 1.5 ثانیه‌ای است.
+- `vi.advanceTimersByTimeAsync()` Timeoutها و Backoff را به‌ترتیب اجرا می‌کند و اجازه می‌دهد Promiseهای میان آن‌ها به نتیجه برسند.
+- `trip()` Breaker را مستقیماً باز می‌کند، بنابراین برای Test کردن حالت باز نیازی نیست ده شکست تولید کنید. ازآنجاکه Breaker مقدار `openDuration` را در فراخوانی بعدی با `Date` مقایسه می‌کند، جلو بردن ساعت مصنوعی کافی است تا آن فراخوانی به Probe تبدیل شود.
+- Breakerها، Bulkheadها و Outbound Rate Limitها متعلق به برنامه‌ای هستند که آن‌ها را ساخته، بنابراین هر برنامهٔ Test با وضعیت تازه شروع می‌شود.
+- برای Test با تنظیمات متفاوت (مانند `openDuration` کوتاه‌تر)، گزینه‌های Module را با `overrideProvider(RESILIENCE_MODULE_OPTIONS)` بازنویسی کنید.
 
-See [End-to-end testing](/fundamentals/testing#end-to-end-testing) for the testing basics.
+برای مبانی Test کردن بخش [End-to-End Testing](/fundamentals/testing#end-to-end-testing) را ببینید.
 
-#### Production checklist
+#### چک‌لیست Production
 
-- **Budget time end to end.** Time per attempt times the number of attempts, plus backoff, must fit inside your client's timeout and your load balancer's. For the quotes route, that's about 3.2 seconds.
-- **Retry only what is safe.** Set `idempotent: true` only when a second run within the same request is harmless. Pair it with `@Idempotent()` to handle client retries.
-- **Pass the signal to every I/O call.** Without it, timed-out work keeps running in the background, unseen by the bulkhead that admitted it.
-- **Retry at one layer.** Retry at the entrypoint or in the service policy, not both, and turn off retries in SDKs and HTTP clients underneath.
-- **Tune each breaker to its dependency.** Make `minimumCalls` high enough that two errors at night don't open it, set `openDuration` close to how long the dependency usually takes to recover, and use `recordIf` to leave out errors that aren't outages.
-- **Give every breaker a timeout.** A breaker learns only from calls that finish. A call that hangs is never counted, and a hanging probe keeps a half-open breaker rejecting everything else.
-- **Remember that state is per process.** With several instances, each one has its own breakers, bulkheads and outbound rate limits, and a restart starts them fresh. Each breaker opens on its own, bulkhead limits apply per instance, and an outbound rate limit allows `limit` calls per instance.
-- **Keep fallbacks cheap and independent.** A fallback must never call the dependency it stands in for.
-- **Alert on transitions.** A breaker opening and bulkheads rejecting requests are the signals to page on.
-- **Register an idempotency store.** Without one, `@Idempotent()` keeps its records in each process's memory, lost on every restart or deploy, and production refuses to start. See [Store keys in PostgreSQL](/reliability/idempotency#store-keys-in-postgresql) in the idempotency tutorial.
-- **Wire the modules correctly.** Import `ResilienceModule` once, in the root module, and `IdempotencyModule` before it. Use `inheritAppConfig: true` for hybrid applications.
-- **Honor Retry-After in your clients.** It tells them when trying again can succeed.
+- **زمان کل عملیات را در نظر بگیرید.** زمان هر تلاش ضرب‌در تعداد تلاش‌ها، به‌علاوهٔ Backoff، نباید از Timeout هیچ‌یک از دو طرف، یعنی Client و Load Balancer، بیشتر شود. برای Route استعلام قیمت، این حدود 3.2 ثانیه است.
+- **فقط عملیاتی را تکرار کنید که تکرارشان ایمن است.** مقدار `idempotent: true` را تنها زمانی تنظیم کنید که اجرای دوم درون همان Request بی‌خطر باشد. آن را همراه با `@Idempotent()` به کار ببرید تا تلاش‌های مجدد Client را مدیریت کنید.
+- **Signal را به هر فراخوانی I/O ارسال کنید.** در غیر این صورت، عملیات پس از پایان مهلت در پس‌زمینه ادامه می‌یابد و Bulkhead که آن را پذیرفته است دیگر آن را نمی‌شمارد.
+- **تنها در یک لایه تلاش مجدد کنید.** یا در Entrypoint یا در Policy مربوط به Service تلاش مجدد انجام دهید، نه هر دو؛ و تلاش‌های مجدد را در SDKها و HTTP Clientهای زیرین خاموش کنید.
+- **هر Breaker را متناسب با وابستگی آن تنظیم کنید.** `minimumCalls` را آن‌قدر بالا بگذارید که دو خطا در شب آن را باز نکند، `openDuration` را نزدیک به زمان معمول بازیابی وابستگی تنظیم کنید و از `recordIf` برای کنار گذاشتن خطاهایی استفاده کنید که نشانهٔ قطعی نیستند.
+- **برای هر Breaker یک Timeout بگذارید.** یک Breaker تنها از فراخوانی‌هایی یاد می‌گیرد که به پایان برسند. فراخوانی‌ای که معلق بماند هرگز شمرده نمی‌شود و یک Probe معلق باعث می‌شود یک Breaker در حالت Half-Open هر چیز دیگری را رد کند.
+- **به یاد داشته باشید که وضعیت به‌ازای هر Process است.** با چند نمونه، هر نمونه Breakerها، Bulkheadها و Outbound Rate Limitهای خودش را دارد و هر راه‌اندازی مجدد آن‌ها را از نو شروع می‌کند. هر Breaker مستقل باز می‌شود، محدودیت‌های Bulkhead به‌ازای هر نمونه اعمال می‌شوند و یک Outbound Rate Limit به تعداد `limit` فراخوانی به‌ازای هر نمونه اجازه می‌دهد.
+- **Fallbackها را کم‌هزینه و مستقل نگه دارید.** یک Fallback هرگز نباید وابستگی‌ای را که جایگزین آن شده فراخوانی کند.
+- **روی تغییر وضعیت‌ها هشدار تعریف کنید.** باز شدن یک Breaker و رد کردن Requestها توسط Bulkheadها نشانه‌هایی هستند که باید برای آن‌ها هشدار فوری تعریف شود.
+- **یک Idempotency Store ثبت کنید.** بدون آن، `@Idempotent()` Recordهای خود را در حافظهٔ هر Process نگه می‌دارد. این Recordها با هر راه‌اندازی مجدد یا Deploy از بین می‌روند و برنامه هم در محیط Production راه‌اندازی نمی‌شود. بخش [ذخیره‌سازی کلیدها در PostgreSQL](/reliability/idempotency#ذخیرهسازی-کلیدها-در-postgresql) را در آموزش Idempotency ببینید.
+- **Moduleها را با ترتیب درست متصل کنید.** `ResilienceModule` را یک بار در Root Module و `IdempotencyModule` را پیش از آن Import کنید. برای برنامه‌های ترکیبی از `inheritAppConfig: true` استفاده کنید.
+- **در Clientهای خود از Retry-After پیروی کنید.** این Header به آن‌ها می‌گوید چه زمانی تلاش دوباره می‌تواند موفق شود.
 
-#### Reference
+#### مرجع
 
-##### Module options
+##### گزینه‌های Module
 
-`ResilienceModule.forRoot()` takes these options. `forRootAsync()` builds the same object from a factory, a class implementing `ResilienceOptionsFactory`, or an existing provider.
+`ResilienceModule.forRoot()` این گزینه‌ها را می‌پذیرد. `forRootAsync()` همان شیء را از یک Factory، یک کلاس پیاده‌سازی‌کنندهٔ `ResilienceOptionsFactory` یا یک Provider موجود می‌سازد.
 
-| Option | Type | Default | Description |
+| گزینه | نوع | پیش‌فرض | توضیح |
 | --- | --- | --- | --- |
-| `defaults` | `ResilienceDefaults` | none | Field defaults for `retry`, `timeout`, `circuitBreaker` and `bulkhead`. They fill in stages that a decorator or preset turns on, and never turn a stage on. See [Register the module](/reliability/resilience#register-the-module). |
-| `presets` | `Record<string, ResiliencePreset>` | none | Named sets of stages: `retry`, `timeout`, `circuitBreaker`, `bulkhead`, `outboundRateLimit` and `fallback`. A preset's breaker, bulkhead and outbound rate limit are shared under the preset's name. |
-| `mapErrors` | `boolean` | `true` | Turns resilience errors thrown by any handler, with or without decorators, into the transport's error, as listed under Errors below. |
-| `isGlobal` | `boolean` | `true` | Registers the module globally. Register it once, in the root module. |
+| `defaults` | `ResilienceDefaults` | ندارد | مقادیر پیش‌فرض Fieldها برای `retry`، `timeout`، `circuitBreaker` و `bulkhead`. این مقادیر فقط برای تکمیل تنظیمات مراحلی به کار می‌روند که یک Decorator یا Preset فعال کرده است و هرگز خودشان مرحله‌ای را فعال نمی‌کنند. بخش [ثبت Module](/reliability/resilience#ثبت-module) را ببینید. |
+| `presets` | `Record<string, ResiliencePreset>` | ندارد | مجموعه‌های نام‌گذاری‌شده از مراحل: `retry`، `timeout`، `circuitBreaker`، `bulkhead`، `outboundRateLimit` و `fallback`. Breaker، Bulkhead و Outbound Rate Limit یک Preset با نام آن Preset به اشتراک گذاشته می‌شوند. |
+| `mapErrors` | `boolean` | `true` | خطاهای Resilience پرتاب‌شده از هر Handler (با یا بدون Decorator) را به خطای همان Transport، مطابق جدول خطاها در پایین، تبدیل می‌کند. |
+| `isGlobal` | `boolean` | `true` | Module را به‌صورت سراسری ثبت می‌کند. آن را یک بار در Root Module ثبت کنید. |
 
-Every time-valued option takes milliseconds or a string such as `'200ms'`, `'2s'` or `'15m'`. The options' injection token is `RESILIENCE_MODULE_OPTIONS`.
+هر گزینهٔ دارای مقدار زمانی، میلی‌ثانیه یا رشته‌ای مانند `'200ms'`، `'2s'` یا `'15m'` را می‌پذیرد. Injection Token گزینه‌ها `RESILIENCE_MODULE_OPTIONS` است.
 
-##### Decorators
+##### Decoratorها
 
-Each decorator works on a handler or on a class, except `@Signal()`, which is a parameter decorator.
+هر Decorator روی یک Handler یا روی یک کلاس کار می‌کند، به‌جز `@Signal()` که یک Parameter Decorator است.
 
-| Decorator | Options (default) |
+| Decorator | گزینه‌ها (پیش‌فرض) |
 | --- | --- |
-| `@Retry(options)` | `attempts` (3, including the first; `Infinity` retries until the signal aborts), `backoff`, `retryIf(error, attempt)` (every error except client errors), `idempotent` (see [Retry a POST safely](/reliability/resilience#retry-a-post-safely)). `@Retry(5)` sets `attempts`, and `@Retry(false)` turns off an inherited retry. |
-| `backoff` (of `@Retry()`) | `delay` (`'200ms'`), `factor` (2), `maxDelay` (`'30s'`), `jitter`: `'full'`, `'equal'` or `'none'` (`'full'`, or `'none'` when `factor` is 1). Or a function of the failed attempt and its error that returns a duration. |
-| `@Timeout(duration)` | Budget per attempt. Without an argument, the preset's or class's timeout, then `defaults.timeout`. |
-| `@CircuitBreaker(options)` | `name`, `failureRateThreshold` (50, a percentage), `minimumCalls` (10), `slidingWindow` (the last 20 calls: `type` is `'count'` or `'time'`, with a `size`), `openDuration` (`'30s'`), `halfOpenMaxCalls` (1), `recordIf(error)` (every error except client errors). A string is a breaker name. See [Fail fast with a circuit breaker](/reliability/resilience#fail-fast-with-a-circuit-breaker). |
-| `@Bulkhead(options)` | `name`, `maxConcurrent` (10), `maxQueue` (0), `queueTimeout` (no limit). A string is a bulkhead name. See [Cap concurrent CSV exports with a bulkhead](/reliability/resilience#cap-concurrent-csv-exports-with-a-bulkhead). |
-| `@Fallback(method, options)` | A method name on the same class, or a function, called with the error and the `ExecutionContext`. `handleIf(error)` (every error except client errors). |
-| `@Resilience(preset)` | Applies a preset from `presets`, stage by stage. |
-| `@Signal()` | The current attempt's `AbortSignal`. |
+| `@Retry(options)` | `attempts` (3، شامل تلاش اول؛ `Infinity` تا زمان Abort شدن Signal دوباره تلاش می‌کند)، `backoff`، `retryIf(error, attempt)` (همهٔ خطاها به‌جز خطاهای Client)، `idempotent` (بخش [تلاش مجدد ایمن برای یک POST](/reliability/resilience#تلاش-مجدد-ایمن-برای-یک-post) را ببینید). `@Retry(5)` مقدار `attempts` را تنظیم می‌کند و `@Retry(false)` یک Retry به‌ارث‌رسیده را خاموش می‌کند. |
+| `backoff` (در `@Retry()`) | `delay` (`'200ms'`)، `factor` (2)، `maxDelay` (`'30s'`)، `jitter`: `'full'`، `'equal'` یا `'none'` (`'full'`، یا `'none'` وقتی `factor` برابر 1 باشد). یا تابعی از تلاش ناموفق و خطای آن که یک مدت‌زمان برمی‌گرداند. |
+| `@Timeout(duration)` | بودجهٔ زمانی به‌ازای هر تلاش. بدون آرگومان، Timeout مربوط به Preset یا کلاس، و سپس `defaults.timeout`. |
+| `@CircuitBreaker(options)` | `name`، `failureRateThreshold` (50، به‌صورت درصد)، `minimumCalls` (10)، `slidingWindow` (20 فراخوانی آخر: `type` برابر `'count'` یا `'time'` همراه با `size`)، `openDuration` (`'30s'`)، `halfOpenMaxCalls` (1)، `recordIf(error)` (همهٔ خطاها به‌جز خطاهای Client). یک رشته به معنای نام Breaker است. بخش [شکست سریع با Circuit Breaker](/reliability/resilience#شکست-سریع-با-circuit-breaker) را ببینید. |
+| `@Bulkhead(options)` | `name`، `maxConcurrent` (10)، `maxQueue` (0)، `queueTimeout` (بدون محدودیت). یک رشته به معنای نام Bulkhead است. بخش [محدود کردن Exportهای هم‌زمان CSV با Bulkhead](/reliability/resilience#محدود-کردن-exportهای-همزمان-csv-با-bulkhead) را ببینید. |
+| `@Fallback(method, options)` | نام یکی از متد‌های همان کلاس یا یک تابع. متد یا تابع انتخاب‌شده با خطا و `ExecutionContext` فراخوانی می‌شود. `handleIf(error)` (همهٔ خطاها به‌جز خطاهای Client). |
+| `@Resilience(preset)` | یک Preset از `presets` را مرحله‌به‌مرحله اعمال می‌کند. |
+| `@Signal()` | `AbortSignal` مربوط به تلاش فعلی. |
 
-A preset's `outboundRateLimit` takes `limit` (calls per `interval`), `interval` and `maxWait` (0: reject right away).
+گزینهٔ `outboundRateLimit` در یک Preset مقادیر `limit` (تعداد فراخوانی در هر `interval`)، `interval` و `maxWait` (0: رد کردن فوری) را می‌پذیرد.
 
-`ResilienceService` provides `preset(name)`, `create(options, name)`, `circuitBreaker(name)`, `bulkhead(name)`, `circuitBreakers()` and `bulkheads()`. See [Use the same policies inside services](/reliability/resilience#use-the-same-policies-inside-services).
+`ResilienceService` متد‌های `preset(name)`، `create(options, name)`، `circuitBreaker(name)`، `bulkhead(name)`، `circuitBreakers()` و `bulkheads()` را فراهم می‌کند. بخش [استفاده از همان Policyها درون Serviceها](/reliability/resilience#استفاده-از-همان-policyها-درون-serviceها) را ببینید.
 
-##### Events
+##### رویدادها
 
-Every event is published on `ResilienceEvents.events$` and on the diagnostics channel `nestjs:resilience:<type>`. Each payload has `type`, `policy` and, when there is one, `source` (see [Observe breaker transitions](/reliability/resilience#observe-breaker-transitions)).
+هر رویداد روی `ResilienceEvents.events$` و روی Diagnostics Channel به نام `nestjs:resilience:<type>` منتشر می‌شود. هر Payload دارای `type`، `policy` و در صورت وجود، `source` است (بخش [مشاهدهٔ تغییر وضعیت‌های Breaker](/reliability/resilience#مشاهدهٔ-تغییر-وضعیتهای-breaker) را ببینید).
 
-| Type | Payload type | Other fields |
+| نوع | نوع Payload | سایر Fieldها |
 | --- | --- | --- |
-| `retry` | `ResilienceRetryEvent` | `attempt` (the one that failed, 1-based), `delayMs` (the wait before the next one), `error` |
+| `retry` | `ResilienceRetryEvent` | `attempt` (تلاشی که شکست خورده، با شروع از 1)، `delayMs` (مدت انتظار پیش از تلاش بعدی)، `error` |
 | `timeout` | `ResilienceTimeoutEvent` | `timeoutMs` |
-| `circuit-open` | `ResilienceCircuitOpenEvent` | `from`, `to` |
-| `circuit-half-open` | `ResilienceCircuitHalfOpenEvent` | `from`, `to` |
-| `circuit-closed` | `ResilienceCircuitClosedEvent` | `from`, `to` |
+| `circuit-open` | `ResilienceCircuitOpenEvent` | `from`، `to` |
+| `circuit-half-open` | `ResilienceCircuitHalfOpenEvent` | `from`، `to` |
+| `circuit-closed` | `ResilienceCircuitClosedEvent` | `from`، `to` |
 | `circuit-rejected` | `ResilienceCircuitRejectedEvent` | `retryAfterMs` |
-| `bulkhead-rejected` | `ResilienceBulkheadRejectedEvent` | `reason` (`'full'` or `'queue-timeout'`), `active`, `queued` |
+| `bulkhead-rejected` | `ResilienceBulkheadRejectedEvent` | `reason` (`'full'` یا `'queue-timeout'`)، `active`، `queued` |
 | `rate-limited` | `ResilienceRateLimitedEvent` | `retryAfterMs` |
 | `fallback` | `ResilienceFallbackEvent` | `error` |
 
-A breaker's state (`from` and `to`) is `'closed'`, `'open'` or `'half-open'`. `ResilienceEvent` is the union of all payload types.
+وضعیت یک Breaker (`from` و `to`) یکی از `'closed'`، `'open'` یا `'half-open'` است. `ResilienceEvent` یک Union از تمام انواع Payload است.
 
-##### Errors
+##### خطاها
 
-All errors extend `ResilienceError`, which has a `code` and the `policy` name.
+همهٔ خطاها از `ResilienceError` ارث می‌برند که دارای `code` و نام `policy` است.
 
-| Error | Code | HTTP | Message sent to clients | Fields |
+| خطا | کد | HTTP | پیام ارسال‌شده به Clientها | Fieldها |
 | --- | --- | --- | --- | --- |
 | `ResilienceTimeoutError` | `TIMEOUT` | 504 | The operation timed out | `timeoutMs` |
-| `CircuitOpenError` | `CIRCUIT_OPEN` | 503, with `Retry-After` | Service temporarily unavailable | `retryAfterMs` |
+| `CircuitOpenError` | `CIRCUIT_OPEN` | 503، با `Retry-After` | Service temporarily unavailable | `retryAfterMs` |
 | `BulkheadFullError` | `BULKHEAD_FULL` | 503 | Server is at capacity | `reason` |
-| `OutboundRateLimitError` | `RATE_LIMITED` | 503, with `Retry-After` | Rate limit of a dependency exceeded | `retryAfterMs` |
+| `OutboundRateLimitError` | `RATE_LIMITED` | 503، با `Retry-After` | Rate limit of a dependency exceeded | `retryAfterMs` |
 
-On microservice and WebSocket handlers, the error is an `RpcException` or `WsException` whose payload has `status`, `code`, `statusCode`, `message` and, for rejections that know it, `retryAfter` in seconds. On GraphQL, the field's error has `code`, `httpStatus` and `retryAfter` in `extensions` (see [Other transports](/reliability/resilience#other-transports)).
+روی Handlerهای Microservice و WebSocket، خطا یک `RpcException` یا `WsException` است که Payload آن دارای `status`، `code`، `statusCode`، `message` و در مواردی که زمان انتظار مشخص است، `retryAfter` به ثانیه است. روی GraphQL، خطای Field دارای `code`، `httpStatus` و `retryAfter` در `extensions` است (بخش [سایر Transportها](/reliability/resilience#سایر-transportها) را ببینید).

@@ -1,39 +1,39 @@
-### Durable workflows
+### Workflowهای پایدار
 
-`@nestjs/workflows` runs processes that take days, such as fulfilling an order, as one `async` method whose steps are kept in your database and survive restarts.
+`@nestjs/workflows` فرایندهایی را که روزها طول می‌کشند (مانند تکمیل یک سفارش) به‌صورت یک متد `async` واحد اجرا می‌کند که Stepهای آن در پایگاه‌دادهٔ شما ذخیره می‌شوند و پس از راه‌اندازی مجدد هم حفظ می‌شوند.
 
-Some business processes take days and span several systems. In an online store for cat food and supplies, fulfilling an order means:
+برخی فرایندهای کسب‌وکار روزها زمان می‌برند و چند سامانه را در بر می‌گیرند. در یک فروشگاه آنلاین غذا و لوازم گربه، تکمیل سفارش این مراحل را دارد:
 
-1. Charge the customer's card with the payment provider.
-2. Reserve the items in the warehouse.
-3. Wait up to 3 days for the carrier's `shipment.delivered` webhook.
-4. If it never arrives, or the carrier brings the parcel back, refund the charge and release the stock. Otherwise, wait 7 days and ask the customer for a review.
+1. برداشت وجه از کارت مشتری از طریق ارائه‌دهندهٔ پرداخت.
+2. رزرو اقلام در انبار.
+3. انتظار تا 3 روز برای دریافت Webhook مربوط به `shipment.delivered` از شرکت حمل‌ونقل.
+4. بازگرداندن وجه و آزاد کردن موجودی در صورتی که Webhook هرگز نرسد یا شرکت حمل‌ونقل بسته را برگرداند. در غیر این صورت، 7 روز انتظار و سپس درخواست ثبت نظر از مشتری.
 
-The process must survive deploys and crashes, charge exactly once, undo its work when it fails, and tell support where every order stands. With `@nestjs/workflows` you write it as one `async` method on an injectable class. Each side effect runs in a journaled **step**. After a restart, the method runs again from the top, and completed steps return their recorded results instead of running twice. Waits and sleeps park the instance in your own database, where any process on any host can pick it up when it's due. There is no workflow server to run.
+این فرایند باید پس از Deploy یا Crash هم ادامه پیدا کند، دقیقاً یک بار وجه را برداشت کند، در صورت شکست، اثر کارهای انجام‌شده را خنثی کند و به تیم پشتیبانی بگوید هر سفارش در چه مرحله‌ای است. با `@nestjs/workflows` آن را به‌صورت یک متد `async` روی یک کلاس قابل‌تزریق می‌نویسید. هر اثر جانبی در یک **Step** ثبت‌شده در Journal اجرا می‌شود. پس از راه‌اندازی مجدد، متد دوباره از ابتدا اجرا می‌شود و Stepهای تکمیل‌شده به‌جای اجرای دوباره، نتایج ثبت‌شدهٔ خود را برمی‌گردانند. در طول Wait و Sleep، نمونه به حالت تعلیق درمی‌آید و در پایگاه‌دادهٔ خودتان ذخیره می‌شود. در زمان سررسید، هر Process روی هر Host می‌تواند اجرای آن را از سر بگیرد. نیازی به اجرای Workflow Server جداگانه ندارید.
 
-#### Workflows, queues or sagas?
+#### Workflowها، Queueها یا Sagaها؟
 
-Nest already has two tools for work that happens later, and each stays the right choice for its job:
+Nest از پیش دو ابزار برای کارهایی که بعداً انجام می‌شوند دارد و هر کدام همچنان انتخاب درست برای کار خود هستند:
 
-- **[BullMQ](/application/queues#bullmq-installation)** runs one unit of background work at a time, such as sending an email or transcoding a video, with concurrency limits, rate limits, priorities, and delayed or repeatable jobs. A process with a single delayed action ("cancel the order if it isn't paid within an hour") is a delayed job plus a status column.
-- **[CQRS sagas](/recipes/cqrs#sagas)** turn events into commands inside one process. They fit reactions where losing in-flight state on a restart is acceptable. Where it isn't, the same events can start and signal workflows: see [With CQRS](/reliability/workflows#with-cqrs).
-- **Workflows** fit a process with several steps that waits hours or days for timers or outside events, must survive restarts and deploys, and must undo its completed steps when it fails or is cancelled. They have concurrency limits, rate limits, priorities and schedules of their own, and a step can still hand heavy work to a BullMQ queue.
+- **[BullMQ](/application/queues#bullmq-installation)** در هر نوبت یک واحد کار پس‌زمینه را اجرا می‌کند (مانند ارسال ایمیل یا تبدیل قالب ویدیو)، با محدودیت هم‌زمانی، Rate Limit، اولویت و Jobهای دارای تأخیر یا تکرارشونده. برای فرایندی که فقط یک کار را با تأخیر انجام می‌دهد («اگر سفارش ظرف یک ساعت پرداخت نشد، آن را لغو کن»)، یک Job با تأخیر و یک ستون وضعیت کافی است.
+- **[CQRS Sagaها](/recipes/cqrs#sagas)** رویدادها را درون یک Process به Command تبدیل می‌کنند. این‌ها برای واکنش‌هایی مناسب هستند که از دست رفتن وضعیت در حال اجرا هنگام راه‌اندازی مجدد در آن‌ها قابل‌پذیرش است. در جاهایی که این‌طور نیست، همان رویدادها می‌توانند Workflowها را آغاز کنند و به آن‌ها Signal بفرستند: بخش [همراه با CQRS](/reliability/workflows#همراه-با-cqrs) را ببینید.
+- **Workflowها** برای فرایندی با چند Step مناسب هستند که ساعت‌ها یا روزها منتظر Timerها یا رویدادهای بیرونی می‌ماند، باید در برابر راه‌اندازی‌های مجدد و Deployها پایدار بماند و هنگام شکست یا لغو، اثر Stepهای تکمیل‌شدهٔ خود را خنثی کند. این‌ها محدودیت هم‌زمانی، Rate Limit، اولویت و Scheduleهای اختصاصی خود را دارند و یک Step همچنان می‌تواند کارهای سنگین را به یک Queue در BullMQ بسپارد.
 
-A workflow instance is a row in your application's database, so starting one can be part of the transaction that saves the order: pass the transaction to `start()` as its `transaction` option. The order and its fulfilment commit together or not at all. A job queue writes through its own connection (Redis, or BullMQ's own PostgreSQL pool), so saving an order and enqueueing its job are two writes, and a crash between them loses one. The same goes for signals: a webhook can update the order and wake its workflow in one transaction.
+هر نمونهٔ Workflow یک ردیف در پایگاه‌دادهٔ برنامهٔ شماست، بنابراین شروع کردن آن می‌تواند بخشی از همان Transaction باشد که سفارش را ذخیره می‌کند: Transaction را به‌عنوان گزینهٔ `transaction` به `start()` ارسال کنید. سفارش و Workflow تکمیل آن با هم Commit می‌شوند یا اصلاً Commit نمی‌شوند. یک Job Queue از طریق اتصال اختصاصی خود (Redis یا Pool اختصاصی PostgreSQL در BullMQ) می‌نویسد، بنابراین ذخیرهٔ سفارش و افزودن Job آن به صف، دو عملیات نوشتن جداگانه‌اند و اگر برنامه در فاصلهٔ میان آن‌ها از کار بیفتد، یکی از آن‌ها از دست می‌رود. همین موضوع دربارهٔ Signalها نیز صادق است: یک Webhook می‌تواند سفارش را به‌روزرسانی کند و Workflow آن را در یک Transaction بیدار کند.
 
-The tutorial below shows where queues and sagas run out: code that continues after a durable wait ([Sleep for a week, then ask for a review](/reliability/workflows#sleep-for-a-week-then-ask-for-a-review)), an event racing a deadline ([Wait for the delivery webhook](/reliability/workflows#wait-for-the-delivery-webhook)), and compensation that survives a crash ([Let customer support cancel an order](/reliability/workflows#let-customer-support-cancel-an-order)).
+در ادامه می‌بینید Queueها و Sagaها در چه مواردی کافی نیستند: کدی که پس از یک انتظار پایدار ادامه می‌یابد ([درخواست ثبت نظر پس از یک هفته انتظار](/reliability/workflows#درخواست-ثبت-نظر-پس-از-یک-هفته-انتظار))، رقابت بین وقوع یک رویداد و پایان مهلت ([انتظار برای Webhook تحویل](/reliability/workflows#انتظار-برای-webhook-تحویل)) و سازوکار Compensation که پس از Crash نیز به کار خود ادامه می‌دهد ([امکان لغو سفارش برای تیم پشتیبانی](/reliability/workflows#امکان-لغو-سفارش-برای-تیم-پشتیبانی)).
 
-#### Installation
+#### نصب
 
-To get started, install the required dependency:
+برای شروع، وابستگی مورد نیاز را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/workflows
 ```
 
-The tutorial keeps its workflows in PostgreSQL, with the package's own store, and uses Drizzle, registered through [`@nestjs/drizzle`](/data/drizzle). [Keep workflows in your database](/reliability/workflows#keep-workflows-in-your-database) shows the store with TypeORM too, and the package's MySQL store. The tests on this page use [PGlite](https://pglite.dev), so they need no server.
+در این آموزش، Workflowها را با Store خود پکیج در PostgreSQL نگه می‌داریم و از Drizzle استفاده می‌کنیم که از طریق [`@nestjs/drizzle`](/data/drizzle) ثبت شده است. بخش [نگهداری Workflowها در پایگاه‌داده](/reliability/workflows#نگهداری-workflowها-در-پایگاهداده) این Store را با TypeORM و همچنین MySQL Store خود پکیج نشان می‌دهد. Testهای این صفحه از [PGlite](https://pglite.dev) استفاده می‌کنند، بنابراین نیازی به Server ندارند.
 
-Orders live in the example application's own table, `orders`. The tutorial uses in-memory stand-ins for the payment provider's SDK (`PaymentProviderClient`), the stock table (`InventoryService`) and the mail provider (`MailService`). Like the real systems, they deduplicate requests by idempotency key. Orders have this shape:
+سفارش‌ها در جدول اختصاصی برنامهٔ نمونه یعنی `orders` نگهداری می‌شوند. این آموزش از جایگزین‌های درون‌حافظه‌ای برای SDK ارائه‌دهندهٔ پرداخت (`PaymentProviderClient`)، جدول موجودی (`InventoryService`) و سرویس‌دهندهٔ ایمیل (`MailService`) استفاده می‌کند. مانند سامانه‌های واقعی، این جایگزین‌ها نیز با استفاده از Idempotency Key از پردازش تکراری Requestها جلوگیری می‌کنند. ساختار سفارش‌ها به این شکل است:
 
 ```typescript
 @@filename(orders/order)
@@ -72,9 +72,9 @@ export interface FulfilmentResult {
 }
 ```
 
-##### Register the module
+##### ثبت Module
 
-Import `WorkflowsModule` once, in the root module, next to [`DrizzleModule`](/data/drizzle), which registers the Drizzle database that `@InjectDrizzle()` injects. Workflow classes are ordinary providers, so they go in `providers` next to the services they inject. This is the finished module: the workflows and the controllers it lists are written in the following sections, and the first provider is the package's PostgreSQL store, which [Keep workflows in your database](/reliability/workflows#keep-workflows-in-your-database) explains.
+`WorkflowsModule` را یک بار در Root Module، در کنار [`DrizzleModule`](/data/drizzle) (که پایگاه‌دادهٔ Drizzle تزریق‌شده توسط `@InjectDrizzle()` را ثبت می‌کند) Import کنید. کلاس‌های Workflow همان Providerهای عادی هستند، بنابراین در `providers` کنار Serviceهایی قرار می‌گیرند که تزریق می‌کنند. در اینجا نسخهٔ نهایی Module را می‌بینید: Workflowها و Controllerهایی که فهرست می‌کند در بخش‌های بعدی نوشته می‌شوند و نخستین Provider، PostgreSQL Store خود پکیج است که در بخش [نگهداری Workflowها در پایگاه‌داده](/reliability/workflows#نگهداری-workflowها-در-پایگاهداده) توضیح داده می‌شود.
 
 ```typescript
 @@filename(app.module)
@@ -133,13 +133,13 @@ import { CarrierWebhookController } from './shipping/carrier-webhook.controller.
 export class AppModule {}
 ```
 
-> info **Hint** The tutorial reads `process.env` directly, to stay short. In an application, load the environment through [`@nestjs/config`](/application/configuration) with a validation schema, so a missing `DATABASE_URL` stops the application at startup, and read it from `ConfigService` in the factory.
+> info **نکته** این آموزش برای کوتاه ماندن، `process.env` را مستقیماً می‌خواند. در یک برنامهٔ واقعی، Environment Variableها را از طریق [`@nestjs/config`](/application/configuration) با یک Schema اعتبارسنجی بارگذاری کنید تا نبود `DATABASE_URL` برنامه را هنگام راه‌اندازی متوقف کند، و آن را در Factory از `ConfigService` بخوانید.
 
-Every option is optional: `WorkflowsModule.forRoot()` works as is. To read them from `ConfigService`, use `forRootAsync()` with a factory, or with a `useClass` class that implements `WorkflowsOptionsFactory` and its `createWorkflowsOptions()` method.
+همهٔ گزینه‌ها اختیاری هستند: `WorkflowsModule.forRoot()` به همین شکل کار می‌کند. برای خواندن آن‌ها از `ConfigService`، از `forRootAsync()` با یک Factory یا یک کلاس در `useClass` که `WorkflowsOptionsFactory` و متد `createWorkflowsOptions()` آن را پیاده‌سازی می‌کند استفاده کنید.
 
-The `worker` runs inside your application process. It polls for due instances every second, and a local `start()` or `signal()` wakes it immediately. It claims due instances under a lease and renews the lease every third of `leaseDuration`. If the process dies, its instances are claimable again once the lease expires. Set `worker: false` on processes that should only start, signal and inspect workflows, such as API pods. A step gets 3 attempts by default, with a backoff that starts at 1 second and doubles up to 5 minutes. A `retry` option here changes that default.
+`worker` درون Process برنامهٔ شما اجرا می‌شود. هر ثانیه برای یافتن نمونه‌های سررسیدشده Polling انجام می‌دهد و هر فراخوانی محلی `start()` یا `signal()` بلافاصله آن را بیدار می‌کند. نمونه‌های سررسیدشده را با یک Lease در اختیار می‌گیرد و پس از گذشت هر یک‌سوم از `leaseDuration`، آن را تمدید می‌کند. اگر Process از کار بیفتد، نمونه‌های آن پس از انقضای Lease دوباره قابل Claim هستند. در Processهایی که تنها باید Workflowها را آغاز کنند، به آن‌ها Signal بفرستند و وضعیتشان را بررسی کنند (مانند Podهای API)، گزینهٔ `worker: false` را تنظیم کنید. به‌صورت پیش‌فرض، برای هر Step تا 3 بار تلاش می‌شود. مدت Backoff از 1 ثانیه شروع می‌شود و هر بار تا سقف 5 دقیقه دو برابر می‌شود. گزینهٔ `retry` در اینجا آن پیش‌فرض را تغییر می‌دهد.
 
-In `main.ts`, enable shutdown hooks. On `SIGTERM` the worker stops claiming, aborts the `signal` of running steps, waits up to `shutdownTimeout`, and hands the instances it stopped back to the store. Another process then picks them up at once instead of waiting for the lease.
+در `main.ts`، Shutdown Hookها را فعال کنید. هنگام دریافت `SIGTERM`، Worker عملیات Claim را متوقف می‌کند، `signal` مربوط به Stepهای در حال اجرا را Abort می‌کند، حداکثر به‌اندازهٔ `shutdownTimeout` منتظر می‌ماند و نمونه‌هایی را که متوقف کرده به Store برمی‌گرداند. آنگاه Process دیگری به‌جای انتظار برای انقضای Lease، بلافاصله آن‌ها را برمی‌دارد.
 
 ```typescript
 @@filename(main)
@@ -155,33 +155,33 @@ async function bootstrap() {
 await bootstrap();
 ```
 
-##### Keep workflows in your database
+##### نگهداری Workflowها در پایگاه‌داده
 
-Workflow instances, their journals, the signals they wait for and the signals sent live in a **store**. Until you register one, the module keeps them in memory: fine for a first run, but a restart loses every running order, and two processes don't share them.
+نمونه‌های Workflow، Journalهای آن‌ها، Signalهایی که منتظرشان هستند و Signalهای ارسال‌شده در یک **Store** نگهداری می‌شوند. تا زمانی که یکی ثبت نکنید، Module آن‌ها را در حافظه نگه می‌دارد: برای اجرای اولیه مناسب است، اما راه‌اندازی مجدد تمام سفارش‌های در حال اجرا را از بین می‌برد و دو Process آن‌ها را به اشتراک نمی‌گذارند.
 
-> warning **Warning** With `NODE_ENV=production` and no store registered, startup fails, unless you set `allowInMemoryStorage: true`.
+> warning **هشدار** با `NODE_ENV=production` و بدون Store ثبت‌شده، راه‌اندازی با خطا متوقف می‌شود، مگر اینکه `allowInMemoryStorage: true` تنظیم کرده باشید.
 
-On PostgreSQL, register the package's store, `PostgresWorkflowStore` from `@nestjs/workflows/postgres`. It runs its SQL through the database client your application already has, so it can join your transactions. It's an ordinary provider, registered once, in the root module, next to `WorkflowsModule`: both are application-wide. In `AppModule` above, it's the first provider: a factory that injects the Drizzle database and the `WorkflowStorage` registry, which the store registers itself with.
+روی PostgreSQL، Store خود پکیج یعنی `PostgresWorkflowStore` را از `@nestjs/workflows/postgres` ثبت کنید. این Store دستورهای SQL خود را از طریق همان Database Client موجود در برنامهٔ شما اجرا می‌کند تا بتواند به Transactionهای شما بپیوندد. این یک Provider عادی است که یک بار در Root Module کنار `WorkflowsModule` ثبت می‌شود: هر دو در سطح کل برنامه هستند. در `AppModule` بالا، نخستین Provider همین است: یک Factory که پایگاه‌دادهٔ Drizzle و Registry مربوط به `WorkflowStorage` را تزریق می‌کند و Store خودش را در آن ثبت می‌کند.
 
-`fromDrizzle(db)` is the store's **executor**: it runs the store's statements through your Drizzle database, whichever driver it uses, such as `pg` or PGlite. `fromPg(pool)`, `fromTypeOrm(dataSource)`, `fromPrisma(prisma)` and `fromKysely(db)` do the same for a node-postgres pool, TypeORM, Prisma and Kysely. At startup, the module logs `WorkflowStorage: PostgresWorkflowStore`.
+`fromDrizzle(db)` همان **Executor** این Store است: دستورهای Store را از طریق پایگاه‌دادهٔ Drizzle شما با هر Driver (مانند `pg` یا PGlite) اجرا می‌کند. `fromPg(pool)`، `fromTypeOrm(dataSource)`، `fromPrisma(prisma)` و `fromKysely(db)` همین کار را برای node-postgres Pool، TypeORM، Prisma و Kysely انجام می‌دهند. هنگام راه‌اندازی، Module خط `WorkflowStorage: PostgresWorkflowStore` را Log می‌کند.
 
-**The schema.** There's nothing to create for workflows: no tables, entities or Prisma models. The store keeps its tables in a schema of its own, `nest_workflows` (the `schema` option names another), and creates and migrates it itself. On MySQL, which has no schemas, they're tables of the connection's database, with the schema's name as their prefix: `nest_workflows_instances` and so on.
+**Schema.** نیازی نیست چیزی برای Workflowها ایجاد کنید: نه جدولی، نه Entity و نه Model در Prisma. Store جدول‌های خود را در یک Schema اختصاصی به نام `nest_workflows` نگه می‌دارد (گزینهٔ `schema` نام دیگری تعیین می‌کند) و خودش آن را ایجاد و Migrate می‌کند. در MySQL که Schema ندارد، این‌ها جدول‌هایی در پایگاه‌دادهٔ اتصال هستند که نام Schema پیشوند آن‌ها است: `nest_workflows_instances` و مانند آن.
 
-| Table | What it holds |
+| جدول | محتوای جدول |
 | --- | --- |
-| `nest_workflows.instances` | Each workflow instance: its input, status, output or error, when it's due, and its lease |
-| `nest_workflows.journal` | Each instance's recorded steps, sleeps, waits and compensations, with their results |
-| `nest_workflows.waits` | The signals a suspended instance waits for |
-| `nest_workflows.signals` | The signals sent, until `purge()` deletes the ones no instance can take any more |
-| `nest_workflows.schedules` | The schedules, with their spec, state and next run |
-| `nest_workflows.rate_limits` | The rate-limit windows, per workflow and key |
-| `nest_workflows.migrations` | The versions of the store's schema applied |
+| `nest_workflows.instances` | هر نمونهٔ Workflow: ورودی، وضعیت، خروجی یا خطا، زمان سررسید و Lease آن |
+| `nest_workflows.journal` | Stepها، Sleepها، Waitها و Compensationهای ثبت‌شدهٔ هر نمونه به همراه نتایج آن‌ها |
+| `nest_workflows.waits` | Signalهایی که یک نمونهٔ معلق منتظر آن‌ها است |
+| `nest_workflows.signals` | Signalهای ارسال‌شده، تا زمانی که `purge()` مواردی را که دیگر هیچ نمونه‌ای نمی‌تواند دریافت کند حذف کند |
+| `nest_workflows.schedules` | Scheduleها به همراه مشخصات، وضعیت و اجرای بعدی آن‌ها |
+| `nest_workflows.rate_limits` | پنجره‌های Rate Limit، به‌ازای هر Workflow و کلید |
+| `nest_workflows.migrations` | نسخه‌های اعمال‌شدهٔ Schema مربوط به Store |
 
-They belong to the store: your migrations don't create them, and your own tables can't collide with them.
+این جدول‌ها متعلق به Store هستند: Migrationهای شما آن‌ها را نمی‌سازند و جدول‌های شما نمی‌توانند با آن‌ها تداخل داشته باشند.
 
-**Migrations.** The package ships the schema as versioned migrations, and the store applies them itself. With the `migrate` option, it applies the ones the schema hasn't had yet at startup, before the worker runs, in one transaction that holds an advisory lock: of several processes that start together, one migrates, and the others find nothing left to do. `migrate` defaults to `true`, except with `NODE_ENV=production`. So in development and in tests, the store creates its schema on the first start, and your migrations only create your own tables, here `orders`.
+**Migrationها.** پکیج این Schema را به‌صورت Migrationهای نسخه‌بندی‌شده ارائه می‌دهد و خود Store آن‌ها را اعمال می‌کند. با گزینهٔ `migrate`، هنگام راه‌اندازی و پیش از اجرای Worker، Migrationهایی را که Schema هنوز دریافت نکرده است در یک Transaction دارای Advisory Lock اعمال می‌کند: از میان چند Process که هم‌زمان راه‌اندازی می‌شوند، یکی Migrate می‌کند و بقیه می‌بینند کاری باقی نمانده است. مقدار `migrate` به‌صورت پیش‌فرض `true` است، به‌جز با `NODE_ENV=production`. بنابراین در محیط توسعه و در Testها، Store در نخستین اجرا Schema خود را می‌سازد و Migrationهای شما تنها جدول‌های خودتان (در اینجا `orders`) را ایجاد می‌کنند.
 
-In production, apply the migrations before the new version of your application starts, as you apply your own, so that no process changes the schema while it boots: in the middle of a rolling deploy, that would lock busy tables, and a least-privilege database user can't do it anyway. The package's command line does it from your deploy step, next to `npx drizzle-kit migrate`. It reads the database from `DATABASE_URL`, or from `--url`, and needs `pg` installed:
+در محیط Production، پیش از شروع نسخهٔ جدید برنامه، Migrationها را همان‌طور که Migrationهای خودتان را اعمال می‌کنید اجرا کنید تا هیچ Process هنگام بالا آمدن Schema را تغییر ندهد: در میانهٔ یک Rolling Deploy چنین کاری جدول‌های پرکار را قفل می‌کند و یک کاربر پایگاه‌داده با کمترین سطح دسترسی نیز اصلاً مجاز به این کار نیست. خط فرمان پکیج این کار را در مرحلهٔ Deploy شما در کنار `npx drizzle-kit migrate` انجام می‌دهد. آدرس پایگاه‌داده را از `DATABASE_URL` یا `--url` می‌خواند و به نصب بودن `pg` نیاز دارد:
 
 ```bash
 $ npx @nestjs/workflows status
@@ -190,7 +190,7 @@ $ npx @nestjs/workflows migrate
 Migrated schema "nest_workflows" to version 1 (applied 1).
 ```
 
-`status` exits with 1 while the schema is behind, which makes it a check for CI. To apply the migrations with your own migration tool instead, take their SQL from `npx @nestjs/workflows sql`, or from `PostgresWorkflowStore.migrationSql()` in code: the statements of every migration, one per paragraph, with the bookkeeping that records the version. Run them in one transaction, as TypeORM's and Drizzle's migrators do. With TypeORM, that's a migration of your own, next to the ones it generates for your entities:
+دستور `status` تا زمانی که Schema از نسخهٔ مورد نیاز عقب باشد با کد 1 خارج می‌شود و به همین دلیل برای بررسی در CI مناسب است. اگر می‌خواهید Migrationها را با ابزار Migration خودتان اعمال کنید، SQL آن‌ها را از `npx @nestjs/workflows sql` یا در کد از `PostgresWorkflowStore.migrationSql()` بگیرید: دستورهای هر Migration، یکی در هر پاراگراف، همراه با ثبت نسخه. آن‌ها را در یک Transaction اجرا کنید، همان‌طور که Migratorهای TypeORM و Drizzle انجام می‌دهند. در TypeORM، این یک Migration اختصاصی در کنار Migrationهایی است که برای Entityهای شما تولید می‌شود:
 
 ```typescript
 @@filename(typeorm/migrations/1790801342207-WorkflowStore)
@@ -208,14 +208,14 @@ export class WorkflowStore1790801342207 implements MigrationInterface {
 }
 ```
 
-With drizzle-kit, create a custom migration, and fill the file it creates with the SQL, a `--> statement-breakpoint` line between the statements: Drizzle's migrator then runs them one at a time, which PGlite requires. In code, `migrationSql()` with `statementBreakpoints: true` returns the same.
+با drizzle-kit، یک Migration سفارشی بسازید و فایل ایجادشده را با SQL پر کنید، همراه با یک خط `--> statement-breakpoint` میان دستورها: آنگاه Migrator مربوط به Drizzle آن‌ها را یکی‌یکی اجرا می‌کند؛ کاری که PGlite به آن نیاز دارد. در کد، `migrationSql()` با `statementBreakpoints: true` همین خروجی را برمی‌گرداند.
 
 ```bash
 $ npx drizzle-kit generate --custom --name=workflows
 $ npx @nestjs/workflows sql --statement-breakpoints > drizzle/20261103120000_workflows/migration.sql
 ```
 
-On MySQL, `MySqlWorkflowStore.migrationStatements()` returns the statements one per string, and a TypeORM migration runs them one per call:
+در MySQL، `MySqlWorkflowStore.migrationStatements()` دستورها را یکی در هر رشته برمی‌گرداند و یک Migration در TypeORM آن‌ها را یکی در هر فراخوانی اجرا می‌کند:
 
 ```typescript
 @@filename(typeorm/mysql-migrations/1790801342207-WorkflowStore)
@@ -224,13 +224,13 @@ for (const statement of MySqlWorkflowStore.migrationStatements()) {
 }
 ```
 
-With `migrate` off, a store whose schema is behind fails the startup with a `WorkflowSchemaError` that names these three ways, and fails every call the same way until the schema catches up, which it notices without a restart. Migrations only ever add tables, columns and indexes, so during a rolling deploy, the previous version of your application keeps running on the migrated schema. There are no down migrations.
+وقتی `migrate` خاموش باشد، اگر Schema یک Store از نسخهٔ مورد نیاز عقب باشد، راه‌اندازی با `WorkflowSchemaError` (که این سه روش را نام می‌برد) شکست می‌خورد و تمام فراخوانی‌ها نیز به همین شکل شکست می‌خورند تا زمانی که Schema به‌روز شود؛ Store این به‌روزرسانی را بدون نیاز به راه‌اندازی مجدد متوجه می‌شود. Migrationها تنها جدول، ستون و Index اضافه می‌کنند، بنابراین در طول یک Rolling Deploy نسخهٔ قبلی برنامه همچنان روی Schema جدید اجرا می‌شود. هیچ Down Migration وجود ندارد.
 
-**Transactions.** `start()` and `signal()` take your transaction as their `transaction` option: with Drizzle, the `tx` that `db.transaction()` hands its callback, as [Start it with the order](/reliability/workflows#start-it-with-the-order) shows. The store runs its statements on that transaction, so they commit or roll back with your writes. It refuses the database itself, whose statements would commit on their own, with a `TypeError` that says what to pass. With the other executors, pass a node-postgres client after `BEGIN` (not the pool), TypeORM's `EntityManager` from `dataSource.transaction()`, Prisma's interactive transaction client, or a Kysely transaction.
+**Transactionها.** `start()` و `signal()` شیء Transaction شما را در گزینهٔ `transaction` دریافت می‌کنند: در Drizzle، همان شیء `tx` ارائه‌شده به Callback توسط `db.transaction()`، همان‌طور که در [شروع Workflow هم‌زمان با ثبت سفارش](/reliability/workflows#شروع-workflow-همزمان-با-ثبت-سفارش) نشان داده شده است. Store دستورهای خود را روی همان Transaction اجرا می‌کند تا همراه با نوشتن‌های شما Commit یا Rollback شوند. اگر خود پایگاه‌داده ارسال شود (که دستورهای آن به‌طور مستقل Commit می‌شوند)، Store آن را با یک `TypeError` رد می‌کند و می‌گوید چه چیزی باید ارسال شود. با سایر Executorها، یک Client مربوط به node-postgres پس از `BEGIN` (نه Pool)، `EntityManager` مربوط به TypeORM از `dataSource.transaction()`، Transaction Client تعاملی Prisma یا یک Transaction از Kysely ارسال کنید.
 
-**Isolation.** The store relies on READ COMMITTED, PostgreSQL's default isolation level: its statements race each other, and under a stricter level they would fail with serialization errors. At startup, it checks the database's `default_transaction_isolation`, and fails if it's stricter. A `signal()` in your transaction needs a READ COMMITTED transaction too, or its wake-ups could miss waits committed after the transaction's snapshot: it's refused with a `TypeError` otherwise.
+**Isolation.** Store به READ COMMITTED، سطح Isolation پیش‌فرض PostgreSQL، تکیه دارد: دستورهای آن با یکدیگر رقابت می‌کنند و در سطح سخت‌گیرانه‌تر با خطاهای Serialization شکست می‌خورند. هنگام راه‌اندازی، مقدار `default_transaction_isolation` پایگاه‌داده را بررسی می‌کند و اگر سخت‌گیرانه‌تر باشد با خطا متوقف می‌شود. فراخوانی `signal()` در Transaction شما نیز به سطح READ COMMITTED نیاز دارد، زیرا در سطوح سخت‌گیرانه‌تر ممکن است هنگام بیدار کردن نمونه‌ها، Waitهایی را که پس از Snapshot آن Transaction Commit شده‌اند نبیند. به همین دلیل، Store در این سطوح فراخوانی را با `TypeError` رد می‌کند.
 
-**With TypeORM.** `TypeOrmModule` takes the place of `DrizzleModule` in `AppModule`, and the store runs on the `DataSource` it provides, through `fromTypeOrm()`:
+**با TypeORM.** `TypeOrmModule` جای `DrizzleModule` را در `AppModule` می‌گیرد و Store روی `DataSource` ارائه‌شده از آن، از طریق `fromTypeOrm()` اجرا می‌شود:
 
 ```typescript
 @@filename(typeorm/app.module)
@@ -243,7 +243,7 @@ With `migrate` off, a store whose schema is behind fails the startup with a `Wor
 },
 ```
 
-Where the tutorial passes Drizzle's `tx` to `start()` and `signal()`, pass the `EntityManager` that `dataSource.transaction()` hands its callback. The store refuses `dataSource.manager`, whose writes would commit on their own. This is the order service's `place()`, from [Start it with the order](/reliability/workflows#start-it-with-the-order), with TypeORM:
+در جاهایی که آموزش `tx` مربوط به Drizzle را به `start()` و `signal()` می‌دهد، `EntityManager` ارائه‌شده به Callback توسط `dataSource.transaction()` را ارسال کنید. Store شیء `dataSource.manager` را که نوشتن‌هایش به‌طور مستقل Commit می‌شوند رد می‌کند. این متد `place()` در Service سفارش‌ها از بخش [شروع Workflow هم‌زمان با ثبت سفارش](/reliability/workflows#شروع-workflow-همزمان-با-ثبت-سفارش) با TypeORM است:
 
 ```typescript
 @@filename(typeorm/orders.service)
@@ -258,9 +258,9 @@ return this.dataSource.transaction(async (manager) => {
 });
 ```
 
-> info **Hint** With Prisma, pass the client to `fromPrisma()`, and as `transaction`, the transaction client that `prisma.$transaction()` hands its callback. The store's own transactions wait up to 10 seconds for a connection and run for up to a minute, longer than Prisma's defaults: the second argument of `fromPrisma()` changes that, with `maxWait` and `timeout`. If your application signals in bursts, give its own transactions a longer `maxWait` too, since signals queue behind each other.
+> info **نکته** با Prisma، Client را به `fromPrisma()` و به‌عنوان `transaction`، همان Transaction Client ارائه‌شده به Callback توسط `prisma.$transaction()` را ارسال کنید. Transactionهای خود Store تا 10 ثانیه منتظر اتصال می‌مانند و تا یک دقیقه اجرا می‌شوند که از پیش‌فرض‌های Prisma بیشتر است: آرگومان دوم `fromPrisma()` این مقادیر را با `maxWait` و `timeout` تغییر می‌دهد. اگر برنامهٔ شما به‌صورت ناگهانی و با حجم بالا Signal می‌فرستد، به Transactionهای خود آن نیز `maxWait` بیشتری بدهید، زیرا Signalها پشت سر یکدیگر در صف قرار می‌گیرند.
 
-**With MySQL.** The package has a store for MySQL 8.4 LTS and 9.x too, `MySqlWorkflowStore` from `@nestjs/workflows/mysql`, with executors of the same names. MariaDB isn't supported yet: the store refuses it at startup. The provider is the same, with the MySQL store's class and executor. This is `AppModule` with Drizzle on a mysql2 pool, where `mode: 'default'` is Drizzle's setting for a schema on MySQL:
+**با MySQL.** پکیج یک Store برای MySQL 8.4 LTS و 9.x نیز دارد به نام `MySqlWorkflowStore` از `@nestjs/workflows/mysql` با Executorهای هم‌نام. MariaDB هنوز پشتیبانی نمی‌شود: Store هنگام راه‌اندازی آن را رد می‌کند. Provider یکسان است، با کلاس و Executor مربوط به MySQL Store. این `AppModule` با Drizzle روی یک mysql2 Pool است که در آن `mode: 'default'` تنظیم Drizzle برای یک Schema روی MySQL است:
 
 ```typescript
 @@filename(mysql/app.module)
@@ -289,19 +289,19 @@ import { drizzle } from 'drizzle-orm/mysql2';
 export class AppModule {}
 ```
 
-`fromMysql2(pool)`, `fromTypeOrm(dataSource)`, `fromPrisma(prisma)` and `fromKysely(db)` do the same for a mysql2 pool, TypeORM, Prisma (through `@prisma/adapter-mariadb`) and Kysely. `start()` and `signal()` take the same transaction objects as on PostgreSQL, and with mysql2, a connection after `beginTransaction()`. What differs from PostgreSQL:
+`fromMysql2(pool)`، `fromTypeOrm(dataSource)`، `fromPrisma(prisma)` و `fromKysely(db)` همین کار را برای mysql2 Pool، TypeORM، Prisma (از طریق `@prisma/adapter-mariadb`) و Kysely انجام می‌دهند. `start()` و `signal()` همان نوع اشیای Transaction را می‌پذیرند که در PostgreSQL دیدید. در صورت استفاده از mysql2، اتصال را پس از `beginTransaction()` می‌پذیرند. تفاوت‌ها با PostgreSQL:
 
-- **The tables.** MySQL has no schemas inside a database, so the store keeps its tables in the connection's database, the one the URL's path names, and the `schema` option is the prefix of their names: `nest_workflows_instances`, `nest_workflows_signals` and so on, next to `nest_workflows_migrations` and `nest_workflows_locks`, which hold its versions and its locks.
-- **Bounded keys.** Ids, names and keys are indexed columns of limited length. An instance id, a workflow or signal name, a signal's `key` and `id`, and a concurrency or rate-limit key hold 255 characters, a schedule id 230, and a step, sleep or wait name 512. `start()` and `signal()` reject a longer one with a `RangeError` before anything is written. Keys still compare exactly, as on PostgreSQL.
-- **Your transactions.** `start()` and `signal()` with the `transaction` option work at REPEATABLE READ, MySQL's default, and at READ COMMITTED: the wake-up reads the waits with a locking read, which also sees those committed after your transaction's snapshot. Avoid SERIALIZABLE, where MySQL turns plain reads into locking ones: a `start()` in such a transaction would hold every signal up until the transaction ends.
-- **Deadlocks.** MySQL breaks a deadlock by rolling back one of the transactions, with error 1213 (`ER_LOCK_DEADLOCK`). The store runs its own transactions again. In yours, the rollback also took your writes, so the error reaches your code: run the transaction again. A transaction that writes an order and then signals, while another one signals and then writes the same order, deadlocks that way.
-- **Migrations.** MySQL commits each DDL statement on its own, so the migrations can't run in one transaction. The store and `npx @nestjs/workflows migrate` apply them one statement at a time, under a lock (`GET_LOCK()`), so processes that start together still migrate once, and a run that stopped halfway resumes where it stopped. The command line takes a `mysql://` URL and then needs `mysql2`, and `npx @nestjs/workflows sql --dialect mysql` prints the SQL. With your own tool, apply the statements in order, each once, one per call, as the TypeORM migration above does: for drizzle-kit, whose MySQL migrator sends one statement per breakpoint, add `--statement-breakpoints`.
+- **جدول‌ها.** MySQL فاقد Schema درون یک پایگاه‌داده است؛ بنابراین Store جدول‌های خود را در پایگاه‌دادهٔ اتصال (همان که در مسیر URL آمده) نگه می‌دارد و گزینهٔ `schema` پیشوند نام آن‌ها است: `nest_workflows_instances`، `nest_workflows_signals` و مانند آن، در کنار `nest_workflows_migrations` و `nest_workflows_locks` که نسخه‌ها و Lockهای آن را نگه می‌دارند.
+- **کلیدهای محدود.** شناسه‌ها، نام‌ها و کلیدها ستون‌های دارای Index با طول محدود هستند. شناسهٔ یک نمونه، نام Workflow یا Signal، مقادیر `key` و `id` یک Signal، و کلید هم‌زمانی یا Rate Limit حداکثر 255 نویسه، شناسهٔ یک Schedule حداکثر 230 نویسه، و نام یک Step، Sleep یا Wait حداکثر 512 نویسه می‌پذیرند. `start()` و `signal()` مقدار طولانی‌تر را پیش از هر نوشتنی با `RangeError` رد می‌کنند. کلیدها همچنان مانند PostgreSQL به‌صورت دقیق مقایسه می‌شوند.
+- **Transactionهای شما.** `start()` و `signal()` با گزینهٔ `transaction` در سطح REPEATABLE READ (پیش‌فرض MySQL) و در سطح READ COMMITTED کار می‌کنند: عملیات بیدار کردن، Waitها را با یک Locking Read می‌خواند که موارد Commit شده پس از Snapshot آن Transaction را نیز می‌بیند. از SERIALIZABLE پرهیز کنید، زیرا در این سطح MySQL خواندن‌های عادی را به خواندن‌های قفل‌کننده تبدیل می‌کند: فراخوانی `start()` در این نوع Transaction تا پایان آن مانع پردازش همهٔ Signalها می‌شود.
+- **Deadlockها.** MySQL یک Deadlock را با Rollback کردن یکی از Transactionها و خطای 1213 (`ER_LOCK_DEADLOCK`) می‌شکند. Store Transactionهای خودش را دوباره اجرا می‌کند. در Transactionهای شما، Rollback نوشتن‌های شما را نیز برگردانده است، بنابراین خطا به کد شما می‌رسد: Transaction را دوباره اجرا کنید. هنگامی که یک Transaction ابتدا یک سفارش را ذخیره می‌کند و سپس Signal می‌فرستد، درحالی‌که Transaction دیگری ابتدا Signal می‌فرستد و سپس همان سفارش را ذخیره می‌کند، به همین شکل Deadlock رخ می‌دهد.
+- **Migrationها.** MySQL هر دستور DDL را به‌طور مستقل Commit می‌کند، بنابراین Migrationها نمی‌توانند در یک Transaction اجرا شوند. Store و `npx @nestjs/workflows migrate` آن‌ها را یکی‌یکی زیر یک Lock (`GET_LOCK()`) اعمال می‌کنند تا Processهایی که هم‌زمان راه‌اندازی می‌شوند همچنان تنها یک بار Migrate کنند و اجرایی که در نیمه‌راه متوقف شود از همان‌جا ادامه دهد. خط فرمان URL با پیشوند `mysql://` می‌گیرد و به نصب بودن `mysql2` نیاز دارد، و `npx @nestjs/workflows sql --dialect mysql` کد SQL را چاپ می‌کند. با ابزار خودتان، دستورها را به‌ترتیب، هر کدام یک بار و یکی در هر فراخوانی اعمال کنید، همان‌طور که Migration مربوط به TypeORM بالا انجام می‌دهد: برای drizzle-kit که Migrator MySQL آن در هر Breakpoint یک دستور می‌فرستد، `--statement-breakpoints` اضافه کنید.
 
-For another database, write a store of your own: [The store contract](/reliability/workflows#the-store-contract) says what it must do.
+برای پایگاه‌دادهٔ دیگر، Store اختصاصی خودتان را بنویسید: بخش [قرارداد Store](/reliability/workflows#قرارداد-store) توضیح می‌دهد چه کاری باید انجام دهد.
 
-#### Write the workflow
+#### نوشتن Workflow
 
-Every side effect needs an idempotency key. A step runs **at least once**: if the process dies after the payment provider charged the card but before the result reached the journal, the step runs again. The engine hands each step an `idempotencyKey` that stays the same across attempts and processes (`<instance id>:<step name>`). Pass it to the system you call, and the effect happens once:
+هر اثر جانبی به یک Idempotency Key نیاز دارد. یک Step **دست‌کم یک بار** اجرا می‌شود: اگر Process پس از برداشت وجه از کارت توسط ارائه‌دهندهٔ پرداخت اما پیش از رسیدن نتیجه به Journal از کار بیفتد، Step دوباره اجرا می‌شود. موتور به هر Step یک `idempotencyKey` می‌دهد که در تمام تلاش‌ها و Processها ثابت می‌ماند (`<instance id>:<step name>`). آن را به سامانه‌ای که فراخوانی می‌کنید ارسال کنید تا اثر تنها یک بار رخ دهد:
 
 ```typescript
 @@filename(payments/payments.service)
@@ -339,9 +339,9 @@ export class PaymentsService {
 }
 ```
 
-`InventoryService.reserve()` follows the same idea without an external API: it uses the key as the reservation's primary key, so a retry finds the reservation it already made. It throws `NonRetryableStepError` when a product is out of stock. `MailService` passes the key to the mail provider as the message id.
+`InventoryService.reserve()` همین ایده را بدون API خارجی دنبال می‌کند: از کلید به‌عنوان کلید اصلی رزرو استفاده می‌کند تا تلاش مجدد، رزروی را که از پیش ساخته پیدا کند. هنگامی که کالایی ناموجود باشد `NonRetryableStepError` پرتاب می‌کند. `MailService` کلید را به‌عنوان شناسهٔ پیام به سرویس‌دهندهٔ ایمیل ارسال می‌کند.
 
-Now the workflow. Decorate a class with `@Workflow()`, give it a name, and implement `run()`:
+اکنون نوبت Workflow است. Decorator `@Workflow()` را روی یک کلاس قرار دهید، به آن نام بدهید و `run()` را پیاده‌سازی کنید:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -384,12 +384,12 @@ export class OrderFulfilmentWorkflow implements WorkflowRunner<Order, Fulfilment
 }
 ```
 
-`ctx.step()` runs the function once and writes its result to the journal. Whenever the instance runs again (after a wait, a sleep or a crash), `run()` starts from the top and `charge-payment` returns the journaled charge without calling the payment provider. Results must be JSON-serializable, and they come back in their JSON form, on the first run too: a `Date` is a string. The return type says so (`Journaled<Charge>`), so TypeScript flags code that treats a journaled value as a live object.
+`ctx.step()` تابع را یک بار اجرا می‌کند و نتیجه‌اش را در Journal می‌نویسد. هر بار که نمونه دوباره اجرا شود (پس از Wait، Sleep یا از کار افتادن)، `run()` از ابتدا شروع می‌شود و `charge-payment` بدون فراخوانی ارائه‌دهندهٔ پرداخت، برداشت ثبت‌شده در Journal را برمی‌گرداند. نتایج باید JSON-Serializable باشند و حتی در نخستین اجرا نیز در شکل JSON خود برمی‌گردند: یک `Date` به‌صورت رشته برمی‌گردد. نوع بازگشتی نیز همین را اعلام می‌کند (`Journaled<Charge>`)، بنابراین TypeScript روی کدی که با مقدار ثبت‌شده در Journal مانند یک شیء زنده رفتار کند خطا می‌دهد.
 
-- **`retry`**: `attempts` counts the first attempt too, and `backoff` sets the wait before each retry: a `delay`, a growth `factor`, a `maxDelay` cap and optional `jitter`. A number is shorthand for the attempts, and `false` means a single attempt. A failed attempt parks the instance until the backoff has elapsed, so a retry survives a restart too. A `NonRetryableStepError`, such as a declined card, fails the step at once.
-- **`compensate`**: registered when the step completes. If the workflow later fails or is cancelled, the compensations of completed steps run in reverse order. Each is journaled and retried like a step, with its own idempotency key. If `reserve-stock` fails because an item is out of stock, the charge is refunded. [Sleep for a week, then ask for a review](/reliability/workflows#sleep-for-a-week-then-ask-for-a-review) shows how to end this once the order is delivered.
+- **`retry`**: مقدار `attempts` نخستین تلاش را نیز می‌شمارد و `backoff` انتظار پیش از هر تلاش مجدد را تعیین می‌کند: `delay`، ضریب رشد `factor`، سقف `maxDelay` و `jitter` اختیاری. یک عدد شکل کوتاه‌شدهٔ تعداد تلاش‌ها است و `false` به معنای یک تلاش است. یک تلاش ناموفق نمونه را تا پایان مدت Backoff متوقف نگه می‌دارد، بنابراین پس از راه‌اندازی مجدد نیز تلاش بعدی انجام می‌شود. یک `NonRetryableStepError` (مانند کارت ردشده) بلافاصله Step را به شکست می‌کشاند.
+- **`compensate`**: هنگامی که Step تکمیل شود ثبت می‌شود. اگر Workflow بعداً شکست بخورد یا لغو شود، Compensationهای Stepهای تکمیل‌شده به ترتیب معکوس اجرا می‌شوند. هر Compensation مانند یک Step در Journal ثبت می‌شود، در صورت شکست دوباره اجرا می‌شود و Idempotency Key مخصوص خود را دارد. اگر `reserve-stock` به‌دلیل ناموجود بودن یک کالا شکست بخورد، وجه برداشت‌شده بازگردانده می‌شود. بخش [درخواست ثبت نظر پس از یک هفته انتظار](/reliability/workflows#درخواست-ثبت-نظر-پس-از-یک-هفته-انتظار) نشان می‌دهد پس از تحویل سفارش چگونه به این وضعیت پایان دهید.
 
-Steps can also run in parallel. To reserve each item on its own, start one step per item and wait for them together. Each step has its own name, with the item's index in it, and so its own idempotency key and compensation:
+Stepها می‌توانند به‌صورت موازی نیز اجرا شوند. برای رزرو مستقل هر قلم، به‌ازای هر قلم یک Step شروع کنید و هم‌زمان منتظر همهٔ آن‌ها بمانید. هر Step نام اختصاصی خود را با اندیس قلم در آن دارد و بنابراین Idempotency Key و Compensation خودش را می‌گیرد:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -406,15 +406,15 @@ await Promise.all(
 );
 ```
 
-If one item is out of stock, its step fails, the others finish, and the compensations of the ones that completed run: the reservations are released, then the charge is refunded. Compensations run in the reverse order of the `ctx.step()` calls, whichever step finished first. The rest of the tutorial keeps the single `reserve-stock` step.
+اگر یک قلم ناموجود باشد، Step آن شکست می‌خورد، بقیه به پایان می‌رسند و Compensationهای آن‌هایی که تکمیل شده‌اند اجرا می‌شوند: رزروها آزاد می‌شوند و سپس وجه بازگردانده می‌شود. Compensationها به ترتیب معکوس فراخوانی‌های `ctx.step()` اجرا می‌شوند، فارغ از اینکه کدام Step زودتر تمام شده باشد. ادامهٔ آموزش همان Step واحد `reserve-stock` را نگه می‌دارد.
 
-The class is a singleton shared by every running order, and constructor injection works as usual. Keep per-order state in local variables, never on `this`.
+این کلاس یک Singleton است که میان تمام سفارش‌های در حال اجرا به اشتراک گذاشته می‌شود و تزریق در Constructor مانند معمول کار می‌کند. وضعیت هر سفارش را در متغیرهای محلی نگه دارید، هرگز روی `this` نگذارید.
 
-#### Start the workflow
+#### شروع Workflow
 
-##### Start it with the order
+##### شروع Workflow هم‌زمان با ثبت سفارش
 
-An order and its fulfilment belong together: an order that nothing fulfils is as bad as a fulfilment charging for an order that was never saved. So `OrdersService` saves the order and starts the workflow in one Drizzle transaction. `WorkflowClient` starts instances; pass it the transaction's `tx`:
+ثبت سفارش و شروع فرایند تکمیل آن باید با هم انجام شوند. ثبت سفارشی که هرگز پردازش نمی‌شود به همان اندازه مشکل‌ساز است که برداشت وجه برای سفارشی که هرگز ذخیره نشده است. بنابراین `OrdersService` ذخیرهٔ سفارش و شروع Workflow را در یک Transaction در Drizzle انجام می‌دهد. `WorkflowClient` نمونه‌ها را شروع می‌کند؛ `tx` مربوط به Transaction را به آن بدهید:
 
 ```typescript
 @@filename(orders/orders.service)
@@ -469,13 +469,13 @@ export class OrdersService {
 }
 ```
 
-With `transaction`, the store creates the instance through the transaction your ORM handed the callback, so it commits with the order, or rolls back with it if anything later in the callback fails. The worker only ever sees committed instances: it picks this one up at its next poll after the commit. Pass the transaction, not the database, which the store refuses: `start()` without the option writes on its own, which is the dual write the option removes. With TypeORM, pass the transaction's `EntityManager`, and with Prisma, the transaction client, as [Keep workflows in your database](/reliability/workflows#keep-workflows-in-your-database) shows.
+با گزینهٔ `transaction`، Store نمونه را از طریق همان Transaction ایجاد می‌کند که ORM به Callback داده است؛ بنابراین همراه با سفارش Commit می‌شود یا اگر هر چیزی بعداً در Callback شکست بخورد همراه با آن Rollback می‌شود. Worker تنها نمونه‌های Commit شده را می‌بیند: این یکی را در نخستین Poll پس از Commit برمی‌دارد. همیشه Transaction را ارسال کنید، نه خود پایگاه‌داده را که Store آن را رد می‌کند: `start()` بدون این گزینه به‌طور مستقل می‌نویسد، یعنی همان Dual-Write که این گزینه آن را حذف می‌کند. با TypeORM، `EntityManager` مربوط به Transaction و با Prisma، Transaction Client را ارسال کنید، همان‌طور که در [نگهداری Workflowها در پایگاه‌داده](/reliability/workflows#نگهداری-workflowها-در-پایگاهداده) نشان داده شده است.
 
-The instance id comes from the order id, which makes `start()` idempotent. Starting the same id with the same input returns the existing instance with `created: false`, and a different input throws `WorkflowIdConflictError`. A reconciliation job can call it again for an order without charging twice.
+شناسهٔ نمونه از شناسهٔ سفارش گرفته می‌شود که `start()` را Idempotent می‌کند. اگر همان شناسه را با همان ورودی به کار ببرید، متد نمونهٔ موجود را با `created: false` برمی‌گرداند و اگر ورودی متفاوت باشد، خطای `WorkflowIdConflictError` پرتاب می‌کند. یک Job تطبیق می‌تواند آن را دوباره برای یک سفارش فراخوانی کند بدون اینکه دو بار وجه برداشت شود.
 
-##### Report its status
+##### گزارش وضعیت آن
 
-The controller places orders and reports where their fulfilment stands:
+Controller سفارش‌ها را ثبت می‌کند و گزارش می‌دهد تکمیل آن‌ها در چه مرحله‌ای است:
 
 ```typescript
 @@filename(orders/orders.controller)
@@ -517,9 +517,9 @@ export class OrdersController {
 }
 ```
 
-`getStatus()` returns the instance: its `status`, `wakeAt`, the signals it `waits` for, its `error` or `output`, and, with the `journal` option, every step. The statuses are `pending`, `running`, `suspended`, `compensating`, `completed`, `failed`, `cancelled` and `compensation_failed`; [What each status means](/reliability/workflows#what-each-status-means) says what each one means and what to do about it. The endpoint maps the instance to a small view. Don't return the raw instance to customers, because it includes the input and lease details.
+`getStatus()` نمونه را برمی‌گرداند: `status`، `wakeAt`، Signalهایی که در `waits` منتظرشان است، `error` یا `output` و با گزینهٔ `journal`، تمام Stepها. وضعیت‌ها عبارت‌اند از `pending`، `running`، `suspended`، `compensating`، `completed`، `failed`، `cancelled` و `compensation_failed`؛ بخش [معنای هر وضعیت](/reliability/workflows#معنای-هر-وضعیت) توضیح می‌دهد هر کدام چه معنایی دارد و چه اقدامی باید برای آن انجام داد. Endpoint نمونه را به یک نمای کوچک نگاشت می‌کند. نمونهٔ خام را به مشتریان برنگردانید، زیرا شامل ورودی و جزئیات Lease است.
 
-The `stage` comes from the workflow. `ctx.setStatus()` sets the instance's **custom status**, a JSON value of up to 16 KiB that `getStatus()` and `list()` return as `customStatus`: here, a word for where the order stands. Set it in `run()` as the order moves on, and to `delivered` once the carrier has delivered it (in [Sleep for a week, then ask for a review](/reliability/workflows#sleep-for-a-week-then-ask-for-a-review)):
+مقدار `stage` از خود Workflow می‌آید. `ctx.setStatus()` **وضعیت سفارشی** نمونه را تنظیم می‌کند، یک مقدار JSON تا 16 KiB که `getStatus()` و `list()` آن را با نام `customStatus` برمی‌گردانند: در اینجا واژه‌ای برای بیان مرحلهٔ فعلی سفارش. آن را در `run()` با پیش رفتن سفارش تنظیم کنید و پس از تحویل توسط شرکت حمل‌ونقل روی `delivered` بگذارید (در بخش [درخواست ثبت نظر پس از یک هفته انتظار](/reliability/workflows#درخواست-ثبت-نظر-پس-از-یک-هفته-انتظار)):
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -536,13 +536,13 @@ await ctx.step(
 ctx.setStatus('awaiting-delivery');
 ```
 
-The status isn't journaled. Every execution replays `run()`, and with it the `setStatus()` calls, so each execution sets the status again on its way through, and a status set in a loop doesn't grow the journal. The workflow never reads it back, so nothing it decides depends on it. It's written with the instance's next write: when the next step starts, when the instance parks, or when it ends. So the endpoint shows `paid` while `reserve-stock` waits for a retry, and `awaiting-delivery` once the instance parks for the carrier. A status the workflow no longer changes stays, such as `awaiting-delivery` on a cancelled order: `status` tells what happened. A value that isn't JSON, or takes more than 16 KiB as JSON, fails the instance with a `TypeError`, and `undefined` clears the status. Each written change is emitted as a `custom-status` event.
+این وضعیت در Journal ثبت نمی‌شود. هر اجرا `run()` و همراه با آن فراخوانی‌های `setStatus()` را Replay می‌کند، بنابراین هر اجرا در مسیر خود دوباره وضعیت را تنظیم می‌کند و تنظیم وضعیت در یک حلقه باعث رشد Journal نمی‌شود. Workflow هرگز آن را نمی‌خواند، بنابراین هیچ تصمیمی به آن وابسته نیست. این مقدار همراه با نوشتن بعدی نمونه ثبت می‌شود: هنگام شروع Step بعدی، هنگام متوقف شدن نمونه یا هنگام پایان آن. بنابراین Endpoint درحالی‌که `reserve-stock` منتظر تلاش مجدد است مقدار `paid` و به‌محض اینکه نمونه منتظر اعلام وضعیت از طرف شرکت حمل‌ونقل می‌ماند، مقدار `awaiting-delivery` را نشان می‌دهد. وضعیتی که Workflow دیگر آن را تغییر ندهد باقی می‌ماند، مانند `awaiting-delivery` روی یک سفارش لغوشده: `status` می‌گوید چه اتفاقی افتاده است. مقداری که JSON نباشد یا در قالب JSON بیش از 16 KiB شود نمونه را با `TypeError` به شکست می‌کشاند، و `undefined` وضعیت را پاک می‌کند. هر تغییر نوشته‌شده به‌صورت رویداد `custom-status` Emit می‌شود.
 
-#### Wait for signals and timers
+#### انتظار برای Signalها و Timerها
 
-##### Wait for the delivery webhook
+##### انتظار برای Webhook تحویل
 
-Next, the workflow waits for the carrier. The webhook and the workflow share a signal: a name and the type of its payload, defined once, so neither side can misspell the name or send the wrong shape:
+در گام بعد، Workflow منتظر شرکت حمل‌ونقل می‌ماند. Webhook و Workflow یک Signal مشترک دارند: یک نام و نوع Payload آن که یک بار تعریف می‌شود تا هیچ سمتی نتواند نام را اشتباه بنویسد یا ساختار نادرست بفرستد:
 
 ```typescript
 @@filename(shipping/carrier-event)
@@ -561,7 +561,7 @@ export interface CarrierEvent {
 export const shipmentDelivered = new WorkflowSignal<CarrierEvent>('shipment.delivered');
 ```
 
-Add this to `run()`, after `reserve-stock`:
+این را پس از `reserve-stock` به `run()` اضافه کنید:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -574,9 +574,9 @@ if (!delivery) {
 }
 ```
 
-`waitForSignal()` records the wait and parks the instance: its status becomes `suspended` and `wakeAt` is the deadline. No memory, timer or worker is held for those 3 days. It resolves with the signal's payload, typed as a `CarrierEvent`, or with `null` once the timeout passes. `ctx.fail()` then fails the instance, and the compensations run in reverse: the stock is released, then the charge is refunded. A `match` option filters the signals further by payload, such as `match: (event) => event.trackingNumber !== ''`; it runs again on every replay, so it must be a pure function of the payload.
+`waitForSignal()` انتظار را ثبت می‌کند و نمونه را متوقف نگه می‌دارد: وضعیت آن `suspended` و `wakeAt` برابر مهلت آن می‌شود. هیچ حافظه، Timer یا Worker برای آن 3 روز اشغال نمی‌شود. این فراخوانی با Payload مربوط به Signal (با نوع `CarrierEvent`) یا پس از گذشت Timeout با `null` به نتیجه می‌رسد. در حالت دوم، `ctx.fail()` نمونه را به شکست می‌کشاند و Compensationها به ترتیب معکوس اجرا می‌شوند: موجودی آزاد می‌شود و سپس وجه بازگردانده می‌شود. با گزینهٔ `match` می‌توانید شرط دیگری برای فیلتر کردن Signalها بر اساس Payload تعیین کنید، مانند `match: (event) => event.trackingNumber !== ''`؛ این تابع در هر Replay دوباره اجرا می‌شود، بنابراین باید یک تابع خالص بر اساس Payload باشد.
 
-The webhook marks the order as delivered and sends the signal. Both happen in a new `OrdersService.markDelivered()` method, in one transaction, so the order's status and the signal commit together. Add it, and the import of the signal:
+Webhook سفارش را به‌عنوان تحویل‌شده علامت‌گذاری می‌کند و Signal را می‌فرستد. هر دو در یک متد جدید به نام `OrdersService.markDelivered()` در یک Transaction انجام می‌شوند تا وضعیت سفارش و Signal با هم Commit شوند. آن را همراه با Import مربوط به Signal اضافه کنید:
 
 ```typescript
 @@filename(orders/orders.service)
@@ -598,7 +598,7 @@ async markDelivered(event: CarrierEvent): Promise<void> {
 }
 ```
 
-The controller verifies the callback and hands it over:
+Controller درخواست Callback را راستی‌آزمایی می‌کند و به Service می‌سپارد:
 
 ```typescript
 @@filename(shipping/carrier-webhook.controller)
@@ -622,13 +622,13 @@ export class CarrierWebhookController {
 }
 ```
 
-`signal()` stores the signal with a correlation `key` and wakes the instances waiting for that signal and key. Keys match exactly, so the order id keeps one order's delivery from waking another, and a wait without a key only takes signals sent without one. Signals are durable. A webhook that arrives before the workflow reaches the wait still counts, and each signal is consumed at most once per instance, so the carrier's retries are harmless. They still store a signal each, unless you pass an `id`, such as the tracking number: a signal with the same name and `id` is stored once, and a repeat returns the first one's `signalId` with `created: false`. A delivery recorded after the deadline loses to the timeout, even if no worker was running when the deadline passed.
+`signal()` Signal را همراه با یک کلید همبستگی `key` ذخیره می‌کند و نمونه‌های منتظر آن Signal و کلید را بیدار می‌کند. کلیدها به‌صورت دقیق تطبیق داده می‌شوند، بنابراین با استفاده از شناسهٔ سفارش، تحویل یک سفارش باعث بیدار شدن Workflow سفارش دیگری نمی‌شود، و انتظاری بدون کلید تنها Signalهای ارسال‌شده بدون کلید را می‌پذیرد. Signalها پایدار هستند. اگر Webhook پیش از رسیدن Workflow به نقطهٔ انتظار برسد، همچنان در نظر گرفته می‌شود و هر Signal به‌ازای هر نمونه حداکثر یک بار مصرف می‌شود، بنابراین تلاش‌های مجدد شرکت حمل‌ونقل بی‌خطرند. با این حال هر کدام یک Signal ذخیره می‌کنند، مگر اینکه یک `id` (مانند کد رهگیری) ارسال کنید: یک Signal با نام و `id` یکسان یک بار ذخیره می‌شود و تکرار آن `signalId` اولی را با `created: false` برمی‌گرداند. اگر تحویل پس از پایان مهلت ثبت شود، Timeout اولویت دارد، حتی اگر در لحظهٔ پایان مهلت هیچ Worker فعالی وجود نداشته باشد.
 
-The controller answers `200` only after the transaction has committed. A delivery for an order the store doesn't know rolls back with a `404`, leaving no signal behind, and if the database fails, the carrier gets an error and delivers the webhook again. Signals sent in a transaction queue behind each other until it ends, so keep such transactions short. On PostgreSQL, the transaction must use the default READ COMMITTED isolation; the store refuses a stricter one, which could miss a wait registered while it ran. On MySQL, the default REPEATABLE READ works as well.
+Controller تنها پس از Commit شدن Transaction پاسخ `200` می‌دهد. اگر فروشگاه سفارش را نشناسد، Transaction ثبت تحویل Rollback می‌شود، Controller پاسخ `404` می‌دهد و هیچ Signal باقی نمی‌ماند. اگر پایگاه‌داده دچار خطا شود، شرکت حمل‌ونقل خطا دریافت می‌کند و Webhook را دوباره می‌فرستد. Signalهای ارسال‌شده در یک Transaction تا پایان آن پشت سر هم در صف می‌مانند، بنابراین چنین Transactionهایی را کوتاه نگه دارید. روی PostgreSQL، Transaction باید از سطح Isolation پیش‌فرض READ COMMITTED استفاده کند؛ Store سطح سخت‌گیرانه‌تر را که ممکن است Wait ثبت‌شده در حین اجرا را از دست بدهد رد می‌کند. روی MySQL، پیش‌فرض REPEATABLE READ نیز کار می‌کند.
 
-##### Wait for whichever comes first
+##### انتظار برای هر کدام که زودتر رخ دهد
 
-The carrier doesn't always deliver. When it can't, it brings the parcel back to the warehouse and reports `shipment.returned`. Declare a second signal, next to the first:
+شرکت حمل‌ونقل همیشه موفق به تحویل بسته نمی‌شود. در این صورت، بسته را به انبار برمی‌گرداند و `shipment.returned` را گزارش می‌کند. یک Signal دوم کنار اولی تعریف کنید:
 
 ```typescript
 @@filename(shipping/carrier-event)
@@ -636,7 +636,7 @@ The carrier doesn't always deliver. When it can't, it brings the parcel back to 
 export const shipmentReturned = new WorkflowSignal<CarrierEvent>('shipment.returned');
 ```
 
-The webhook sends it as it sends the delivery. A new `OrdersService.markReturned()` sets the order's status to `returned` and sends the signal, in one transaction, like `markDelivered()`:
+Webhook این Signal را هم مانند Signal تحویل می‌فرستد. متد جدید `OrdersService.markReturned()` وضعیت سفارش را روی `returned` می‌گذارد و Signal را در یک Transaction، مانند `markDelivered()`، ارسال می‌کند:
 
 ```typescript
 @@filename(shipping/carrier-webhook.controller)
@@ -645,7 +645,7 @@ if (event.type === 'shipment.returned') {
 }
 ```
 
-The workflow now waits for the delivery, the return or 3 days, whichever comes first. Replace the `waitForSignal()` call with `ctx.waitForAny()`:
+اکنون Workflow تا زمان تحویل بسته، بازگشت آن یا پایان مهلت 3 روزه منتظر می‌ماند، هر کدام که زودتر رخ دهد. فراخوانی `waitForSignal()` را با `ctx.waitForAny()` جایگزین کنید:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -663,13 +663,13 @@ if (outcome.key === 'timedOut') {
 const delivery = outcome.value;
 ```
 
-`ctx.signalWait()` and `ctx.timer()` only describe a condition, and `waitForAny()` waits for them together. It parks the instance once, with every signal it waits for and the earliest deadline, and resolves with the `key` of the condition that happened first and its `value`: a signal's payload, or `null` for a timer. Checking `key` narrows `value`, so after the two checks `delivery` is a `CarrierEvent`. A returned parcel fails the instance, and the compensations release the stock, which is back in the warehouse, and refund the charge. The status endpoint's `waitingFor` lists both signals while the instance waits.
+`ctx.signalWait()` و `ctx.timer()` تنها یک شرط را توصیف می‌کنند و `waitForAny()` هم‌زمان منتظر همهٔ آن‌ها می‌ماند. نمونه را یک بار همراه با تمام Signalهایی که منتظرشان است و زودترین مهلت متوقف می‌کند، و با `key` شرطی که زودتر رخ داده و `value` آن (Payload یک Signal یا `null` برای Timer) به نتیجه می‌رسد. بررسی `key` نوع `value` را محدود می‌کند، بنابراین پس از دو بررسی، `delivery` یک `CarrierEvent` است. بستهٔ بازگشتی نمونه را به شکست می‌کشاند و Compensationها موجودی را که به انبار برگشته آزاد می‌کنند و وجه را برمی‌گردانند. Field `waitingFor` در Endpoint وضعیت، تا زمانی که نمونه منتظر است هر دو Signal را فهرست می‌کند.
 
-The outcome is journaled as one entry under the wait's name, so every later execution gets the same winner. When several conditions are ready at once, the signal recorded first wins, whichever condition it matched. A signal sent after a timer's deadline doesn't count, as with `waitForSignal()`'s `timeout`, and timers count from when the wait is first reached. Only the winning signal is taken: a return reported after the delivery would stay for a later wait of the same instance. To wait for all of several signals instead, await several `waitForSignal()` calls with `Promise.all()`: each is journaled on its own, and the instance parks once for all of them. A child workflow can be a condition too, as [Start child workflows](/reliability/workflows#start-child-workflows) shows.
+نتیجه به‌صورت یک ورودی واحد با نام Wait در Journal ثبت می‌شود تا هر اجرای بعدی همان برنده را دریافت کند. هنگامی که چند شرط هم‌زمان آماده باشند، آن Signal که زودتر ثبت شده است برنده می‌شود، صرف‌نظر از اینکه با کدام شرط تطبیق یافته است. Signal ارسال‌شده پس از مهلت یک Timer شمرده نمی‌شود، دقیقاً مانند `timeout` در `waitForSignal()`، و Timerها از لحظهٔ نخستین رسیدن به Wait محاسبه می‌شوند. تنها Signal برنده برداشته می‌شود: بازگشتی که پس از تحویل گزارش شود برای Wait بعدی همان نمونه باقی می‌ماند. اگر می‌خواهید منتظر دریافت چند Signal بمانید تا همهٔ آن‌ها برسند، چند فراخوانی `waitForSignal()` را در `Promise.all()` قرار دهید و نتیجه را await کنید: هر کدام به‌طور مستقل در Journal ثبت می‌شوند و نمونه یک بار برای همهٔ آن‌ها متوقف می‌شود. یک Child Workflow نیز می‌تواند یک شرط باشد، همان‌طور که بخش [شروع Child Workflowها](/reliability/workflows#شروع-child-workflowها) نشان می‌دهد.
 
-##### Sleep for a week, then ask for a review
+##### درخواست ثبت نظر پس از یک هفته انتظار
 
-Finish `run()` with the point of no return, a durable timer and the last step:
+`run()` را با نقطهٔ بی‌بازگشت، یک Timer پایدار و آخرین Step به پایان برسانید:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -686,25 +686,25 @@ await ctx.step('send-review-request', ({ idempotencyKey }) =>
 return { chargeId: charge.chargeId, trackingNumber: delivery.trackingNumber };
 ```
 
-`ctx.sleep()` stores a wake-up time and parks the instance, like the wait. After 7 days, any worker resumes it: never early, and usually within a poll interval of the deadline. When it resumes, `run()` replays from the top: `charge-payment` and `await-delivery` return their journaled values, so `charge` and `delivery` are in scope a week later. A delayed job can't give you that continuation. To sleep until a point in time instead, pass an object with `until`, a `Date` or epoch milliseconds, computed from journaled values such as `ctx.now()`.
+`ctx.sleep()` زمان بیدار شدن را ذخیره می‌کند و مانند Wait نمونه را متوقف نگه می‌دارد. پس از 7 روز، هر Worker می‌تواند اجرای نمونه را از سر بگیرد. اجرا هرگز زودتر از موعد از سر گرفته نمی‌شود و معمولاً از زمان سررسید تا شروع مجدد اجرا حداکثر یک بازهٔ Polling طول می‌کشد. هنگام از سرگیری، `run()` از ابتدا Replay می‌شود: `charge-payment` و `await-delivery` مقادیر ثبت‌شده در Journal خود را برمی‌گردانند، بنابراین `charge` و `delivery` یک هفته بعد همچنان در Scope هستند. با یک Job دارای تأخیر نمی‌توان اجرای کد را به این شکل ادامه داد. برای تعلیق اجرا تا زمانی مشخص، شیئی با `until` (یک `Date` یا میلی‌ثانیهٔ Epoch محاسبه‌شده از مقادیر ثبت‌شده در Journal مانند `ctx.now()`) ارسال کنید.
 
-`ctx.commit()` marks the point of no return. Once the parcel is delivered, refunding the charge would be wrong, whatever happens next. `commit()` discards the compensations registered so far. If the review email then fails for good, the instance ends as `failed` with the step's error, and nothing is refunded or released. A cancel past this point doesn't undo anything either. Only the steps after `commit()` register compensations that can still run. The commit point is journaled under its name, so it replays like a step, and the status endpoint lists it as `delivered`.
+`ctx.commit()` نقطهٔ بی‌بازگشت را علامت‌گذاری می‌کند. به‌محض تحویل بسته، بازگرداندن وجه اشتباه خواهد بود، هر اتفاقی که بعداً بیفتد. `commit()` تمام Compensationهای ثبت‌شده تا آن لحظه را کنار می‌گذارد. اگر بعداً همهٔ تلاش‌ها برای ارسال ایمیل درخواست نظر شکست بخورند، نمونه با خطای آن Step به‌صورت `failed` پایان می‌یابد و هیچ چیزی بازگردانده یا آزاد نمی‌شود. لغو پس از این نقطه نیز هیچ کاری را برنمی‌گرداند. تنها Stepهای پس از `commit()` Compensationهایی ثبت می‌کنند که همچنان می‌توانند اجرا شوند. نقطهٔ Commit با نام خود در Journal ثبت می‌شود، بنابراین مانند یک Step Replay می‌شود و Endpoint وضعیت آن را به‌عنوان `delivered` فهرست می‌کند.
 
-##### Time out the whole workflow
+##### تعیین Timeout برای کل Workflow
 
-A wait's `timeout` bounds one wait, and a step's `timeout` one attempt. To bound a whole instance, give the workflow a run timeout:
+گزینهٔ `timeout` یک Wait تنها همان یک Wait و `timeout` یک Step تنها یک تلاش را محدود می‌کند. برای محدود کردن کل یک نمونه، به Workflow یک Run Timeout بدهید:
 
 ```typescript
 @Workflow('order-fulfilment', { timeout: '30d' })
 ```
 
-The deadline is the instance's start plus the timeout, stored with the instance as its `deadline`, so it holds across restarts and deploys, and a parked instance wakes for it even when its sleep or wait would end later. Once it passes, the instance stops at its next `ctx` call (a step that is running finishes first), its compensations run, and it ends as `failed` with a `WorkflowTimeoutError`. Compensations aren't bound by the deadline. Here the wait gives up after 3 days and the sleep takes 7, so 30 days is a safety net. `start()` takes a `timeout` option too, which overrides the decorator's for that instance.
+مهلت برابر زمان شروع نمونه به‌علاوهٔ Timeout است که به‌عنوان `deadline` همراه نمونه ذخیره می‌شود؛ بنابراین در طول راه‌اندازی‌های مجدد و Deployها حفظ می‌شود و یک نمونهٔ متوقف‌شده حتی اگر Sleep یا Wait آن دیرتر تمام شود، برای آن بیدار می‌شود. به‌محض گذشت مهلت، نمونه در فراخوانی بعدی `ctx` متوقف می‌شود (Step در حال اجرا ابتدا به پایان می‌رسد)، Compensationهای آن اجرا می‌شوند و با `WorkflowTimeoutError` به‌صورت `failed` پایان می‌یابد. Compensationها محدود به این مهلت نیستند. در اینجا Wait پس از 3 روز منقضی می‌شود و Sleep برابر 7 روز است، بنابراین 30 روز یک حاشیهٔ امن است. `start()` نیز گزینهٔ `timeout` را می‌پذیرد که مقدار Decorator را برای همان نمونه بازنویسی می‌کند.
 
-#### Cancel and operate workflows
+#### لغو و مدیریت Workflowها
 
-##### Let customer support cancel an order
+##### امکان لغو سفارش برای تیم پشتیبانی
 
-Add a `cancel()` route to `OrdersController`, and `ConflictException` and `HttpCode` to its `@nestjs/common` import. `OrdersService.markCancelled()` sets the order's status:
+یک Route به نام `cancel()` به `OrdersController` اضافه کنید و `ConflictException` و `HttpCode` را به Import آن از `@nestjs/common` بیفزایید. `OrdersService.markCancelled()` وضعیت سفارش را تنظیم می‌کند:
 
 ```typescript
 @@filename(orders/orders.controller)
@@ -725,28 +725,28 @@ async cancel(@Param('id') id: string, @Body('reason') reason: string) {
 }
 ```
 
-`cancel()` sets a flag. A parked instance wakes at once. A running one lets its current step finish and stops at its next `ctx` call. (A running instance in another process notices the flag on its next lease renewal, within a third of `leaseDuration`.) Either way, the compensations of the completed steps run in reverse, and the instance ends as `cancelled` with the reason as its error message. `cancel()` returns the instance with an `accepted` flag. It's `false` when the instance had already completed or failed, when it is already compensating a failure, or when a cancel or a terminate was already requested. A second cancel changes nothing, and the first reason is kept.
+`cancel()` یک پرچم تنظیم می‌کند. یک نمونهٔ متوقف‌شده بلافاصله بیدار می‌شود. یک نمونهٔ در حال اجرا اجازه می‌دهد Step فعلی‌اش تمام شود و در فراخوانی بعدی `ctx` متوقف می‌شود. (نمونهٔ در حال اجرا در Process دیگر، در تمدید بعدی Lease خود، ظرف یک‌سوم `leaseDuration`، متوجه این پرچم می‌شود.) در هر حال، Compensationهای Stepهای تکمیل‌شده به ترتیب معکوس اجرا می‌شوند و نمونه با دلیل لغو به‌عنوان پیام خطای خود به‌صورت `cancelled` پایان می‌یابد. `cancel()` نمونه را همراه با یک پرچم `accepted` برمی‌گرداند. این پرچم زمانی `false` است که نمونه پیش‌تر تکمیل شده یا شکست خورده باشد، در حال انجام Compensation برای یک شکست باشد، یا پیش‌تر درخواست لغو یا Terminate برای آن ثبت شده باشد. لغو دوم هیچ تغییری نمی‌دهد و دلیل اول حفظ می‌شود.
 
-Once the carrier has reported the delivery, the route answers `409`, because support should start a return instead. The workflow doesn't rely on that check. A cancel that reaches it after `ctx.commit('delivered')` stops the review request and refunds nothing. A cancel it sees before it has consumed the delivery event still refunds, because it hasn't reached its point of no return yet.
+به‌محض اینکه شرکت حمل‌ونقل تحویل را گزارش کرده باشد، Route پاسخ `409` می‌دهد، زیرا پشتیبانی باید به‌جای آن فرایند مرجوعی را آغاز کند. Workflow به آن بررسی وابسته نیست. لغوی که پس از `ctx.commit('delivered')` به آن برسد، درخواست نظر را متوقف می‌کند و هیچ وجهی برنمی‌گرداند. اگر Workflow پیش از مصرف رویداد تحویل، درخواست لغو را دریافت کند، همچنان وجه را برمی‌گرداند، زیرا هنوز به نقطهٔ بی‌بازگشت نرسیده است.
 
-##### What each status means
+##### معنای هر وضعیت
 
-An instance's `status` says what it's doing, and whether it needs you:
+Field `status` یک نمونه می‌گوید در حال انجام چه کاری است و آیا به دخالت شما نیاز دارد یا نه:
 
-| Status | What it means | What to do |
+| وضعیت | معنا | اقدام لازم |
 | --- | --- | --- |
-| `pending` | Started, and not yet claimed by a worker. One that stays `pending` waits for a concurrency slot or room in a rate-limit window, or is of a version no running worker registers | Nothing while a limit holds it. Otherwise, deploy a worker with that version, or delete the instance |
-| `running` | A worker holds its lease and executes it | Nothing. `cancel()` stops it at its next `ctx` call, and `terminate()` without compensating |
-| `suspended` | Parked on a sleep, a wait or a retry's backoff, until `wakeAt` or a signal | Nothing. A signal or `cancel()` wakes it |
-| `compensating` | Undoing its completed steps after a failure or a cancel | Nothing: it ends as `failed`, `cancelled` or `compensation_failed`. `terminate()` stops the undo |
-| `completed` | Done, with the result of `run()` as its `output` | Nothing, until retention purges it |
-| `cancelled` | Cancelled, after its compensations ran, or terminated without them (`error.name` is `WorkflowTerminatedError`). `error.message` is the reason | Nothing, until retention purges it |
-| `failed` | A step gave up, `ctx.fail()` was called, the run timeout passed or the journal hit its limit, and then its compensations ran. Or a definition error, such as a deploy that broke replay, failed it without compensating | If no compensation ran, fix the cause and retry it. Otherwise it's done: its completed steps were undone |
-| `compensation_failed` | An undo gave up halfway. `error` is the original failure, with the compensation's own error as `error.compensation` | Fix the cause, such as a warehouse API that was down, and retry it. Or finish the undo by hand and delete the instance |
+| `pending` | شروع شده اما هنوز توسط Worker تصاحب نشده است. نمونه‌ای که `pending` بماند منتظر یک Slot هم‌زمانی یا جا در پنجرهٔ Rate Limit است، یا نسخه‌ای دارد که هیچ Worker فعالی آن را ثبت نکرده است | تا زمانی که یک محدودیت آن را نگه داشته، هیچ. در غیر این صورت، یک Worker با آن نسخه Deploy کنید یا نمونه را حذف کنید |
+| `running` | یک Worker Lease آن را در اختیار دارد و در حال اجرای آن است | هیچ. `cancel()` آن را در فراخوانی بعدی `ctx` متوقف می‌کند و `terminate()` آن را بدون اجرای Compensation متوقف می‌کند |
+| `suspended` | روی یک Sleep، یک Wait یا Backoff یک تلاش مجدد متوقف شده تا `wakeAt` یا یک Signal | هیچ. یک Signal یا `cancel()` آن را بیدار می‌کند |
+| `compensating` | در حال خنثی کردن اثر Stepهای تکمیل‌شده پس از یک شکست یا لغو | هیچ: به‌صورت `failed`، `cancelled` یا `compensation_failed` پایان می‌یابد. `terminate()` عملیات جبرانی را متوقف می‌کند |
+| `completed` | تمام‌شده، با نتیجهٔ `run()` به‌عنوان `output` آن | هیچ، تا زمانی که سیاست نگهداری آن را پاک‌سازی کند |
+| `cancelled` | لغوشده پس از اجرای Compensationها، یا Terminate شده بدون آن‌ها (`error.name` برابر `WorkflowTerminatedError` است). `error.message` دلیل آن است | هیچ، تا زمانی که سیاست نگهداری آن را پاک‌سازی کند |
+| `failed` | یک Step از تلاش دست کشیده، `ctx.fail()` فراخوانی شده، Run Timeout گذشته یا Journal به حد مجازش رسیده و سپس Compensationها اجرا شده‌اند. یا یک خطای تعریف (مانند زمانی که یک Deploy باعث اختلال در Replay می‌شود) آن را بدون Compensation به شکست کشانده است | اگر هیچ Compensation اجرا نشده، علت را برطرف و آن را Retry کنید. در غیر این صورت کار تمام است: اثر Stepهای تکمیل‌شده خنثی شده است |
+| `compensation_failed` | یک عملیات جبرانی در نیمه‌راه متوقف شده است. `error` خطای اصلی است همراه با خطای خود Compensation در `error.compensation` | علت را برطرف کنید (مانند API انبار که از دسترس خارج بوده) و آن را Retry کنید. یا عملیات جبرانی را به‌صورت دستی تکمیل و نمونه را حذف کنید |
 
-##### Retry, delete or terminate
+##### Retry، حذف یا Terminate
 
-`WorkflowClient` has the actions for the table's last column. Call them from a staff-only route or a script:
+`WorkflowClient` اقدام‌های ستون آخر جدول را فراهم می‌کند. آن‌ها را از یک Route مخصوص کارکنان یا یک Script فراخوانی کنید:
 
 ```typescript
 await this.workflowClient.retry(fulfilmentId(orderId));
@@ -754,16 +754,16 @@ await this.workflowClient.delete(fulfilmentId(orderId));
 await this.workflowClient.terminate(fulfilmentId(orderId), 'Refunded by hand after a chargeback.');
 ```
 
-- **`retry()`** runs a `failed` instance again from its journal: completed steps return their results, the step that gave up gets its attempts back, and sleeps and waits the instance left behind start over. A deploy that broke replay is retried once the fixed code runs. It refuses an instance whose compensations ran, since resuming would build on undone work: start a new instance instead. An instance past its run timeout needs a new one, as the `timeout` option (counted from now), or `false` for none. A `compensation_failed` instance runs the compensations that didn't complete again, each with its attempts back, and ends as it would have: `failed` or `cancelled`.
-- **`delete()`** removes a finished instance with its journal. An unfinished one needs the `force` option, and goes without running its compensations: use it for an instance no worker can run any more, such as one of a version you no longer deploy.
-- **`cancel()`**, as above, stops an instance that is still running, and runs its compensations.
-- **`terminate()`** stops an instance without running its compensations, for one whose undo mustn't or can't run, such as an order support has already refunded by hand. A parked instance stops at once, a running one at its next `ctx` call, and a compensating one after the compensation it's running. It ends as `cancelled`, with a `WorkflowTerminatedError` whose message is the reason (`Terminated.` without one). It's accepted after a `cancel()` too, which it replaces, and a `cancel()` after it is refused. Its children get their `parentClose`, as for any end.
+- **`retry()`** یک نمونهٔ `failed` را دوباره از روی Journal آن اجرا می‌کند: Stepهای تکمیل‌شده نتایج خود را برمی‌گردانند، Step شکست‌خورده سهمیهٔ تلاش‌های خود را پس می‌گیرد و Sleepها و Waitهایی که نمونه نیمه‌کاره رها کرده بود از نو شروع می‌شوند. اگر یک Deploy باعث اختلال در Replay شده باشد، پس از اجرای کد اصلاح‌شده می‌توان اجرای نمونه را دوباره امتحان کرد. این متد نمونه‌ای را که Compensationهای آن اجرا شده‌اند رد می‌کند، زیرا ادامهٔ اجرا به نتایج عملیاتی وابسته است که اثرشان خنثی شده است: به‌جای آن یک نمونهٔ جدید شروع کنید. نمونه‌ای که از Run Timeout خود گذشته به یک مهلت جدید در گزینهٔ `timeout` (محاسبه‌شده از اکنون) یا `false` برای نداشتن مهلت نیاز دارد. یک نمونهٔ `compensation_failed` آن Compensationهایی را که تکمیل نشده‌اند دوباره اجرا می‌کند، هر کدام با سهمیهٔ تلاش تازه، و همان‌طور که قرار بود پایان می‌یابد: `failed` یا `cancelled`.
+- **`delete()`** یک نمونهٔ تمام‌شده را همراه با Journal آن حذف می‌کند. نمونهٔ ناتمام به گزینهٔ `force` نیاز دارد و بدون اجرای Compensationها حذف می‌شود: از آن برای نمونه‌ای استفاده کنید که دیگر هیچ Worker نمی‌تواند آن را اجرا کند، مانند نمونه‌ای از نسخه‌ای که دیگر Deploy نمی‌کنید.
+- **`cancel()`**، همان‌طور که بالا گفته شد، نمونه‌ای را که هنوز در حال اجرا است متوقف می‌کند و Compensationهای آن را اجرا می‌کند.
+- **`terminate()`** نمونه‌ای را بدون اجرای Compensationهای آن متوقف می‌کند. از این متد زمانی استفاده کنید که انجام عملیات جبرانی مجاز یا ممکن نباشد، مانند سفارشی که پشتیبانی پیش‌تر به‌صورت دستی وجه آن را برگردانده است. یک نمونهٔ متوقف‌شده بلافاصله، یک نمونهٔ در حال اجرا در فراخوانی بعدی `ctx` و یک نمونهٔ در حال Compensation پس از پایان Compensation جاری متوقف می‌شود. این نمونه به‌صورت `cancelled` با یک `WorkflowTerminatedError` پایان می‌یابد که پیام آن همان دلیل است (و بدون دلیل برابر `Terminated.`). این دستور پس از `cancel()` نیز پذیرفته می‌شود و جایگزین آن می‌شود، و `cancel()` پس از آن رد می‌شود. فرزندان آن طبق `parentClose` رفتار می‌کنند، مانند هر پایان دیگر.
 
-`retry()` and `delete()` throw a `WorkflowStateError`, whose `status` is `409`, for a status where they make no sense, and when another change to the instance races them. A retry is journaled as `$retry:1`, `$retry:2` and so on, with the status and error it retried, and both actions are emitted, as `workflow-retried` and `workflow-deleted`.
+`retry()` و `delete()` اگر وضعیت نمونه اجازهٔ اجرای این عملیات را ندهد یا تغییر دیگری هم‌زمان روی نمونه اعمال شود، یک `WorkflowStateError` با `status` برابر `409` پرتاب می‌کنند. یک Retry با نام `$retry:1`، `$retry:2` و ادامهٔ آن، همراه با وضعیت و خطایی که Retry کرده، در Journal ثبت می‌شود و هر دو اقدام با نام `workflow-retried` و `workflow-deleted` Emit می‌شوند.
 
-##### Purge finished instances
+##### پاک‌سازی نمونه‌های تمام‌شده
 
-Finished instances stay, with their journals, until you purge them. `purge()` deletes the ones that finished longer ago than its `olderThan` option, a batch at a time, and the signals no instance can take any more. An instance only takes signals sent after it started, so once every unfinished instance started after a signal, and the signal is older than `olderThan`, it goes; the newest signal always stays. `compensation_failed` instances wait for a person, so they're purged only when you list them in the `status` option. Run it every night, on one instance of your application, with `@Cron()` from `@nestjs/schedule` and `@OnOneInstance()` from [`@nestjs/locks`](/reliability/locks):
+نمونه‌های تمام‌شده همراه با Journalهای خود باقی می‌مانند تا زمانی که آن‌ها را پاک‌سازی کنید. `purge()` نمونه‌هایی را که از پایان اجرای آن‌ها بیش از مدت تعیین‌شده در گزینهٔ `olderThan` گذشته است به‌صورت دسته‌ای حذف می‌کند و همچنین Signalهایی را که دیگر هیچ نمونه‌ای نمی‌تواند دریافت کند پاک می‌کند. یک نمونه تنها Signalهایی را می‌گیرد که پس از شروع آن ارسال شده باشند، بنابراین به‌محض اینکه تمام نمونه‌های ناتمام پس از یک Signal شروع شده باشند و آن Signal از `olderThan` قدیمی‌تر باشد، حذف می‌شود؛ جدیدترین Signal همیشه باقی می‌ماند. نمونه‌های `compensation_failed` منتظر بررسی انسانی هستند، بنابراین تنها زمانی پاک‌سازی می‌شوند که آن‌ها را در گزینهٔ `status` فهرست کنید. آن را هر شب، روی یک نمونه از برنامهٔ خود، با `@Cron()` از `@nestjs/schedule` و `@OnOneInstance()` از [`@nestjs/locks`](/reliability/locks) اجرا کنید:
 
 ```typescript
 @Injectable()
@@ -778,13 +778,13 @@ export class WorkflowRetentionJob {
 }
 ```
 
-`purge()` resolves with the number of `instances` and `signals` it deleted, and of the rate-limit windows that ended (`rateLimits`). A signal's `id` deduplicates for as long as the signal is stored, so keep `olderThan` longer than any sender's redelivery window, such as your carrier's webhook retries.
+`purge()` با تعداد `instances` و `signals` حذف‌شده و همچنین پنجره‌های Rate Limit تمام‌شده (`rateLimits`) به نتیجه می‌رسد. تا زمانی که Signal ذخیره است، `id` آن از ثبت مجددش جلوگیری می‌کند، بنابراین `olderThan` را طولانی‌تر از پنجرهٔ ارسال مجدد هر فرستنده (مانند تلاش‌های مجدد Webhook شرکت حمل‌ونقل) نگه دارید.
 
-#### Limits, children and batch work
+#### محدودیت‌ها، فرزندان و کارهای دسته‌ای
 
-##### Limit how many run at once
+##### محدود کردن تعداد اجراهای هم‌زمان
 
-A worker runs every due instance it has room for. Three options decide what runs, and in what order, across every worker: a concurrency limit, a rate limit and a priority. The fulfilment sets the first two in `@Workflow()`:
+یک Worker هر نمونهٔ سررسیدشده‌ای را که برایش جا داشته باشد اجرا می‌کند. سه گزینه در میان تمام Workerها تعیین می‌کنند چه چیزی و با چه ترتیبی اجرا شود: محدودیت هم‌زمانی، Rate Limit و اولویت. فرایند تکمیل سفارش دو مورد اول را در `@Workflow()` تنظیم می‌کند:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -796,11 +796,11 @@ A worker runs every due instance it has room for. Three options decide what runs
 })
 ```
 
-**Concurrency.** `concurrency` caps how many instances run at once: a `limit` for the workflow, or a `limit` per key with a `key` function, here the customer's id. An array takes one of each. An instance holds a slot only while an execution runs it, compensations included, not while it sleeps or waits: a limit protects what the steps call, and an order parked for days holds up nobody. A process that crashes frees its slots once its leases expire. Instances past a limit stay due and wait for a slot, most overdue first, and a full key is passed over, so one busy customer never holds back another's order. The key is computed from the input when the instance starts, and `start()`'s `concurrencyKey` option sets another, for a workflow whose limit has a key.
+**هم‌زمانی.** `concurrency` تعداد نمونه‌هایی را که هم‌زمان اجرا می‌شوند محدود می‌کند: یک `limit` برای کل Workflow یا یک `limit` به‌ازای هر کلید با تابع `key` (در اینجا شناسهٔ مشتری). در یک آرایه می‌توانید از هر نوع محدودیت یک مورد تعیین کنید. یک نمونه تنها زمانی Slot را اشغال می‌کند که در حال اجرا باشد (از جمله هنگام اجرای Compensationها)، نه هنگام Sleep یا Wait: این محدودیت از سامانه‌هایی که Stepها صدا می‌زنند محافظت می‌کند و سفارشی که روزها متوقف مانده جلوی کسی را نمی‌گیرد. اگر Process از کار بیفتد پس از انقضای Leaseهای خود، Slotهای خود را آزاد می‌کند. نمونه‌های فراتر از محدودیت همچنان سررسیدشده باقی می‌مانند و منتظر Slot می‌مانند (با اولویت قدیمی‌ترین سررسید)، و Worker از کلیدهایی که ظرفیتشان پر شده است می‌گذرد تا سفارش‌های زیاد یک مشتری مانع پردازش سفارش مشتری دیگر نشود. کلید هنگام شروع نمونه از روی ورودی محاسبه می‌شود و گزینهٔ `concurrencyKey` در `start()` برای Workflow دارای محدودیت کلیدی، کلید دیگری تعیین می‌کند.
 
-**Rate limits.** `rateLimit` caps how many executions start per window: `max` per `duration` for the workflow, or per key with a `key` function, which `start()`'s `rateLimitKey` option overrides. Every execution counts, the first one and each resumption after a sleep, a signal, a retry's backoff or a cancel, because each can call what the limit protects. The fulfilment sends the payment provider one request per execution at most, so this caps its requests, and the executions that send none too. A window opens with the first execution after the previous one ended, and admits `max` executions until it closes, so two windows back to back can admit twice `max` within one `duration`. Say the payment provider allows 20 requests a second: allow 10.
+**Rate Limitها.** `rateLimit` تعداد اجراهایی را که در هر پنجره شروع می‌شوند محدود می‌کند: `max` به‌ازای هر `duration` برای Workflow یا به‌ازای هر کلید با تابع `key` که گزینهٔ `rateLimitKey` در `start()` آن را بازنویسی می‌کند. هر اجرا شمرده می‌شود؛ چه نخستین اجرا و چه هر ازسرگیری پس از Sleep، Signal، Backoff تلاش مجدد یا لغو، زیرا هر کدام می‌تواند سامانه‌ای را که محدودیت از آن محافظت می‌کند صدا بزند. تکمیل سفارش در هر اجرا حداکثر یک درخواست به ارائه‌دهندهٔ پرداخت می‌فرستد، بنابراین این گزینه درخواست‌های آن و همچنین اجراهایی را که درخواستی نمی‌فرستند محدود می‌کند. یک پنجره با نخستین اجرا پس از پایان پنجرهٔ قبلی باز می‌شود و تا زمان بسته شدن `max` اجرا را می‌پذیرد، بنابراین دو پنجرهٔ پشت سر هم می‌توانند در طول یک `duration` دو برابر `max` را بپذیرند. اگر ارائه‌دهندهٔ پرداخت 20 درخواست در ثانیه را مجاز می‌داند، محدودیت را روی 10 تنظیم کنید.
 
-**Priorities.** `start()`'s `priority` option decides what is claimed first: the lowest priority, then the most overdue. It's an integer from 1 to 2,097,151, and instances started without one go before every prioritized one. Express orders go first:
+**اولویت‌ها.** گزینهٔ `priority` در `start()` تعیین می‌کند چه چیزی اول Claim شود: کمترین عدد اولویت، و سپس بیشترین تأخیر از سررسید. این یک عدد صحیح از 1 تا 2,097,151 است و نمونه‌های شروع‌شده بدون اولویت، پیش از همهٔ نمونه‌های دارای اولویت قرار می‌گیرند. سفارش‌های فوری اول انجام می‌شوند:
 
 ```typescript
 @@filename(orders/orders.service)
@@ -812,13 +812,13 @@ const fulfilment = await this.workflowClient.start(OrderFulfilmentWorkflow, orde
 });
 ```
 
-Since instances without a priority go first, once orders have one, other work needs one to go after them: the invoice batch's schedule gives it 10, in [Run workflows on a schedule](/reliability/workflows#run-workflows-on-a-schedule). An instance keeps its priority for every execution, and children inherit their parent's. Priorities are strict: a steady stream of express orders holds the standard ones back. `@StartOn()` takes the same option, as [With CQRS](/reliability/workflows#with-cqrs) shows.
+ازآنجاکه نمونه‌های بدون اولویت اول انجام می‌شوند، به‌محض اینکه سفارش‌ها اولویت بگیرند، سایر کارها نیز برای قرار گرفتن پس از آن‌ها به اولویت نیاز دارند: Schedule مربوط به Batch فاکتورها در بخش [اجرای Workflowها طبق Schedule](/reliability/workflows#اجرای-workflowها-طبق-schedule) عدد 10 را به آن می‌دهد. هر نمونه اولویت خود را در تمام اجراها حفظ می‌کند و فرزندان آن را از والد خود به ارث می‌برند. اولویت‌ها سخت‌گیرانه هستند: جریان پیوستهٔ سفارش‌های فوری، سفارش‌های عادی را عقب نگه می‌دارد. `@StartOn()` همین گزینه را می‌پذیرد، همان‌طور که در [همراه با CQRS](/reliability/workflows#همراه-با-cqrs) نشان داده شده است.
 
-Limits come from the highest registered version of the workflow and apply to all its versions, and each process applies the limits of the code it runs, so deploy a change to them everywhere. Claims never admit more than the limits allow, but can admit less for a moment: workers polling at the same time can take a few polls to fill a short window, and with both a concurrency key and a rate-limit key, a candidate that one kind of key passes over waits for the next claim. Claims also sort the due instances by priority, which the index on `wake_at` doesn't give them: cheap while few instances are due, noticeable with a large backlog. `drain()` stops when nothing left can start.
+محدودیت‌ها از بالاترین نسخهٔ ثبت‌شدهٔ Workflow می‌آیند و روی تمام نسخه‌های آن اعمال می‌شوند، و هر Process محدودیت‌های کدی را که اجرا می‌کند اعمال می‌کند؛ بنابراین هر تغییری در آن‌ها را همه‌جا Deploy کنید. تعداد نمونه‌هایی که Workerها Claim می‌کنند هرگز از حد مجاز بیشتر نمی‌شود، اما ممکن است موقتاً کمتر باشد. وقتی Workerها هم‌زمان Poll می‌کنند، ممکن است پر شدن ظرفیت یک پنجرهٔ کوتاه به چند Poll نیاز داشته باشد، و با داشتن هم‌زمان کلید هم‌زمانی و کلید Rate Limit، نمونه‌ای که به‌دلیل محدودیت یکی از کلیدها نادیده گرفته شده باشد، منتظر Claim بعدی می‌ماند. Claimها همچنین نمونه‌های سررسیدشده را بر اساس اولویت مرتب می‌کنند که Index روی `wake_at` آن را فراهم نمی‌کند: هزینهٔ این مرتب‌سازی برای تعداد کمی نمونهٔ سررسیدشده ناچیز است، اما با انباشته شدن تعداد زیادی نمونه محسوس می‌شود. `drain()` هنگامی که دیگر هیچ موردی نتواند شروع شود متوقف می‌شود.
 
-##### Start child workflows
+##### شروع Child Workflowها
 
-Shipping grows: book the carrier's pickup, cancel it if the order is undone, then wait for the delivery or the return. It's a process of its own, with its own steps, retries and status, so give it a workflow of its own, and run it as a **child** of the fulfilment:
+فرایند ارسال حالا مراحل بیشتری دارد. برای دریافت بسته توسط شرکت حمل‌ونقل وقت رزرو کنید، در صورت لغو عملیات سفارش رزرو را لغو کنید و سپس منتظر تحویل یا بازگشت بمانید. این خود یک فرایند مستقل با Stepها، تلاش‌های مجدد و وضعیت اختصاصی خودش است؛ بنابراین Workflow اختصاصی خودش را به آن بدهید و آن را به‌عنوان **فرزند** تکمیل سفارش اجرا کنید:
 
 ```typescript
 @@filename(shipping/shipment.workflow)
@@ -855,7 +855,7 @@ export class ShipmentWorkflow implements WorkflowRunner<Order, CarrierEvent> {
 }
 ```
 
-`CarrierClient` is a stand-in for the carrier's booking API, which, like the payment provider, answers a repeated idempotency key with the first booking. In the fulfilment, the child takes the place of the wait:
+`CarrierClient` جایگزینی برای API رزرو شرکت حمل‌ونقل است که مانند ارائه‌دهندهٔ پرداخت، به یک Idempotency Key تکراری همان رزرو نخست را برمی‌گرداند. در تکمیل سفارش، فرزند جای Wait را می‌گیرد:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -863,17 +863,17 @@ export class ShipmentWorkflow implements WorkflowRunner<Order, CarrierEvent> {
 const delivery = await ctx.executeChild(ShipmentWorkflow, order);
 ```
 
-Register `ShipmentWorkflow` and `CarrierClient` as providers, next to the fulfilment. The carrier's webhook doesn't change: it signals the order's id, and the shipment is now the instance waiting for it.
+`ShipmentWorkflow` و `CarrierClient` را به‌عنوان Provider کنار Workflow تکمیل سفارش ثبت کنید. Webhook شرکت حمل‌ونقل تغییر نمی‌کند: همچنان با شناسهٔ سفارش Signal می‌فرستد، اما اکنون نمونهٔ Workflow ارسال منتظر آن است.
 
-- **`ctx.executeChild()`** starts the child and waits for its end. Both are journaled, as `$child:<id>` and `$result:<id>`, so a replay gets the same child back instead of starting another, and the fulfilment parks in the meantime. `ctx.startChild()` only starts it, and returns a handle: its `result()` waits for the child, and the handle is a condition of `waitForAny()`, to race the child against a timer or a signal.
-- **Ids.** A child's id defaults to its parent's id, the workflow's name and a count of that workflow's children in this run, such as `order-71e1973d/shipment#1`. Give children started from parallel branches an `id` option derived from your data, so that a replay, which can reach them in another order, finds each one.
-- **Failures.** If the child fails, is cancelled or is terminated, `executeChild()` throws a `ChildWorkflowFailedError`, with its `status` and its error as `cause`. Left uncaught, it fails the fulfilment like any error: a returned parcel fails the shipment, whose compensation cancels its booking, and then the fulfilment, whose compensations refund the charge and release the stock. Catch it to try something else, such as another carrier.
-- **`parentClose`** decides what happens to a child that is still running when its parent ends or starts compensating: `'cancel'`, the default, cancels it, and its compensations run; `'terminate'` stops it without them; `'abandon'` leaves it running. When support cancels the order, the shipment is cancelled with it, and the pickup with the shipment.
-- A child inherits its parent's priority, unless `startChild()` gets one, and takes `concurrencyKey` and `rateLimitKey` options as `start()` does. `getStatus()` with the `children` option lists an instance's children, each with its `parentId`, and `list()` pages through them by `parentId`.
+- **`ctx.executeChild()`** فرزند را شروع می‌کند و منتظر پایان آن می‌ماند. هر دو با نام‌های `$child:<id>` و `$result:<id>` در Journal ثبت می‌شوند تا Replay به‌جای شروع یک فرزند دیگر همان فرزند را برگرداند و تکمیل سفارش در این میان متوقف شود. `ctx.startChild()` تنها آن را شروع می‌کند و یک Handle برمی‌گرداند: `result()` آن منتظر فرزند می‌ماند و این Handle می‌تواند شرطی در `waitForAny()` باشد تا فرزند را با یک Timer یا Signal به رقابت بگذارد.
+- **شناسه‌ها.** شناسهٔ یک فرزند به‌صورت پیش‌فرض ترکیبی از شناسهٔ والد، نام Workflow و شمارندهٔ فرزندان آن Workflow در این اجرا است، مانند `order-71e1973d/shipment#1`. به فرزندانی که از شاخه‌های موازی شروع می‌شوند گزینهٔ `id` برگرفته از داده‌های خود بدهید تا Replay (که ممکن است به ترتیب دیگری به آن‌ها برسد) هر کدام را پیدا کند.
+- **شکست‌ها.** اگر فرزند شکست بخورد، لغو یا Terminate شود، `executeChild()` یک `ChildWorkflowFailedError` با `status` آن و خطای آن به‌عنوان `cause` پرتاب می‌کند. اگر گرفته نشود، مانند هر خطای دیگری تکمیل سفارش را به شکست می‌کشاند: وقتی بسته برمی‌گردد، ابتدا Workflow ارسال شکست می‌خورد و Compensation آن رزرو حمل را لغو می‌کند. سپس Workflow تکمیل سفارش شکست می‌خورد و Compensationهای آن وجه را برمی‌گردانند و موجودی را آزاد می‌کنند. آن را بگیرید تا راه دیگری را امتحان کنید، مانند شرکت حمل‌ونقل دیگر.
+- **`parentClose`** تعیین می‌کند چه بر سر فرزندی بیاید که هنگام پایان یافتن والد یا شروع Compensation آن هنوز در حال اجرا است: `'cancel'` (پیش‌فرض) آن را لغو می‌کند و Compensationهای آن اجرا می‌شوند؛ `'terminate'` آن را بدون Compensation متوقف می‌کند؛ `'abandon'` آن را در حال اجرا رها می‌کند. هنگامی که پشتیبانی سفارش را لغو کند، ارسال سفارش و در پی آن رزرو دریافت بسته نیز لغو می‌شود.
+- یک فرزند اولویت والد خود را به ارث می‌برد مگر اینکه به `startChild()` اولویتی داده شود، و گزینه‌های `concurrencyKey` و `rateLimitKey` را مانند `start()` می‌پذیرد. `getStatus()` با گزینهٔ `children` فرزندان یک نمونه را (هر کدام با `parentId` آن) فهرست می‌کند و `list()` بر اساس `parentId` در میان آن‌ها صفحه‌بندی می‌کند.
 
-##### Long-running steps
+##### Stepهای طولانی‌مدت
 
-A step can run for hours. While it runs, the worker keeps renewing the lease in the background. For long batch work, checkpoint progress so a crash doesn't restart the job from zero. Here, a monthly batch renders invoices one page at a time:
+یک Step می‌تواند ساعت‌ها اجرا شود. در طول اجرا، Worker به‌طور پیوسته Lease را در پس‌زمینه تمدید می‌کند. برای کارهای دسته‌ای طولانی، پیشرفت را Checkpoint کنید تا از کار افتادن، Job را از صفر شروع نکند. در اینجا یک Batch ماهانه فاکتورها را صفحه به صفحه تولید می‌کند:
 
 ```typescript
 @@filename(invoices/invoice-batch.workflow)
@@ -909,11 +909,11 @@ export class InvoiceBatchWorkflow implements WorkflowRunner<{ month: string }, {
 }
 ```
 
-- `heartbeat(progress)` writes the checkpoint to the journal. If the attempt dies, the next one receives it as `progress`. Annotating the parameter as `WorkflowStepContext<Checkpoint>` types both. The page that was in flight is rendered again, so `renderPage()` must overwrite rather than append.
-- `heartbeatTimeout` fails an attempt that stops calling `heartbeat()`, such as one stuck on a hung socket, while the process is still alive. A `timeout` option caps the attempt's total duration.
-- `signal` is aborted on shutdown, on a lost lease and on those timeouts. Pass it to your I/O.
+- `heartbeat(progress)` Checkpoint را در Journal می‌نویسد. اگر تلاش از کار بیفتد، تلاش بعدی آن را در `progress` دریافت می‌کند. تعیین نوع پارامتر به‌صورت `WorkflowStepContext<Checkpoint>` نوع هر دو را مشخص می‌کند. صفحه‌ای که در حال پردازش بوده دوباره تولید می‌شود، بنابراین `renderPage()` باید به‌جای افزودن به انتها، بازنویسی کند.
+- `heartbeatTimeout` تلاشی را که فراخوانی `heartbeat()` را متوقف کرده (مانند تلاشی که روی یک Socket معلق گیر کرده درحالی‌که Process هنوز زنده است) به شکست می‌کشاند. گزینهٔ `timeout` کل مدت تلاش را محدود می‌کند.
+- `signal` هنگام خاموش شدن، از دست رفتن Lease و این Timeoutها Abort می‌شود. آن را به I/O خود ارسال کنید.
 
-A schedule, below, starts the batch every month. When the work belongs on processes of its own, such as a pool of PDF renderers, hand it to a [BullMQ](/application/queues) queue from a step, and wait for the job to report back with a signal. The job id is the step's `idempotencyKey`, so a retried step doesn't enqueue it twice:
+یک Schedule در پایین این Batch را هر ماه شروع می‌کند. اگر کار باید در Processهای جداگانه اجرا شود (مانند یک Pool از PDF Rendererها)، آن را از درون یک Step به یک Queue در [BullMQ](/application/queues) بسپارید و منتظر بمانید تا Job پایان کار را با یک Signal اعلام کند. شناسهٔ Job برابر `idempotencyKey` همان Step است تا در صورت اجرای مجدد Step، آن Job دو بار در صف قرار نگیرد:
 
 ```typescript
 await ctx.step('enqueue-render', async ({ idempotencyKey }) => {
@@ -922,17 +922,17 @@ await ctx.step('enqueue-render', async ({ idempotencyKey }) => {
 const rendered = await ctx.waitForSignal('await-render', invoicesRendered, { key: month, timeout: '6h' });
 ```
 
-The queue's processor reports back when the job is done:
+پردازندهٔ Queue پس از پایان Job گزارش می‌دهد:
 
 ```typescript
 await this.workflowClient.signal(invoicesRendered, result, { key: job.data.month, id: job.id });
 ```
 
-The `id` stores the signal once when BullMQ runs the job again, and a job that finishes before the workflow reaches the wait still counts, because signals are durable.
+مقدار `id` باعث می‌شود اگر BullMQ همان Job را دوباره اجرا کند، Signal تنها یک بار ذخیره شود، و اگر یک Job پیش از رسیدن Workflow به Wait تمام شود، همچنان شمرده می‌شود، زیرا Signalها پایدار هستند.
 
-##### Run workflows on a schedule
+##### اجرای Workflowها طبق Schedule
 
-The invoices are due on the 1st of every month. Instead of a cron job that starts the batch, declare a schedule on the workflow:
+فاکتورها روز اول هر ماه سررسید می‌شوند. به‌جای استفاده از Cron Job برای شروع Batch، یک Schedule روی Workflow تعریف کنید:
 
 ```typescript
 @@filename(invoices/invoice-batch.workflow)
@@ -961,17 +961,17 @@ export class InvoiceBatchWorkflow implements WorkflowRunner<{ month: string }, {
 }
 ```
 
-Every worker whose code declares the schedule starts its occurrences, and each occurrence starts one instance, however many workers there are: its id is the schedule's id and the occurrence's time, such as `monthly-invoices@2026-10-01T06:00:00.000Z`. The `input` function receives the occurrence, its schedule's `id` and its time `at`, and so does the instance, as `ctx.schedule`, which is `null` for an instance started otherwise.
+هر نمونهٔ Worker که کد آن این Schedule را تعریف کرده باشد رخدادهای آن را شروع می‌کند، و هر رخداد یک نمونه شروع می‌کند، فارغ از تعداد Workerها: شناسهٔ آن ترکیبی از شناسهٔ Schedule و زمان رخداد است، مانند `monthly-invoices@2026-10-01T06:00:00.000Z`. تابع `input` اطلاعات رخداد، `id` مربوط به Schedule و زمان `at` آن را دریافت می‌کند و نمونه نیز همین اطلاعات را در `ctx.schedule` می‌گیرد که برای نمونه‌های شروع‌شده به روش دیگر `null` است.
 
-- **When.** `cron` takes 5 fields, or 6 with the seconds first, `every` a fixed interval, and `rrule` an RFC 5545 recurrence rule. Times are wall-clock times in `tz`, UTC by default, so the batch starts at 02:00 in New York before and after the clocks change. When the clocks go back, a local time that occurs twice runs once, the first time, so an hourly schedule skips the second pass of the repeated hour. When they go forward, a time that doesn't exist still runs, as much later as the clocks jumped: 02:30 runs at 03:30. `every` takes no `tz`: it repeats a fixed interval whatever the time zone. `startAt`, `endAt` and `limit` bound a schedule.
-- **`missed`** says what happens to occurrences no worker was up to start, during a deploy or an outage. `'skip'`, the default, starts one only if a worker finds it within a minute of its time; `'once'` starts the latest of them; `'all'` starts each of them, the latest 100 at most, and needs `overlap: 'allow'`. The occurrences it passes over are reported in a `schedule-skipped` event.
-- **`overlap`** says what an occurrence does while an instance the schedule started is unfinished: `'skip'`, the default, passes it over, with a `schedule-skipped` event; `'allow'` starts it anyway; `'cancel-previous'` cancels the running one; `'buffer-one'` starts it once the running one ends.
+- **زمان اجرا.** `cron` دارای 5 Field (یا 6 Field با ثانیه در ابتدا)، `every` یک بازهٔ ثابت و `rrule` یک قاعدهٔ تکرار RFC 5545 است. زمان‌ها به وقت محلی در `tz` (به‌صورت پیش‌فرض UTC) هستند، بنابراین Batch پیش و پس از تغییر ساعت تابستانی در نیویورک ساعت 02:00 شروع می‌شود. وقتی ساعت‌ها عقب کشیده می‌شوند، زمان محلی‌ای که دو بار رخ می‌دهد تنها یک بار (بار اول) اجرا می‌شود؛ بنابراین یک Schedule ساعتی در تکرار دوم آن ساعت اجرا نمی‌شود. وقتی ساعت‌ها جلو کشیده می‌شوند، زمانی که وجود ندارد همچنان به اندازهٔ پرش ساعت دیرتر اجرا می‌شود: 02:30 ساعت 03:30 اجرا می‌شود. `every` گزینهٔ `tz` نمی‌پذیرد و صرف‌نظر از منطقهٔ زمانی یک بازهٔ ثابت را تکرار می‌کند. `startAt`، `endAt` و `limit` یک Schedule را محدود می‌کنند.
+- **`missed`** تعیین می‌کند با رخدادهایی که هنگام Deploy یا قطعی هیچ Worker برای شروع آن‌ها فعال نبوده چه شود. `'skip'` (پیش‌فرض) تنها در صورتی یکی را شروع می‌کند که Worker ظرف یک دقیقه از زمان آن پیدایش کند؛ `'once'` آخرین آن‌ها را شروع می‌کند؛ `'all'` تک‌تک آن‌ها (حداکثر 100 مورد آخر) را شروع می‌کند و به `overlap: 'allow'` نیاز دارد. رخدادهایی که از آن‌ها عبور می‌شود در رویداد `schedule-skipped` گزارش می‌شوند.
+- **`overlap`** تعیین می‌کند یک رخداد درحالی‌که نمونه‌ای از همین Schedule هنوز ناتمام است چه کار کند: `'skip'` (پیش‌فرض) از آن عبور می‌کند و رویداد `schedule-skipped` می‌دهد؛ `'allow'` در هر حال آن را شروع می‌کند؛ `'cancel-previous'` نمونهٔ در حال اجرا را لغو می‌کند؛ `'buffer-one'` آن را به‌محض پایان نمونهٔ در حال اجرا شروع می‌کند.
 
-A declared schedule belongs to the code, also while a rolling deploy runs the old and the new code side by side. Each process saves the schedules that its workflows declare when it starts, and confirms them every minute while its worker runs. A process leaves a schedule as it is while another process confirms it, if its own code doesn't declare it or a newer version of the workflow declares it differently. Once no process has confirmed it for five minutes, a process deletes a schedule that its code doesn't declare, whether or not it runs the schedule's workflow, and replaces another declaration with its own. So an old pod that restarts mid-rollout leaves alone the schedules that the new code adds or a new version changes, a schedule that a deploy drops goes about five minutes after the last process of the old code stopped, also when the deploy removes its workflow, and a rollback brings the old declaration back.
+یک Schedule تعریف‌شده متعلق به کد است، از جمله هنگام Rolling Deploy که کد قدیمی و جدید کنار هم اجرا می‌شوند. هر Process هنگام شروع، Scheduleهایی را که Workflowهای آن تعریف کرده‌اند ذخیره می‌کند و تا زمانی که Worker آن اجرا می‌شود هر دقیقه آن‌ها را تأیید می‌کند. اگر Schedule در کد یک Process تعریف نشده باشد یا نسخهٔ جدیدتر Workflow آن را به شکل دیگری تعریف کرده باشد، آن Process تا زمانی که Process دیگری Schedule را تأیید می‌کند، آن را تغییر نمی‌دهد. اگر پنج دقیقه بگذرد و هیچ‌یک از Processها آن را تأیید نکنند، هر Process Schedule تعریف‌نشده در کد خودش را (فارغ از اینکه Workflow مربوط به آن Schedule را اجرا کند یا نه) حذف می‌کند و تعریف دیگر را با تعریف خودش جایگزین می‌کند. بنابراین یک Pod قدیمی که در میانهٔ Rollout راه‌اندازی مجدد شود کاری به Scheduleهای اضافه‌شده در کد جدید یا تغییریافته در نسخهٔ جدید ندارد، Schedule حذف‌شده در یک Deploy حدود پنج دقیقه پس از توقف آخرین Process کد قدیمی حذف می‌شود (حتی وقتی Deploy کل Workflow آن را حذف کرده باشد) و یک Rollback تعریف قدیمی را برمی‌گرداند.
 
-Processes of other code on the same database, such as the workers of other workflows, also delete a schedule when no worker whose code declares it has run for five minutes, as while those workers are scaled to zero. The next process whose code declares it saves it again as it starts, and the schedule starts over: from its next occurrence, unpaused, with its runs counted from zero.
+Processهای کدهای دیگر روی همان پایگاه‌داده (مانند Workerهای Workflowهای دیگر) نیز وقتی به مدت پنج دقیقه هیچ Worker دارای کد تعریف‌کنندهٔ یک Schedule اجرا نشده باشد (مانند زمان Scale شدن آن‌ها به صفر) آن Schedule را حذف می‌کنند. Process بعدی که کدش آن را تعریف کرده باشد هنگام شروع دوباره آن را ذخیره می‌کند و Schedule از نو شروع می‌شود: از رخداد بعدی خود، در حالت فعال و با شمارش اجراها از صفر.
 
-`WorkflowClient.schedules`, also injectable as `WorkflowSchedules`, handles schedules at runtime. `trigger('monthly-invoices')` starts an occurrence now, whatever `overlap` says and even while the schedule is paused, with its time as `at`. `pause()` stops the occurrences until `resume()`, which starts again from the first one after now. `preview()` returns the next occurrences, in epoch milliseconds, and `get()` and `list()` read the schedules. A schedule that isn't in the code, such as one per customer, is saved with `upsert()`, and `remove()` deletes it, leaving the instances it started running:
+`WorkflowClient.schedules` که با نام `WorkflowSchedules` نیز قابل‌تزریق است، Scheduleها را در زمان اجرا مدیریت می‌کند. `trigger('monthly-invoices')` همین حالا یک رخداد را صرف‌نظر از مقدار `overlap` و حتی هنگام مکث Schedule با زمان اکنون به‌عنوان `at` شروع می‌کند. `pause()` رخدادها را تا فراخوانی `resume()` متوقف می‌کند که از نخستین رخداد پس از اکنون ادامه می‌دهد. `preview()` رخدادهای بعدی را به میلی‌ثانیهٔ Epoch برمی‌گرداند و `get()` و `list()` Scheduleها را می‌خوانند. هر Schedule که در کد تعریف نشده باشد (مانند یک Schedule به‌ازای هر مشتری) با `upsert()` ذخیره و با `remove()` حذف می‌شود، درحالی‌که نمونه‌هایی که شروع کرده همچنان به اجرا ادامه می‌دهند:
 
 ```typescript
 await this.workflowClient.schedules.upsert(`reorder-reminder-${user.id}`, {
@@ -983,11 +983,11 @@ await this.workflowClient.schedules.upsert(`reorder-reminder-${user.id}`, {
 });
 ```
 
-`upsert()` and `remove()` refuse a declared schedule, which you change in the code.
+`upsert()` و `remove()` هر Schedule تعریف‌شده در کد را رد می‌کنند، زیرا آن را باید در کد تغییر دهید.
 
-##### Wait for a result
+##### انتظار برای نتیجه
 
-Most callers start a workflow and move on. Some need its result: an accountant who wants a month's invoices now, before the schedule renders them, calls a route that renders them and answers with the count. `startAndWait()` starts the instance and waits for it to end:
+بیشتر فراخوانی‌کنندگان یک Workflow را شروع می‌کنند و به کار خود ادامه می‌دهند. برخی به نتیجهٔ آن نیاز دارند: حسابداری که فاکتورهای یک ماه را همین حالا، پیش از تولید توسط Schedule، می‌خواهد یک Route را صدا می‌زند که آن‌ها را تولید می‌کند و تعداد را برمی‌گرداند. `startAndWait()` نمونه را شروع می‌کند و منتظر پایان آن می‌ماند:
 
 ```typescript
 @@filename(invoices/invoices.controller)
@@ -1019,17 +1019,17 @@ export class InvoicesController {
 }
 ```
 
-- `startAndWait()` is `start()`, then `result()`, which waits for an instance to end and resolves with its output. For an id that has an instance already, it waits for that one, so the accountant calling the route again, while the batch runs or after it ended, gets the same batch. The wait's options are the fourth argument: the third one's `timeout` stays the instance's run timeout.
-- Past the wait's `timeout`, in wall-clock time rather than the module's clock, it rejects with `WorkflowResultTimeoutError`, and the instance keeps running: the route answers `202`. A `signal` option stops the wait when it's aborted, as when the caller goes away.
-- On shutdown, a wait lasts while the worker finishes its running steps, up to `shutdownTimeout`, so an instance that ends meanwhile still answers with its result. Then the wait rejects with an `Error`, before Nest closes the HTTP server, and the route answers at once, here with a `500`, instead of holding up the shutdown until its wait's `timeout`.
-- An instance that failed, was cancelled or terminated rejects with a `WorkflowFailedError`, whose `status` says how it ended and whose `cause` is its error. Here, that's a `500`.
-- `result()` waits for an instance by its id, such as the one `trigger()` started, whichever process runs it. `startAndWait()` refuses the `transaction` option, since the instance only exists once your transaction commits: call `start()` in the transaction, and `result()` after the commit.
+- `startAndWait()` برابر `start()` و سپس `result()` است که منتظر پایان یک نمونه می‌ماند و با خروجی آن به نتیجه می‌رسد. برای شناسه‌ای که از پیش نمونه‌ای دارد، منتظر همان نمونه می‌ماند؛ بنابراین اگر حسابدار در حین اجرای Batch یا پس از پایان آن دوباره Route را صدا بزند، همان Batch را می‌گیرد. گزینه‌های انتظار آرگومان چهارم هستند: `timeout` در آرگومان سوم همچنان Run Timeout نمونه می‌ماند.
+- پس از گذشت `timeout` انتظار (بر اساس زمان واقعی نه ساعت Module)، با `WorkflowResultTimeoutError` رد می‌شود و نمونه به اجرا ادامه می‌دهد: Route پاسخ `202` می‌دهد. گزینهٔ `signal` هنگام Abort شدن انتظار را متوقف می‌کند، مانند زمانی که فراخوانی‌کننده ارتباط را قطع کند.
+- هنگام خاموش شدن، انتظار تا زمانی که Worker Stepهای در حال اجرای خود را تمام کند (حداکثر تا `shutdownTimeout`) ادامه می‌یابد، بنابراین نمونه‌ای که در این میان تمام شود همچنان با نتیجهٔ خود پاسخ می‌دهد. سپس انتظار پیش از آنکه Nest HTTP Server را متوقف کند با یک `Error` رد می‌شود و Route بلافاصله (در اینجا با `500`) پاسخ می‌دهد به‌جای آنکه خاموش شدن را تا `timeout` انتظار معطل نگه دارد.
+- نمونه‌ای که شکست خورده، لغو یا Terminate شده باشد با `WorkflowFailedError` رد می‌شود که `status` آن نحوهٔ پایان و `cause` آن خطای آن است. در اینجا پاسخ `500` است.
+- `result()` منتظر یک نمونه بر اساس شناسهٔ آن (مانند نمونه‌ای که `trigger()` شروع کرده) می‌ماند، فارغ از اینکه کدام Process آن را اجرا می‌کند. `startAndWait()` گزینهٔ `transaction` را رد می‌کند، زیرا نمونه تنها پس از Commit شدن Transaction شما وجود دارد: `start()` را درون Transaction و `result()` را پس از Commit صدا بزنید.
 
-#### Deploy changes safely
+#### Deploy ایمن تغییرات
 
-The journal is keyed by name, so step, sleep and wait names are a contract with every instance that is still running. The name is also part of the idempotency key.
+Journal بر اساس نام کلیدگذاری می‌شود، بنابراین نام Stepها، Sleepها و Waitها قراردادی با تمام نمونه‌های در حال اجرا هستند. نام همچنین بخشی از Idempotency Key است.
 
-Suppose you rename `charge-payment` to `charge-card` and deploy. An order that was waiting for the carrier resumes, finds no `charge-card` entry in its journal, and would charge the card again, under a key the payment provider has never seen. Before the first new step of an execution runs, the engine checks that the code reached every step in the journal. Here it didn't, so the instance fails without charging:
+فرض کنید `charge-payment` را به `charge-card` تغییر نام می‌دهید و Deploy می‌کنید. سفارشی که منتظر شرکت حمل‌ونقل بود از سر گرفته می‌شود، هیچ ورودی `charge-card` در Journal خود پیدا نمی‌کند و ممکن بود دوباره از کارت وجه برداشت کند، با کلیدی که ارائه‌دهندهٔ پرداخت هرگز ندیده است. پیش از اجرای نخستین Step جدید در یک اجرا، موتور بررسی می‌کند که کد به تمام Stepهای موجود در Journal رسیده باشد. در اینجا نرسیده است، بنابراین نمونه بدون برداشت وجه شکست می‌خورد:
 
 ```text
 Instance "order-6d0f8c06" of workflow "order-fulfilment@1" does not match its journal:
@@ -1039,15 +1039,15 @@ Ship such changes as a new version (@Workflow(name, { version })) and keep the o
 registered until its instances finish.
 ```
 
-Its compensations don't run either, because they're defined by the code that no longer matches. The instance is left for a person to handle. The check doesn't see a step whose name stayed the same but whose body now does something different.
+Compensationهای آن نیز اجرا نمی‌شوند، زیرا توسط کدی تعریف شده‌اند که دیگر مطابقت ندارد. نمونه برای بررسی انسانی باقی می‌ماند. این بررسی تغییر Stepهایی را که نامشان یکسان مانده اما بدنه‌شان اکنون کار دیگری انجام می‌دهد، تشخیص نمی‌دهد.
 
-Some changes don't need a new version:
+برخی تغییرات نیازی به نسخهٔ جدید ندارند:
 
-- changing a step's body without changing what it means,
-- adding steps after the last step, sleep or wait that any running instance has reached,
-- changing retry options and timeouts.
+- تغییر بدنهٔ یک Step بدون تغییر معنای آن،
+- افزودن Stepها پس از آخرین Step، Sleep یا Wait که دست‌کم یکی از نمونه‌های در حال اجرا به آن رسیده است،
+- تغییر گزینه‌های Retry و Timeoutها.
 
-Anything else ships as a new version. Say marketing wants an order confirmation right after payment. Inserting a step before `reserve-stock` changes what a replay sees, so copy the class and bump its version:
+هر تغییر دیگری به‌عنوان یک نسخهٔ جدید منتشر می‌شود. فرض کنید تیم بازاریابی بلافاصله پس از پرداخت یک تأییدیهٔ سفارش می‌خواهد. درج یک Step پیش از `reserve-stock` آنچه را یک Replay می‌بیند تغییر می‌دهد، بنابراین از کلاس یک رونوشت بگیرید و نسخهٔ آن را بالا ببرید:
 
 ```typescript
 @@filename(orders/order-fulfilment-v2.workflow)
@@ -1076,27 +1076,27 @@ export class OrderFulfilmentWorkflowV2 implements WorkflowRunner<Order, Fulfilme
 }
 ```
 
-Register both classes. An instance keeps the version it started on, and a worker only claims versions it has registered, so old and new pods can run side by side during a rolling deploy. New instances start on the highest registered version, even when the controller still passes `OrderFulfilmentWorkflow`, because the class only identifies the workflow's name. To pin one, add `version: 1` to the `start()` options. Remove version 1 once `list()` with the workflow's name, `version: 1` and the unfinished statuses (`pending`, `running`, `suspended` and `compensating`) comes back empty.
+هر دو کلاس را ثبت کنید. هر نمونه نسخه‌ای را که با آن شروع شده حفظ می‌کند و هر Worker تنها نسخه‌هایی را که ثبت کرده Claim می‌کند، بنابراین Podهای قدیمی و جدید می‌توانند در طول یک Rolling Deploy کنار هم اجرا شوند. نمونه‌های جدید روی بالاترین نسخهٔ ثبت‌شده شروع می‌شوند، حتی وقتی Controller همچنان `OrderFulfilmentWorkflow` را ارسال می‌کند، زیرا کلاس تنها نام Workflow را مشخص می‌کند. برای ثابت نگه داشتن روی یک نسخه، `version: 1` را به گزینه‌های `start()` اضافه کنید. پس از آنکه `list()` با نام Workflow، `version: 1` و وضعیت‌های ناتمام (`pending`، `running`، `suspended` و `compensating`) خالی برگشت، نسخهٔ 1 را حذف کنید.
 
-##### Rules for workflow code
+##### قواعد کدنویسی Workflow
 
-`run()` executes again from the top every time an instance resumes. Code between steps runs on every execution, so it must make the same decisions each time:
+`run()` هر بار که نمونه‌ای از سر گرفته شود دوباره از ابتدا اجرا می‌شود. کد میان Stepها در هر اجرا دوباره اجرا می‌شود، بنابراین باید هر بار همان تصمیم‌ها را بگیرد:
 
-- Put anything that touches or reads the outside world in a step: HTTP calls, database reads and writes, feature flags.
-- Outside steps, use `ctx.now()`, `ctx.random()` and `ctx.uuid()` instead of `Date.now()`, `Math.random()` and `randomUUID()`. They're journaled.
-- In `run()`, only `await` `ctx` operations and pure computation. Never wait on a real timer.
-- Step, sleep and wait names must be unique within a run. In a loop, add the index to the name, such as `remind-1` and `remind-2`. Give children started from parallel branches an `id` of their own.
-- Don't call `ctx` methods inside a step's function. The function runs once and replays only see its result, so the engine fails the instance when a step calls `ctx`. Throw a `NonRetryableStepError` from a step instead of calling `ctx.fail()` there.
-- If you catch errors in `run()`, rethrow what you don't handle. `isWorkflowInterrupt()` identifies the engine's control flow. The engine doesn't depend on it: after a swallowed interrupt no step runs, `commit()` throws again, and a cancel still cancels. But `finally` blocks run at every suspension, so keep side effects out of them.
-- `Promise.all()` over steps is fine, and a step in the same `Promise.all()` as a sleep or wait starts after it. `Promise.race()` and `Promise.any()` are not replay-safe.
-- Inputs, step results and signal payloads must be JSON-serializable. A `Date` comes back as a string, on the first run and on every replay, and the `Journaled` types of results and payloads say so.
-- Keep no per-run state on `this`: one instance of the class serves every order.
+- هر چیزی را که با دنیای بیرون تماس می‌گیرد یا از آن می‌خواند درون یک Step بگذارید: فراخوانی‌های HTTP، خواندن و نوشتن پایگاه‌داده، Feature Flagها.
+- بیرون از Stepها به‌جای `Date.now()`، `Math.random()` و `randomUUID()` از `ctx.now()`، `ctx.random()` و `ctx.uuid()` استفاده کنید. نتایج این سه متد در Journal ثبت می‌شوند.
+- درون `run()` تنها روی عملیات `ctx` و محاسبات خالص از `await` استفاده کنید. هرگز منتظر یک Timer واقعی نمانید.
+- نام‌های Step، Sleep و Wait باید در طول یک اجرا یکتا باشند. در یک حلقه اندیس را به نام اضافه کنید، مانند `remind-1` و `remind-2`. به فرزندانی که از شاخه‌های موازی شروع می‌شوند یک `id` اختصاصی بدهید.
+- متد‌های `ctx` را درون تابع یک Step فراخوانی نکنید. این تابع یک بار اجرا می‌شود و Replayها تنها نتیجه‌اش را می‌بینند، بنابراین اگر یک Step متد‌های `ctx` را فراخوانی کند، موتور نمونه را به شکست می‌کشاند. به‌جای فراخوانی `ctx.fail()` درون یک Step، یک `NonRetryableStepError` پرتاب کنید.
+- اگر خطاها را در `run()` می‌گیرید، آنچه را مدیریت نمی‌کنید دوباره پرتاب کنید. `isWorkflowInterrupt()` جریان کنترل موتور را شناسایی می‌کند. موتور به آن وابسته نیست: حتی اگر یک Interrupt گرفته و نادیده گرفته شود، هیچ Step اجرا نمی‌شود، `commit()` دوباره خطا پرتاب می‌کند و درخواست لغو همچنان نمونه را لغو می‌کند. اما بلوک‌های `finally` در هر تعلیق اجرا می‌شوند، بنابراین اثرهای جانبی را بیرون از آن‌ها نگه دارید.
+- استفاده از `Promise.all()` روی Stepها مشکلی ندارد، و یک Step در همان `Promise.all()` همراه با یک Sleep یا Wait پس از آن شروع می‌شود. `Promise.race()` و `Promise.any()` برای Replay ایمن نیستند.
+- ورودی‌ها، نتایج Step و Payloadهای Signal باید JSON-Serializable باشند. یک `Date` در نخستین اجرا و در هر Replay به‌صورت رشته برمی‌گردد و نوع‌های `Journaled` نتایج و Payloadها همین را اعلام می‌کنند.
+- هیچ وضعیت مخصوص یک اجرا را روی `this` نگه ندارید: یک نمونه از کلاس به تمام سفارش‌ها سرویس می‌دهد.
 
-#### Try it and test it
+#### امتحان و Test کردن
 
-##### Try it
+##### امتحان کنید
 
-Create the database, apply your migrations, and start the application with `DATABASE_URL` pointing at the database:
+پایگاه‌داده را بسازید، Migrationهای خود را اعمال کنید و برنامه را با اشاره دادن `DATABASE_URL` به پایگاه‌داده راه‌اندازی کنید:
 
 ```bash
 $ npm run start:dev
@@ -1106,7 +1106,7 @@ $ npm run start:dev
 [Nest] 33662  - 09/30/2026, 1:28:30 PM     LOG [NestApplication] Nest application successfully started +8ms
 ```
 
-The log names the store in use, not the in-memory default, and says that the store created its schema: your migrations created `orders`, and the store its own tables. Place an order, then ask where it is:
+Log نام Store مورد استفاده (نه پیش‌فرض In-Memory) را اعلام می‌کند و می‌گوید Store Schema خود را ساخته است: Migrationهای شما جدول `orders` و Store جدول‌های خودش را ایجاد کرده‌اند. یک سفارش ثبت کنید و سپس وضعیت آن را بپرسید:
 
 ```bash
 $ curl -X POST http://localhost:3000/orders -H "Content-Type: application/json" \
@@ -1117,9 +1117,9 @@ $ curl http://localhost:3000/orders/f7e1e1eb/fulfilment
 {"status":"suspended","stage":"awaiting-delivery","waitingFor":["shipment.delivered","shipment.returned"],"wakeAt":"2026-10-03T11:28:42.251Z","steps":{"charge-payment":"completed","reserve-stock":"completed","await-delivery":"pending"},"error":null}
 ```
 
-The order and its fulfilment were committed together, the worker picked the instance up, the card is charged, the kibble is reserved, and the instance is parked until the carrier reports the delivery or the return, or the 3-day deadline in `wakeAt` passes.
+سفارش و Workflow تکمیل آن با هم Commit شدند، Worker اجرای نمونه را بر عهده گرفت، وجه از کارت برداشت شد، غذای خشک رزرو شد و نمونه متوقف مانده تا شرکت حمل‌ونقل تحویل یا بازگشت را گزارش کند یا مهلت 3 روزه در `wakeAt` بگذرد.
 
-Now play the carrier and report the delivery:
+اکنون نقش شرکت حمل‌ونقل را بازی کنید و تحویل را گزارش دهید:
 
 ```bash
 $ curl -X POST http://localhost:3000/webhooks/carrier -H "Content-Type: application/json" \
@@ -1130,7 +1130,7 @@ $ curl http://localhost:3000/orders/f7e1e1eb/fulfilment
 {"status":"suspended","stage":"delivered","waitingFor":[],"wakeAt":"2026-10-07T11:28:58.885Z","steps":{"charge-payment":"completed","reserve-stock":"completed","await-delivery":"completed","delivered":"completed","before-review-request":"pending"},"error":null}
 ```
 
-The instance passed its point of no return and is sleeping until the review request is due in 7 days. Support can no longer cancel the order, and a delivery for an order the store doesn't know is refused:
+نمونه از نقطهٔ بی‌بازگشت خود عبور کرده و تا زمان سررسید درخواست نظر در 7 روز آینده در حالت Sleep است. پشتیبانی دیگر نمی‌تواند سفارش را لغو کند و تحویل برای سفارشی که فروشگاه نمی‌شناسد رد می‌شود:
 
 ```bash
 $ curl -X POST http://localhost:3000/orders/f7e1e1eb/cancel -H "Content-Type: application/json" -d '{"reason": "Changed my mind."}'
@@ -1141,7 +1141,7 @@ $ curl -X POST http://localhost:3000/webhooks/carrier -H "Content-Type: applicat
 {"message":"Order nope not found.","error":"Not Found","statusCode":404}
 ```
 
-Place a second order (it gets id `58b424f5` here) and cancel it while it waits for the carrier:
+سفارش دومی ثبت کنید (اینجا شناسهٔ `58b424f5` می‌گیرد) و درحالی‌که منتظر شرکت حمل‌ونقل است آن را لغو کنید:
 
 ```bash
 $ curl -X POST http://localhost:3000/orders/58b424f5/cancel -H "Content-Type: application/json" \
@@ -1152,9 +1152,9 @@ $ curl http://localhost:3000/orders/58b424f5/fulfilment
 {"status":"cancelled","stage":"awaiting-delivery","waitingFor":[],"wakeAt":null,"steps":{"charge-payment":"completed","reserve-stock":"completed","await-delivery":"cancelled","$compensate:reserve-stock":"completed","$compensate:charge-payment":"completed"},"error":"Customer ordered the wrong size."}
 ```
 
-The journal shows both compensations: the stock was released first, then the charge was refunded. The wait never finished, so it's marked `cancelled`, and the stage stays where the workflow last set it.
+Journal هر دو Compensation را نشان می‌دهد: ابتدا موجودی آزاد شد و سپس وجه بازگردانده شد. Wait هرگز تمام نشد، بنابراین `cancelled` علامت‌گذاری شده و مرحله در آخرین مقداری که Workflow تنظیم کرده باقی می‌ماند.
 
-The instances are rows in your database, in the store's schema, next to the orders:
+نمونه‌ها ردیف‌هایی در پایگاه‌دادهٔ شما، در Schema مربوط به Store، کنار سفارش‌ها هستند:
 
 ```bash
 $ psql "$DATABASE_URL" -c "SELECT o.id, o.status, w.status AS fulfilment, w.runs FROM orders o JOIN nest_workflows.instances w ON w.id = 'order-' || o.id ORDER BY w.created_at"
@@ -1165,16 +1165,16 @@ $ psql "$DATABASE_URL" -c "SELECT o.id, o.status, w.status AS fulfilment, w.runs
 (2 rows)
 ```
 
-Finally, restart the application and ask for the first order again. Its status hasn't changed, and the store found nothing to migrate. Start a second process on another port against the same database, and the two share the work: each instance runs on one of them at a time. To see the 3-day timeout without waiting 3 days, use a test clock, as the tests below do.
+در نهایت، برنامه را دوباره راه‌اندازی کنید و دوباره وضعیت سفارش اول را بپرسید. وضعیت آن تغییر نکرده و Store چیزی برای Migrate پیدا نکرده است. Process دومی را روی پورت دیگر با همان پایگاه‌داده راه‌اندازی کنید تا آن دو کار را میان خود تقسیم کنند: هر نمونه در هر لحظه روی یکی از آن‌ها اجرا می‌شود. برای دیدن Timeout 3 روزه بدون 3 روز صبر کردن، از یک ساعت Test استفاده کنید، مانند Testهای زیر.
 
-##### Test with a manual clock
+##### Test با ساعت دستی
 
-Two things make workflow tests fast and deterministic:
+دو چیز Testهای Workflow را سریع و قطعی می‌کند:
 
-- Every timestamp the engine uses (deadlines, retry times, lease expiry and `ctx.now()`) comes from the module's `clock`. A `ManualWorkflowClock` only moves when you call `advance()`.
-- With the worker disabled, nothing runs in the background. `WorkflowWorker.drain()` runs every due instance until none is left that can start, and starts the occurrences of schedules that the clock has passed. The clock starts on 1 January 2026 at 00:00 UTC, so a test that moves it by days also starts the invoice batch's first occurrence, at 07:00 UTC.
+- هر Timestamp مورد استفادهٔ موتور (مهلت‌ها، زمان‌های تلاش مجدد، انقضای Lease و `ctx.now()`) از `clock` مربوط به Module می‌آید. یک `ManualWorkflowClock` تنها زمانی حرکت می‌کند که `advance()` را فراخوانی کنید.
+- با غیرفعال بودن Worker، هیچ چیزی در پس‌زمینه اجرا نمی‌شود. `WorkflowWorker.drain()` تمام نمونه‌های سررسیدشده را اجرا می‌کند تا دیگر موردی که بتواند شروع شود باقی نماند، و رخدادهای Scheduleهایی را که ساعت از آن‌ها عبور کرده شروع می‌کند. ساعت از 1 ژانویه 2026 ساعت 00:00 UTC شروع می‌شود، بنابراین هر Test که ساعت را چند روز جلو ببرد، نخستین رخداد Batch فاکتورها را نیز در ساعت 07:00 UTC شروع می‌کند.
 
-Run the tests on PGlite, with your real migrations. Override the database `DrizzleModule` registers (`getDrizzleToken()` returns its token) with one on PGlite: the workflow store follows, because its factory injects it, and creates its schema there when the application starts. Override `WORKFLOWS_MODULE_OPTIONS` with a `ManualWorkflowClock` and a disabled worker. Share the database and the stand-ins for the external APIs between applications, because they outlive a process:
+Testها را روی PGlite با Migrationهای واقعی خود اجرا کنید. پایگاه‌داده‌ای را که `DrizzleModule` ثبت می‌کند (`getDrizzleToken()` Token آن را برمی‌گرداند) با یک نمونه روی PGlite بازنویسی کنید: Workflow Store نیز از آن پیروی می‌کند زیرا Factory آن را تزریق می‌کند و هنگام شروع برنامه Schema خود را آنجا می‌سازد. `WORKFLOWS_MODULE_OPTIONS` را با یک `ManualWorkflowClock` و Worker غیرفعال بازنویسی کنید. پایگاه‌داده و جایگزین‌های APIهای خارجی را میان برنامه‌ها به اشتراک بگذارید، زیرا عمر آن‌ها از یک Process بیشتر است:
 
 ```typescript
 @@filename(test/support)
@@ -1242,7 +1242,7 @@ export async function bootApp(clock: ManualWorkflowClock, world: World) {
 export type App = Awaited<ReturnType<typeof bootApp>>;
 ```
 
-With a manual clock, the 3-day timeout is one `advance()` call:
+با ساعت دستی، Timeout 3 روزه تنها یک فراخوانی `advance()` است:
 
 ```typescript
 @@filename(test/order-fulfilment.spec)
@@ -1305,9 +1305,9 @@ describe('order fulfilment', () => {
 });
 ```
 
-##### Test crash recovery
+##### Test بازیابی پس از Crash
 
-`createWorld()` creates a fresh database per test. Crash safety needs two applications on the same database. Closing an application while a step hangs simulates a crash: the shutdown timeout expires, and the dead process's lease stays in the database until it expires. The second application takes over after that:
+`createWorld()` به‌ازای هر Test یک پایگاه‌دادهٔ تازه می‌سازد. برای آزمایش بازیابی پس از Crash به دو برنامه با پایگاه‌دادهٔ مشترک نیاز دارید. بستن یک برنامه درحالی‌که یک Step معلق مانده است یک Crash را شبیه‌سازی می‌کند: Timeout خاموش شدن منقضی می‌شود و Lease مربوط به Process ازکارافتاده تا زمان انقضایش در پایگاه‌داده باقی می‌ماند. برنامهٔ دوم پس از آن کار را تحویل می‌گیرد:
 
 ```typescript
 @@filename(test/crash-recovery.spec)
@@ -1342,17 +1342,17 @@ it('survives a crash in the middle of an order', async () => {
 });
 ```
 
-The same setup covers a crash in the middle of the compensations: the next process replays the journal to rebuild the list of compensations, skips the ones already done, and continues with the rest. PGlite is a single connection, so it can't show two workers racing for the same instance; the tutorial's tests of the store run the contract's races on a PostgreSQL server, along with three applications sharing 30 orders.
+همین راه‌اندازی، از کار افتادن در میانهٔ Compensationها را نیز پوشش می‌دهد: Process بعدی Journal را Replay می‌کند تا فهرست Compensationها را بازسازی کند، از موارد انجام‌شده صرف‌نظر می‌کند و با بقیه ادامه می‌دهد. PGlite فقط یک اتصال دارد، بنابراین نمی‌تواند رقابت دو Worker بر سر یک نمونه را نشان دهد؛ Testهای Store این آموزش رقابت‌های قرارداد را روی یک PostgreSQL Server، به همراه سه برنامه که 30 سفارش را به اشتراک می‌گذارند، اجرا می‌کنند.
 
-To give a test its own store without overriding providers, call `registerSource()` on `moduleRef.get(WorkflowStorage)` before `init()`, with `replace: true`: without it, a second registration throws. The `clock` option takes any `WorkflowClock`, an object whose `now()` returns epoch milliseconds, so a test can drive the engine from a clock it already has.
+برای دادن Store اختصاصی به یک Test بدون بازنویسی Providerها، پیش از `init()` متد `registerSource()` را روی `moduleRef.get(WorkflowStorage)` با `replace: true` فراخوانی کنید: بدون آن، ثبت دوم خطا پرتاب می‌کند. گزینهٔ `clock` هر `WorkflowClock` (شیئی که `now()` آن میلی‌ثانیهٔ Epoch برمی‌گرداند) را می‌پذیرد، بنابراین یک Test می‌تواند موتور را با ساعتی که از پیش دارد هدایت کند.
 
-#### With CQRS
+#### همراه با CQRS
 
-If your application follows the [CQRS recipe](/recipes/cqrs), command handlers publish events, and event handlers and sagas react to them. They react in memory: an event published just before the process stops never reaches them, and a saga that waits for a second event forgets the first one on a restart. The `@nestjs/workflows/cqrs` entry point lets the events themselves start and signal workflows, durably, while your code keeps executing commands and publishing events. It works with `@nestjs/cqrs` 11 and later, registered with `CqrsModule.forRoot()` as in the recipe.
+اگر برنامهٔ شما از [الگوی CQRS](/recipes/cqrs) پیروی می‌کند، Command Handlerها رویداد منتشر می‌کنند و Event Handlerها و Sagaها به آن‌ها واکنش نشان می‌دهند. آن‌ها در حافظه واکنش نشان می‌دهند: رویدادی که درست پیش از توقف Process منتشر شود هرگز به آن‌ها نمی‌رسد و اگر یک Saga منتظر رویداد دوم باشد، با راه‌اندازی مجدد رویداد اول را فراموش می‌کند. Entry Point `@nestjs/workflows/cqrs` اجازه می‌دهد خود رویدادها به‌صورت پایدار Workflowها را شروع کنند و به آن‌ها Signal بفرستند، درحالی‌که کد شما همچنان Command اجرا و رویداد منتشر می‌کند. این قابلیت با `@nestjs/cqrs` نسخهٔ 11 و بالاتر، ثبت‌شده با `CqrsModule.forRoot()` مطابق الگو، کار می‌کند.
 
-##### Map events to workflows
+##### نگاشت رویدادها به Workflowها
 
-Here the fulfilment starts when the order is placed and wakes when the carrier reports the delivery, as before, but the workflow client calls are gone from the application code. Import `WorkflowsCqrsModule` next to `CqrsModule` and `WorkflowsModule`:
+در اینجا تکمیل سفارش مانند قبل هنگام ثبت سفارش شروع می‌شود و هنگام گزارش تحویل توسط شرکت حمل‌ونقل بیدار می‌شود، اما فراخوانی‌های Workflow Client از کد برنامه حذف شده‌اند. `WorkflowsCqrsModule` را کنار `CqrsModule` و `WorkflowsModule` Import کنید:
 
 ```typescript
 @@filename(app.module)
@@ -1379,7 +1379,7 @@ import { WorkflowsCqrsModule } from '@nestjs/workflows/cqrs';
 export class AppModule {}
 ```
 
-Then map the events on the workflow class. `@StartOn()` starts the workflow when an event is published, and `@SignalOn()` sends one of its signals:
+سپس رویدادها را روی کلاس مربوط به Workflow نگاشت کنید. `@StartOn()` هنگام انتشار یک رویداد Workflow را شروع می‌کند و `@SignalOn()` یکی از Signalهای آن را ارسال می‌کند:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -1405,9 +1405,9 @@ export class OrderFulfilmentWorkflow implements WorkflowRunner<Order, Fulfilment
 }
 ```
 
-`@StartOn()`'s `id` is required. It derives the instance id from the business key, as `start()` does, so an event published twice finds the instance the first one started. It also takes `start()`'s `priority`, `concurrencyKey` and `rateLimitKey`, each as a value or a function of the event: here, express orders go first, as before. `@SignalOn()`'s `id` is optional, and becomes the signal's `id`: a delivery event published again, say for the carrier's retried webhook, stores no second signal. `input` defaults to the event itself, and a signal's `payload` too. TypeScript checks the input against `run()` and the payload against the signal's type. The events are plain classes, such as `OrderPlacedEvent` with a `readonly order: Order` constructor parameter.
+مقدار `id` در `@StartOn()` الزامی است. شناسهٔ نمونه را مانند `start()` از کلید کسب‌وکار استخراج می‌کند تا رویدادی که دو بار منتشر شده، نمونه‌ای را که اولی شروع کرده پیدا کند. همچنین گزینه‌های `priority`، `concurrencyKey` و `rateLimitKey` از `start()` را هر کدام به‌صورت یک مقدار یا تابعی از رویداد می‌پذیرد: در اینجا سفارش‌های فوری مانند قبل اول انجام می‌شوند. `id` در `@SignalOn()` اختیاری است و به `id` مربوط به Signal تبدیل می‌شود: رویداد تحویلی که دوباره منتشر شود (مثلاً به‌دلیل ارسال مجدد Webhook از طرف شرکت حمل‌ونقل) Signal دومی ذخیره نمی‌کند. `input` به‌صورت پیش‌فرض خود رویداد است و `payload` یک Signal نیز همین‌طور. TypeScript ورودی را با `run()` و Payload را با نوع Signal بررسی می‌کند. رویدادها کلاس‌های ساده هستند، مانند `OrderPlacedEvent` با پارامتر Constructor به شکل `readonly order: Order`.
 
-The command handler saves the order and publishes the event in one transaction:
+Command Handler سفارش را ذخیره می‌کند و رویداد را در یک Transaction منتشر می‌کند:
 
 ```typescript
 @@filename(orders/place-order.handler)
@@ -1449,15 +1449,15 @@ export class PlaceOrderHandler implements ICommandHandler<PlaceOrderCommand> {
 }
 ```
 
-The second argument of `publish()` and `publishAll()` is CQRS's dispatcher context. `WorkflowsCqrsModule` reads its `transaction` property and passes it to `start()` and `signal()`, so the instance is created through your transaction, exactly as with the `transaction` option. With TypeORM, the dispatcher context carries the `EntityManager` that `dataSource.transaction()` hands its callback, under the same `transaction` property. `publish()` resolves once the workflows are started and signalled, and only then does the event reach your event handlers and sagas. Events that no workflow maps go straight through, unchanged. The controllers execute the commands: `POST /orders` executes `PlaceOrderCommand`, and the carrier's webhook executes `MarkDeliveredCommand`, whose `MarkDeliveredHandler` does the same for the delivery: it updates the order's status and publishes `OrderDeliveredEvent` in one transaction, so the status and the signal commit together.
+آرگومان دوم `publish()` و `publishAll()` همان Dispatcher Context مربوط به CQRS است. `WorkflowsCqrsModule` خاصیت `transaction` آن را می‌خواند و به `start()` و `signal()` می‌دهد، بنابراین نمونه دقیقاً مانند گزینهٔ `transaction` از طریق Transaction شما ساخته می‌شود. با TypeORM، Dispatcher Context همان `EntityManager` ارائه‌شده به Callback توسط `dataSource.transaction()` را در همان خاصیت `transaction` قرار می‌دهد. `publish()` پس از شروع شدن و Signal گرفتن Workflowها به نتیجه می‌رسد و تنها پس از آن رویداد به Event Handlerها و Sagaهای شما می‌رسد. رویدادهایی که هیچ Workflow آن‌ها را نگاشت نکرده بدون تغییر مستقیماً عبور می‌کنند. Controllerها Commandها را اجرا می‌کنند: `POST /orders` دستور `PlaceOrderCommand` و Webhook شرکت حمل‌ونقل دستور `MarkDeliveredCommand` را اجرا می‌کند که `MarkDeliveredHandler` آن همین کار را برای تحویل انجام می‌دهد: وضعیت سفارش را به‌روزرسانی می‌کند و `OrderDeliveredEvent` را در یک Transaction منتشر می‌کند تا وضعیت و Signal با هم Commit شوند.
 
-The module wraps whatever publisher the event bus has, so a publisher you set with `CqrsModule.forRoot()`'s `eventPublisher` option (a message broker, for example) still receives every event, after the workflows. Replacing `EventBus.publisher` after startup would bypass the workflows, so startup fails if something does. It also fails when a workflow maps events but `WorkflowsCqrsModule` isn't imported, when one class maps the same event twice, or when `@StartOn()` gives a key to a workflow without a limit per key. When two versions of a workflow are registered, the highest version's `@StartOn()` decides what starts, and a signal reaches the waiting instances of every version, sent once, so their `@SignalOn()` declarations must agree on its payload and `id`: `publish()` rejects when they don't.
+این Module هر Publisher را که Event Bus دارد Wrap می‌کند، بنابراین Publisher تنظیم‌شده با گزینهٔ `eventPublisher` در `CqrsModule.forRoot()` (برای نمونه یک Message Broker) همچنان پس از Workflowها همهٔ رویدادها را دریافت می‌کند. جایگزین کردن `EventBus.publisher` پس از راه‌اندازی باعث دور زدن Workflowها می‌شود، بنابراین اگر چیزی این کار را بکند راه‌اندازی شکست می‌خورد. همچنین زمانی که یک Workflow رویدادها را نگاشت کند اما `WorkflowsCqrsModule` Import نشده باشد، وقتی یک کلاس یک رویداد را دو بار نگاشت کند یا وقتی `@StartOn()` کلیدی به یک Workflow بدون محدودیت به‌ازای هر کلید بدهد نیز راه‌اندازی شکست می‌خورد. وقتی دو نسخه از یک Workflow ثبت شده باشند، `@StartOn()` بالاترین نسخه تعیین می‌کند چه چیزی شروع شود و یک Signal به نمونه‌های منتظر تمام نسخه‌ها می‌رسد (یک بار ارسال می‌شود)، بنابراین تعریف‌های `@SignalOn()` آن‌ها باید روی Payload و `id` توافق داشته باشند: اگر نداشته باشند `publish()` رد می‌شود.
 
-The mappings live on the workflow classes, so every process that publishes mapped events registers them, including one that runs no workflows, such as an API that only places orders. Register the classes and the store there as usual, and pass `worker: false` to `WorkflowsModule.forRoot()`: the process starts and signals the workflows, and the worker processes execute them. A process that imports `WorkflowsCqrsModule` but registers no workflow that maps an event starts and signals nothing, and logs a warning at startup saying so.
+نگاشت‌ها روی کلاس‌های Workflow قرار دارند، بنابراین این کلاس‌ها را در هر Process که رویدادهای نگاشت‌شده را منتشر می‌کند ثبت کنید، از جمله Processهایی که هیچ Workflow اجرا نمی‌کنند (مانند یک API که تنها سفارش ثبت می‌کند). کلاس‌ها و Store را مانند معمول آنجا ثبت کنید و `worker: false` را به `WorkflowsModule.forRoot()` بدهید: آن Process، Workflowها را شروع می‌کند و به آن‌ها Signal می‌فرستد و Processهای Worker آن‌ها را اجرا می‌کنند. هر Process که `WorkflowsCqrsModule` را Import کند اما هیچ Workflow دارای نگاشت رویداد ثبت نکند، هیچ Workflow را شروع نمی‌کند و هیچ Signal نمی‌فرستد و هنگام راه‌اندازی هشداری با همین مضمون Log می‌کند.
 
-##### Execute commands from steps
+##### اجرای Commandها از درون Stepها
 
-A step can execute commands. Pass the step's idempotency key along with the command, and have the handler hand it to the system it calls:
+یک Step می‌تواند Commandها را اجرا کند. Idempotency Key مربوط به Step را همراه با Command ارسال کنید تا Handler آن را به سامانه‌ای که فراخوانی می‌کند بدهد:
 
 ```typescript
 @@filename(orders/order-fulfilment.workflow)
@@ -1471,45 +1471,45 @@ const charge = await ctx.step(
 );
 ```
 
-`ChargePaymentHandler` calls `PaymentsService.charge()` with the key, so a retried step never charges twice, and the command's result is journaled like any step's. A step can publish events and send signals too. It runs at least once, so an event published from a step may be published again. A mapped start finds its instance, and so does a `start()` without an `id` in a step: it gets an id derived from the step's `idempotencyKey`, the workflow's name and its place among the step's starts of that workflow, and a repeat returns the instance as first started, input included. A signal sent from inside a step, directly or through a mapped event, is stored once: without an `id` of its own, it gets one derived from the step's `idempotencyKey` and its place among the step's signals with the same name and key. Send those in a fixed order. A step that sends several with one name and key concurrently should give each its own `id`.
+`ChargePaymentHandler` متد `PaymentsService.charge()` را با آن کلید فراخوانی می‌کند تا حتی اگر Step دوباره اجرا شود، برداشت وجه تکرار نشود. نتیجهٔ Command نیز مانند نتیجهٔ هر Step دیگر در Journal ثبت می‌شود. یک Step می‌تواند رویداد نیز منتشر کند و Signal بفرستد. ازآنجاکه دست‌کم یک بار اجرا می‌شود، رویداد منتشرشده از یک Step ممکن است دوباره منتشر شود. یک شروع نگاشت‌شده نمونهٔ خود را پیدا می‌کند و همین‌طور `start()` بدون `id` در یک Step: شناسه‌ای برگرفته از `idempotencyKey` همان Step، نام Workflow و جایگاه آن در میان شروع‌های همان Workflow در آن Step می‌گیرد و تکرار آن همان نمونه را همان‌طور که اول شروع شده (از جمله ورودی) برمی‌گرداند. یک Signal ارسال‌شده از درون یک Step (به‌صورت مستقیم یا از طریق رویداد نگاشت‌شده) یک بار ذخیره می‌شود: بدون `id` اختصاصی، شناسه‌ای برگرفته از `idempotencyKey` همان Step و جایگاهش در میان Signalهای هم‌نام و هم‌کلید آن Step می‌گیرد. آن‌ها را به ترتیبی ثابت ارسال کنید. اگر یک Step چند Signal با نام و کلید یکسان را هم‌زمان می‌فرستد، بهتر است به هر کدام یک `id` اختصاصی بدهید.
 
-##### What each way of publishing guarantees
+##### تضمین هر روش انتشار
 
-The guarantee depends on how, and when, the event is published:
+تضمین به این بستگی دارد که رویداد چگونه و چه زمانی منتشر شود:
 
-| How the event is published | The workflow's start or signal | If the process dies or a write fails |
+| شیوهٔ انتشار رویداد | شروع یا Signal مربوط به Workflow | در صورت از کار افتادن Process یا شکست نوشتن |
 | --- | --- | --- |
-| In your transaction, with the transaction in the dispatcher context | Commits with your writes, or not at all | Nothing is half done. A failed start or signal rejects `publish()`, and your transaction rolls back |
-| An aggregate's events, from `commit()` with the transaction in the dispatcher context (`@nestjs/cqrs` 12.1 or later), or with `publishAll()` in your transaction, as shown below | Commits with your writes, or not at all | As above: a failed start or signal rejects `commit()` or `publishAll()`, and your transaction rolls back |
-| After your transaction commits | Written before `publish()` resolves | A crash between your commit and the publish loses it. Publish again from a reconciliation job: the start's `id` makes that safe, and so does a signal's, if `@SignalOn()` sets one |
-| From `commit()` without a transaction, of an aggregate merged with `EventPublisher` | Written outside your transaction, in the background unless you await `commit()` (12.1 or later) | Lost on a crash while nothing waits for it, and left behind when your transaction rolls back. Failures go to the `UnhandledExceptionBus` and the log, and the module logs a warning once per event class |
-| From `commit()` without a transaction, of a `@Publishable()` aggregate | Written outside your transaction, in the background unless you await `commit()` (12.1 or later) | Lost on a crash while nothing waits for it, and left behind when your transaction rolls back. Unawaited, a failure is an unhandled promise rejection, which stops Node.js by default. Nothing tells it apart from a plain `publish()`, so there's no warning |
-| From a workflow step | Once, however often the step runs | A retried step starts nothing new, and stores no second signal |
+| درون Transaction شما، با قرار دادن Transaction در Dispatcher Context | همراه با نوشتن‌های شما Commit می‌شود یا اصلاً Commit نمی‌شود | هیچ چیز نیمه‌کاره نمی‌ماند. شروع یا Signal ناموفق `publish()` را رد می‌کند و Transaction شما Rollback می‌شود |
+| رویدادهای یک Aggregate، از `commit()` با Transaction در Dispatcher Context (`@nestjs/cqrs` 12.1 یا بالاتر)، یا با `publishAll()` درون Transaction شما، مانند پایین | همراه با نوشتن‌های شما Commit می‌شود یا اصلاً Commit نمی‌شود | مانند بالا: شروع یا Signal ناموفق `commit()` یا `publishAll()` را رد می‌کند و Transaction شما Rollback می‌شود |
+| پس از Commit شدن Transaction شما | پیش از به نتیجه رسیدن `publish()` نوشته می‌شود | اگر Process در فاصلهٔ بین Commit و انتشار رویداد از کار بیفتد، شروع Workflow یا ارسال Signal از دست می‌رود. رویداد را از طریق یک Job تطبیق دوباره منتشر کنید. وجود `id` برای شروع Workflow این کار را ایمن می‌کند. برای Signal هم در صورتی چنین است که `@SignalOn()` شناسهٔ آن را تعیین کند |
+| از `commit()` بدون Transaction، از یک Aggregate ادغام‌شده با `EventPublisher` | بیرون از Transaction شما و در پس‌زمینه نوشته می‌شود مگر اینکه روی `commit()` از await استفاده کنید (12.1 یا بالاتر) | در صورت از کار افتادن وقتی چیزی منتظرش نباشد از دست می‌رود و با Rollback شدن Transaction شما باقی می‌ماند. شکست‌ها به `UnhandledExceptionBus` و Log می‌روند و Module یک بار به‌ازای هر کلاس رویداد هشدار Log می‌کند |
+| از `commit()` بدون Transaction، از یک Aggregate دارای `@Publishable()` | بیرون از Transaction شما و در پس‌زمینه نوشته می‌شود مگر اینکه روی `commit()` از await استفاده کنید (12.1 یا بالاتر) | در صورت از کار افتادن وقتی چیزی منتظرش نباشد از دست می‌رود و با Rollback شدن Transaction شما باقی می‌ماند. بدون await، شکست یک Unhandled Promise Rejection است که به‌صورت پیش‌فرض Node.js را متوقف می‌کند. هیچ چیزی آن را از یک `publish()` عادی متمایز نمی‌کند، بنابراین هشداری داده نمی‌شود |
+| از درون یک Step مربوط به Workflow | یک بار، هر چند بار که Step اجرا شود | اجرای مجدد Step باعث شروع نمونهٔ جدید یا ذخیرهٔ Signal دوم نمی‌شود |
 
-An aggregate merged with `EventPublisher.mergeObjectContext()` or `mergeClassContext()`, or decorated with `@Publishable()`, publishes its events from `commit()`. With `@nestjs/cqrs` 12.1 or later, `commit()` takes a dispatcher context, as `publish()` does, and returns what the event bus returns. Pass it your transaction and await it in the command handler's transaction: the aggregate's events then start and signal workflows in that transaction, and `commit()` rejects when a start or signal fails, which rolls the transaction back:
+یک Aggregate ادغام‌شده با `EventPublisher.mergeObjectContext()` یا `mergeClassContext()` یا دارای Decorator `@Publishable()`، رویدادهای خود را از `commit()` منتشر می‌کند. در `@nestjs/cqrs` 12.1 یا بالاتر، `commit()` مانند `publish()` یک Dispatcher Context می‌پذیرد و خروجی Event Bus را برمی‌گرداند. Transaction خود را به آن بدهید و درون Transaction مربوط به Command Handler روی آن از await استفاده کنید: آنگاه رویدادهای Aggregate در همان Transaction، Workflowها را شروع می‌کنند و به آن‌ها Signal می‌فرستند و هنگام شکست شروع یا Signal، `commit()` رد می‌شود که Transaction را Rollback می‌کند:
 
 ```typescript
 await order.commit({ transaction: tx });
 ```
 
-`commit()` clears the aggregate's events when it hands them over, before the workflows are written, so after a failure, run the command again with a freshly loaded aggregate.
+`commit()` هنگام تحویل رویدادهای Aggregate، پیش از نوشته شدن Workflowها، آن‌ها را پاک می‌کند؛ بنابراین پس از شکست، Command را دوباره با یک Aggregate تازه بارگذاری‌شده اجرا کنید.
 
-Without a dispatcher context, `commit()` publishes outside your transaction: the workflows still start, but a rollback leaves them behind, and a crash before they're written loses them. Don't let it publish events that start or signal workflows. With `@nestjs/cqrs` 12.0 or earlier, `commit()` takes no context and returns nothing to wait for, so publish the aggregate's events yourself, in the command handler's transaction, and then clear them:
+بدون Dispatcher Context، `commit()` بیرون از Transaction شما منتشر می‌کند: Workflowها همچنان شروع می‌شوند اما Rollback آن‌ها را بر جا می‌گذارد و از کار افتادن پیش از نوشته شدنشان آن‌ها را از بین می‌برد. اجازه ندهید رویدادهایی منتشر کند که Workflowها را شروع می‌کنند یا به آن‌ها Signal می‌فرستند. در `@nestjs/cqrs` 12.0 یا پایین‌تر، `commit()` هیچ Context نمی‌پذیرد و چیزی برای انتظار برنمی‌گرداند، بنابراین رویدادهای Aggregate را خودتان درون Transaction مربوط به Command Handler منتشر و سپس پاک کنید:
 
 ```typescript
 await this.eventBus.publishAll(order.getUncommittedEvents(), { transaction: tx });
 order.uncommit();
 ```
 
-The module tells you when a mapped event arrives from a merged aggregate's `commit()` without a transaction: the first time, it logs a warning naming the event class. A `@Publishable()` aggregate's events arrive without any dispatcher context, like an ordinary `publish()` call, so they get no warning.
+Module به شما اطلاع می‌دهد چه زمانی یک رویداد نگاشت‌شده از `commit()` یک Aggregate ادغام‌شده بدون Transaction برسد: نخستین بار هشداری با نام کلاس رویداد Log می‌کند. رویدادهای یک Aggregate دارای `@Publishable()` مانند یک فراخوانی عادی `publish()` بدون هیچ Dispatcher Context می‌رسند، بنابراین هشداری نمی‌گیرند.
 
-Your event handlers and sagas still receive every event, in memory, after the workflows. Inside a transaction they run before it commits, as they always did, so they can react to an event whose transaction then rolls back. A saga that turns one event into one command can stay a saga. A saga that remembers events, such as one that waits for the payment after the order and gives up after an hour, is a workflow in disguise: start the workflow from the first event, map the others to signals, and let `waitForSignal()` with a `timeout` do the waiting, durably.
+Event Handlerها و Sagaهای شما همچنان پس از Workflowها همهٔ رویدادها را در حافظه دریافت می‌کنند. درون یک Transaction، مانند همیشه پیش از Commit اجرا می‌شوند، بنابراین ممکن است به رویدادی واکنش نشان دهند که Transaction آن سپس Rollback می‌شود. Sagaهایی که یک رویداد را به یک Command تبدیل می‌کنند می‌توانند همان Saga بمانند. اما Sagaهایی که رویدادها را به خاطر می‌سپارند (مانند موردی که پس از سفارش منتظر پرداخت می‌ماند و پس از یک ساعت متوقف می‌شود) در واقع نوعی Workflow هستند: Workflow را از نخستین رویداد شروع کنید، بقیه را به Signalها نگاشت کنید و بگذارید `waitForSignal()` همراه با `timeout` انتظار را به‌صورت پایدار انجام دهد.
 
-#### Prepare for production
+#### آماده‌سازی برای Production
 
-##### Keep journals short
+##### کوتاه نگه داشتن Journalها
 
-Every execution loads the instance's whole journal and replays `run()` from the top. A process with a fixed number of steps keeps its journal small, but a loop with a step or a sleep per round adds entries for as long as it runs, and each execution gets slower. The module warns when a journal reaches 1,000 entries or 1 MB: once per instance, when it crosses the line, in the log and as a `journal-large` event. Once it holds 10,000 entries or 10 MB, the instance fails before it records another one: its compensations run, which may still record theirs, and it ends as `failed` with a `WorkflowJournalLimitError`. The module's `journal` option moves both lines. Size them to your longest regular workflow with room to spare, and set a limit to `Infinity` to turn it off:
+هر اجرا کل Journal نمونه را بارگذاری و `run()` را از ابتدا Replay می‌کند. فرایندی با تعداد ثابتی Step، Journal خود را کوچک نگه می‌دارد، اما حلقه‌ای که در هر دور یک Step یا Sleep دارد تا زمانی که اجرا می‌شود ورودی اضافه می‌کند و هر اجرا کندتر می‌شود. Module هنگامی که یک Journal به 1,000 ورودی یا 1 MB برسد هشدار می‌دهد: یک بار به‌ازای هر نمونه هنگام عبور از این مرز، در Log و به‌صورت رویداد `journal-large`. به‌محض اینکه به 10,000 ورودی یا 10 MB برسد، نمونه پیش از ثبت ورودی بعدی شکست می‌خورد: Compensationهای آن اجرا می‌شوند (که همچنان می‌توانند ورودی‌های خودشان را ثبت کنند) و با `WorkflowJournalLimitError` به‌صورت `failed` پایان می‌یابد. گزینهٔ `journal` در Module هر دو مرز را جابه‌جا می‌کند. آن‌ها را متناسب با طولانی‌ترین Workflow عادی خود با حاشیهٔ امن تنظیم کنید و برای خاموش کردن یک محدودیت، آن را برابر `Infinity` بگذارید:
 
 ```typescript
 WorkflowsModule.forRoot({
@@ -1517,7 +1517,7 @@ WorkflowsModule.forRoot({
 });
 ```
 
-A process that goes on for good, such as a monthly litter subscription, continues in a new instance instead. After a year of deliveries, its last step starts the next year's instance, and the current one completes:
+فرایندی که برای همیشه ادامه می‌یابد (مانند اشتراک ماهانهٔ خاک گربه) به‌جای آن در یک نمونهٔ جدید ادامه می‌دهد. پس از یک سال تحویل، آخرین Step آن نمونهٔ سال بعد را شروع می‌کند و نمونهٔ فعلی تکمیل می‌شود:
 
 ```typescript
 async run(ctx: WorkflowContext, subscription: Subscription) {
@@ -1536,11 +1536,11 @@ async run(ctx: WorkflowContext, subscription: Subscription) {
 }
 ```
 
-The step starts the next instance once: a retried step finds the instance it started. The new instance has a fresh journal and its own id, so the finished year stays readable until retention purges it. Continuing under the same id would need every store to replace a journal in place, under the worker's lease; a new id needs nothing new from the store. When each round stands on its own, a schedule is simpler still: it starts an instance per occurrence, each with a journal of its own, as [Run workflows on a schedule](/reliability/workflows#run-workflows-on-a-schedule) shows.
+این Step نمونهٔ بعدی را یک بار شروع می‌کند: اگر Step دوباره اجرا شود، همان نمونه‌ای را پیدا می‌کند که قبلاً شروع کرده است. نمونهٔ جدید یک Journal تازه و شناسهٔ اختصاصی خودش را دارد، بنابراین سال تمام‌شده تا زمان پاک‌سازی توسط سیاست نگهداری خواندنی باقی می‌ماند. ادامه دادن با همان شناسه مستلزم آن بود که هر Store یک Journal را درجا و زیر Lease مربوط به Worker جایگزین کند؛ شناسهٔ جدید هیچ نیاز تازه‌ای از Store ندارد. هنگامی که هر دور مستقل باشد، یک Schedule از آن هم ساده‌تر است: به‌ازای هر رخداد یک نمونه با Journal اختصاصی شروع می‌کند، همان‌طور که در [اجرای Workflowها طبق Schedule](/reliability/workflows#اجرای-workflowها-طبق-schedule) نشان داده شده است.
 
-##### Encrypt what workflows store
+##### رمزنگاری داده‌های ذخیره‌شده توسط Workflowها
 
-The store keeps what your workflows handle: orders, charges, deliveries. To keep that unreadable to whoever reads the database or its backups, give the module a **payload codec**. `AesGcmPayloadCodec` encrypts with AES-256-GCM, under keys from your secret manager. Create it in the module's factory, which runs at startup:
+Store هر آنچه را Workflowهای شما پردازش می‌کنند نگه می‌دارد: سفارش‌ها، برداشت‌ها، تحویل‌ها. برای آنکه این داده‌ها برای هر کسی که پایگاه‌داده یا پشتیبان‌های آن را می‌خواند ناخوانا بماند، به Module یک **Payload Codec** بدهید. `AesGcmPayloadCodec` با الگوریتم AES-256-GCM و با کلیدهایی از Secret Manager شما رمزنگاری می‌کند. آن را در Factory مربوط به Module بسازید که هنگام راه‌اندازی اجرا می‌شود:
 
 ```typescript
 @@filename(app.module)
@@ -1560,13 +1560,13 @@ WorkflowsModule.forRootAsync({
 }),
 ```
 
-A key is 32 random bytes in base64 (`openssl rand -base64 32`), under an id of your choice. A key that is missing (an unset environment variable), isn't base64 or isn't 32 bytes fails the startup, with an error that names it.
+هر کلید 32 بایت تصادفی در قالب base64 (`openssl rand -base64 32`) با یک شناسهٔ دلخواه شما است. کلیدی که وجود نداشته باشد (یک Environment Variable تنظیم‌نشده)، در قالب base64 نباشد یا 32 بایت نباشد، راه‌اندازی را با خطایی که نام آن را ذکر می‌کند متوقف می‌کند.
 
-- **What it encrypts**: everything that holds your data. Inputs and outputs, step results and checkpoints, signal payloads, custom statuses, cancel reasons, schedules' inputs, and the messages and stacks of errors. Each payload is encrypted under a key derived for it, with where it's stored as authenticated data, so a payload that was changed, or moved to another instance or field, fails to decrypt instead of being read. Payloads of 1 KiB or more are compressed first. If payloads mix secrets with data an attacker chooses, and attackers can see stored sizes, turn that off with `compress: false`.
-- **What stays readable**, because the store matches, filters, orders or counts on it: ids, workflow names and versions, statuses, signal names and keys, concurrency and rate-limit keys, priorities, links to parents and schedules, journal entry names, and all times. Errors keep their names, such as `StepFailedError`. So pick ids and keys that say nothing sensitive: `order-71e1973d`, not an email address. Here the concurrency key is the customer's id, readable in `concurrency_key`.
-- **Stored form**: `$wf1:aes-256-gcm:2026-09.` followed by the ciphertext, a string in the same JSON columns, so the store needs no change.
+- **آنچه رمزنگاری می‌شود**: هر چیزی که داده‌های شما را نگه می‌دارد. ورودی‌ها و خروجی‌ها، نتایج Step و Checkpointها، Payloadهای Signal، وضعیت‌های سفارشی، دلایل لغو، ورودی‌های Scheduleها و پیام‌ها و Stack خطاها. هر Payload با کلیدی مشتق‌شده برای خودش و با محل ذخیره‌سازی به‌عنوان Authenticated Data رمزنگاری می‌شود، بنابراین اگر کسی Payload را دست‌کاری کند یا آن را به نمونه یا Field دیگری منتقل کند، رمزگشایی با خطا مواجه می‌شود و Payload خوانده نمی‌شود. Payloadهای 1 KiB یا بیشتر ابتدا فشرده می‌شوند. اگر Payloadها اسرار را با داده‌های انتخابی مهاجم مخلوط می‌کنند و مهاجمان می‌توانند اندازه‌های ذخیره‌شده را ببینند، این قابلیت را با `compress: false` غیرفعال کنید.
+- **آنچه خواندنی می‌ماند**، زیرا Store روی آن تطبیق، فیلتر، مرتب‌سازی یا شمارش انجام می‌دهد: شناسه‌ها، نام‌ها و نسخه‌های Workflow، وضعیت‌ها، نام‌ها و کلیدهای Signal، کلیدهای هم‌زمانی و Rate Limit، اولویت‌ها، پیوند به والدها و Scheduleها، نام ورودی‌های Journal و تمام زمان‌ها. خطاها نام خود را (مانند `StepFailedError`) حفظ می‌کنند. بنابراین شناسه و کلیدهایی انتخاب کنید که اطلاعات حساسی نداشته باشند: `order-71e1973d`، نه یک نشانی ایمیل. در اینجا کلید هم‌زمانی شناسهٔ مشتری است که در `concurrency_key` خواندنی است.
+- **شکل ذخیره‌شده**: `$wf1:aes-256-gcm:2026-09.` و به دنبال آن متن رمزنگاری‌شده، به‌صورت یک رشته در همان ستون‌های JSON، بنابراین Store به هیچ تغییری نیاز ندارد.
 
-**Rotating keys.** Add a key, and make it `current`. A payload decrypts with the key that encrypted it, and everything written from then on uses the current one. Nothing is re-encrypted in bulk: payloads are rewritten as instances progress, and old ones go with purges. So keep a key listed while anything it encrypted may still be read: unfinished instances, signals not purged yet, and schedules saved under it. A declared schedule's input is saved again under the current key at startup and every minute, but an upserted one's only by its next `upsert()`: `pause()` and `resume()` keep it as stored.
+**چرخش کلیدها.** یک کلید جدید اضافه کنید و آن را `current` قرار دهید. هر Payload با همان کلیدی رمزگشایی می‌شود که با آن رمزنگاری شده، و هر چیزی که از آن پس نوشته شود از کلید فعلی استفاده می‌کند. هیچ چیز به‌صورت دسته‌جمعی دوباره رمزنگاری نمی‌شود: Payloadها با پیش رفتن نمونه‌ها بازنویسی می‌شوند و قدیمی‌ها با پاک‌سازی از بین می‌روند. بنابراین هر کلیدی را تا زمانی که چیزی رمزنگاری‌شده با آن ممکن است هنوز خوانده شود در فهرست نگه دارید: نمونه‌های ناتمام، Signalهای هنوز پاک‌سازی‌نشده و Scheduleهای ذخیره‌شده با آن. ورودی یک Schedule تعریف‌شده هنگام راه‌اندازی و هر دقیقه دوباره با کلید فعلی ذخیره می‌شود، اما ورودی یک Schedule ثبت‌شده با Upsert تنها در `upsert()` بعدی به‌روزرسانی می‌شود: `pause()` و `resume()` آن را همان‌طور که ذخیره شده نگه می‌دارند.
 
 ```typescript
 codec: new AesGcmPayloadCodec({
@@ -1578,140 +1578,140 @@ codec: new AesGcmPayloadCodec({
 }),
 ```
 
-An instance whose payloads need a key that isn't listed can't be read: `getStatus()` throws an error that names the key, `list()` shows the instance without its payloads, and workers leave it alone until the key is back, then run it.
+نمونه‌ای که Payloadهای آن به کلیدی نیاز دارند که در فهرست نیست قابل خواندن نیست: `getStatus()` خطایی با نام کلید پرتاب می‌کند، `list()` نمونه را بدون Payloadهای آن نشان می‌دهد و Workerها تا بازگشت کلید به آن دست نمی‌زنند و سپس آن را اجرا می‌کنند.
 
-Adding a codec breaks no running instance: payloads stored before it are read as they are, and new writes are encrypted. That is also where the protection ends. Someone who can write to the database can replace an encrypted payload with a plain one, and have it read: the codec protects what it encoded against reading and tampering, not the database against its writers.
+افزودن یک Codec اختلالی در اجرای نمونه‌های فعال ایجاد نمی‌کند: Payloadهای ذخیره‌شده پیش از آن همان‌طور که هستند خوانده می‌شوند و نوشتن‌های جدید رمزنگاری می‌شوند. مرز محافظت نیز همین‌جا است. کسی که دسترسی نوشتن روی پایگاه‌داده دارد می‌تواند یک Payload رمزنگاری‌شده را با یک Payload رمزنگاری‌نشده جایگزین کند تا سیستم آن را بخواند: Codec از آنچه کدگذاری کرده در برابر خواندن و دست‌کاری محافظت می‌کند، نه از پایگاه‌داده در برابر کسانی که مجوز نوشتن در آن دارند.
 
-A codec of your own implements `WorkflowPayloadCodec`: an `id`, stored with each payload, and `encode()` and `decode()`, which receive the value and where it's stored. Pass its class to `codec` to have Nest create it, with its dependencies from global modules, such as a KMS client. To replace a codec, list the new one first and the old one after it: the first one encodes, and each payload is decoded by the codec whose id it carries.
+یک Codec اختصاصی `WorkflowPayloadCodec` را پیاده‌سازی می‌کند: یک `id` (که همراه هر Payload ذخیره می‌شود) و متد‌های `encode()` و `decode()` که مقدار و محل ذخیره‌سازی آن را دریافت می‌کنند. کلاس آن را به `codec` بدهید تا Nest آن را همراه با وابستگی‌هایش از Moduleهای سراسری (مانند یک KMS Client) بسازد. برای جایگزین کردن یک Codec، جدید را اول و قدیمی را پس از آن فهرست کنید: اولی کدگذاری می‌کند و هر Payload توسط Codec دارای شناسهٔ خودش رمزگشایی می‌شود.
 
-##### Production checklist
+##### چک‌لیست Production
 
-- Pass the `idempotencyKey` to every side effect, including compensations. Steps run at least once.
-- Give signals an `id` when their sender can run twice, such as a webhook the sender retries or a message consumer. Signals sent from a step get one automatically.
-- Call `enableShutdownHooks()`, and keep `shutdownTimeout` below your platform's grace period (30 seconds by default on Kubernetes).
-- Choose `leaseDuration` deliberately. It's how long a crashed process's instances wait before another process takes over, and a process whose event loop stalls for longer loses its instances. Lease expiry compares timestamps written by different hosts, so keep their clocks in sync (NTP) and `leaseDuration` well above any skew between them.
-- Register a store on your database: `PostgresWorkflowStore`, `MySqlWorkflowStore`, or one of your own. In memory, or in a file on the container's disk, state dies with the instance: the in-memory default loses every running order on restart, and startup refuses it in production. Run the contract suite against a store of your own in CI, on its database, with `concurrent: true`.
-- Apply the store's migrations before a new version starts, with `npx @nestjs/workflows migrate` or your migration tool, and check them in CI with `npx @nestjs/workflows status`. With `NODE_ENV=production`, the store doesn't migrate at startup: a schema that's behind fails it instead.
-- Run as many workers as you like, on as many hosts. Size the connection pool for them: each running instance renews its lease and writes its journal through the pool, and each poll holds a connection for its claim.
-- Start workflows in the transaction that writes their business rows (`transaction: tx`, or the `EntityManager` with TypeORM), so a crash between the two can't leave an order that nothing fulfils. Pass the transaction, never the root database. With CQRS, publish the events inside that transaction, with the transaction in the dispatcher context.
-- Keep transactions that send signals short: signals and the suspensions that register waits queue behind them. On PostgreSQL, keep them READ COMMITTED, and the database's default isolation too: the store refuses a stricter one. On MySQL, keep them REPEATABLE READ or READ COMMITTED, and run a transaction again when it fails with a deadlock (error 1213).
-- Verify webhook signatures, and return `2xx` only after the transaction with the signal has committed.
-- Alert on instances that need a person. `compensation_failed` means an undo gave up halfway, and a `failed` instance with `WorkflowNonDeterminismError` means a deploy broke replay. `WorkflowClient.list()` finds them, and [What each status means](/reliability/workflows#what-each-status-means) says what to do with each: `retry()` once the cause is fixed, or `delete()`. For logs and metrics, subscribe to `WorkflowEvents.events$`, or to the `nestjs:workflows:*` diagnostics channels that tracing tools read without Nest; [Events](/reliability/workflows#events) maps them onto a trace.
-- Mark your point of no return with `ctx.commit()`. Before it, every failure and cancel undoes the completed steps.
-- Purge finished instances every night with `purge()`, on one instance of the application, as [Purge finished instances](/reliability/workflows#purge-finished-instances) shows. Keep its `olderThan` longer than any sender's redelivery window: a signal's `id` deduplicates only as long as the signal is stored.
-- Keep journals short: bound loops, and continue one that never ends in a new instance ([Keep journals short](/reliability/workflows#keep-journals-short)). Give a process that must give up at some point a run timeout ([Time out the whole workflow](/reliability/workflows#time-out-the-whole-workflow)).
-- Size concurrency and rate limits to what the steps call, and deploy a change to them to every process: each applies the limits of the code it runs. Once some instances have a priority, give the rest one too, since instances without one go first.
-- Deploy a declared schedule to every process that registers its workflow: only workers whose code declares it start its occurrences. A schedule that a deploy drops, or whose workflow it removes, keeps starting on the processes of the old code, and goes about five minutes after the last of them stopped. Set `missed` for work that mustn't be skipped when no worker is up at its time. If processes of other code share the database, don't leave a schedule without a worker whose code declares it for five minutes: they delete it, and it starts over once one starts.
-- Encrypt what the store keeps with a codec, with keys from your secret manager ([Encrypt what workflows store](/reliability/workflows#encrypt-what-workflows-store)). Keep an old key listed while anything it encrypted may be read, and pick ids and keys that say nothing sensitive: they stay readable.
+- `idempotencyKey` را به هر اثر جانبی، از جمله Compensationها، ارسال کنید. Stepها دست‌کم یک بار اجرا می‌شوند.
+- به Signalهایی که فرستندهٔ آن‌ها می‌تواند دو بار اجرا شود (مانند Webhook با تلاش مجدد فرستنده یا یک Message Consumer) یک `id` بدهید. Signalهای ارسال‌شده از درون یک Step به‌طور خودکار یکی دریافت می‌کنند.
+- `enableShutdownHooks()` را فراخوانی کنید و `shutdownTimeout` را کمتر از Grace Period پلتفرم خود (به‌صورت پیش‌فرض 30 ثانیه در Kubernetes) نگه دارید.
+- `leaseDuration` را آگاهانه انتخاب کنید. این مدت‌زمانی است که نمونه‌های یک Process ازکارافتاده پیش از تحویل گرفته شدن توسط Process دیگر منتظر می‌مانند، و هر Process که Event Loop آن بیش از این مدت متوقف بماند، نمونه‌های خود را از دست می‌دهد. برای تعیین زمان انقضای Lease، سیستم Timestampهای ثبت‌شده در Hostهای مختلف را با هم مقایسه می‌کند، بنابراین ساعت آن‌ها را با NTP همگام و `leaseDuration` را بسیار بیشتر از هر اختلاف ساعتی نگه دارید.
+- یک Store روی پایگاه‌دادهٔ خود ثبت کنید: `PostgresWorkflowStore`، `MySqlWorkflowStore` یا پیاده‌سازی اختصاصی خودتان. در حافظه یا در فایلی روی Disk مربوط به Container، وضعیت همراه با نمونه از بین می‌رود: پیش‌فرض In-Memory تمام سفارش‌های در حال اجرا را هنگام راه‌اندازی مجدد از دست می‌دهد و راه‌اندازی در محیط Production آن را رد می‌کند. مجموعهٔ Contract Test را در CI روی Store اختصاصی خود، روی پایگاه‌دادهٔ آن و با `concurrent: true` اجرا کنید.
+- پیش از شروع نسخهٔ جدید، Migrationهای Store را با `npx @nestjs/workflows migrate` یا ابزار Migration خودتان اعمال کنید و در CI با `npx @nestjs/workflows status` آن‌ها را بررسی کنید. با `NODE_ENV=production`، Store هنگام راه‌اندازی Migrate نمی‌کند و Schema عقب‌مانده راه‌اندازی را با خطا متوقف می‌کند.
+- هر تعداد Worker که می‌خواهید روی هر تعداد Host اجرا کنید. اندازهٔ Connection Pool را متناسب با آن‌ها تنظیم کنید: هر نمونهٔ در حال اجرا Lease خود را تمدید می‌کند و Journal خود را از طریق Pool می‌نویسد، و هر Poll برای Claim خود یک اتصال در اختیار می‌گیرد.
+- Workflowها را در همان Transaction شروع کنید که ردیف‌های کسب‌وکار آن‌ها را می‌نویسد (`transaction: tx` یا `EntityManager` در TypeORM)، تا از کار افتادن میان آن دو سفارشی بدون تکمیل بر جای نگذارد. همیشه Transaction را ارسال کنید، هرگز پایگاه‌دادهٔ ریشه را ارسال نکنید. با CQRS، رویدادها را درون همان Transaction و با قرار دادن Transaction در Dispatcher Context منتشر کنید.
+- Transactionهایی را که Signal می‌فرستند کوتاه نگه دارید: Signalها و تعلیق‌هایی که Wait ثبت می‌کنند پشت آن‌ها در صف می‌مانند. روی PostgreSQL، آن‌ها و همچنین Isolation پیش‌فرض پایگاه‌داده را روی READ COMMITTED نگه دارید: Store سطح سخت‌گیرانه‌تر را رد می‌کند. روی MySQL، آن‌ها را روی REPEATABLE READ یا READ COMMITTED نگه دارید و هنگامی که Transaction با Deadlock (خطای 1213) شکست خورد آن را دوباره اجرا کنید.
+- Signatureهای Webhook را راستی‌آزمایی کنید و تنها پس از Commit شدن Transaction شامل Signal پاسخ `2xx` برگردانید.
+- روی نمونه‌هایی که به بررسی انسانی نیاز دارند هشدار تعریف کنید. `compensation_failed` به معنای آن است که یک عملیات جبرانی در نیمه‌راه متوقف شده، و یک نمونهٔ `failed` با `WorkflowNonDeterminismError` به معنای آن است که یک Deploy باعث اختلال در Replay شده است. `WorkflowClient.list()` آن‌ها را پیدا می‌کند و بخش [معنای هر وضعیت](/reliability/workflows#معنای-هر-وضعیت) می‌گوید با هر کدام چه کنید: پس از رفع علت `retry()` کنید یا `delete()`. برای Logها و Metricها، در `WorkflowEvents.events$` یا در کانال‌های Diagnostics به شکل `nestjs:workflows:*` (که ابزارهای Tracing بدون Nest می‌خوانند) مشترک شوید؛ بخش [رویدادها](/reliability/workflows#رویدادها) نگاشت آن‌ها روی یک Trace را نشان می‌دهد.
+- نقطهٔ بی‌بازگشت خود را با `ctx.commit()` علامت‌گذاری کنید. پیش از آن، در صورت شکست یا لغو، اثر Stepهای تکمیل‌شده خنثی می‌شود.
+- نمونه‌های تمام‌شده را هر شب با `purge()` روی یک نمونه از برنامه پاک‌سازی کنید، همان‌طور که در [پاک‌سازی نمونه‌های تمام‌شده](/reliability/workflows#پاکسازی-نمونههای-تمامشده) نشان داده شده است. مقدار `olderThan` آن را طولانی‌تر از پنجرهٔ ارسال مجدد هر فرستنده نگه دارید: `id` هر Signal تنها تا زمانی که آن Signal ذخیره است از ثبت مجددش جلوگیری می‌کند.
+- Journalها را کوتاه نگه دارید: حلقه‌ها را محدود کنید و فرایندی را که هرگز تمام نمی‌شود در یک نمونهٔ جدید ادامه دهید ([کوتاه نگه داشتن Journalها](/reliability/workflows#کوتاه-نگه-داشتن-journalها)). به فرایندی که در مقطعی باید دست بکشد یک Run Timeout بدهید ([تعیین Timeout برای کل Workflow](/reliability/workflows#تعیین-timeout-برای-کل-workflow)).
+- محدودیت‌های هم‌زمانی و Rate Limit را متناسب با سامانه‌هایی که Stepها صدا می‌زنند تنظیم کنید و تغییر آن‌ها را روی همهٔ Processها Deploy کنید: هر Process محدودیت‌های کدی را که اجرا می‌کند اعمال می‌کند. به‌محض اینکه برخی نمونه‌ها اولویت گرفتند، به بقیه نیز اولویت بدهید، زیرا نمونه‌های بدون اولویت اول اجرا می‌شوند.
+- یک Schedule تعریف‌شده را روی تمام Processهایی Deploy کنید که Workflow آن را ثبت می‌کنند: تنها Workerهایی که کد آن‌ها این Schedule را تعریف کرده باشد رخدادهایش را شروع می‌کنند. Schedule حذف‌شده در یک Deploy (یا Schedule مربوط به Workflow حذف‌شده) همچنان روی Processهای کد قدیمی شروع می‌شود و حدود پنج دقیقه پس از توقف آخرین آن‌ها حذف می‌شود. برای کاری که در نبود Worker در زمان سررسید نباید نادیده گرفته شود، `missed` را تنظیم کنید. اگر Processهای کدهای دیگر پایگاه‌داده را به اشتراک می‌گذارند، یک Schedule را به مدت پنج دقیقه بدون Worker دارای کد تعریف‌کنندهٔ آن رها نکنید: آن‌ها حذفش می‌کنند و به‌محض شروع یکی از آن‌ها از نو آغاز می‌شود.
+- داده‌های ذخیره‌شده در Store را با یک Codec و کلیدهایی از Secret Manager خود رمزنگاری کنید ([رمزنگاری داده‌های ذخیره‌شده توسط Workflowها](/reliability/workflows#رمزنگاری-دادههای-ذخیرهشده-توسط-workflowها)). هر کلید قدیمی را تا زمانی که داده‌ای رمزنگاری‌شده با آن ممکن است خوانده شود در فهرست نگه دارید و شناسه و کلیدهایی انتخاب کنید که اطلاعات حساسی نداشته باشند، زیرا خواندنی می‌مانند.
 
-#### Reference
+#### مرجع
 
-##### Module options
+##### گزینه‌های Module
 
-`WorkflowsModule.forRoot()` takes these options; `forRootAsync()` takes them from `useFactory`, `useClass` or `useExisting` (a class implementing `WorkflowsOptionsFactory`). The options token is `WORKFLOWS_MODULE_OPTIONS`. The store isn't an option: register it with `WorkflowStorage`, as in [Keep workflows in your database](/reliability/workflows#keep-workflows-in-your-database).
+`WorkflowsModule.forRoot()` این گزینه‌ها را می‌پذیرد؛ `forRootAsync()` آن‌ها را از `useFactory`، `useClass` یا `useExisting` (یک کلاس پیاده‌سازی‌کنندهٔ `WorkflowsOptionsFactory`) دریافت می‌کند. Token گزینه‌ها `WORKFLOWS_MODULE_OPTIONS` است. Store یک گزینه نیست: آن را با `WorkflowStorage` ثبت کنید، همان‌طور که در [نگهداری Workflowها در پایگاه‌داده](/reliability/workflows#نگهداری-workflowها-در-پایگاهداده) آمده است.
 
-| Option | Default | Meaning |
+| گزینه | پیش‌فرض | معنا |
 | --- | --- | --- |
-| `worker.enabled` | `true` | Run the polling loop. `worker: false` is shorthand for `enabled: false`: the process starts, signals and inspects workflows, and `WorkflowWorker.drain()` runs due instances on demand |
-| `worker.id` | `hostname:pid:random` | The worker's name, shown as the instance's `leaseOwner` |
-| `worker.concurrency` | `10` | Instances this process executes at once |
-| `worker.pollInterval` | `'1s'` | How often to look for due instances. A local `start()` or `signal()` wakes the loop at once |
-| `worker.leaseDuration` | `'30s'` | How long a claim is valid without a renewal, so how long a crashed process keeps its instances |
-| `worker.heartbeatInterval` | A third of `leaseDuration` | How often a running instance renews its lease |
-| `worker.shutdownTimeout` | `'10s'` | How long shutdown waits for running executions before handing them back |
-| `retry` | 3 attempts, `'1s'` doubling up to `'5m'`, no jitter | The default for every step. See the retry fields below |
-| `journal.warnEntries`, `journal.warnBytes` | `1000`, `1000000` | At either, log a warning and emit `journal-large`, once per instance ([Keep journals short](/reliability/workflows#keep-journals-short)) |
-| `journal.maxEntries`, `journal.maxBytes` | `10000`, `10000000` | At either, fail the instance with a `WorkflowJournalLimitError` before it records another entry. `Infinity` turns a check off |
-| `clock` | The system clock | A `WorkflowClock`. Tests pass a `ManualWorkflowClock` ([Test with a manual clock](/reliability/workflows#test-with-a-manual-clock)) |
-| `allowInMemoryStorage` | `false` | With `NODE_ENV=production` and no registered store, startup fails; `true` runs on the in-memory store anyway |
-| `codec` | None | A `WorkflowPayloadCodec`, its class, or a list of them: the first encodes, and each decodes the payloads it encoded ([Encrypt what workflows store](/reliability/workflows#encrypt-what-workflows-store)) |
-| `isGlobal` | `true` | Registers the module globally. Top level of `forRoot()` and `forRootAsync()` |
+| `worker.enabled` | `true` | اجرای حلقهٔ Polling. `worker: false` شکل کوتاه‌شدهٔ `enabled: false` است: Process، Workflowها را شروع می‌کند، به آن‌ها Signal می‌فرستد و وضعیتشان را بررسی می‌کند و `WorkflowWorker.drain()` نمونه‌های سررسیدشده را بر حسب تقاضا اجرا می‌کند |
+| `worker.id` | `hostname:pid:random` | نام Worker که به‌عنوان `leaseOwner` نمونه نمایش داده می‌شود |
+| `worker.concurrency` | `10` | تعداد نمونه‌هایی که این Process هم‌زمان اجرا می‌کند |
+| `worker.pollInterval` | `'1s'` | بازهٔ جست‌وجو برای نمونه‌های سررسیدشده. هر `start()` یا `signal()` محلی بلافاصله حلقه را بیدار می‌کند |
+| `worker.leaseDuration` | `'30s'` | مدت اعتبار یک Claim بدون تمدید، و در نتیجه مدت نگه داشتن نمونه‌ها توسط یک Process ازکارافتاده |
+| `worker.heartbeatInterval` | یک‌سوم `leaseDuration` | بازهٔ تمدید Lease توسط یک نمونهٔ در حال اجرا |
+| `worker.shutdownTimeout` | `'10s'` | مدت انتظار برای اتمام اجراهای جاری هنگام خاموش شدن، پیش از واگذاری مجدد آن‌ها به Store |
+| `retry` | 3 تلاش، `'1s'` با دو برابر شدن تا `'5m'`، بدون Jitter | پیش‌فرض برای تمام Stepها. Fieldهای Retry را در پایین ببینید |
+| `journal.warnEntries`، `journal.warnBytes` | `1000`، `1000000` | با رسیدن به هر یک از این دو حد، ثبت هشدار در Log و Emit کردن `journal-large`، یک بار به‌ازای هر نمونه ([کوتاه نگه داشتن Journalها](/reliability/workflows#کوتاه-نگه-داشتن-journalها)) |
+| `journal.maxEntries`، `journal.maxBytes` | `10000`، `10000000` | با رسیدن به هر یک از این دو حد، شکست نمونه با `WorkflowJournalLimitError` پیش از ثبت ورودی بعدی. `Infinity` بررسی را غیرفعال می‌کند |
+| `clock` | ساعت سیستم | یک `WorkflowClock`. Testها یک `ManualWorkflowClock` ارسال می‌کنند ([Test با ساعت دستی](/reliability/workflows#test-با-ساعت-دستی)) |
+| `allowInMemoryStorage` | `false` | با `NODE_ENV=production` و بدون Store ثبت‌شده، راه‌اندازی شکست می‌خورد؛ با مقدار `true` برنامه در این شرایط هم با In-Memory Store اجرا می‌شود |
+| `codec` | ندارد | یک `WorkflowPayloadCodec`، کلاس آن یا فهرستی از آن‌ها: اولی کدگذاری می‌کند و هر کدام Payloadهایی را که خودش کدگذاری کرده رمزگشایی می‌کند ([رمزنگاری داده‌های ذخیره‌شده توسط Workflowها](/reliability/workflows#رمزنگاری-دادههای-ذخیرهشده-توسط-workflowها)) |
+| `isGlobal` | `true` | Module را به‌صورت سراسری ثبت می‌کند. در سطح بالای `forRoot()` و `forRootAsync()` |
 
-A `retry` option (the module's, a step's `retry` or its `compensateRetry`) is a number of attempts, `false` for a single attempt, or an object with these fields. A step's `retry` merges over the module's field by field.
+گزینهٔ `retry` (مربوط به Module، `retry` یک Step یا `compensateRetry` آن) عددی برای تعداد تلاش‌ها، `false` برای یک تلاش، یا شیئی با این Fieldها است. تنظیمات `retry` هر Step با تنظیمات Module ادغام می‌شوند و برای هر Field، مقدار تعیین‌شده در Step اولویت دارد.
 
-| Field | Default | Meaning |
+| Field | پیش‌فرض | معنا |
 | --- | --- | --- |
-| `attempts` | `3` | Total attempts, including the first |
-| `backoff.delay` | `'1s'` | The wait before the first retry |
-| `backoff.factor` | `2` | Growth per retry; `1` keeps the wait constant |
-| `backoff.maxDelay` | `'5m'` | The cap for a single wait |
-| `backoff.jitter` | `'none'` | `'full'` (zero to the wait), `'equal'` (half to all of it) or `'none'` |
-| `retryIf` | Every error | `(error, attempt) => boolean`: `false` fails the step at once |
+| `attempts` | `3` | کل تعداد تلاش‌ها، شامل تلاش اول |
+| `backoff.delay` | `'1s'` | مدت انتظار پیش از نخستین تلاش مجدد |
+| `backoff.factor` | `2` | ضریب رشد به‌ازای هر تلاش مجدد؛ `1` انتظار را ثابت نگه می‌دارد |
+| `backoff.maxDelay` | `'5m'` | سقف مدت یک انتظار |
+| `backoff.jitter` | `'none'` | `'full'` (از صفر تا مدت انتظار)، `'equal'` (از نصف تا تمام آن) یا `'none'` |
+| `retryIf` | همهٔ خطاها | `(error, attempt) => boolean`: مقدار `false` بلافاصله Step را به شکست می‌کشاند |
 
-`backoff` can also be a function, `(attempt, error) => duration`. A `NonRetryableStepError` never retries.
+`backoff` همچنین می‌تواند تابعی به شکل `(attempt, error) => duration` باشد. در صورت بروز `NonRetryableStepError` هرگز تلاش مجدد انجام نمی‌شود.
 
-##### PostgreSQL store
+##### PostgreSQL Store
 
-`new PostgresWorkflowStore(options, workflowStorage)`, from `@nestjs/workflows/postgres`, takes these options:
+`new PostgresWorkflowStore(options, workflowStorage)` از `@nestjs/workflows/postgres` این گزینه‌ها را می‌پذیرد:
 
-| Option | Default | Meaning |
+| گزینه | پیش‌فرض | معنا |
 | --- | --- | --- |
-| `executor` | Required | How the store reaches the database: `fromDrizzle(db)`, `fromTypeOrm(dataSource)`, `fromPg(pool)`, `fromPrisma(prisma, options)` or `fromKysely(db)` |
-| `schema` | `'nest_workflows'` | The schema of its tables, which its first migration creates. Letters, digits and underscores, not starting with a digit, at most 63 characters |
-| `migrate` | `true`, except with `NODE_ENV=production` | Apply the pending migrations when the application starts. With `false`, startup fails with a `WorkflowSchemaError` while the schema is behind |
+| `executor` | الزامی | شیوهٔ دسترسی Store به پایگاه‌داده: `fromDrizzle(db)`، `fromTypeOrm(dataSource)`، `fromPg(pool)`، `fromPrisma(prisma, options)` یا `fromKysely(db)` |
+| `schema` | `'nest_workflows'` | نام Schema جدول‌های آن که نخستین Migration می‌سازد. حروف، ارقام و زیرخط، بدون شروع با رقم، حداکثر 63 نویسه |
+| `migrate` | `true`، به‌جز با `NODE_ENV=production` | اعمال Migrationهای معوق هنگام شروع برنامه. با `false`، تا زمانی که Schema از نسخهٔ مورد نیاز عقب باشد راه‌اندازی با `WorkflowSchemaError` شکست می‌خورد |
 
-Each executor takes your database client, and its own kind of transaction object, which `start()` and `signal()` then take as `transaction`:
+هر Executor، Database Client شما و نوع مخصوص به خود از شیء Transaction را می‌گیرد که `start()` و `signal()` سپس آن را در `transaction` می‌پذیرند:
 
-| Executor | Takes | Transaction object |
+| Executor | ورودی | شیء Transaction |
 | --- | --- | --- |
-| `fromDrizzle(db)` | A Drizzle PostgreSQL database, whichever its driver | The `tx` that `db.transaction()` hands its callback |
-| `fromTypeOrm(dataSource)` | A `DataSource` of type `postgres`, or its `manager` | The `EntityManager` that `dataSource.transaction()` hands its callback, or a `QueryRunner` after `startTransaction()` |
-| `fromPg(pool)` | A node-postgres `Pool`, or a connected `Client` | A client, such as one from `pool.connect()`, after `BEGIN` |
-| `fromPrisma(prisma, options)` | A Prisma client on PostgreSQL, through a driver adapter such as `@prisma/adapter-pg` or Prisma's engine. `maxWait` (default `'10s'`) and `timeout` (default `'1m'`) limit the store's own transactions | The transaction client that `prisma.$transaction()` hands its callback |
-| `fromKysely(db)` | A `Kysely` instance with a PostgreSQL dialect. The store's statements skip its plugins | The transaction that `db.transaction().execute()` hands its callback, or a controlled transaction |
+| `fromDrizzle(db)` | یک پایگاه‌دادهٔ PostgreSQL در Drizzle با هر Driver | همان شیء `tx` ارائه‌شده به Callback توسط `db.transaction()` |
+| `fromTypeOrm(dataSource)` | یک `DataSource` از نوع `postgres` یا `manager` آن | شیء `EntityManager` ارائه‌شده به Callback توسط `dataSource.transaction()`، یا یک `QueryRunner` پس از `startTransaction()` |
+| `fromPg(pool)` | یک `Pool` از node-postgres یا یک `Client` متصل | یک Client (مانند خروجی `pool.connect()`) پس از `BEGIN` |
+| `fromPrisma(prisma, options)` | یک Prisma Client روی PostgreSQL از طریق یک Driver Adapter مانند `@prisma/adapter-pg` یا موتور Prisma. گزینه‌های `maxWait` (پیش‌فرض `'10s'`) و `timeout` (پیش‌فرض `'1m'`) Transactionهای خود Store را محدود می‌کنند | همان شیء Transaction Client ارائه‌شده به Callback توسط `prisma.$transaction()` |
+| `fromKysely(db)` | یک نمونهٔ `Kysely` با Dialect مربوط به PostgreSQL. دستورهای Store از Pluginهای آن صرف‌نظر می‌کنند | همان شیء Transaction ارائه‌شده به Callback توسط `db.transaction().execute()`، یا یک Controlled Transaction |
 
-The store's `migrate()` method applies the pending migrations at once, whatever the `migrate` option says, and resolves with the versions it applied. `PostgresWorkflowStore.migrationSql()` returns their SQL, with the bookkeeping. Its options are the `schema`, the versions to go `from` (default `0`, a new database) and `to` (default: the one the package needs), and `statementBreakpoints`, which separates the statements with drizzle-kit's `--> statement-breakpoint` lines. From version 0, it starts with `CREATE SCHEMA IF NOT EXISTS`, which needs the CREATE privilege on the database: leave it out if someone created the schema for you. `PostgresWorkflowStore.schemaVersion` is the version the package needs. A schema's own version is the highest in its `migrations` table.
+متد `migrate()` در Store، فارغ از مقدار گزینهٔ `migrate`، بلافاصله Migrationهای معوق را اعمال می‌کند و Promise آن با نسخه‌های اعمال‌شده Resolve می‌شود. `PostgresWorkflowStore.migrationSql()` کد SQL آن‌ها را همراه با دستورهای ثبت نسخه برمی‌گرداند. گزینه‌های آن عبارت‌اند از `schema`، نسخه‌های شروع `from` (پیش‌فرض `0` برای پایگاه‌دادهٔ جدید) و مقصد `to` (پیش‌فرض: نسخه‌ای که پکیج به آن نیاز دارد) و `statementBreakpoints` که دستورها را با خطوط `--> statement-breakpoint` مخصوص drizzle-kit جدا می‌کند. اگر از نسخهٔ 0 شروع کنید، کد SQL با `CREATE SCHEMA IF NOT EXISTS` شروع می‌شود که به دسترسی CREATE روی پایگاه‌داده نیاز دارد: اگر شخص دیگری Schema را برایتان ایجاد کرده است، این دستور را از SQL حذف کنید. `PostgresWorkflowStore.schemaVersion` نسخه‌ای است که پکیج به آن نیاز دارد. نسخهٔ خود یک Schema بالاترین نسخه در جدول `migrations` آن است.
 
-##### MySQL store
+##### MySQL Store
 
-`new MySqlWorkflowStore(options, workflowStorage)`, from `@nestjs/workflows/mysql`, runs on MySQL 8.4 LTS and 9.x, and takes these options:
+`new MySqlWorkflowStore(options, workflowStorage)` از `@nestjs/workflows/mysql` روی MySQL 8.4 LTS و 9.x اجرا می‌شود و این گزینه‌ها را می‌پذیرد:
 
-| Option | Default | Meaning |
+| گزینه | پیش‌فرض | معنا |
 | --- | --- | --- |
-| `executor` | Required | How the store reaches the database: `fromDrizzle(db)`, `fromTypeOrm(dataSource)`, `fromMysql2(pool)`, `fromPrisma(prisma, options)` or `fromKysely(db)`, from `@nestjs/workflows/mysql` |
-| `schema` | `'nest_workflows'` | The start of its tables' names (`nest_workflows_instances`...), in the connection's database. Lowercase letters, digits and underscores, not starting with a digit, at most 40 characters |
-| `migrate` | `true`, except with `NODE_ENV=production` | Apply the pending migrations when the application starts, one statement at a time. With `false`, startup fails with a `WorkflowSchemaError` while the tables are behind |
+| `executor` | الزامی | شیوهٔ دسترسی Store به پایگاه‌داده: `fromDrizzle(db)`، `fromTypeOrm(dataSource)`، `fromMysql2(pool)`، `fromPrisma(prisma, options)` یا `fromKysely(db)` از `@nestjs/workflows/mysql` |
+| `schema` | `'nest_workflows'` | ابتدای نام جدول‌های آن (`nest_workflows_instances`...) در پایگاه‌دادهٔ اتصال. حروف کوچک، ارقام و زیرخط، بدون شروع با رقم، حداکثر 40 نویسه |
+| `migrate` | `true`، به‌جز با `NODE_ENV=production` | اعمال Migrationهای معوق هنگام شروع برنامه، هر بار یک دستور. با `false`، تا زمانی که جدول‌ها از نسخهٔ مورد نیاز عقب باشند راه‌اندازی با `WorkflowSchemaError` شکست می‌خورد |
 
-| Executor | Takes | Transaction object |
+| Executor | ورودی | شیء Transaction |
 | --- | --- | --- |
-| `fromDrizzle(db)` | A Drizzle MySQL database (`drizzle-orm/mysql2`) | The `tx` that `db.transaction()` hands its callback |
-| `fromTypeOrm(dataSource)` | A `DataSource` of type `mysql`, or its `manager` | The `EntityManager` that `dataSource.transaction()` hands its callback, or a `QueryRunner` after `startTransaction()` |
-| `fromMysql2(pool)` | A mysql2 pool, or a connection | A connection, such as one from `pool.getConnection()`, after `beginTransaction()` |
-| `fromPrisma(prisma, options)` | A Prisma client on MySQL, through `@prisma/adapter-mariadb`. `maxWait` (default `'10s'`) and `timeout` (default `'1m'`) limit the store's own transactions, `migrate()` included: raise `timeout` for it, or migrate from the command line | The transaction client that `prisma.$transaction()` hands its callback |
-| `fromKysely(db)` | A `Kysely` instance with a `MysqlDialect`. The store's statements skip its plugins | The transaction that `db.transaction().execute()` hands its callback, or a controlled transaction |
+| `fromDrizzle(db)` | یک پایگاه‌دادهٔ MySQL در Drizzle (`drizzle-orm/mysql2`) | همان شیء `tx` ارائه‌شده به Callback توسط `db.transaction()` |
+| `fromTypeOrm(dataSource)` | یک `DataSource` از نوع `mysql` یا `manager` آن | شیء `EntityManager` ارائه‌شده به Callback توسط `dataSource.transaction()`، یا یک `QueryRunner` پس از `startTransaction()` |
+| `fromMysql2(pool)` | یک mysql2 Pool یا یک اتصال | یک اتصال (مانند خروجی `pool.getConnection()`) پس از `beginTransaction()` |
+| `fromPrisma(prisma, options)` | یک Prisma Client روی MySQL از طریق `@prisma/adapter-mariadb`. گزینه‌های `maxWait` (پیش‌فرض `'10s'`) و `timeout` (پیش‌فرض `'1m'`) Transactionهای خود Store از جمله `migrate()` را محدود می‌کنند: برای آن `timeout` را افزایش دهید یا از خط فرمان Migrate کنید | همان شیء Transaction Client ارائه‌شده به Callback توسط `prisma.$transaction()` |
+| `fromKysely(db)` | یک نمونهٔ `Kysely` با `MysqlDialect`. دستورهای Store از Pluginهای آن صرف‌نظر می‌کنند | همان شیء Transaction ارائه‌شده به Callback توسط `db.transaction().execute()`، یا یک Controlled Transaction |
 
-At startup, the store checks the server and the connection: MySQL, not MariaDB; a strict `sql_mode` (`STRICT_TRANS_TABLES`, MySQL's default), without which MySQL would cut a value too long for its column; and a database, where its tables go. It counts the rows an update matched, so keep mysql2's `FOUND_ROWS` flag, which is on by default (Prisma's adapter calls it `foundRows`), and leave the `NO_BACKSLASH_ESCAPES` SQL mode off.
+هنگام راه‌اندازی، Store وضعیت Server و اتصال را بررسی می‌کند: MySQL نه MariaDB؛ یک `sql_mode` سخت‌گیرانه (`STRICT_TRANS_TABLES`، پیش‌فرض MySQL) که بدون آن MySQL مقدار بیش از حد طولانی برای ستون را برش می‌دهد؛ و وجود یک پایگاه‌داده که جدول‌هایش در آن قرار گیرند. این Store تعداد ردیف‌های تطبیق‌یافته توسط یک Update را می‌شمارد، بنابراین پرچم `FOUND_ROWS` در mysql2 را (که به‌صورت پیش‌فرض روشن است و در Adapter مربوط به Prisma نام آن `foundRows` است) روشن و حالت SQL به نام `NO_BACKSLASH_ESCAPES` را خاموش نگه دارید.
 
-Its ids, names and keys are indexed columns of bounded length, in characters:
+شناسه‌ها، نام‌ها و کلیدهای آن ستون‌های دارای Index با طول محدود برحسب نویسه هستند:
 
-| Key | At most |
+| کلید | حداکثر |
 | --- | --- |
-| An instance id, including a child's (by default `<parent id>/<workflow>#<n>`) and that of an instance a schedule starts (`<schedule id>@<time>`) | 255 |
-| A schedule id | 230 |
-| A workflow's name, a signal's name, `key` and `id`, a concurrency key, a rate-limit key | 255 |
-| A journal entry's name: a step's, a sleep's or a wait's, and those the engine adds, such as `$compensate:<step>` and `$child:<child id>` | 512 |
+| شناسهٔ یک نمونه، شامل فرزند (به‌صورت پیش‌فرض `<parent id>/<workflow>#<n>`) و نمونه‌ای که یک Schedule شروع می‌کند (`<schedule id>@<time>`) | 255 |
+| شناسهٔ یک Schedule | 230 |
+| نام یک Workflow، نام یک Signal، `key` و `id`، کلید هم‌زمانی، کلید Rate Limit | 255 |
+| نام یک ورودی Journal: مربوط به Step، Sleep یا Wait و مواردی که موتور اضافه می‌کند مانند `$compensate:<step>` و `$child:<child id>` | 512 |
 
-A longer one fails with a `RangeError` that names it, before any SQL. `migrate()` and `MySqlWorkflowStore.schemaVersion` are the PostgreSQL store's. `MySqlWorkflowStore.migrationSql()` takes the same options and returns the statements to apply in order, each once, and `MySqlWorkflowStore.migrationStatements()` takes the `schema`, `from` and `to` and returns them one per string, for a tool that runs one statement per call. A schema's own version is the highest one applied in its `<schema>_migrations` table.
+مقدار طولانی‌تر پیش از هر SQL با `RangeError` (که نام آن را ذکر می‌کند) شکست می‌خورد. `migrate()` و `MySqlWorkflowStore.schemaVersion` مانند PostgreSQL Store هستند. `MySqlWorkflowStore.migrationSql()` همان گزینه‌ها را می‌پذیرد و دستورها را برای اعمال به‌ترتیب (هر کدام یک بار) برمی‌گرداند، و `MySqlWorkflowStore.migrationStatements()` گزینه‌های `schema`، `from` و `to` را می‌گیرد و آن‌ها را یکی در هر رشته برای ابزاری که در هر فراخوانی یک دستور اجرا می‌کند برمی‌گرداند. نسخهٔ خود یک Schema بالاترین نسخهٔ اعمال‌شده در جدول `<schema>_migrations` آن است.
 
-##### Command line
+##### خط فرمان
 
-`npx @nestjs/workflows` applies either store's migrations from a deploy step or checks them in CI. It takes `--url` (default `DATABASE_URL`) and `--schema` (default `nest_workflows`). The URL picks the store: `postgres://` or `postgresql://` for PostgreSQL, which needs `pg` installed, and `mysql://` for MySQL, which needs `mysql2`.
+`npx @nestjs/workflows` Migrationهای هر یک از دو Store را در مرحلهٔ Deploy اعمال یا در CI بررسی می‌کند. گزینه‌های `--url` (پیش‌فرض `DATABASE_URL`) و `--schema` (پیش‌فرض `nest_workflows`) را می‌پذیرد. URL نوع Store را انتخاب می‌کند: `postgres://` یا `postgresql://` برای PostgreSQL (نیازمند نصب بودن `pg`) و `mysql://` برای MySQL (نیازمند نصب بودن `mysql2`).
 
-| Command | What it does |
+| دستور | عملکرد |
 | --- | --- |
-| `migrate` | Applies the pending migrations, as `migrate: true` does at startup |
-| `status` | Prints the schema's version and the one the package needs, and exits with 1 while the schema is behind |
-| `sql` | Prints the SQL of `migrationSql()`, from `--from` to `--to`, without a database: PostgreSQL's, or MySQL's with `--dialect mysql`. `--statement-breakpoints` separates the statements for drizzle-kit |
+| `migrate` | Migrationهای معوق را اعمال می‌کند، همان‌طور که `migrate: true` هنگام راه‌اندازی انجام می‌دهد |
+| `status` | نسخهٔ Schema و نسخهٔ مورد نیاز پکیج را چاپ می‌کند و تا زمانی که Schema از نسخهٔ مورد نیاز عقب باشد با کد 1 خارج می‌شود |
+| `sql` | خروجی SQL مربوط به `migrationSql()` را از `--from` تا `--to` بدون نیاز به پایگاه‌داده چاپ می‌کند: برای PostgreSQL، یا برای MySQL با `--dialect mysql`. گزینهٔ `--statement-breakpoints` دستورها را برای drizzle-kit جدا می‌کند |
 
-##### The store contract
+##### قرارداد Store
 
-`PostgresWorkflowStore` and `MySqlWorkflowStore` implement the `WorkflowStore` interface. For another database, implement it in a provider of your own. The JSDoc of each method on `WorkflowStore` says what the method must do, and which race each rule prevents.
+`PostgresWorkflowStore` و `MySqlWorkflowStore` Interface `WorkflowStore` را پیاده‌سازی می‌کنند. برای پایگاه‌دادهٔ دیگر، آن را در یک Provider اختصاصی پیاده‌سازی کنید. JSDoc هر متد روی `WorkflowStore` می‌گوید آن متد چه کاری باید انجام دهد و هر قاعده از کدام Race Condition جلوگیری می‌کند.
 
-**Registration.** The store is an ordinary singleton provider that calls `registerSource(this)` on the injectable `WorkflowStorage` in its constructor. The registry checks the shape at once, refuses a second registration unless it passes `replace: true`, and locks when `WorkflowsModule` initializes, logging the store in use. A request-scoped provider, a provider in a lazy-loaded module, or a lifecycle hook registers too late, and throws. With nothing registered, the module uses `InMemoryWorkflowStore`: a restart loses every running instance, and two processes don't share them. It can't join your transaction either, so `start()` and `signal()` with `transaction` write at once, and it logs a warning the first time. With `NODE_ENV=production`, startup fails instead, with an error that names the package's stores and the interface to implement, unless you set `allowInMemoryStorage: true` in the module options.
+**ثبت.** Store یک Singleton Provider عادی است که در Constructor خود `registerSource(this)` را روی `WorkflowStorage` قابل‌تزریق فراخوانی می‌کند. Registry بلافاصله ساختار آن را بررسی می‌کند، ثبت دوم را رد می‌کند مگر اینکه `replace: true` ارسال شده باشد، و هنگام مقداردهی اولیهٔ `WorkflowsModule` قفل می‌شود و Store مورد استفاده را Log می‌کند. یک Request-Scoped Provider، یک Provider در یک Lazy-Loaded Module یا یک Lifecycle Hook بیش از حد دیر ثبت می‌شوند و خطا پرتاب می‌کنند. بدون هیچ ثبتی، Module از `InMemoryWorkflowStore` استفاده می‌کند: راه‌اندازی مجدد تمام نمونه‌های در حال اجرا را از بین می‌برد و دو Process آن‌ها را به اشتراک نمی‌گذارند. همچنین نمی‌تواند به Transaction شما بپیوندد، بنابراین `start()` و `signal()` با گزینهٔ `transaction` بلافاصله می‌نویسند و نخستین بار هشداری Log می‌شود. با `NODE_ENV=production`، راه‌اندازی در عوض با خطایی که Storeهای پکیج و Interface مورد نیاز برای پیاده‌سازی را نام می‌برد شکست می‌خورد، مگر اینکه `allowInMemoryStorage: true` در گزینه‌های Module تنظیم کرده باشید.
 
-**Atomicity.** Workers, signals, cancels, retries, purges and schedules race each other through the store. `claim()` must never lease one instance to two workers, `write()` must write only while the worker's lease holds, and `signal()` must not slip past an instance that is suspending. So every method that changes state is one conditional statement, or one transaction with the right lock, never a read followed by a write. Two methods are optional: `createInTransaction()` and `signalInTransaction()`, which `start()` and `signal()` call with your transaction object, untouched. They must write through it, and refuse the root handle, whose writes commit on their own. On PostgreSQL, `signalInTransaction()` also refuses a transaction that isn't READ COMMITTED, whose wake-up could miss waits committed after its snapshot.
+**Atomicity.** Workerها، Signalها، لغوها، Retryها، پاک‌سازی‌ها و Scheduleها از طریق Store با یکدیگر رقابت می‌کنند. `claim()` هرگز نباید Lease یک نمونه را هم‌زمان به دو Worker بدهد، `write()` تنها باید تا زمانی که Lease مربوط به Worker برقرار است بنویسد و `signal()` نباید نمونه‌ای را که در حال ورود به حالت تعلیق است از قلم بیندازد. بنابراین هر متد تغییردهندهٔ وضعیت، یک دستور شرطی واحد یا یک Transaction با Lock مناسب است، هرگز خواندن و به دنبال آن نوشتن نیست. دو متد اختیاری هستند: `createInTransaction()` و `signalInTransaction()` که `start()` و `signal()` آن‌ها را با همان شیء Transaction شما، بدون تغییر، فراخوانی می‌کنند. این دو متد باید عملیات نوشتن را از طریق همان Transaction انجام دهند و Handle ریشه را (که نوشتن‌هایش مستقل Commit می‌شوند) رد کنند. روی PostgreSQL، `signalInTransaction()` همچنین هر Transaction با سطح Isolation غیر از READ COMMITTED را رد می‌کند، زیرا ممکن است هنگام بیدار کردن نمونه‌ها، Waitهایی را که پس از Snapshot آن Transaction Commit شده‌اند نبیند.
 
-**Test it** with the suite from `@nestjs/workflows/testing`. `workflowStoreContract()` returns the contract as test cases, races included, for any test runner. The tutorial's tests run it against `PostgresWorkflowStore` through Drizzle, and against `MySqlWorkflowStore` on MySQL, as you would against yours, with a function that returns a store on emptied tables:
+**آزمایش آن** با مجموعهٔ Test از `@nestjs/workflows/testing` انجام می‌شود. `workflowStoreContract()` قرارداد را به‌صورت موارد Test (شامل رقابت‌ها) برای هر Test Runner برمی‌گرداند. Testهای آموزش آن را روی `PostgresWorkflowStore` از طریق Drizzle و روی `MySqlWorkflowStore` روی MySQL اجرا می‌کنند، همان‌طور که شما روی Store خودتان اجرا می‌کنید، با تابعی که Store را روی جدول‌های خالی برمی‌گرداند:
 
 ```typescript
 @@filename(test/drizzle-workflow.store.spec)
@@ -1722,104 +1722,104 @@ for (const c of cases) {
 }
 ```
 
-With `concurrent: true`, the suite races claims (under limits too), signals, suspensions, children's final writes, cancels and terminates, retries, purges and schedule claims against each other: 60 signals against 60 suspensions, for example. Run it on a database server with a connection pool too, where a store without the right locks fails it. With `transaction`, a function that opens one of your transactions, the cases of the two optional methods run as well. The package's own tests run the suite against a hand-written Drizzle store, as the proof that a store written against the interface passes it.
+با `concurrent: true`، مجموعه Claimها (از جمله تحت محدودیت‌ها)، Signalها، تعلیق‌ها، نوشتن‌های نهایی فرزندان، لغوها و Terminateها، Retryها، پاک‌سازی‌ها و Claimهای Schedule را با یکدیگر به رقابت می‌اندازد: برای نمونه 60 Signal در برابر 60 تعلیق. آن را روی یک Server پایگاه‌داده با Connection Pool نیز اجرا کنید، جایی که Store بدون Lockهای مناسب در آن شکست می‌خورد. با گزینهٔ `transaction` (تابعی که یکی از Transactionهای شما را باز می‌کند)، موارد مربوط به دو متد اختیاری نیز اجرا می‌شوند. Testهای خود پکیج این مجموعه را روی یک Drizzle Store دست‌نویس اجرا می‌کنند تا نشان دهند که یک Store نوشته‌شده بر اساس همین Interface می‌تواند این Testها را با موفقیت بگذراند.
 
-Packages built on the engine, such as a job queue, take its storage-agnostic parts (clocks, retries, payload codecs, limits, the leased worker loop and schedules) from `@nestjs/workflows/core`; applications don't need it.
+پکیج‌های ساخته‌شده روی این موتور (مانند یک Job Queue) بخش‌های مستقل از ذخیره‌سازی آن (ساعت‌ها، Retryها، Payload Codecها، محدودیت‌ها، حلقهٔ Leased Worker و Scheduleها) را از `@nestjs/workflows/core` می‌گیرند؛ برنامه‌ها به آن نیازی ندارند.
 
-##### Call options
+##### گزینه‌های فراخوانی
 
-| Call | Options | Explained in |
+| فراخوانی | گزینه‌ها | توضیح در |
 | --- | --- | --- |
-| `@Workflow(name, options)` | `version` (default `1`), `timeout` (a run timeout; default none), `concurrency` (`limit`, and a `key` function for a limit per key; one of each in an array), `rateLimit` (`max`, `duration`, and a `key` function; one of each in an array), `schedules` (see the schedule options below) | [Deploy changes safely](/reliability/workflows#deploy-changes-safely), [Time out the whole workflow](/reliability/workflows#time-out-the-whole-workflow), [Limit how many run at once](/reliability/workflows#limit-how-many-run-at-once), [Run workflows on a schedule](/reliability/workflows#run-workflows-on-a-schedule) |
-| `ctx.step(name, fn, options)` | `retry`, `timeout`, `heartbeatTimeout`, `compensate`, `compensateRetry` | [Write the workflow](/reliability/workflows#write-the-workflow), [Long-running steps](/reliability/workflows#long-running-steps) |
-| `ctx.waitForSignal(name, signal, options)` | `key`, `timeout` (resolves `null` when it passes), `match` (a pure filter over the payload) | [Wait for the delivery webhook](/reliability/workflows#wait-for-the-delivery-webhook) |
-| `ctx.sleep(name, duration)` | A duration, or an object with `until` (a `Date` or epoch milliseconds) | [Sleep for a week, then ask for a review](/reliability/workflows#sleep-for-a-week-then-ask-for-a-review) |
-| `ctx.waitForAny(name, conditions)` | An object of conditions: `ctx.signalWait(signal, options)` (`key`, `match`), `ctx.timer(duration)` (a duration, or an object with `until`), or a child's handle. Resolves with the winner's `key` and `value` | [Wait for whichever comes first](/reliability/workflows#wait-for-whichever-comes-first) |
-| `ctx.startChild(workflow, input, options)`, `ctx.executeChild(workflow, input, options)` | `id` (default the parent's id, the workflow's name and a count, such as `order-71e1973d/shipment#1`), `version`, `timeout`, `parentClose` (`'cancel'`, `'terminate'` or `'abandon'`; default `'cancel'`), `priority` (default the parent's), `concurrencyKey`, `rateLimitKey` | [Start child workflows](/reliability/workflows#start-child-workflows) |
-| `ctx.setStatus(status)` | A JSON value of up to 16 KiB, or `undefined` to clear it | [Report its status](/reliability/workflows#report-its-status) |
-| `ctx.schedule` | Not a call: the `id` of the schedule and the time `at` of the occurrence that started the instance, or `null` | [Run workflows on a schedule](/reliability/workflows#run-workflows-on-a-schedule) |
-| `WorkflowClient.start(workflow, input, options)` | `id` (default a random UUID, or inside a step one derived from the step), `version` (default the highest registered), `timeout` (default the decorator's), `transaction`, `priority` (1 to 2,097,151, lower first; default none, which goes before all), `concurrencyKey`, `rateLimitKey` (instead of the keys the limits compute) | [Start it with the order](/reliability/workflows#start-it-with-the-order), [Limit how many run at once](/reliability/workflows#limit-how-many-run-at-once) |
-| `WorkflowClient.signal(signal, payload, options)` | `key`, `id` (stores a signal with the same name and id once; derived from the step inside a step), `transaction` | [Wait for the delivery webhook](/reliability/workflows#wait-for-the-delivery-webhook), [With CQRS](/reliability/workflows#with-cqrs) |
-| `WorkflowClient.startAndWait(workflow, input, options, wait)` | `start()`'s options, but not `transaction`, and `result()`'s as `wait` | [Wait for a result](/reliability/workflows#wait-for-a-result) |
-| `WorkflowClient.result(id, options)` | `timeout` (wall-clock; default none), `signal` (stops waiting when aborted) | [Wait for a result](/reliability/workflows#wait-for-a-result) |
-| `WorkflowClient.getStatus(id, options)` | `journal`, `children` | [Report its status](/reliability/workflows#report-its-status), [Start child workflows](/reliability/workflows#start-child-workflows) |
-| `WorkflowClient.cancel(id, reason)`, `terminate(id, reason)` | None | [Let customer support cancel an order](/reliability/workflows#let-customer-support-cancel-an-order), [Retry, delete or terminate](/reliability/workflows#retry-delete-or-terminate) |
-| `WorkflowClient.list(filter)` | `status` (one or a list), `workflow`, `version`, `parentId`, `scheduleId`, `limit` (default `100`), `offset` | [Deploy changes safely](/reliability/workflows#deploy-changes-safely) |
-| `WorkflowClient.retry(id, options)` | `timeout` (a new run timeout from now, or `false` for none; default the instance's) | [Retry, delete or terminate](/reliability/workflows#retry-delete-or-terminate) |
-| `WorkflowClient.delete(id, options)` | `force` (delete an unfinished instance too; default `false`) | [Retry, delete or terminate](/reliability/workflows#retry-delete-or-terminate) |
-| `WorkflowClient.purge(options)` | `olderThan` (required), `status` (default `completed`, `failed` and `cancelled`), `batchSize` (default `500`) | [Purge finished instances](/reliability/workflows#purge-finished-instances) |
-| `WorkflowClient.schedules`, or the injectable `WorkflowSchedules` | `upsert(id, options)` (the schedule options, with `workflow`, and optionally `version` and a JSON `input`), `get(id)`, `list(filter)` (`workflow`, `limit`, `offset`), `remove(id)`, `pause(id)` and `resume(id)` (neither re-encrypts the stored input), `trigger(id)` (in a process that registers the workflow, unless the schedule pins a `version`), and `preview(schedule, options)` (a schedule's id or timing; `from`, and `count`, default `10`) | [Run workflows on a schedule](/reliability/workflows#run-workflows-on-a-schedule) |
-| `@StartOn(event, options)` | `id` (required), `input` (default the event), `priority`, `concurrencyKey`, `rateLimitKey` (as `start()`'s: a value, or a function of the event, where `undefined` leaves the default) | [With CQRS](/reliability/workflows#with-cqrs) |
-| `@SignalOn(event, options)` | `signal`, `key`, `id`, `payload` (default the event) | [With CQRS](/reliability/workflows#with-cqrs) |
-| `EventBus.publish(event, context)`, `publishAll(events, context)`, an aggregate's `commit(context)` (`@nestjs/cqrs` 12.1 or later) | `transaction`, read from the dispatcher context once `WorkflowsCqrsModule` is imported | [With CQRS](/reliability/workflows#with-cqrs) |
+| `@Workflow(name, options)` | `version` (پیش‌فرض `1`)، `timeout` (Run Timeout؛ پیش‌فرض ندارد)، `concurrency` (`limit` و یک تابع `key` برای محدودیت به‌ازای هر کلید؛ یکی از هر کدام در یک آرایه)، `rateLimit` (`max`، `duration` و یک تابع `key`؛ یکی از هر کدام در یک آرایه)، `schedules` (گزینه‌های Schedule را در پایین ببینید) | [Deploy ایمن تغییرات](/reliability/workflows#deploy-ایمن-تغییرات)، [تعیین Timeout برای کل Workflow](/reliability/workflows#تعیین-timeout-برای-کل-workflow)، [محدود کردن تعداد اجراهای هم‌زمان](/reliability/workflows#محدود-کردن-تعداد-اجراهای-همزمان)، [اجرای Workflowها طبق Schedule](/reliability/workflows#اجرای-workflowها-طبق-schedule) |
+| `ctx.step(name, fn, options)` | `retry`، `timeout`، `heartbeatTimeout`، `compensate`، `compensateRetry` | [نوشتن Workflow](/reliability/workflows#نوشتن-workflow)، [Stepهای طولانی‌مدت](/reliability/workflows#stepهای-طولانیمدت) |
+| `ctx.waitForSignal(name, signal, options)` | `key`، `timeout` (در صورت گذشتن، `null` برمی‌گرداند)، `match` (یک فیلتر خالص روی Payload) | [انتظار برای Webhook تحویل](/reliability/workflows#انتظار-برای-webhook-تحویل) |
+| `ctx.sleep(name, duration)` | یک مدت‌زمان، یا شیئی با `until` (یک `Date` یا میلی‌ثانیهٔ Epoch) | [درخواست ثبت نظر پس از یک هفته انتظار](/reliability/workflows#درخواست-ثبت-نظر-پس-از-یک-هفته-انتظار) |
+| `ctx.waitForAny(name, conditions)` | شیئی از شرط‌ها: `ctx.signalWait(signal, options)` (`key`، `match`)، `ctx.timer(duration)` (مدت‌زمان یا شیئی با `until`) یا Handle یک فرزند. با `key` و `value` برنده به نتیجه می‌رسد | [انتظار برای هر کدام که زودتر رخ دهد](/reliability/workflows#انتظار-برای-هر-کدام-که-زودتر-رخ-دهد) |
+| `ctx.startChild(workflow, input, options)`، `ctx.executeChild(workflow, input, options)` | `id` (پیش‌فرض: شناسهٔ والد، نام Workflow و شمارنده، مانند `order-71e1973d/shipment#1`)، `version`، `timeout`، `parentClose` (`'cancel'`، `'terminate'` یا `'abandon'`؛ پیش‌فرض `'cancel'`)، `priority` (پیش‌فرض: اولویت والد)، `concurrencyKey`، `rateLimitKey` | [شروع Child Workflowها](/reliability/workflows#شروع-child-workflowها) |
+| `ctx.setStatus(status)` | یک مقدار JSON تا 16 KiB، یا `undefined` برای پاک کردن آن | [گزارش وضعیت آن](/reliability/workflows#گزارش-وضعیت-آن) |
+| `ctx.schedule` | فراخوانی نیست: `id` مربوط به Schedule و زمان `at` رخدادی که نمونه را شروع کرده، یا `null` | [اجرای Workflowها طبق Schedule](/reliability/workflows#اجرای-workflowها-طبق-schedule) |
+| `WorkflowClient.start(workflow, input, options)` | `id` (پیش‌فرض یک UUID تصادفی، یا درون یک Step شناسه‌ای مشتق از Step)، `version` (پیش‌فرض بالاترین نسخهٔ ثبت‌شده)، `timeout` (پیش‌فرض مقدار Decorator)، `transaction`، `priority` (1 تا 2,097,151، عدد کمتر اول؛ به‌صورت پیش‌فرض اولویتی تعیین نمی‌شود و نمونه‌های بدون اولویت پیش از همه اجرا می‌شوند)، `concurrencyKey`، `rateLimitKey` (به‌جای کلیدهایی که محدودیت‌ها محاسبه می‌کنند) | [شروع Workflow هم‌زمان با ثبت سفارش](/reliability/workflows#شروع-workflow-همزمان-با-ثبت-سفارش)، [محدود کردن تعداد اجراهای هم‌زمان](/reliability/workflows#محدود-کردن-تعداد-اجراهای-همزمان) |
+| `WorkflowClient.signal(signal, payload, options)` | `key`، `id` (یک Signal با نام و شناسهٔ یکسان را یک بار ذخیره می‌کند؛ درون یک Step از Step مشتق می‌شود)، `transaction` | [انتظار برای Webhook تحویل](/reliability/workflows#انتظار-برای-webhook-تحویل)، [همراه با CQRS](/reliability/workflows#همراه-با-cqrs) |
+| `WorkflowClient.startAndWait(workflow, input, options, wait)` | گزینه‌های `start()` به‌جز `transaction`، و گزینه‌های `result()` به‌عنوان `wait` | [انتظار برای نتیجه](/reliability/workflows#انتظار-برای-نتیجه) |
+| `WorkflowClient.result(id, options)` | `timeout` (زمان واقعی؛ پیش‌فرض ندارد)، `signal` (با Abort شدن انتظار را متوقف می‌کند) | [انتظار برای نتیجه](/reliability/workflows#انتظار-برای-نتیجه) |
+| `WorkflowClient.getStatus(id, options)` | `journal`، `children` | [گزارش وضعیت آن](/reliability/workflows#گزارش-وضعیت-آن)، [شروع Child Workflowها](/reliability/workflows#شروع-child-workflowها) |
+| `WorkflowClient.cancel(id, reason)`، `terminate(id, reason)` | ندارد | [امکان لغو سفارش برای تیم پشتیبانی](/reliability/workflows#امکان-لغو-سفارش-برای-تیم-پشتیبانی)، [Retry، حذف یا Terminate](/reliability/workflows#retry،-حذف-یا-terminate) |
+| `WorkflowClient.list(filter)` | `status` (یکی یا فهرستی از آن‌ها)، `workflow`، `version`، `parentId`، `scheduleId`، `limit` (پیش‌فرض `100`)، `offset` | [Deploy ایمن تغییرات](/reliability/workflows#deploy-ایمن-تغییرات) |
+| `WorkflowClient.retry(id, options)` | `timeout` (یک Run Timeout جدید از اکنون، یا `false` برای نداشتن آن؛ پیش‌فرض مقدار نمونه) | [Retry، حذف یا Terminate](/reliability/workflows#retry،-حذف-یا-terminate) |
+| `WorkflowClient.delete(id, options)` | `force` (حذف نمونهٔ ناتمام نیز؛ پیش‌فرض `false`) | [Retry، حذف یا Terminate](/reliability/workflows#retry،-حذف-یا-terminate) |
+| `WorkflowClient.purge(options)` | `olderThan` (الزامی)، `status` (پیش‌فرض `completed`، `failed` و `cancelled`)، `batchSize` (پیش‌فرض `500`) | [پاک‌سازی نمونه‌های تمام‌شده](/reliability/workflows#پاکسازی-نمونههای-تمامشده) |
+| `WorkflowClient.schedules`، یا `WorkflowSchedules` قابل‌تزریق | `upsert(id, options)` (گزینه‌های Schedule همراه با `workflow` و به‌طور اختیاری `version` و یک `input` از نوع JSON)، `get(id)`، `list(filter)` (`workflow`، `limit`، `offset`)، `remove(id)`، `pause(id)` و `resume(id)` (هیچ‌کدام ورودی ذخیره‌شده را دوباره رمزنگاری نمی‌کنند)، `trigger(id)` (در هر Process که Workflow را ثبت کرده باشد، مگر اینکه Schedule یک `version` را ثابت کرده باشد) و `preview(schedule, options)` (شناسه یا زمان‌بندی یک Schedule؛ `from` و `count` با پیش‌فرض `10`) | [اجرای Workflowها طبق Schedule](/reliability/workflows#اجرای-workflowها-طبق-schedule) |
+| `@StartOn(event, options)` | `id` (الزامی)، `input` (پیش‌فرض خود رویداد)، `priority`، `concurrencyKey`، `rateLimitKey` (مانند `start()`: یک مقدار یا تابعی از رویداد که در آن `undefined` پیش‌فرض را نگه می‌دارد) | [همراه با CQRS](/reliability/workflows#همراه-با-cqrs) |
+| `@SignalOn(event, options)` | `signal`، `key`، `id`، `payload` (پیش‌فرض خود رویداد) | [همراه با CQRS](/reliability/workflows#همراه-با-cqrs) |
+| `EventBus.publish(event, context)`، `publishAll(events, context)`، `commit(context)` یک Aggregate (`@nestjs/cqrs` 12.1 یا بالاتر) | `transaction`، که پس از Import شدن `WorkflowsCqrsModule` از Dispatcher Context خوانده می‌شود | [همراه با CQRS](/reliability/workflows#همراه-با-cqrs) |
 
-A step's function receives `idempotencyKey`, `attempt`, `signal`, `progress` and `heartbeat()`; a compensation receives the same, plus the reason the workflow is being undone.
+تابع یک Step مقادیر `idempotencyKey`، `attempt`، `signal`، `progress` و `heartbeat()` را دریافت می‌کند؛ یک Compensation همین مقادیر را به‌علاوهٔ دلیل برگرداندن Workflow دریافت می‌کند.
 
-A schedule, declared in `@Workflow()` or saved with `upsert()`, takes these options:
+یک Schedule (تعریف‌شده در `@Workflow()` یا ذخیره‌شده با `upsert()`) این گزینه‌ها را می‌پذیرد:
 
-| Option | Default | Meaning |
+| گزینه | پیش‌فرض | معنا |
 | --- | --- | --- |
-| `id` | Required in `@Workflow()` | Unique across the application: letters, digits, `.`, `:`, `_` and `-`. `upsert()` takes it as its first argument |
-| `cron`, `every`, `rrule` | One of the three is required | A cron expression of 5 fields, or 6 with the seconds first; an interval of at least a second, counted from `startAt`; or an RFC 5545 recurrence rule |
-| `tz` | `'UTC'` | The IANA time zone of `cron` and `rrule`. Not with `every` |
-| `startAt`, `endAt` | None | No occurrence before `startAt`, or after `endAt` |
-| `limit` | None | How many occurrences it starts before it ends |
-| `missed` | `'skip'` | Occurrences no worker was up to start: `'skip'`, `'once'` or `'all'` |
-| `overlap` | `'skip'` | An occurrence due while an instance it started is unfinished: `'skip'`, `'allow'`, `'cancel-previous'` or `'buffer-one'` |
-| `priority` | None | The priority of the instances it starts |
-| `input` | None | The instances' input: a JSON value, or in `@Workflow()` a function of the occurrence |
+| `id` | در `@Workflow()` الزامی است | در سطح کل برنامه یکتا: حروف، ارقام، `.`، `:`، `_` و `-`. `upsert()` آن را به‌عنوان نخستین آرگومان می‌گیرد |
+| `cron`، `every`، `rrule` | یکی از این سه الزامی است | یک عبارت Cron با 5 Field یا 6 Field با ثانیه در ابتدا؛ یک بازهٔ دست‌کم یک ثانیه‌ای محاسبه‌شده از `startAt`؛ یا یک قاعدهٔ تکرار RFC 5545 |
+| `tz` | `'UTC'` | منطقهٔ زمانی IANA برای `cron` و `rrule`. با `every` مجاز نیست |
+| `startAt`، `endAt` | ندارد | هیچ رخدادی پیش از `startAt` یا پس از `endAt` اجرا نمی‌شود |
+| `limit` | ندارد | تعداد رخدادهایی که پیش از پایان شروع می‌کند |
+| `missed` | `'skip'` | رخدادهایی که هیچ Worker برای شروعشان فعال نبوده: `'skip'`، `'once'` یا `'all'` |
+| `overlap` | `'skip'` | رخدادی که در حین ناتمام بودن نمونه‌ای از همین Schedule سررسید شود: `'skip'`، `'allow'`، `'cancel-previous'` یا `'buffer-one'` |
+| `priority` | ندارد | اولویت نمونه‌هایی که شروع می‌کند |
+| `input` | ندارد | ورودی نمونه‌ها: یک مقدار JSON، یا در `@Workflow()` تابعی از رخداد |
 
-##### Events
+##### رویدادها
 
-`WorkflowEvents.events$` emits each event, and publishes it on the `nestjs:workflows:<type>` diagnostics channel, for example `nestjs:workflows:step-failed`. Every payload has `type`, `id` (the instance), `workflow`, `version` and `at` (the engine's time, in milliseconds).
+`WorkflowEvents.events$` هر رویداد را Emit می‌کند و آن را روی Diagnostics Channel به نام `nestjs:workflows:<type>` (برای نمونه `nestjs:workflows:step-failed`) نیز منتشر می‌کند. هر Payload دارای `type`، `id` (شناسهٔ نمونه)، `workflow`، `version` و `at` (زمان موتور به میلی‌ثانیه) است.
 
-| Event | Other fields | When |
+| رویداد | سایر Fieldها | زمان وقوع |
 | --- | --- | --- |
-| `workflow-started` | None | The first execution of an instance began |
-| `workflow-resumed` | `run` | A later execution began: after a wait, a sleep, a retry or a crash |
-| `workflow-suspended` | `wakeAt`, `waits` | An execution parked the instance |
-| `step-completed` | `step`, `attempt`, `durationMs` | A step attempt succeeded |
-| `step-failed` | `step`, `attempt`, `error`, `retryAt` | A step attempt failed; `retryAt` is `null` when the step gave up |
-| `signal-received` | `wait`, `signal`, `signalId` | A wait took a signal |
-| `signal-timed-out` | `wait`, `signal` | A wait's deadline passed without a matching signal |
-| `workflow-compensating` | `error` | The instance failed or was cancelled, and starts undoing |
-| `step-compensated` | `step`, `attempt` | A step's compensation completed |
-| `workflow-completed` | `output` | The instance completed |
-| `workflow-failed` | `error` | The instance failed, after its compensations ran |
-| `workflow-cancelled` | `error` | The instance was cancelled, after its compensations ran; `error.message` is the reason |
-| `workflow-compensation-failed` | `error` | A compensation gave up halfway. Needs a person |
-| `journal-large` | `entries`, `bytes` | The journal reached `journal.warnEntries` or `journal.warnBytes`; once per instance |
-| `workflow-retried` | `from`, `error` | `retry()` reopened a `failed` or `compensation_failed` instance; `error` is the one it had |
-| `workflow-deleted` | `status` | `delete()` removed an instance; `status` is the one it had |
-| `custom-status` | `status` | A write changed the instance's custom status |
-| `child-started` | `child`, `childWorkflow`, `childVersion` | The instance started a child |
-| `schedule-skipped` | `reason` (`'missed'` or `'overlap'`), `from`, `to` | A schedule passed over occurrences. Its `id` is the schedule's |
+| `workflow-started` | ندارد | نخستین اجرای یک نمونه آغاز شد |
+| `workflow-resumed` | `run` | یک اجرای بعدی آغاز شد: پس از Wait، Sleep، Retry یا Crash |
+| `workflow-suspended` | `wakeAt`، `waits` | یک اجرا نمونه را متوقف کرد |
+| `step-completed` | `step`، `attempt`، `durationMs` | تلاش یک Step موفق شد |
+| `step-failed` | `step`، `attempt`، `error`، `retryAt` | تلاش یک Step شکست خورد؛ وقتی Step دست بکشد `retryAt` برابر `null` است |
+| `signal-received` | `wait`، `signal`، `signalId` | یک Wait، Signal دریافت کرد |
+| `signal-timed-out` | `wait`، `signal` | مهلت یک Wait بدون Signal منطبق سپری شد |
+| `workflow-compensating` | `error` | نمونه شکست خورد یا لغو شد و عملیات جبرانی را آغاز می‌کند |
+| `step-compensated` | `step`، `attempt` | Compensation یک Step تکمیل شد |
+| `workflow-completed` | `output` | نمونه تکمیل شد |
+| `workflow-failed` | `error` | نمونه پس از اجرای Compensationهای خود شکست خورد |
+| `workflow-cancelled` | `error` | نمونه پس از اجرای Compensationهای خود لغو شد؛ `error.message` دلیل آن است |
+| `workflow-compensation-failed` | `error` | یک Compensation در نیمه‌راه متوقف شد. به بررسی انسانی نیاز دارد |
+| `journal-large` | `entries`، `bytes` | Journal به `journal.warnEntries` یا `journal.warnBytes` رسید؛ یک بار به‌ازای هر نمونه |
+| `workflow-retried` | `from`، `error` | `retry()` یک نمونهٔ `failed` یا `compensation_failed` را دوباره باز کرد؛ `error` خطایی است که داشت |
+| `workflow-deleted` | `status` | `delete()` یک نمونه را حذف کرد؛ `status` وضعیتی است که داشت |
+| `custom-status` | `status` | یک نوشتن وضعیت سفارشی نمونه را تغییر داد |
+| `child-started` | `child`، `childWorkflow`، `childVersion` | نمونه یک فرزند شروع کرد |
+| `schedule-skipped` | `reason` (`'missed'` یا `'overlap'`)، `from`، `to` | یک Schedule از رخدادهایی عبور کرد. `id` آن شناسهٔ Schedule است |
 
-An instance maps onto one trace, whichever processes run it over its days or weeks, so key the trace by the instance `id`. The instance is the root span, from `workflow-started` to its final event (`workflow-completed`, `workflow-failed`, `workflow-cancelled` or `workflow-compensation-failed`). Each execution is a child span, from `workflow-started` or `workflow-resumed` to `workflow-suspended` or the final event. Each step attempt is a span inside it that ends at `step-completed`, whose `durationMs` gives its start, or at `step-failed`. The other events are events on the execution's span. Tracing tools subscribe to the diagnostics channels, so this needs no code in your application.
+هر نمونه روی یک Trace نگاشت می‌شود، فارغ از اینکه کدام Processها در طول روزها یا هفته‌ها آن را اجرا کنند؛ بنابراین Trace را بر اساس `id` نمونه کلیدگذاری کنید. نمونه همان Root Span از `workflow-started` تا رویداد نهایی آن (`workflow-completed`، `workflow-failed`، `workflow-cancelled` یا `workflow-compensation-failed`) است. هر اجرا یک Child Span از `workflow-started` یا `workflow-resumed` تا `workflow-suspended` یا رویداد نهایی است. هر تلاش Step یک Span درون آن است که در `step-completed` (که زمان شروعش را می‌توان از روی `durationMs` محاسبه کرد) یا در `step-failed` پایان می‌یابد. سایر رویدادها، Eventهایی روی Span اجرا هستند. ابزارهای Tracing در Diagnostics Channelها مشترک می‌شوند، بنابراین این کار نیازی به هیچ کدی در برنامهٔ شما ندارد.
 
-##### Errors
+##### خطاها
 
-The package's errors extend `WorkflowError`, except the two that are control flow or yours to throw. The ones found on a failed instance are there by name, in its `error`.
+خطاهای پکیج از `WorkflowError` ارث می‌برند، به‌جز دو موردی که جریان کنترل هستند یا خودتان آن‌ها را پرتاب می‌کنید. مواردی که روی یک نمونهٔ ناموفق دیده می‌شوند با نام خود در `error` آن قرار دارند.
 
-| Error | HTTP status | Raised when |
+| خطا | HTTP Status | زمان پرتاب |
 | --- | --- | --- |
-| `WorkflowIdConflictError` | `409` | `start()` with an existing id, but a different workflow or input, `signal()` with an `id` already used for the same signal with another key, or `startChild()` with an id that another workflow, parent or input uses |
-| `WorkflowNotFoundError` | `404` | `cancel()`, `terminate()`, `retry()`, `delete()` or `result()` of an unknown id, a schedule method with an unknown schedule id, or `start()` or a schedule's `trigger()` of a workflow this application can't resolve |
-| `WorkflowStateError` | `409` | `retry()` of an instance that isn't `failed` or `compensation_failed`, or whose compensations ran; `delete()` of an unfinished instance without `force`; either racing another change to the instance; `upsert()` or `remove()` of a declared schedule |
-| `NonRetryableStepError` | None | You throw it from a step to fail the step without retrying |
-| `StepFailedError` | None | Inside `run()`, a step gave up; `step`, `attempts`, and the original error's name and message as `cause` |
-| `StepTimeoutError` | None | A step attempt ran past its `timeout` or `heartbeatTimeout`. Retried |
-| `WorkflowFailedError` | None | `ctx.fail()` failed the instance. Also what `result()` and `startAndWait()` reject with for an instance that ended without completing, with its `instanceId`, its `status` and its error as `cause` |
-| `ChildWorkflowFailedError` | None | A child failed, was cancelled or was terminated: what `ctx.executeChild()` and a child's `result()` throw in the parent, with the child's `workflow`, `instanceId`, `status` and error as `cause`. Extends `WorkflowFailedError` |
-| `WorkflowResultTimeoutError` | None | `result()` or `startAndWait()` waited past its `timeout`, with the `instanceId` and `timeoutMs`. The instance keeps running |
-| `WorkflowDefinitionError` | None | A name used twice in one run, or a `ctx` call inside a step. The instance fails without compensation |
-| `WorkflowNonDeterminismError` | None | A deploy renamed, removed or reordered steps that running instances journaled. Extends `WorkflowDefinitionError`. [Deploy changes safely](/reliability/workflows#deploy-changes-safely) |
-| `WorkflowInterrupt` | None | The engine's control flow (a suspension, a cancel). Rethrow it; `isWorkflowInterrupt()` identifies it |
-| `WorkflowTimeoutError` | None | Only by name, on an instance that ran past its run timeout: it compensated and failed |
-| `WorkflowCancelledError` | None | Only by name, on a cancelled instance: its message is the reason |
-| `WorkflowTerminatedError` | None | Only by name, on a terminated instance, which ends as `cancelled`: its message is the reason |
-| `WorkflowDeletedError` | None | Only by name, as the cause of a parent's `ChildWorkflowFailedError`, when `delete()` with `force` removed the child before it ended |
-| `WorkflowJournalLimitError` | None | Only by name, on an instance whose journal reached `journal.maxEntries` or `journal.maxBytes`: it compensated and failed |
-| `WorkflowSchemaError` | None | The schema of `PostgresWorkflowStore` or `MySqlWorkflowStore` is behind the package's migrations while `migrate` is off, or applying them failed (`cause`; on MySQL, the message names the statement where the next run resumes): startup and every call fail until it's fixed. With the `schema`, its `version` and the `requiredVersion`. From `@nestjs/workflows/postgres` and `@nestjs/workflows/mysql` |
+| `WorkflowIdConflictError` | `409` | `start()` با یک شناسهٔ موجود اما Workflow یا ورودی متفاوت، `signal()` با یک `id` که پیش‌تر برای همان Signal با کلید دیگر استفاده شده، یا `startChild()` با شناسه‌ای که Workflow، والد یا ورودی دیگری از آن استفاده می‌کند |
+| `WorkflowNotFoundError` | `404` | `cancel()`، `terminate()`، `retry()`، `delete()` یا `result()` برای یک شناسهٔ ناشناخته، یک متد مربوط به Schedule با شناسهٔ Schedule ناشناخته، یا `start()` یا `trigger()` یک Schedule برای هر Workflow که این برنامه نتواند آن را Resolve کند |
+| `WorkflowStateError` | `409` | `retry()` روی نمونه‌ای که `failed` یا `compensation_failed` نیست یا Compensationهای آن اجرا شده‌اند؛ `delete()` روی نمونهٔ ناتمام بدون `force`؛ رقابت هر کدام با تغییر دیگر روی نمونه؛ `upsert()` یا `remove()` روی یک Schedule تعریف‌شده در کد |
+| `NonRetryableStepError` | ندارد | خودتان آن را از یک Step پرتاب می‌کنید تا Step بدون تلاش مجدد شکست بخورد |
+| `StepFailedError` | ندارد | درون `run()`، تلاش‌های یک Step بدون موفقیت پایان یافته‌اند؛ شامل `step`، `attempts` و نام و پیام خطای اصلی در `cause` |
+| `StepTimeoutError` | ندارد | تلاش یک Step از `timeout` یا `heartbeatTimeout` خود گذشت. دوباره تلاش می‌شود |
+| `WorkflowFailedError` | ندارد | `ctx.fail()` نمونه را به شکست کشاند. همچنین خطایی که `result()` و `startAndWait()` برای نمونه‌ای که بدون تکمیل پایان یافته با آن رد می‌شوند، شامل `instanceId`، `status` و خطای آن در `cause` |
+| `ChildWorkflowFailedError` | ندارد | یک فرزند شکست خورده، لغو یا Terminate شده است: خطایی که `ctx.executeChild()` و `result()` یک فرزند در والد پرتاب می‌کنند، شامل `workflow`، `instanceId`، `status` و خطای فرزند در `cause`. از `WorkflowFailedError` ارث می‌برد |
+| `WorkflowResultTimeoutError` | ندارد | `result()` یا `startAndWait()` بیش از `timeout` خود منتظر ماند، شامل `instanceId` و `timeoutMs`. نمونه به اجرا ادامه می‌دهد |
+| `WorkflowDefinitionError` | ندارد | استفادهٔ دو بار از یک نام در یک اجرا، یا فراخوانی `ctx` درون یک Step. نمونه بدون Compensation شکست می‌خورد |
+| `WorkflowNonDeterminismError` | ندارد | یک Deploy Stepهایی را که نمونه‌های در حال اجرا در Journal ثبت کرده‌اند تغییر نام داده، حذف یا جابه‌جا کرده است. از `WorkflowDefinitionError` ارث می‌برد. [Deploy ایمن تغییرات](/reliability/workflows#deploy-ایمن-تغییرات) |
+| `WorkflowInterrupt` | ندارد | جریان کنترل موتور (یک تعلیق یا یک لغو). آن را دوباره پرتاب کنید؛ `isWorkflowInterrupt()` آن را شناسایی می‌کند |
+| `WorkflowTimeoutError` | ندارد | تنها با نام، روی نمونه‌ای که از Run Timeout خود گذشته: Compensation اجرا کرده و شکست خورده است |
+| `WorkflowCancelledError` | ندارد | تنها با نام، روی یک نمونهٔ لغوشده: پیام آن دلیل لغو است |
+| `WorkflowTerminatedError` | ندارد | تنها با نام، روی یک نمونهٔ Terminate شده که به‌صورت `cancelled` پایان می‌یابد: پیام آن دلیل است |
+| `WorkflowDeletedError` | ندارد | تنها با نام، به‌عنوان علت خطای `ChildWorkflowFailedError` در والد، وقتی `delete()` با `force` فرزند را پیش از پایانش حذف کرده است |
+| `WorkflowJournalLimitError` | ندارد | تنها با نام، روی نمونه‌ای که Journal آن به `journal.maxEntries` یا `journal.maxBytes` رسیده: Compensation اجرا کرده و شکست خورده است |
+| `WorkflowSchemaError` | ندارد | Schema مربوط به `PostgresWorkflowStore` یا `MySqlWorkflowStore` درحالی‌که `migrate` خاموش است از Migrationهای پکیج عقب است، یا اعمال آن‌ها شکست خورده (`cause`؛ در MySQL، پیام خطا نام دستوری را ذکر می‌کند که اجرای بعدی از آنجا ادامه می‌یابد): راه‌اندازی و هر فراخوانی تا رفع آن شکست می‌خورند. شامل `schema`، `version` و `requiredVersion`. از `@nestjs/workflows/postgres` و `@nestjs/workflows/mysql` |
 
-`MySqlWorkflowStore` also rejects an id, name or key longer than its column with a `RangeError`, before any SQL ([MySQL store](/reliability/workflows#mysql-store)). A deadlock in your transaction reaches you as MySQL's error 1213, which the store doesn't retry, since it rolled back your writes too.
+`MySqlWorkflowStore` همچنین هر شناسه، نام یا کلید طولانی‌تر از ستونش را پیش از هر SQL با `RangeError` رد می‌کند ([MySQL Store](/reliability/workflows#mysql-store)). اگر در Transaction شما Deadlock رخ دهد، خطای 1213 از MySQL به کد شما می‌رسد. Store این Transaction را دوباره اجرا نمی‌کند، زیرا عملیات نوشتن شما هم Rollback شده‌اند.
