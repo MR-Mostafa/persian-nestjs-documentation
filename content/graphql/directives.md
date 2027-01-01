@@ -1,16 +1,16 @@
-### Directives
+### Directiveها
 
-A directive can be attached to a field or fragment inclusion, and can affect execution of the query in any way the server desires (see [directives](https://graphql.org/learn/queries/#directives) in the GraphQL documentation). The GraphQL specification provides several default directives:
+یک Directive می‌تواند به یک Field یا محل درج Fragment متصل شود و اجرای Query را به هر شکلی که Server بخواهد تحت تأثیر قرار دهد (بخش [Directiveها](https://graphql.org/learn/queries/#directives) را در مستندات GraphQL ببینید). مشخصات GraphQL چند Directive پیش‌فرض ارائه می‌دهد:
 
-- `@include(if: Boolean)`: include this field in the result only if the argument is `true`
-- `@skip(if: Boolean)`: skip this field if the argument is `true`
-- `@deprecated(reason: String)`: mark the field as deprecated, with a message
+- `@include(if: Boolean)`: این Field را تنها در صورتی در نتیجه می‌گنجاند که آرگومان `true` باشد
+- `@skip(if: Boolean)`: اگر آرگومان `true` باشد، از این Field صرف‌نظر می‌کند
+- `@deprecated(reason: String)`: این Field را همراه با یک پیام به‌عنوان منسوخ‌شده علامت‌گذاری می‌کند
 
-A directive is an identifier preceded by an `@` character, optionally followed by a list of named arguments. Directives can appear after almost any element in the GraphQL query and schema languages.
+Directive شناسه‌ای است که پیش از آن نویسهٔ `@` قرار می‌گیرد و به‌صورت اختیاری فهرستی از آرگومان‌های نام‌دار به دنبال آن می‌آید. Directiveها می‌توانند تقریباً پس از هر عنصری در زبان‌های Query و Schema در GraphQL ظاهر شوند.
 
-#### Custom directives
+#### Directiveهای سفارشی
 
-To define what happens when Apollo or Mercurius encounters your directive, create a transformer function. This function uses the `mapSchema` function to iterate through locations in your schema (field definitions, type definitions, etc.) and apply the corresponding transformations.
+برای تعریف اینکه هنگام برخورد Apollo یا Mercurius با Directive شما چه اتفاقی بیفتد، یک Transformer Function ایجاد کنید. این Function از `mapSchema` استفاده می‌کند تا بخش‌های مختلف Schema شما (Field Definitionها، Type Definitionها و غیره) را پیمایش کند و تبدیل‌های متناظر را اعمال کند.
 
 ```typescript
 import { getDirective, MapperKind, mapSchema } from '@graphql-tools/utils';
@@ -47,7 +47,7 @@ export function upperDirectiveTransformer(
 }
 ```
 
-Next, apply the `upperDirectiveTransformer` function in the `GraphQLModule#forRoot()` method using the `transformSchema` option:
+سپس، Function `upperDirectiveTransformer` را در متد `GraphQLModule#forRoot()` با استفاده از گزینهٔ `transformSchema` اعمال کنید:
 
 ```typescript
 GraphQLModule.forRoot({
@@ -56,11 +56,11 @@ GraphQLModule.forRoot({
 });
 ```
 
-Once registered, the `@upper` directive can be used in your schema. How you apply the directive depends on the approach you use (code first or schema first).
+پس از ثبت، می‌توان از Directive `@upper` در Schema استفاده کرد. نحوهٔ اعمال Directive به رویکردی بستگی دارد که از آن استفاده می‌کنید (Code First یا Schema First).
 
-#### Code first
+#### Code First
 
-In the code first approach, use the `@Directive()` decorator to apply the directive:
+در رویکرد Code First، برای اعمال Directive از Decorator `@Directive()` استفاده کنید:
 
 ```typescript
 @Directive('@upper')
@@ -68,9 +68,9 @@ In the code first approach, use the `@Directive()` decorator to apply the direct
 title: string;
 ```
 
-> info **Hint** The `@Directive()` decorator is exported from the `@nestjs/graphql` package.
+> info **نکته** Decorator `@Directive()` از پکیج `@nestjs/graphql` Export می‌شود.
 
-Directives can be applied to fields, field resolvers, input and object types, as well as queries, mutations, and subscriptions. The following example applies a directive at the query handler level:
+Directiveها می‌توانند روی Fieldها، Field Resolverها، Input Typeها و Object Typeها، و همچنین Queryها، Mutationها و Subscriptionها اعمال شوند. مثال زیر یک Directive را در سطح Query Handler اعمال می‌کند:
 
 ```typescript
 @Directive('@deprecated(reason: "This query will be removed in the next version")')
@@ -80,9 +80,9 @@ async getAuthor(@Args({ name: 'id', type: () => Int }) id: number) {
 }
 ```
 
-> warning **Warning** Directives applied through the `@Directive()` decorator are not reflected in the generated schema definition file.
+> warning **هشدار** Directiveهایی که از طریق Decorator `@Directive()` اعمال می‌شوند، در فایل تولیدشدهٔ Schema Definition منعکس نمی‌شوند.
 
-Lastly, declare the directives in the `GraphQLModule` configuration:
+در پایان، Directiveها را در پیکربندی `GraphQLModule` تعریف کنید:
 
 ```typescript
 GraphQLModule.forRoot({
@@ -99,11 +99,11 @@ GraphQLModule.forRoot({
 }),
 ```
 
-> info **Hint** Both `GraphQLDirective` and `DirectiveLocation` are exported from the `graphql` package.
+> info **نکته** `GraphQLDirective` و `DirectiveLocation` هر دو از پکیج `graphql` Export می‌شوند.
 
-#### Schema first
+#### Schema First
 
-In the schema first approach, apply directives directly in SDL:
+در رویکرد Schema First، Directiveها را مستقیماً در SDL اعمال کنید:
 
 ```graphql
 directive @upper on FIELD_DEFINITION

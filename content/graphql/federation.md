@@ -1,29 +1,29 @@
 ### Federation
 
-Federation lets you split a monolithic GraphQL server into independent microservices. It consists of two components: a gateway and one or more federated microservices. Each microservice holds part of the schema, and the gateway merges the schemas into a single schema that clients consume.
+Federation به شما اجازه می‌دهد یک GraphQL Server از نوع Monolithic را به Microserviceهای مستقل تقسیم کنید. این معماری از دو جزء تشکیل شده است: یک Gateway و یک یا چند Microservice مبتنی بر Federation. هر Microservice بخشی از Schema را نگه می‌دارد و Gateway این Schemaها را در یک Schema واحد ادغام می‌کند که Clientها از آن استفاده می‌کنند.
 
-As described in [Apollo's introduction to federation](https://blog.apollographql.com/apollo-federation-f260cf525d21), federation is designed around these core principles:
+همان‌طور که در [معرفی Federation توسط Apollo](https://blog.apollographql.com/apollo-federation-f260cf525d21) توضیح داده شده است، Federation بر پایهٔ اصول کلیدی زیر طراحی شده است:
 
-- Building a graph should be **declarative.** With federation, you compose a graph declaratively from within your schema instead of writing imperative schema stitching code.
-- Code should be separated by **concern**, not by types. Often no single team controls every aspect of an important type like a User or Product, so the definition of these types should be distributed across teams and codebases, rather than centralized.
-- The graph should be simple for clients to consume. Together, federated services can form a complete, product-focused graph that accurately reflects how it's being consumed on the client.
-- It's just **GraphQL**, using only spec-compliant features of the language. Any language, not just JavaScript, can implement federation.
+- ساخت یک Graph باید **Declarative** باشد. با Federation، یک Graph را به‌جای نوشتن کد Imperative برای Schema Stitching، به‌صورت Declarative از درون Schema خود ترکیب می‌کنید.
+- کد باید بر اساس **Concern** تفکیک شود، نه بر اساس Typeها. اغلب هیچ تیمی به‌تنهایی همهٔ جنبه‌های یک Type مهم مانند User یا Product را کنترل نمی‌کند؛ بنابراین تعریف این Typeها باید به‌جای متمرکز شدن، میان تیم‌ها و Codebaseها توزیع شود.
+- استفاده از Graph باید برای Clientها ساده باشد. Serviceهای مبتنی بر Federation در کنار هم می‌توانند یک Graph کامل و محصول‌محور تشکیل دهند که دقیقاً نحوهٔ مصرف آن در سمت Client را بازتاب می‌دهد.
+- این صرفاً **GraphQL** است و تنها از ویژگی‌های مطابق با مشخصات این زبان استفاده می‌کند. هر زبانی، نه فقط JavaScript، می‌تواند Federation را پیاده‌سازی کند.
 
-> info **Hint** Subgraphs built with `ApolloFederationDriver` or `MercuriusFederationDriver` support subscriptions (with the `subscriptions` option for Apollo, or `subscription: true` for Mercurius). The Apollo Gateway (`ApolloGatewayDriver`) does not forward subscriptions to subgraphs, so to expose them through a single federated endpoint, use a router that supports federated subscriptions, such as Apollo Router, or the Mercurius gateway (set `subscription: true` on the gateway and `wsUrl` for each service).
+> info **نکته** Subgraphهایی که با `ApolloFederationDriver` یا `MercuriusFederationDriver` ساخته شده‌اند از Subscriptionها پشتیبانی می‌کنند (با گزینهٔ `subscriptions` برای Apollo، یا `subscription: true` برای Mercurius). Apollo Gateway (`ApolloGatewayDriver`)، Subscriptionها را به Subgraphها Forward نمی‌کند؛ بنابراین برای ارائهٔ آن‌ها از طریق یک Endpoint واحد مبتنی بر Federation، از یک Router دارای پشتیبانی از Federated Subscriptionها مانند Apollo Router یا از Mercurius Gateway (با تنظیم `subscription: true` روی Gateway و `wsUrl` برای هر Service) استفاده کنید.
 
-In the following sections, we'll set up a demo application that consists of a gateway and two federated endpoints: a Users service and a Posts service.
+در بخش‌های زیر، یک برنامهٔ نمونه راه‌اندازی می‌کنیم که از یک Gateway و دو Endpoint مبتنی بر Federation تشکیل شده است: یک Users Service و یک Posts Service.
 
-#### Federation with Apollo
+#### Federation با Apollo
 
-Start by installing the required dependencies:
+با نصب وابستگی‌های مورد نیاز شروع کنید:
 
 ```bash
 $ npm install --save @apollo/subgraph
 ```
 
-#### Schema first
+#### Schema First
 
-The Users service provides a simple schema. The `@key` directive tells the Apollo query planner that a particular instance of `User` can be fetched by its `id`. Also note that the schema extends the `Query` type.
+Users Service یک Schema ساده ارائه می‌دهد. Directive `@key` به Query Planner در Apollo می‌گوید که یک Instance مشخص از `User` را می‌توان با `id` آن واکشی کرد. همچنین توجه کنید که این Schema، Type `Query` را گسترش می‌دهد.
 
 ```graphql
 type User @key(fields: "id") {
@@ -36,7 +36,7 @@ extend type Query {
 }
 ```
 
-The resolver provides one additional method named `resolveReference()`. The Apollo gateway calls this method whenever a related resource requires a `User` instance. You'll see an example of this in the Posts service later. The method must be annotated with the `@ResolveReference()` decorator.
+Resolver یک متد اضافی به نام `resolveReference()` فراهم می‌کند. Apollo Gateway هر زمان که یک منبع مرتبط به یک Instance از `User` نیاز داشته باشد این متد را فراخوانی می‌کند. مثالی از این مورد را در ادامه در Posts Service خواهید دید. این متد باید با Decorator `@ResolveReference()` نشانه‌گذاری شود.
 
 ```typescript
 import { Args, Query, Resolver, ResolveReference } from '@nestjs/graphql';
@@ -58,7 +58,7 @@ export class UsersResolver {
 }
 ```
 
-Finally, wire everything up by registering the `GraphQLModule` with the `ApolloFederationDriver` driver in the configuration object:
+در پایان، همه‌چیز را با ثبت `GraphQLModule` همراه با Driver `ApolloFederationDriver` در Object پیکربندی به هم متصل کنید:
 
 ```typescript
 import {
@@ -81,9 +81,9 @@ import { UsersResolver } from './users.resolver.js';
 export class AppModule {}
 ```
 
-#### Code first
+#### Code First
 
-Start by adding some extra decorators to the `User` entity:
+با افزودن چند Decorator اضافی به Entity `User` شروع کنید:
 
 ```ts
 import { Directive, Field, ID, ObjectType } from '@nestjs/graphql';
@@ -99,7 +99,7 @@ export class User {
 }
 ```
 
-The resolver provides one additional method named `resolveReference()`. The Apollo gateway calls this method whenever a related resource requires a `User` instance. You'll see an example of this in the Posts service later. The method must be annotated with the `@ResolveReference()` decorator.
+Resolver یک متد اضافی به نام `resolveReference()` فراهم می‌کند. Apollo Gateway هر زمان که یک منبع مرتبط به یک Instance از `User` نیاز داشته باشد این متد را فراخوانی می‌کند. مثالی از این مورد را در ادامه در Posts Service خواهید دید. این متد باید با Decorator `@ResolveReference()` نشانه‌گذاری شود.
 
 ```ts
 import { Args, Query, Resolver, ResolveReference } from '@nestjs/graphql';
@@ -122,7 +122,7 @@ export class UsersResolver {
 }
 ```
 
-Finally, wire everything up by registering the `GraphQLModule` with the `ApolloFederationDriver` driver in the configuration object:
+در پایان، همه‌چیز را با ثبت `GraphQLModule` همراه با Driver `ApolloFederationDriver` در Object پیکربندی به هم متصل کنید:
 
 ```typescript
 import {
@@ -146,15 +146,15 @@ import { UsersService } from './users.service.js'; // Not included in this examp
 export class AppModule {}
 ```
 
-Working examples are available for the [code first](https://github.com/nestjs/nest/tree/master/sample/31-graphql-federation-code-first/users-application) and [schema first](https://github.com/nestjs/nest/tree/master/sample/32-graphql-federation-schema-first/users-application) approaches.
+مثال‌های اجرایی برای هر دو رویکرد [Code First](https://github.com/nestjs/nest/tree/master/sample/31-graphql-federation-code-first/users-application) و [Schema First](https://github.com/nestjs/nest/tree/master/sample/32-graphql-federation-schema-first/users-application) در دسترس هستند.
 
-#### Federated example: Posts
+#### مثال Federation: پست‌ها
 
-The Posts service serves aggregated posts through the `getPosts` query, and also extends the `User` type with a `user.posts` field.
+Posts Service پست‌های تجمیع‌شده را از طریق Query `getPosts` ارائه می‌دهد و همچنین Type `User` را با Field `user.posts` گسترش می‌دهد.
 
-#### Schema first
+#### Schema First
 
-The Posts service references the `User` type in its schema by marking it with the `extend` keyword. It also declares one additional field on the `User` type (`posts`). Note the `@key` directive, used to match `User` instances, and the `@external` directive, which indicates that the `id` field is managed elsewhere.
+Posts Service در Schema خود، با علامت‌گذاری Type `User` به‌وسیلهٔ کلیدواژهٔ `extend` به آن ارجاع می‌دهد. همچنین یک Field اضافی روی Type `User` تعریف می‌کند (`posts`). به Directive `@key`، که برای تطبیق Instanceهای `User` به کار می‌رود، و Directive `@external`، که نشان می‌دهد Field `id` در جای دیگری مدیریت می‌شود، توجه کنید.
 
 ```graphql
 type Post @key(fields: "id") {
@@ -174,7 +174,7 @@ extend type Query {
 }
 ```
 
-In the following example, the `PostsResolver` provides a `getUser()` method that returns a reference containing `__typename` plus any additional properties your application needs to resolve the reference, in this case `id`. The gateway uses `__typename` to pinpoint the microservice responsible for the `User` type and retrieve the corresponding instance. To resolve the reference, the gateway sends a request to the Users service described above, which executes its `resolveReference()` method.
+در مثال زیر، `PostsResolver` یک متد به نام `getUser()` فراهم می‌کند که یک مرجع شامل `__typename` به‌علاوهٔ هر Property اضافی مورد نیاز برنامه برای Resolve کردن مرجع (در اینجا `id`) برمی‌گرداند. Gateway از `__typename` استفاده می‌کند تا Microservice مسئول Type `User` را شناسایی و Instance متناظر را بازیابی کند. برای Resolve کردن مرجع، Gateway یک Request به Users Service که پیش‌تر معرفی کردیم می‌فرستد. این Service متد `resolveReference()` خود را اجرا می‌کند.
 
 ```typescript
 import { Query, Resolver, Parent, ResolveField } from '@nestjs/graphql';
@@ -197,7 +197,7 @@ export class PostsResolver {
 }
 ```
 
-Lastly, register the `GraphQLModule`, as in the Users service.
+در پایان، همانند Users Service، `GraphQLModule` را ثبت کنید.
 
 ```typescript
 import {
@@ -220,9 +220,9 @@ import { PostsResolver } from './posts.resolver.js';
 export class AppModule {}
 ```
 
-#### Code first
+#### Code First
 
-First, declare a class representing the `User` entity. Although the entity itself lives in another service, this service uses it (and extends its definition). Note the `@extends` and `@external` directives.
+ابتدا یک کلاس به‌عنوان نمایندهٔ Entity `User` تعریف کنید. اگرچه خود Entity در یک Service دیگر قرار دارد، این Service از آن استفاده می‌کند (و تعریف آن را گسترش می‌دهد). به Directiveهای `@extends` و `@external` توجه کنید.
 
 ```ts
 import { Directive, ObjectType, Field, ID } from '@nestjs/graphql';
@@ -241,7 +241,7 @@ export class User {
 }
 ```
 
-Next, create the resolver for the extension of the `User` entity:
+سپس Resolver مربوط به گسترش Entity `User` را ایجاد کنید:
 
 ```ts
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
@@ -260,7 +260,7 @@ export class UsersResolver {
 }
 ```
 
-Then define the `Post` entity class:
+پس از آن، کلاس مربوط به Entity `Post` را تعریف کنید:
 
 ```ts
 import { Directive, Field, ID, Int, ObjectType } from '@nestjs/graphql';
@@ -283,7 +283,7 @@ export class Post {
 }
 ```
 
-And its resolver:
+و Resolver آن:
 
 ```ts
 import { Query, Args, ResolveField, Resolver, Parent } from '@nestjs/graphql';
@@ -312,7 +312,7 @@ export class PostsResolver {
 }
 ```
 
-Finally, tie everything together in a module. Note the schema build options, which specify that `User` is an orphaned (external) type.
+در پایان، همه‌چیز را در یک Module به هم متصل کنید. به گزینه‌های ساخت Schema توجه کنید که مشخص می‌کنند `User` یک Orphaned Type (خارجی) است.
 
 ```ts
 import {
@@ -341,17 +341,17 @@ import { PostsService } from './posts.service.js'; // Not included in this examp
 export class AppModule {}
 ```
 
-Working examples are available for the [code first](https://github.com/nestjs/nest/tree/master/sample/31-graphql-federation-code-first/posts-application) and [schema first](https://github.com/nestjs/nest/tree/master/sample/32-graphql-federation-schema-first/posts-application) approaches.
+مثال‌های اجرایی برای هر دو رویکرد [Code First](https://github.com/nestjs/nest/tree/master/sample/31-graphql-federation-code-first/posts-application) و [Schema First](https://github.com/nestjs/nest/tree/master/sample/32-graphql-federation-schema-first/posts-application) در دسترس هستند.
 
-#### Federated example: Gateway
+#### مثال Federation: Gateway
 
-Start by installing the required dependency:
+با نصب وابستگی مورد نیاز شروع کنید:
 
 ```bash
 $ npm install --save @apollo/gateway
 ```
 
-The gateway requires a list of endpoints, and it discovers the corresponding schemas automatically. Therefore, the gateway implementation is the same for both the code first and schema first approaches.
+Gateway به فهرستی از Endpointها نیاز دارد و Schemaهای متناظر را به‌طور خودکار کشف می‌کند. بنابراین پیاده‌سازی Gateway برای هر دو رویکرد Code First و Schema First یکسان است.
 
 ```typescript
 import { IntrospectAndCompose } from '@apollo/gateway';
@@ -380,21 +380,21 @@ import { GraphQLModule } from '@nestjs/graphql';
 export class AppModule {}
 ```
 
-Working examples are available for the [code first](https://github.com/nestjs/nest/tree/master/sample/31-graphql-federation-code-first/gateway) and [schema first](https://github.com/nestjs/nest/tree/master/sample/32-graphql-federation-schema-first/gateway) approaches.
+مثال‌های اجرایی برای هر دو رویکرد [Code First](https://github.com/nestjs/nest/tree/master/sample/31-graphql-federation-code-first/gateway) و [Schema First](https://github.com/nestjs/nest/tree/master/sample/32-graphql-federation-schema-first/gateway) در دسترس هستند.
 
-#### Federation with Mercurius
+#### Federation با Mercurius
 
-Start by installing the required dependencies:
+با نصب وابستگی‌های مورد نیاز شروع کنید:
 
 ```bash
 $ npm install --save @apollo/subgraph @nestjs/mercurius
 ```
 
-> info **Note** The `@apollo/subgraph` package is required to build a subgraph schema (the `buildSubgraphSchema` and `printSubgraphSchema` functions).
+> info **نکته** پکیج `@apollo/subgraph` برای ساخت یک Subgraph Schema (Functionهای `buildSubgraphSchema` و `printSubgraphSchema`) الزامی است.
 
-#### Schema first
+#### Schema First
 
-The Users service provides a simple schema. The `@key` directive tells the Mercurius query planner that a particular instance of `User` can be fetched by its `id`. Also note that the schema extends the `Query` type.
+Users Service یک Schema ساده ارائه می‌دهد. Directive `@key` به Query Planner در Mercurius می‌گوید که یک Instance مشخص از `User` را می‌توان با `id` آن واکشی کرد. همچنین توجه کنید که این Schema، Type `Query` را گسترش می‌دهد.
 
 ```graphql
 type User @key(fields: "id") {
@@ -407,7 +407,7 @@ extend type Query {
 }
 ```
 
-The resolver provides one additional method named `resolveReference()`. The Mercurius gateway calls this method whenever a related resource requires a `User` instance. You'll see an example of this in the Posts service later. The method must be annotated with the `@ResolveReference()` decorator.
+Resolver یک متد اضافی به نام `resolveReference()` فراهم می‌کند. Mercurius Gateway هر زمان که یک منبع مرتبط به یک Instance از `User` نیاز داشته باشد این متد را فراخوانی می‌کند. مثالی از این مورد را در ادامه در Posts Service خواهید دید. این متد باید با Decorator `@ResolveReference()` نشانه‌گذاری شود.
 
 ```typescript
 import { Args, Query, Resolver, ResolveReference } from '@nestjs/graphql';
@@ -429,7 +429,7 @@ export class UsersResolver {
 }
 ```
 
-Finally, wire everything up by registering the `GraphQLModule` with the `MercuriusFederationDriver` driver in the configuration object:
+در پایان، همه‌چیز را با ثبت `GraphQLModule` همراه با Driver `MercuriusFederationDriver` در Object پیکربندی به هم متصل کنید:
 
 ```typescript
 import {
@@ -452,9 +452,9 @@ import { UsersResolver } from './users.resolver.js';
 export class AppModule {}
 ```
 
-#### Code first
+#### Code First
 
-Start by adding some extra decorators to the `User` entity:
+با افزودن چند Decorator اضافی به Entity `User` شروع کنید:
 
 ```ts
 import { Directive, Field, ID, ObjectType } from '@nestjs/graphql';
@@ -470,7 +470,7 @@ export class User {
 }
 ```
 
-The resolver provides one additional method named `resolveReference()`. The Mercurius gateway calls this method whenever a related resource requires a `User` instance. You'll see an example of this in the Posts service later. The method must be annotated with the `@ResolveReference()` decorator.
+Resolver یک متد اضافی به نام `resolveReference()` فراهم می‌کند. Mercurius Gateway هر زمان که یک منبع مرتبط به یک Instance از `User` نیاز داشته باشد این متد را فراخوانی می‌کند. مثالی از این مورد را در ادامه در Posts Service خواهید دید. این متد باید با Decorator `@ResolveReference()` نشانه‌گذاری شود.
 
 ```ts
 import { Args, Query, Resolver, ResolveReference } from '@nestjs/graphql';
@@ -493,7 +493,7 @@ export class UsersResolver {
 }
 ```
 
-Finally, wire everything up by registering the `GraphQLModule` with the `MercuriusFederationDriver` driver in the configuration object:
+در پایان، همه‌چیز را با ثبت `GraphQLModule` همراه با Driver `MercuriusFederationDriver` در Object پیکربندی به هم متصل کنید:
 
 ```typescript
 import {
@@ -517,13 +517,13 @@ import { UsersService } from './users.service.js'; // Not included in this examp
 export class AppModule {}
 ```
 
-#### Federated example: Posts
+#### مثال Federation: پست‌ها
 
-The Posts service serves aggregated posts through the `getPosts` query, and also extends the `User` type with a `user.posts` field.
+Posts Service پست‌های تجمیع‌شده را از طریق Query `getPosts` ارائه می‌دهد و همچنین Type `User` را با Field `user.posts` گسترش می‌دهد.
 
-#### Schema first
+#### Schema First
 
-The Posts service references the `User` type in its schema by marking it with the `extend` keyword. It also declares one additional field on the `User` type (`posts`). Note the `@key` directive, used to match `User` instances, and the `@external` directive, which indicates that the `id` field is managed elsewhere.
+Posts Service در Schema خود، با علامت‌گذاری Type `User` به‌وسیلهٔ کلیدواژهٔ `extend` به آن ارجاع می‌دهد. همچنین یک Field اضافی روی Type `User` تعریف می‌کند (`posts`). به Directive `@key`، که برای تطبیق Instanceهای `User` به کار می‌رود، و Directive `@external`، که نشان می‌دهد Field `id` در جای دیگری مدیریت می‌شود، توجه کنید.
 
 ```graphql
 type Post @key(fields: "id") {
@@ -543,7 +543,7 @@ extend type Query {
 }
 ```
 
-In the following example, the `PostsResolver` provides a `getUser()` method that returns a reference containing `__typename` plus any additional properties your application needs to resolve the reference, in this case `id`. The gateway uses `__typename` to pinpoint the microservice responsible for the `User` type and retrieve the corresponding instance. To resolve the reference, the gateway sends a request to the Users service described above, which executes its `resolveReference()` method.
+در مثال زیر، `PostsResolver` یک متد به نام `getUser()` فراهم می‌کند که یک مرجع شامل `__typename` به‌علاوهٔ هر Property اضافی مورد نیاز برنامه برای Resolve کردن مرجع (در اینجا `id`) برمی‌گرداند. Gateway از `__typename` استفاده می‌کند تا Microservice مسئول Type `User` را شناسایی و Instance متناظر را بازیابی کند. برای Resolve کردن مرجع، Gateway یک Request به Users Service که پیش‌تر معرفی کردیم می‌فرستد. این Service متد `resolveReference()` خود را اجرا می‌کند.
 
 ```typescript
 import { Query, Resolver, Parent, ResolveField } from '@nestjs/graphql';
@@ -566,7 +566,7 @@ export class PostsResolver {
 }
 ```
 
-Lastly, register the `GraphQLModule`, as in the Users service.
+در پایان، همانند Users Service، `GraphQLModule` را ثبت کنید.
 
 ```typescript
 import {
@@ -589,9 +589,9 @@ import { PostsResolver } from './posts.resolver.js';
 export class AppModule {}
 ```
 
-#### Code first
+#### Code First
 
-First, declare a class representing the `User` entity. Although the entity itself lives in another service, this service uses it (and extends its definition). Note the `@extends` and `@external` directives.
+ابتدا یک کلاس به‌عنوان نمایندهٔ Entity `User` تعریف کنید. اگرچه خود Entity در یک Service دیگر قرار دارد، این Service از آن استفاده می‌کند (و تعریف آن را گسترش می‌دهد). به Directiveهای `@extends` و `@external` توجه کنید.
 
 ```ts
 import { Directive, ObjectType, Field, ID } from '@nestjs/graphql';
@@ -610,7 +610,7 @@ export class User {
 }
 ```
 
-Next, create the resolver for the extension of the `User` entity:
+سپس Resolver مربوط به گسترش Entity `User` را ایجاد کنید:
 
 ```ts
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
@@ -629,7 +629,7 @@ export class UsersResolver {
 }
 ```
 
-Then define the `Post` entity class:
+پس از آن، کلاس مربوط به Entity `Post` را تعریف کنید:
 
 ```ts
 import { Directive, Field, ID, Int, ObjectType } from '@nestjs/graphql';
@@ -652,7 +652,7 @@ export class Post {
 }
 ```
 
-And its resolver:
+و Resolver آن:
 
 ```ts
 import { Query, Args, ResolveField, Resolver, Parent } from '@nestjs/graphql';
@@ -681,7 +681,7 @@ export class PostsResolver {
 }
 ```
 
-Finally, tie everything together in a module. Note the schema build options, which specify that `User` is an orphaned (external) type.
+در پایان، همه‌چیز را در یک Module به هم متصل کنید. به گزینه‌های ساخت Schema توجه کنید که مشخص می‌کنند `User` یک Orphaned Type (خارجی) است.
 
 ```ts
 import {
@@ -710,15 +710,15 @@ import { PostsService } from './posts.service.js'; // Not included in this examp
 export class AppModule {}
 ```
 
-#### Federated example: Gateway
+#### مثال Federation: Gateway
 
-Start by installing the required dependency:
+با نصب وابستگی مورد نیاز شروع کنید:
 
 ```bash
 $ npm install --save @mercuriusjs/gateway
 ```
 
-The gateway requires a list of endpoints, and it discovers the corresponding schemas automatically. Therefore, the gateway implementation is the same for both the code first and schema first approaches.
+Gateway به فهرستی از Endpointها نیاز دارد و Schemaهای متناظر را به‌طور خودکار کشف می‌کند. بنابراین پیاده‌سازی Gateway برای هر دو رویکرد Code First و Schema First یکسان است.
 
 ```typescript
 import {
@@ -746,19 +746,19 @@ export class AppModule {}
 
 ### Federation 2
 
-According to the [Apollo docs](https://www.apollographql.com/docs/federation/federation-2/new-in-federation-2), Federation 2 improves the developer experience of the original Apollo Federation (called Federation 1 in this section) and is backward compatible with most original supergraphs.
+بر اساس [مستندات Apollo](https://www.apollographql.com/docs/federation/federation-2/new-in-federation-2)، Federation 2 تجربهٔ توسعه‌دهنده را نسبت به Apollo Federation اولیه (که در این بخش Federation 1 نامیده می‌شود) بهبود می‌بخشد و با بیشتر Supergraphهای اولیه Backward Compatible است.
 
-> warning **Warning** Mercurius doesn't fully support Federation 2. See Apollo's list of [subgraph libraries that support Federation 2](https://www.apollographql.com/docs/federation/supported-subgraphs#javascript--typescript).
+> warning **هشدار** Mercurius به‌طور کامل از Federation 2 پشتیبانی نمی‌کند. فهرست Apollo از [کتابخانه‌های Subgraph که از Federation 2 پشتیبانی می‌کنند](https://www.apollographql.com/docs/federation/supported-subgraphs#javascript--typescript) را ببینید.
 
-In the following sections, we'll upgrade the previous example to Federation 2.
+در بخش‌های زیر، مثال قبلی را به Federation 2 ارتقا می‌دهیم.
 
-#### Federated example: Users
+#### مثال Federation: کاربران
 
-In Federation 2, entities have no originating subgraph, so you no longer need to extend `Query`. For more details, see the [entities topic](https://www.apollographql.com/docs/federation/federation-2/new-in-federation-2#entities) in the Apollo Federation 2 docs.
+در Federation 2، Entityها هیچ Subgraph مبدأیی ندارند؛ بنابراین دیگر نیازی به گسترش `Query` ندارید. برای جزئیات بیشتر، [بخش Entityها](https://www.apollographql.com/docs/federation/federation-2/new-in-federation-2#entities) را در مستندات Apollo Federation 2 ببینید.
 
-#### Schema first
+#### Schema First
 
-Remove the `extend` keyword from the schema. To opt in to Federation 2, the schema must also import the federation directives it uses with the `@link` directive:
+کلیدواژهٔ `extend` را از Schema حذف کنید. برای فعال کردن Federation 2، Schema باید Directiveهای Federation مورد استفادهٔ خود را نیز با Directive `@link` Import کند:
 
 ```graphql
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.0", import: ["@key"])
@@ -773,9 +773,9 @@ type Query {
 }
 ```
 
-#### Code first
+#### Code First
 
-To use Federation 2, specify the federation version in the `autoSchemaFile` option. Nest then adds the `@link` directive to the generated schema for you.
+برای استفاده از Federation 2، نسخهٔ Federation را در گزینهٔ `autoSchemaFile` مشخص کنید. در این صورت Nest، Directive `@link` را برای شما به Schema تولیدشده اضافه می‌کند.
 
 ```ts
 import {
@@ -801,13 +801,13 @@ import { UsersService } from './users.service.js'; // Not included in this examp
 export class AppModule {}
 ```
 
-#### Federated example: Posts
+#### مثال Federation: پست‌ها
 
-For the same reason, you no longer need to extend `User` and `Query`.
+به همین دلیل، دیگر نیازی به گسترش `User` و `Query` ندارید.
 
-#### Schema first
+#### Schema First
 
-Remove the `extend` keyword and the `@external` directive from the schema, and add the `@link` directive:
+کلیدواژهٔ `extend` و Directive `@external` را از Schema حذف کنید و Directive `@link` را اضافه کنید:
 
 ```graphql
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.0", import: ["@key"])
@@ -829,9 +829,9 @@ type Query {
 }
 ```
 
-#### Code first
+#### Code First
 
-Because the `User` entity is no longer extended, remove the `@extends` and `@external` directives from `User`:
+از آنجا که Entity `User` دیگر گسترش داده نمی‌شود، Directiveهای `@extends` و `@external` را از `User` حذف کنید:
 
 ```ts
 import { Directive, ObjectType, Field, ID } from '@nestjs/graphql';
@@ -848,7 +848,7 @@ export class User {
 }
 ```
 
-As in the Users service, configure the `GraphQLModule` to use Federation 2:
+همانند Users Service، `GraphQLModule` را برای استفاده از Federation 2 پیکربندی کنید:
 
 ```ts
 import {
@@ -879,9 +879,9 @@ import { PostsService } from './posts.service.js'; // Not included in this examp
 export class AppModule {}
 ```
 
-#### Hiding operations from the supergraph
+#### پنهان کردن Operationها از Supergraph
 
-To keep a query, mutation or field out of the public supergraph API while the subgraph still serves it, mark it with Federation 2's `@inaccessible` directive. With the code first approach, use the `@Directive()` decorator:
+برای خارج نگه داشتن یک Query، Mutation یا Field از Supergraph API عمومی، درحالی‌که Subgraph همچنان آن را ارائه می‌دهد، آن را با Directive `@inaccessible` در Federation 2 علامت‌گذاری کنید. در رویکرد Code First از Decorator `@Directive()` استفاده کنید:
 
 ```typescript
 @Query(() => Int)
@@ -891,4 +891,4 @@ internalStats() {
 }
 ```
 
-The operation stays executable on the subgraph and is listed in its `_service {{ '{' }} sdl {{ '}' }}`, but composition leaves it out of the supergraph schema that clients see.
+این Operation روی Subgraph قابل‌اجرا باقی می‌ماند و در `_service {{ '{' }} sdl {{ '}' }}` آن فهرست می‌شود، اما Composition آن را از Supergraph Schema قابل‌مشاهده برای Clientها کنار می‌گذارد.

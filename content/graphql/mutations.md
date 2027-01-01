@@ -1,12 +1,12 @@
-### Mutations
+### Mutationها
 
-Most discussions of GraphQL focus on data fetching, but any complete data platform needs a way to modify server-side data as well. In REST, any request could cause side effects on the server, but best practice is not to modify data in `GET` requests. GraphQL is similar: technically, any query could be implemented to write data. However, as with REST, the convention is to send any operation that causes writes explicitly as a mutation (see [Mutations](https://graphql.org/learn/queries/#mutations) in the GraphQL documentation).
+بیشتر بحث‌های GraphQL بر واکشی داده تمرکز دارند، اما هر پلتفرم دادهٔ کامل به روشی برای تغییر داده‌های سمت Server نیز نیاز دارد. در REST، هر Request می‌تواند اثرات جانبی در سمت Server ایجاد کند، اما بهترین رویه این است که در Requestهای `GET` داده‌ای تغییر داده نشود. GraphQL نیز مشابه است: از نظر فنی، هر Query می‌تواند طوری پیاده‌سازی شود که داده بنویسد. با این حال، همانند REST، قرارداد این است که هر عملیاتی که باعث نوشتن می‌شود به‌صورت صریح در قالب یک Mutation ارسال شود (بخش [Mutationها](https://graphql.org/learn/queries/#mutations) را در مستندات GraphQL ببینید).
 
-The official [Apollo documentation](https://www.apollographql.com/docs/graphql-tools/generate-schema.html) uses an `upvotePost()` mutation example, which increments a post's `votes` property. To create an equivalent mutation in Nest, use the `@Mutation()` decorator.
+[مستندات رسمی Apollo](https://www.apollographql.com/docs/graphql-tools/generate-schema.html) از مثال Mutation `upvotePost()` استفاده می‌کند که Property `votes` یک پست را یک واحد افزایش می‌دهد. برای ایجاد Mutation معادل آن در Nest، از Decorator `@Mutation()` استفاده کنید.
 
-#### Code first
+#### Code First
 
-Add another method to the `AuthorsResolver` from the [Resolvers](/graphql/resolvers) chapter.
+یک متد دیگر به `AuthorsResolver` از فصل [Resolverها](/graphql/resolvers) اضافه کنید.
 
 ```typescript
 @Mutation(() => Post)
@@ -15,9 +15,9 @@ async upvotePost(@Args({ name: 'postId', type: () => Int }) postId: number) {
 }
 ```
 
-> info **Hint** All decorators (e.g., `@Resolver`, `@ResolveField`, `@Args`, etc.) are exported from the `@nestjs/graphql` package.
+> info **نکته** همهٔ Decoratorها (برای مثال، `@Resolver`، `@ResolveField`، `@Args` و غیره) از پکیج `@nestjs/graphql` Export می‌شوند.
 
-This generates the following part of the GraphQL schema in SDL:
+این کار بخش زیر از GraphQL Schema را در SDL تولید می‌کند:
 
 ```graphql
 type Mutation {
@@ -25,9 +25,9 @@ type Mutation {
 }
 ```
 
-The `upvotePost()` method takes `postId` (`Int`) as an argument and returns the updated `Post` entity. For the reasons explained in the [Resolvers](/graphql/resolvers) chapter, you have to set the expected type explicitly.
+متد `upvotePost()` آرگومان `postId` (`Int`) را می‌گیرد و Entity به‌روزرسانی‌شدهٔ `Post` را برمی‌گرداند. به دلایلی که در فصل [Resolverها](/graphql/resolvers) توضیح داده شده است، باید Type مورد انتظار را به‌صورت صریح تنظیم کنید.
 
-If the mutation needs to take an object as an argument, create an **input type**. An input type is a special kind of object type that can be passed in as an argument (see [Input types](https://graphql.org/learn/schema/#input-types) in the GraphQL documentation). To declare an input type, use the `@InputType()` decorator.
+اگر Mutation نیاز دارد یک Object را به‌عنوان آرگومان بگیرد، یک **Input Type** بسازید. Input Type نوع خاصی از Object Type است که می‌توان آن را به‌عنوان آرگومان ارسال کرد (بخش [Input Typeها](https://graphql.org/learn/schema/#input-types) را در مستندات GraphQL ببینید). برای تعریف یک Input Type، از Decorator `@InputType()` استفاده کنید.
 
 ```typescript
 import { InputType, Field } from '@nestjs/graphql';
@@ -39,9 +39,9 @@ export class UpvotePostInput {
 }
 ```
 
-> info **Hint** The `@InputType()` decorator takes an options object as an argument, so you can, for example, specify the input type's description. Due to the limitations of TypeScript's metadata reflection system, you must either use the `@Field()` decorator to indicate a type, or use the [CLI plugin](/graphql/cli-plugin).
+> info **نکته** Decorator `@InputType()` یک Object از گزینه‌ها را به‌عنوان آرگومان می‌پذیرد، بنابراین می‌توانید برای مثال توضیحات Input Type را مشخص کنید. به دلیل محدودیت‌های سیستم Metadata Reflection در TypeScript، باید یا از Decorator `@Field()` برای مشخص کردن Type یا از [CLI Plugin](/graphql/cli-plugin) استفاده کنید.
 
-You can then use this type in the resolver class:
+سپس می‌توانید از این Type در کلاس Resolver استفاده کنید:
 
 ```typescript
 @Mutation(() => Post)
@@ -50,9 +50,9 @@ async upvotePost(
 ) {}
 ```
 
-#### Mutation payload query
+#### Query در Payload یک Mutation
 
-A mutation payload can expose the root `Query` type, so clients can refetch any data after a mutation in a single round trip. In the code first approach, reference the generated root type by its name:
+Payload یک Mutation می‌تواند Root Type مربوط به `Query` را در دسترس قرار دهد تا Clientها بتوانند پس از یک Mutation هر داده‌ای را در یک رفت‌وبرگشت واحد دوباره واکشی کنند. در رویکرد Code First، به Root Type تولیدشده با نام آن ارجاع دهید:
 
 ```typescript
 @ObjectType()
@@ -71,11 +71,11 @@ addTodo(@Args('title') title: string) {
 }
 ```
 
-Any value works as the `query` value (an empty object is enough), because the root query resolvers don't depend on their parent. In the schema first approach, declare `query: Query!` on the payload type in your SDL.
+هر مقداری به‌عنوان `query` کار می‌کند (یک Object خالی کافی است)، زیرا Root Query Resolverها به Parent خود وابسته نیستند. در رویکرد Schema First، `query: Query!` را روی Payload Type در SDL خود تعریف کنید.
 
-#### Schema first
+#### Schema First
 
-Extend the `AuthorsResolver` from the [Resolvers](/graphql/resolvers) chapter.
+`AuthorsResolver` را که در فصل [Resolverها](/graphql/resolvers) تعریف کردید، گسترش دهید.
 
 ```typescript
 @Mutation()
@@ -84,9 +84,9 @@ async upvotePost(@Args('postId') postId: number) {
 }
 ```
 
-This example assumes that the business logic (querying the post and incrementing its `votes` property) lives in the `PostsService`. That logic can be as simple or sophisticated as needed. The point of this example is to show how resolvers interact with other providers.
+این مثال فرض می‌کند که منطق کسب‌وکار (واکشی پست و افزایش Property `votes` آن) در `PostsService` قرار دارد. این منطق می‌تواند به هر اندازه که نیاز است ساده یا پیچیده باشد. هدف این مثال، نشان دادن نحوهٔ تعامل Resolverها با سایر Providerها است.
 
-The last step is to add the mutation to the existing type definitions.
+آخرین گام، افزودن Mutation به Type Definitionهای موجود است.
 
 ```graphql
 type Author {
@@ -111,4 +111,4 @@ type Mutation {
 }
 ```
 
-The `upvotePost(postId: Int!): Post` mutation is now part of the application's GraphQL API.
+اکنون Mutation `upvotePost(postId: Int!): Post` بخشی از GraphQL API برنامه است.

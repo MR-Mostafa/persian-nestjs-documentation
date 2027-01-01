@@ -1,18 +1,18 @@
-### Scalars
+### Scalarها
 
-A GraphQL object type has a name and fields, but at some point those fields have to resolve to some concrete data. Scalar types provide that data: they represent the leaves of the query (see [scalar types](https://graphql.org/learn/schema/#scalar-types) in the GraphQL documentation). GraphQL includes the following built-in scalar types: `Int`, `Float`, `String`, `Boolean`, and `ID`. In addition to these, you may need to support custom atomic data types (e.g., `Date`).
+یک Object Type در GraphQL دارای نام و Fieldهایی است، اما در نهایت این Fieldها باید به داده‌های عینی Resolve شوند. Scalar Typeها این داده را فراهم می‌کنند: آن‌ها برگ‌های Query را نمایش می‌دهند (بخش [Scalar Typeها](https://graphql.org/learn/schema/#scalar-types) را در مستندات GraphQL ببینید). GraphQL شامل Scalar Typeهای داخلی زیر است: `Int`، `Float`، `String`، `Boolean` و `ID`. علاوه بر این موارد، ممکن است نیاز به پشتیبانی از Typeهای دادهٔ اتمی سفارشی (برای مثال، `Date`) داشته باشید.
 
-#### Code first
+#### Code First
 
-The code first approach ships with five scalars, three of which are aliases for the existing GraphQL types:
+رویکرد Code First همراه با پنج Scalar عرضه می‌شود که سه مورد از آن‌ها Aliasهایی برای Typeهای موجود GraphQL هستند:
 
-- `ID` (alias for `GraphQLID`): a unique identifier, often used to refetch an object or as the key for a cache
-- `Int` (alias for `GraphQLInt`): a signed 32-bit integer
-- `Float` (alias for `GraphQLFloat`): a signed double-precision floating-point value
-- `GraphQLISODateTime`: a date-time string in UTC (used by default to represent the `Date` type)
-- `GraphQLTimestamp`: a signed integer that represents a date and time as the number of milliseconds since the start of the Unix epoch
+- `ID` (Alias برای `GraphQLID`): یک شناسهٔ یکتا که اغلب برای واکشی مجدد یک Object یا به‌عنوان کلید Cache استفاده می‌شود
+- `Int` (Alias برای `GraphQLInt`): یک عدد صحیح 32 بیتی علامت‌دار
+- `Float` (Alias برای `GraphQLFloat`): یک مقدار ممیز شناور علامت‌دار با دقت مضاعف
+- `GraphQLISODateTime`: یک رشتهٔ تاریخ و زمان در UTC (به‌طور پیش‌فرض برای نمایش Type `Date` استفاده می‌شود)
+- `GraphQLTimestamp`: یک عدد صحیح علامت‌دار که تاریخ و زمان را به‌صورت تعداد میلی‌ثانیه‌های گذشته از آغاز Unix Epoch نمایش می‌دهد
 
-By default, `GraphQLISODateTime` (e.g., `2019-12-03T09:54:33Z`) represents the `Date` type. To use `GraphQLTimestamp` instead, set the `dateScalarMode` property of the `buildSchemaOptions` object to `'timestamp'`:
+به‌طور پیش‌فرض، `GraphQLISODateTime` (برای مثال، `2019-12-03T09:54:33Z`) نمایندهٔ Type `Date` است. برای استفاده از `GraphQLTimestamp` به‌جای آن، Property `dateScalarMode` در Object `buildSchemaOptions` را روی `'timestamp'` تنظیم کنید:
 
 ```typescript
 GraphQLModule.forRoot({
@@ -22,7 +22,7 @@ GraphQLModule.forRoot({
 }),
 ```
 
-Likewise, `GraphQLFloat` represents the `number` type by default. To use `GraphQLInt` instead, set the `numberScalarMode` property of the `buildSchemaOptions` object to `'integer'`:
+به همین ترتیب، `GraphQLFloat` به‌طور پیش‌فرض نمایندهٔ Type `number` است. برای استفاده از `GraphQLInt` به‌جای آن، Property `numberScalarMode` در Object `buildSchemaOptions` را روی `'integer'` تنظیم کنید:
 
 ```typescript
 GraphQLModule.forRoot({
@@ -32,11 +32,11 @@ GraphQLModule.forRoot({
 }),
 ```
 
-You can also create custom scalars.
+همچنین می‌توانید Scalarهای سفارشی بسازید.
 
-#### Override a default scalar
+#### بازنویسی یک Scalar پیش‌فرض
 
-To create a custom implementation of the `Date` scalar, create a new class:
+برای ایجاد یک پیاده‌سازی سفارشی از Scalar `Date`، یک کلاس جدید بسازید:
 
 ```typescript
 import { Scalar, CustomScalar } from '@nestjs/graphql';
@@ -63,7 +63,7 @@ export class DateScalar implements CustomScalar<number, Date> {
 }
 ```
 
-With this in place, register `DateScalar` as a provider:
+پس از آماده‌سازی این کلاس، `DateScalar` را به‌عنوان یک Provider ثبت کنید:
 
 ```typescript
 @Module({
@@ -72,24 +72,24 @@ With this in place, register `DateScalar` as a provider:
 export class CommonModule {}
 ```
 
-Now you can use the `Date` type in your classes:
+اکنون می‌توانید از Type `Date` در کلاس‌های خود استفاده کنید:
 
 ```typescript
 @Field()
 creationDate: Date;
 ```
 
-#### Import a custom scalar
+#### Import کردن یک Scalar سفارشی
 
-To use a custom scalar, import it and register it as a resolver. For demonstration purposes, we'll use the `graphql-type-json` package, which defines a `JSON` GraphQL scalar type.
+برای استفاده از یک Scalar سفارشی، آن را Import کنید و به‌عنوان یک Resolver ثبت کنید. برای نمایش این موضوع، از پکیج `graphql-type-json` استفاده می‌کنیم که یک GraphQL Scalar Type به نام `JSON` تعریف می‌کند.
 
-Start by installing the package:
+ابتدا این پکیج را نصب کنید:
 
 ```bash
 $ npm i --save graphql-type-json
 ```
 
-Once the package is installed, pass a custom resolver to the `forRoot()` method:
+پس از نصب پکیج، یک Resolver سفارشی به متد `forRoot()` ارسال کنید:
 
 ```typescript
 import GraphQLJSON from 'graphql-type-json';
@@ -104,18 +104,18 @@ import GraphQLJSON from 'graphql-type-json';
 export class AppModule {}
 ```
 
-Now you can use the `JSON` type in your classes:
+اکنون می‌توانید از Type `JSON` در کلاس‌های خود استفاده کنید:
 
 ```typescript
 @Field(() => GraphQLJSON)
 info: JSON;
 ```
 
-For a suite of ready-made scalars, see the [graphql-scalars](https://www.npmjs.com/package/graphql-scalars) package.
+برای دسترسی به مجموعه‌ای از Scalarهای آماده، پکیج [graphql-scalars](https://www.npmjs.com/package/graphql-scalars) را ببینید.
 
-#### Create a custom scalar
+#### ساخت یک Scalar سفارشی
 
-To define a custom scalar, create a new `GraphQLScalarType` instance. The following example creates a custom `UUID` scalar:
+برای تعریف یک Scalar سفارشی، یک نمونهٔ جدید از `GraphQLScalarType` بسازید. مثال زیر یک Scalar سفارشی `UUID` می‌سازد:
 
 ```typescript
 import { GraphQLScalarType, Kind } from 'graphql';
@@ -139,7 +139,7 @@ export const CustomUuidScalar = new GraphQLScalarType({
 });
 ```
 
-Then pass a custom resolver to the `forRoot()` method:
+سپس یک Resolver سفارشی به متد `forRoot()` ارسال کنید:
 
 ```typescript
 @Module({
@@ -152,24 +152,24 @@ Then pass a custom resolver to the `forRoot()` method:
 export class AppModule {}
 ```
 
-Now you can use the `UUID` type in your classes:
+اکنون می‌توانید از Type `UUID` در کلاس‌های خود استفاده کنید:
 
 ```typescript
 @Field(() => CustomUuidScalar)
 uuid: string;
 ```
 
-#### Schema first
+#### Schema First
 
-To define a custom scalar (see [custom scalars](https://www.apollographql.com/docs/graphql-tools/scalars.html) in the GraphQL Tools documentation), create a type definition and a dedicated resolver. As in the official documentation, we'll use the `graphql-type-json` package, which defines a `JSON` GraphQL scalar type.
+برای تعریف یک Scalar سفارشی (بخش [Scalarهای سفارشی](https://www.apollographql.com/docs/graphql-tools/scalars.html) را در مستندات GraphQL Tools ببینید)، یک Type Definition و یک Resolver اختصاصی بسازید. همانند مستندات رسمی، از پکیج `graphql-type-json` استفاده می‌کنیم که یک GraphQL Scalar Type به نام `JSON` تعریف می‌کند.
 
-Start by installing the package:
+ابتدا این پکیج را نصب کنید:
 
 ```bash
 $ npm i --save graphql-type-json
 ```
 
-Once the package is installed, pass a custom resolver to the `forRoot()` method:
+پس از نصب پکیج، یک Resolver سفارشی به متد `forRoot()` ارسال کنید:
 
 ```typescript
 import GraphQLJSON from 'graphql-type-json';
@@ -185,7 +185,7 @@ import GraphQLJSON from 'graphql-type-json';
 export class AppModule {}
 ```
 
-Now we can use the `JSON` scalar in our type definitions:
+اکنون می‌توانیم از Scalar `JSON` در Type Definitionهای خود استفاده کنیم:
 
 ```graphql
 scalar JSON
@@ -195,7 +195,7 @@ type Foo {
 }
 ```
 
-Another way to define a scalar type is to create a class. Suppose you want to add a `Date` type to your schema:
+روش دیگر برای تعریف یک Scalar Type، ساخت یک کلاس است. فرض کنید می‌خواهید یک Type `Date` به Schema خود اضافه کنید:
 
 ```typescript
 import { Scalar, CustomScalar } from '@nestjs/graphql';
@@ -222,7 +222,7 @@ export class DateScalar implements CustomScalar<number, Date> {
 }
 ```
 
-With this in place, register `DateScalar` as a provider:
+پس از آماده‌سازی این کلاس، `DateScalar` را به‌عنوان یک Provider ثبت کنید:
 
 ```typescript
 @Module({
@@ -231,13 +231,13 @@ With this in place, register `DateScalar` as a provider:
 export class CommonModule {}
 ```
 
-Now you can use the `Date` scalar in your type definitions:
+اکنون می‌توانید از Scalar `Date` در Type Definitionهای خود استفاده کنید:
 
 ```graphql
 scalar Date
 ```
 
-By default, the generated TypeScript definition for every custom scalar is `any`, which isn't type-safe. You can configure how Nest generates typings for your custom scalars when you specify how to generate types:
+به‌طور پیش‌فرض، تعریف TypeScript تولیدشده برای هر Scalar سفارشی `any` است که Type Safety ندارد. هنگام مشخص کردن نحوهٔ تولید Typeها، می‌توانید نحوهٔ تولید Typingها برای Scalarهای سفارشی خود را در Nest پیکربندی کنید:
 
 ```typescript
 import { GraphQLDefinitionsFactory } from '@nestjs/graphql';
@@ -258,9 +258,9 @@ definitionsFactory.generate({
 });
 ```
 
-> info **Hint** Alternatively, you can use a type reference, for example, `DateTime: Date`. In this case, `GraphQLDefinitionsFactory` uses the `name` property of the specified type (`Date.name`) to generate the TypeScript definitions. For custom (non-built-in) types, you must also add an import statement.
+> info **نکته** به‌عنوان جایگزین، می‌توانید از یک Type Reference استفاده کنید؛ برای مثال، `DateTime: Date`. در این حالت، `GraphQLDefinitionsFactory` از Property `name` متعلق به Type مشخص‌شده (`Date.name`) برای تولید تعریف‌های TypeScript استفاده می‌کند. برای Typeهای سفارشی (غیرداخلی)، باید یک Import Statement نیز اضافه کنید.
 
-Now, given the following GraphQL custom scalar types:
+اکنون با داشتن Scalar Typeهای سفارشی GraphQL زیر:
 
 ```graphql
 scalar DateTime
@@ -268,7 +268,7 @@ scalar BigNumber
 scalar Payload
 ```
 
-Nest generates the following TypeScript definitions in `src/graphql.ts`:
+Nest تعریف‌های TypeScript زیر را در `src/graphql.ts` تولید می‌کند:
 
 ```typescript
 import _BigNumber from 'bignumber.js';
@@ -278,6 +278,6 @@ export type BigNumber = _BigNumber;
 export type Payload = unknown;
 ```
 
-Here, the `customScalarTypeMapping` property maps each custom scalar to the TypeScript type to declare for it. The `additionalHeader` property adds any imports these type definitions require. Lastly, setting `defaultScalarType` to `'unknown'` aliases any custom scalar not listed in `customScalarTypeMapping` to `unknown` instead of `any`, which [TypeScript recommends](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-0.html#new-unknown-top-type) since version 3.0 for added type safety.
+در اینجا، Property `customScalarTypeMapping` هر Scalar سفارشی را به Type متناظر TypeScript برای اعلان آن نگاشت می‌کند. Property `additionalHeader` هر Import مورد نیاز این Type Definitionها را اضافه می‌کند. در نهایت، تنظیم `defaultScalarType` روی `'unknown'` هر Scalar سفارشی را که در `customScalarTypeMapping` فهرست نشده است به‌جای `any` به `unknown` Alias می‌کند؛ کاری که [TypeScript از نسخهٔ 3.0](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-0.html#new-unknown-top-type) به بعد برای افزایش Type Safety توصیه می‌کند.
 
-> info **Hint** The example imports `_BigNumber` from `bignumber.js` under an alias to avoid [circular type references](https://github.com/Microsoft/TypeScript/issues/12525#issuecomment-263166239).
+> info **نکته** در این مثال، `_BigNumber` با یک Alias از `bignumber.js` Import می‌شود تا از [Type Referenceهای چرخه‌ای](https://github.com/Microsoft/TypeScript/issues/12525#issuecomment-263166239) جلوگیری شود.

@@ -1,12 +1,12 @@
-### Extensions
+### Extensionها
 
-> warning **Warning** This chapter applies only to the code first approach.
+> warning **هشدار** این فصل تنها برای رویکرد Code First کاربرد دارد.
 
-Extensions are an **advanced, low-level feature** that lets you define arbitrary data in the types configuration. Attaching custom metadata to certain fields allows you to build more sophisticated, generic solutions. For example, with extensions, you can define the roles required to access particular fields. Your code can read these roles at runtime to determine whether the caller has sufficient permissions to retrieve a specific field.
+Extensionها یک **قابلیت پیشرفته و سطح‌پایین** هستند که به شما اجازه می‌دهند داده‌های دلخواه را در پیکربندی Typeها تعریف کنید. متصل کردن Metadata سفارشی به برخی Fieldها به شما امکان می‌دهد راه‌حل‌های پیشرفته‌تر و عمومی‌تری بسازید. برای مثال، با Extensionها می‌توانید نقش‌های مورد نیاز برای دسترسی به Fieldهای مشخص را تعریف کنید. کد شما می‌تواند این نقش‌ها را در Runtime بخواند تا تشخیص دهد آیا فراخوانی‌کننده برای بازیابی یک Field خاص مجوز کافی دارد یا نه.
 
-#### Adding custom metadata
+#### افزودن Metadata سفارشی
 
-To attach custom metadata to a field, use the `@Extensions()` decorator exported from the `@nestjs/graphql` package:
+برای متصل کردن Metadata سفارشی به یک Field، از Decorator `@Extensions()`، که از پکیج `@nestjs/graphql` Export شده است، استفاده کنید:
 
 ```typescript
 @Field()
@@ -14,15 +14,15 @@ To attach custom metadata to a field, use the `@Extensions()` decorator exported
 password: string;
 ```
 
-In the example above, we assigned the value `Role.ADMIN` to the `role` metadata property. `Role` is a TypeScript enum that groups all the user roles available in our system.
+در مثال بالا، مقدار `Role.ADMIN` را به Property `role` در Metadata اختصاص دادیم. `Role` یک Enum در TypeScript است که همهٔ نقش‌های کاربری موجود در سیستم ما را گروه‌بندی می‌کند.
 
-In addition to fields, you can use the `@Extensions()` decorator at the class level and at the method level (e.g., on a query handler).
+علاوه بر Fieldها، می‌توانید از Decorator `@Extensions()` در سطح کلاس و در سطح متد (برای مثال، روی یک Query Handler) نیز استفاده کنید.
 
-#### Using custom metadata
+#### استفاده از Metadata سفارشی
 
-The logic that uses the custom metadata can be as complex as needed. For example, you can create an interceptor that stores or logs events per method invocation, or a [field middleware](/graphql/field-middleware) that matches the roles required to retrieve a field against the caller's permissions (a field-level permissions system).
+منطقی که از Metadata سفارشی استفاده می‌کند می‌تواند به هر اندازه که نیاز است پیچیده باشد. برای مثال، می‌توانید یک Interceptor بسازید که رویدادها را به‌ازای هر بار فراخوانی متد ذخیره یا Log کند، یا یک [Field Middleware](/graphql/field-middleware) بسازید که نقش‌های مورد نیاز برای بازیابی یک Field را با مجوزهای فراخوانی‌کننده تطبیق دهد (یک سیستم مجوزدهی در سطح Field).
 
-For illustration purposes, let's define a `checkRoleMiddleware` that compares a user's role (hardcoded here) with the role required to access a target field:
+برای نمونه، `checkRoleMiddleware` را تعریف می‌کنیم که نقش یک کاربر (که اینجا به‌صورت ثابت مقداردهی شده است) را با نقش مورد نیاز برای دسترسی به یک Field هدف مقایسه می‌کند:
 
 ```typescript
 export const checkRoleMiddleware: FieldMiddleware = async (
@@ -47,7 +47,7 @@ export const checkRoleMiddleware: FieldMiddleware = async (
 };
 ```
 
-With this in place, register the middleware for the `password` field:
+پس از تعریف آن، Middleware را برای Field `password` ثبت کنید:
 
 ```typescript
 @Field({ middleware: [checkRoleMiddleware] })

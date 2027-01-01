@@ -1,10 +1,10 @@
-### Plugins with Apollo
+### Pluginها با Apollo
 
-Plugins let you extend Apollo Server's core functionality by performing custom operations in response to certain events. These events correspond to individual phases of the GraphQL request lifecycle, and to the startup of Apollo Server itself (see [plugins](https://www.apollographql.com/docs/apollo-server/integrations/plugins/) in the Apollo documentation). For example, a basic logging plugin might log the GraphQL query string of each request sent to Apollo Server.
+Pluginها به شما اجازه می‌دهند عملکرد اصلی Apollo Server را با انجام عملیات سفارشی در پاسخ به برخی رویدادها گسترش دهید. این رویدادها متناظر با فازهای مختلف چرخهٔ حیات یک GraphQL Request و همچنین راه‌اندازی خود Apollo Server هستند (بخش [Pluginها](https://www.apollographql.com/docs/apollo-server/integrations/plugins/) را در مستندات Apollo ببینید). برای مثال، یک Plugin سادهٔ Logging ممکن است رشتهٔ GraphQL Query هر Request ارسالی به Apollo Server را Log کند.
 
-#### Custom plugins
+#### Pluginهای سفارشی
 
-To create a plugin, declare a class annotated with the `@Plugin()` decorator, exported from the `@nestjs/apollo` package. For better code autocompletion, also implement the `ApolloServerPlugin` interface from the `@apollo/server` package.
+برای ایجاد یک Plugin، یک کلاس تعریف کنید و آن را با Decorator `@Plugin()`، که از پکیج `@nestjs/apollo` Export شده است، نشانه‌گذاری کنید. برای تکمیل خودکار بهتر کد، Interface `ApolloServerPlugin` را نیز از پکیج `@apollo/server` پیاده‌سازی کنید.
 
 ```typescript
 import { ApolloServerPlugin, GraphQLRequestListener } from '@apollo/server';
@@ -23,7 +23,7 @@ export class LoggingPlugin implements ApolloServerPlugin {
 }
 ```
 
-With this in place, register `LoggingPlugin` as a provider:
+پس از تعریف آن، `LoggingPlugin` را به‌عنوان یک Provider ثبت کنید:
 
 ```typescript
 @Module({
@@ -32,11 +32,11 @@ With this in place, register `LoggingPlugin` as a provider:
 export class CommonModule {}
 ```
 
-Nest automatically instantiates the plugin and applies it to Apollo Server.
+Nest به‌طور خودکار از این Plugin نمونه می‌سازد و آن را روی Apollo Server اعمال می‌کند.
 
-#### Using external plugins
+#### استفاده از Pluginهای خارجی
 
-Apollo Server provides several plugins out of the box. To use an existing plugin, import it and add it to the `plugins` array:
+Apollo Server به‌صورت آماده چند Plugin ارائه می‌دهد. برای استفاده از یک Plugin موجود، آن را Import کنید و به آرایهٔ `plugins` اضافه کنید:
 
 ```typescript
 import { ApolloServerPluginCacheControl } from '@apollo/server/plugin/cacheControl';
@@ -47,15 +47,15 @@ GraphQLModule.forRoot({
 }),
 ```
 
-> info **Hint** The `ApolloServerPluginCacheControl` plugin is exported from the `@apollo/server/plugin/cacheControl` entry point of the `@apollo/server` package.
+> info **نکته** Plugin `ApolloServerPluginCacheControl` از Entry Point `@apollo/server/plugin/cacheControl` در پکیج `@apollo/server` Export می‌شود.
 
-#### Plugins with Mercurius
+#### Pluginها با Mercurius
 
-Some of the existing Mercurius-specific Fastify plugins must be loaded after the Mercurius plugin in the plugin tree (see [plugins](https://mercurius.dev/#/docs/plugins) in the Mercurius documentation).
+برخی از Fastify Pluginهای اختصاصی Mercurius باید پس از Plugin مربوط به Mercurius در درخت Pluginها بارگذاری شوند (بخش [Pluginها](https://mercurius.dev/#/docs/plugins) را در مستندات Mercurius ببینید).
 
-> warning **Warning** [mercurius-upload](https://github.com/mercurius-js/mercurius-upload) is an exception: register it in the main file.
+> warning **هشدار** [mercurius-upload](https://github.com/mercurius-js/mercurius-upload) یک استثنا است: آن را در فایل اصلی ثبت کنید.
 
-For this, `MercuriusDriver` exposes an optional `plugins` configuration option. It takes an array of objects with two properties: `plugin` and its `options`. For example, registering the [cache plugin](https://github.com/mercurius-js/cache) looks like this:
+برای این کار، `MercuriusDriver` یک گزینهٔ پیکربندی اختیاری به نام `plugins` ارائه می‌دهد. این گزینه آرایه‌ای از Objectها می‌پذیرد که هرکدام دو Property دارند: `plugin` و `options` آن. برای مثال، ثبت [Cache Plugin](https://github.com/mercurius-js/cache) به شکل زیر است:
 
 ```typescript
 GraphQLModule.forRoot({

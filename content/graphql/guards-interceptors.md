@@ -1,12 +1,12 @@
-### Other features
+### سایر قابلیت‌ها
 
-In the GraphQL world, there is a lot of debate about handling concerns like **authentication** or the **side effects** of operations. Some handle them inside the business logic, some use higher-order functions to enhance queries and mutations with authorization logic, and others use [schema directives](https://www.apollographql.com/docs/apollo-server/schema/directives/). There is no one-size-fits-all answer.
+در دنیای GraphQL، بحث‌های زیادی دربارهٔ مدیریت دغدغه‌هایی مانند **Authentication** یا **اثرات جانبی** Operationها وجود دارد. برخی آن‌ها را درون منطق کسب‌وکار مدیریت می‌کنند، برخی از Higher-Order Functionها برای افزودن منطق Authorization به Queryها و Mutationها استفاده می‌کنند و برخی دیگر از [Schema Directiveها](https://www.apollographql.com/docs/apollo-server/schema/directives/) بهره می‌برند. هیچ پاسخ یکسانی برای همهٔ موارد وجود ندارد.
 
-Nest helps address these concerns with its cross-platform features, such as [guards](/guards) and [interceptors](/interceptors). The goal is to reduce redundancy and provide tooling that helps you create well-structured, readable, and consistent applications.
+Nest با قابلیت‌های چندپلتفرمی خود مانند [Guardها](/guards) و [Interceptorها](/interceptors) به مدیریت این دغدغه‌ها کمک می‌کند. هدف، کاهش تکرار و ارائهٔ ابزارهایی است که به شما کمک می‌کند برنامه‌هایی با ساختار مناسب، خوانا و منسجم بسازید.
 
-#### Overview
+#### نمای کلی
 
-You can use standard [guards](/guards), [interceptors](/interceptors), [filters](/exception-filters), and [pipes](/pipes) with GraphQL the same way as with any RESTful application. You can also create your own decorators with the [custom decorators](/custom-decorators) feature. Consider the following GraphQL query handler:
+می‌توانید از [Guardها](/guards)، [Interceptorها](/interceptors)، [Filterها](/exception-filters) و [Pipeهای](/pipes) استاندارد در GraphQL دقیقاً به همان شیوه‌ای استفاده کنید که در هر برنامهٔ RESTful استفاده می‌کنید. همچنین می‌توانید با قابلیت [Decoratorهای سفارشی](/custom-decorators)، Decoratorهای اختصاصی خود را بسازید. GraphQL Query Handler زیر را در نظر بگیرید:
 
 ```typescript
 @Query('author')
@@ -16,7 +16,7 @@ async getAuthor(@Args('id', ParseIntPipe) id: number) {
 }
 ```
 
-GraphQL works with guards and pipes the same way as HTTP REST handlers do. This means you can move your authentication logic to a guard, and even reuse the same guard class across a REST and a GraphQL API. Interceptors work the same way across both types of applications:
+GraphQL با Guardها و Pipeها دقیقاً به همان شیوهٔ HTTP REST Handlerها کار می‌کند. این به این معناست که می‌توانید منطق Authentication خود را به یک Guard منتقل کنید و حتی از همان کلاس Guard به‌صورت مشترک در یک REST API و یک GraphQL API استفاده کنید. Interceptorها نیز در هر دو نوع برنامه به همین شکل کار می‌کنند:
 
 ```typescript
 @Mutation()
@@ -26,9 +26,9 @@ async upvotePost(@Args('postId') postId: number) {
 }
 ```
 
-#### Execution context
+#### Execution Context
 
-Since GraphQL receives a different type of data in the incoming request, the [execution context](/fundamentals/execution-context) that guards and interceptors receive differs between GraphQL and REST. GraphQL resolvers have a distinct set of arguments: `root`, `args`, `context`, and `info`. Therefore, guards and interceptors must transform the generic `ExecutionContext` into a `GqlExecutionContext`:
+از آنجا که GraphQL نوع متفاوتی از داده را در Request ورودی دریافت می‌کند، [Execution Context](/fundamentals/execution-context) دریافتی Guardها و Interceptorها در GraphQL با REST متفاوت است. GraphQL Resolverها مجموعهٔ متمایزی از آرگومان‌ها دارند: `root`، `args`، `context` و `info`. بنابراین، Guardها و Interceptorها باید `ExecutionContext` عمومی را به یک `GqlExecutionContext` تبدیل کنند:
 
 ```typescript
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
@@ -43,11 +43,11 @@ export class AuthGuard implements CanActivate {
 }
 ```
 
-The object returned by `GqlExecutionContext.create()` exposes a **get** method for each GraphQL resolver argument (e.g., `getArgs()`, `getContext()`, etc.). Once you've transformed the context, you can pick out any GraphQL argument for the current request.
+Object بازگشتی از `GqlExecutionContext.create()` برای هر آرگومان GraphQL Resolver یک متد از نوع **get** ارائه می‌دهد (برای مثال، `getArgs()`، `getContext()` و غیره). پس از تبدیل Context، می‌توانید هر آرگومان GraphQL را برای Request جاری استخراج کنید.
 
-#### Exception filters
+#### Exception Filterها
 
-Standard Nest [exception filters](/exception-filters) are compatible with GraphQL applications as well. As with `ExecutionContext`, GraphQL apps should transform the `ArgumentsHost` object into a `GqlArgumentsHost` object:
+[Exception Filterهای](/exception-filters) استاندارد Nest با برنامه‌های GraphQL نیز سازگار هستند. همانند `ExecutionContext`، توصیه می‌شود برنامه‌های GraphQL، Object `ArgumentsHost` را به یک Object `GqlArgumentsHost` تبدیل کنند:
 
 ```typescript
 @Catch(HttpException)
@@ -59,13 +59,13 @@ export class HttpExceptionFilter implements GqlExceptionFilter {
 }
 ```
 
-> info **Hint** Both `GqlExceptionFilter` and `GqlArgumentsHost` are imported from the `@nestjs/graphql` package.
+> info **نکته** `GqlExceptionFilter` و `GqlArgumentsHost` هر دو از پکیج `@nestjs/graphql` Import می‌شوند.
 
-Unlike in the REST case, you don't use the native `response` object to generate a response.
+برخلاف حالت REST، برای تولید Response از Object بومی `response` استفاده نمی‌کنید.
 
-#### Custom decorators
+#### Decoratorهای سفارشی
 
-As mentioned, the [custom decorators](/custom-decorators) feature works as expected with GraphQL resolvers:
+همان‌طور که اشاره شد، قابلیت [Decoratorهای سفارشی](/custom-decorators) مطابق انتظار با GraphQL Resolverها کار می‌کند:
 
 ```typescript
 export const User = createParamDecorator(
@@ -74,7 +74,7 @@ export const User = createParamDecorator(
 );
 ```
 
-Use the `@User()` custom decorator as follows:
+از Decorator سفارشی `@User()` به شکل زیر استفاده کنید:
 
 ```typescript
 @Mutation()
@@ -84,11 +84,11 @@ async upvotePost(
 ) {}
 ```
 
-> info **Hint** The example above assumes that the `user` object is assigned to the context of your GraphQL application.
+> info **نکته** مثال بالا فرض می‌کند که Object `user` به Context برنامهٔ GraphQL شما اختصاص داده شده است.
 
-#### Execute enhancers at the field resolver level
+#### اجرای Enhancerها در سطح Field Resolver
 
-In the GraphQL context, Nest doesn't run **enhancers** (the generic name for interceptors, guards, and filters) at the field level by default (see [this GitHub issue](https://github.com/nestjs/graphql/issues/320#issuecomment-511193229)): they only run for the top-level `@Query()`/`@Mutation()` method. To make Nest execute interceptors, guards, or filters for methods annotated with `@ResolveField()`, set the `fieldResolverEnhancers` option in `GqlModuleOptions`. Pass it a list of `'interceptors'`, `'guards'`, and/or `'filters'` as appropriate:
+در بافت GraphQL، Nest به‌طور پیش‌فرض **Enhancerها** (نام کلی برای Interceptorها، Guardها و Filterها) را در سطح Field اجرا نمی‌کند ([این Issue در GitHub](https://github.com/nestjs/graphql/issues/320#issuecomment-511193229) را ببینید): آن‌ها تنها برای متد سطح بالای `@Query()`/`@Mutation()` اجرا می‌شوند. برای اینکه Nest در متدهای نشانه‌گذاری‌شده با `@ResolveField()`، Interceptorها، Guardها یا Filterها را اجرا کند، گزینهٔ `fieldResolverEnhancers` را در `GqlModuleOptions` تنظیم کنید. برحسب نیاز، فهرستی از `'interceptors'`، `'guards'` و/یا `'filters'` را به آن ارسال کنید:
 
 ```typescript
 GraphQLModule.forRoot({
@@ -96,7 +96,7 @@ GraphQLModule.forRoot({
 }),
 ```
 
-> warning **Warning** Enabling enhancers for field resolvers can cause performance issues when you return many records and your field resolver runs thousands of times. For this reason, when you enable `fieldResolverEnhancers`, skip the enhancers that aren't strictly necessary for your field resolvers. You can do this with the following helper function:
+> warning **هشدار** فعال کردن Enhancerها برای Field Resolverها می‌تواند وقتی تعداد زیادی Record برمی‌گردانید و Field Resolver شما هزاران بار اجرا می‌شود، مشکلات کارایی ایجاد کند. به همین دلیل، وقتی `fieldResolverEnhancers` را فعال می‌کنید، از Enhancerهایی که برای Field Resolverها کاملاً ضروری نیستند صرف‌نظر کنید. می‌توانید این کار را با Helper Function زیر انجام دهید:
 
 ```typescript
 export function isResolvingGraphQLField(context: ExecutionContext): boolean {
@@ -110,11 +110,11 @@ export function isResolvingGraphQLField(context: ExecutionContext): boolean {
 }
 ```
 
-#### Creating a custom driver
+#### ایجاد یک Driver سفارشی
 
-Nest provides two official drivers out of the box, `@nestjs/apollo` and `@nestjs/mercurius`, as well as an API for building new **custom drivers**. With a custom driver, you can integrate any GraphQL library, or extend an existing integration with extra features.
+Nest به‌صورت آماده دو Driver رسمی، یعنی `@nestjs/apollo` و `@nestjs/mercurius`، و همچنین یک API برای ساخت **Driverهای سفارشی** جدید ارائه می‌دهد. با یک Driver سفارشی می‌توانید هر کتابخانهٔ مرتبط با GraphQL را یکپارچه کنید یا یک یکپارچه‌سازی موجود را با قابلیت‌های اضافی گسترش دهید.
 
-For example, to integrate the [`graphql-http`](https://github.com/graphql/graphql-http) package, you could create the following driver class. By the time `start()` is called, Nest has already generated the schema and passed it in the `schema` property of the options object:
+به‌عنوان مثال، برای یکپارچه‌سازی پکیج [`graphql-http`](https://github.com/graphql/graphql-http)، می‌توانید کلاس Driver زیر را ایجاد کنید. وقتی `start()` فراخوانی می‌شود، Nest از قبل Schema را تولید کرده و آن را در Property `schema` از Object گزینه‌ها ارسال کرده است:
 
 ```typescript
 import { AbstractGraphQLDriver, GqlModuleOptions } from '@nestjs/graphql';
@@ -130,7 +130,7 @@ class ExpressGraphQLDriver extends AbstractGraphQLDriver {
 }
 ```
 
-And then use it as follows:
+و سپس به شکل زیر از آن استفاده کنید:
 
 ```typescript
 GraphQLModule.forRoot({

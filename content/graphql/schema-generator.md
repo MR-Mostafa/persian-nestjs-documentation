@@ -1,8 +1,8 @@
-### Generating SDL
+### تولید SDL
 
-> warning **Warning** This chapter applies only to the code first approach.
+> warning **هشدار** این فصل فقط برای رویکرد Code First کاربرد دارد.
 
-To generate a GraphQL SDL schema manually (i.e., without running an application, connecting to the database, hooking up resolvers, etc.), use the `GraphQLSchemaBuilderModule`:
+برای تولید دستی یک GraphQL SDL Schema (یعنی بدون اجرای برنامه، اتصال به پایگاه‌داده، متصل کردن Resolverها و غیره)، از `GraphQLSchemaBuilderModule` استفاده کنید:
 
 ```typescript
 async function generateSchema() {
@@ -15,11 +15,11 @@ async function generateSchema() {
 }
 ```
 
-> info **Hint** The `GraphQLSchemaBuilderModule` and `GraphQLSchemaFactory` are imported from the `@nestjs/graphql` package. The `printSchema` function is imported from the `graphql` package.
+> info **نکته** `GraphQLSchemaBuilderModule` و `GraphQLSchemaFactory` از پکیج `@nestjs/graphql` Import می‌شوند. Function `printSchema` از پکیج `graphql` Import می‌شود.
 
-#### Usage
+#### کاربرد
 
-The `gqlSchemaFactory.create()` method takes an array of resolver class references. For example:
+متد `gqlSchemaFactory.create()` آرایه‌ای از ارجاع‌ها به کلاس‌های Resolver را می‌پذیرد. برای مثال:
 
 ```typescript
 const schema = await gqlSchemaFactory.create([
@@ -29,7 +29,7 @@ const schema = await gqlSchemaFactory.create([
 ]);
 ```
 
-It also takes an optional second argument with an array of scalar classes:
+این متد همچنین به‌عنوان آرگومان دوم اختیاری، آرایه‌ای از کلاس‌های Scalar را می‌پذیرد:
 
 ```typescript
 const schema = await gqlSchemaFactory.create(
@@ -38,7 +38,7 @@ const schema = await gqlSchemaFactory.create(
 );
 ```
 
-Lastly, you can pass an options object (the same `BuildSchemaOptions` accepted by the `buildSchemaOptions` property of the `GraphQLModule` configuration):
+در نهایت، می‌توانید یک Object حاوی گزینه‌ها (همان `BuildSchemaOptions` پذیرفته‌شده در Property `buildSchemaOptions` پیکربندی `GraphQLModule`) ارسال کنید:
 
 ```typescript
 const schema = await gqlSchemaFactory.create([RecipesResolver], {
@@ -47,12 +47,12 @@ const schema = await gqlSchemaFactory.create([RecipesResolver], {
 });
 ```
 
-- `skipCheck`: skip schema validation; boolean, defaults to `false`
-- `orphanedTypes`: an array of classes to generate even though they aren't explicitly referenced (i.e., aren't part of the object graph). Normally, a class that is declared but not referenced anywhere in the graph is omitted.
+- `skipCheck`: صرف‌نظر کردن از اعتبارسنجی Schema؛ از نوع boolean، مقدار پیش‌فرض `false`
+- `orphanedTypes`: آرایه‌ای از کلاس‌هایی که حتی اگر به‌صورت صریح به آن‌ها ارجاع داده نشده باشد (یعنی بخشی از Object Graph نباشند) تولید می‌شوند. به‌طور معمول، اگر یک کلاس اعلان شده باشد اما در هیچ کجای گراف به آن ارجاع داده نشده باشد، حذف می‌شود.
 
 #### Federation
 
-`GraphQLSchemaFactory` builds a plain GraphQL schema: it knows nothing about Apollo Federation. To get the SDL of a code first [federated](/graphql/federation) subgraph (for example, to pass it to `rover subgraph check` or `rover supergraph compose`), print it with `printSubgraphSchema` from `@apollo/subgraph` instead of `printSchema`, so that directives such as `@key`, `@shareable` or `@external` are kept:
+`GraphQLSchemaFactory` یک GraphQL Schema ساده می‌سازد و هیچ اطلاعی از Apollo Federation ندارد. برای به دست آوردن SDL مربوط به یک Subgraph [مبتنی بر Federation](/graphql/federation) در رویکرد Code First (برای مثال، برای ارسال آن به `rover subgraph check` یا `rover supergraph compose`)، آن را به‌جای `printSchema` با `printSubgraphSchema` از `@apollo/subgraph` چاپ کنید تا Directiveهایی مانند `@key`، `@shareable` یا `@external` حفظ شوند:
 
 ```typescript
 import { printSubgraphSchema } from '@apollo/subgraph';
@@ -69,7 +69,7 @@ async function generateSchema() {
 }
 ```
 
-For Federation 2, the printed SDL must also link the federation specification, or it is treated as a Federation 1 subgraph. Prepend the `@link` yourself, importing every federation directive your types use:
+برای Federation 2، SDL چاپ‌شده باید به مشخصات Federation نیز پیوند داده شود؛ در غیر این صورت به‌عنوان یک Subgraph از Federation 1 در نظر گرفته می‌شود. `@link` را خودتان در ابتدا اضافه کنید و تمام Directiveهای Federation را که Typeهای شما از آن‌ها استفاده می‌کنند Import کنید:
 
 ```typescript
 const sdl = `extend schema @link(url: "https://specs.apollo.dev/federation/v2.14", import: ["@key", "@shareable", "@external"])
@@ -77,4 +77,4 @@ const sdl = `extend schema @link(url: "https://specs.apollo.dev/federation/v2.14
 ${printSubgraphSchema(schema)}`;
 ```
 
-> info **Hint** Entity types that are only referenced through `_entities` (for example, `@extends` stubs resolved with `@ResolveReference()`) aren't reachable from the root types, so pass them in `orphanedTypes`. Otherwise, the schema is generated without them.
+> info **نکته** Entity Typeهایی که فقط از طریق `_entities` به آن‌ها ارجاع داده می‌شود (برای مثال، Stubهای `@extends` که با `@ResolveReference()` Resolve می‌شوند) از Root Typeها قابل دسترس نیستند؛ بنابراین آن‌ها را در `orphanedTypes` ارسال کنید. در غیر این صورت، Schema بدون آن‌ها تولید می‌شود.

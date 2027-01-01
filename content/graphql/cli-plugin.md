@@ -1,23 +1,23 @@
 ### CLI Plugin
 
-> warning **Warning** This chapter applies only to the code first approach.
+> warning **هشدار** این فصل تنها برای رویکرد Code First کاربرد دارد.
 
-TypeScript's metadata reflection system has several limitations that make it impossible to, for instance, determine which properties a class consists of, or whether a given property is optional or required. However, some of these constraints can be addressed at compile time. Nest provides a plugin that enhances the TypeScript compilation process to reduce the amount of boilerplate code required.
+سیستم Metadata Reflection در TypeScript محدودیت‌هایی دارد که برای مثال، باعث می‌شود نتوان تشخیص داد یک کلاس چه Propertyهایی دارد یا یک Property مشخص اختیاری است یا الزامی. با این حال، برخی از این محدودیت‌ها در زمان Compile قابل رفع هستند. Nest یک Plugin فراهم می‌کند که فرایند Compile کردن TypeScript را بهبود می‌بخشد تا حجم کد تکراری مورد نیاز کاهش یابد.
 
-> info **Hint** This plugin is **opt-in**. If you prefer, you can declare all decorators manually, or only specific decorators where you need them.
+> info **نکته** این Plugin به‌صورت **Opt-In** است. در صورت تمایل، می‌توانید همهٔ Decoratorها را به‌صورت دستی تعریف کنید یا تنها Decoratorهای مشخصی را در جاهایی که نیاز دارید قرار دهید.
 
-#### Overview
+#### نمای کلی
 
-The GraphQL plugin automatically does the following:
+GraphQL Plugin به‌طور خودکار کارهای زیر را انجام می‌دهد:
 
-- annotate all properties of input object, object type, and args classes with `@Field`, unless `@HideField` is used
-- set the `nullable` property depending on the question mark (e.g., `name?: string` sets `nullable: true`)
-- set the `type` property depending on the type (arrays are supported as well)
-- generate descriptions for properties based on comments (if `introspectComments` is set to `true`)
+- همهٔ Propertyهای کلاس‌های Input Object، Object Type و Args را با `@Field` نشانه‌گذاری می‌کند، مگر اینکه از `@HideField` استفاده شده باشد
+- Property `nullable` را بر اساس علامت سؤال تنظیم می‌کند (برای مثال، `name?: string` مقدار `nullable: true` را تنظیم می‌کند)
+- Property `type` را بر اساس Type تنظیم می‌کند (آرایه‌ها نیز پشتیبانی می‌شوند)
+- بر اساس Commentها برای Propertyها توضیحات تولید می‌کند (اگر `introspectComments` روی `true` تنظیم شده باشد)
 
-Your filenames **must have** one of the following suffixes to be analyzed by the plugin: `['.input.ts', '.args.ts', '.entity.ts', '.model.ts']` (e.g., `author.entity.ts`). If you use a different suffix, adjust the plugin's behavior with the `typeFileNameSuffix` option (see below).
+برای اینکه Plugin فایل‌ها را تحلیل کند، نام هر فایل **باید** یکی از پسوندهای زیر را داشته باشد: `['.input.ts', '.args.ts', '.entity.ts', '.model.ts']` (برای مثال، `author.entity.ts`). اگر از پسوند دیگری استفاده می‌کنید، رفتار Plugin را با گزینهٔ `typeFileNameSuffix` تنظیم کنید (در ادامه ببینید).
 
-With what we've covered so far, you have to duplicate a lot of code to tell the package how your type should be declared in GraphQL. For example, you could define an `Author` class as follows:
+با آنچه تا اینجا بررسی کردیم، باید کد زیادی را تکرار کنید تا به پکیج بگویید Type شما چگونه باید در GraphQL تعریف شود. برای مثال، می‌توانید کلاس `Author` را به شکل زیر تعریف کنید:
 
 ```typescript
 @@filename(authors/models/author.model)
@@ -37,9 +37,9 @@ export class Author {
 }
 ```
 
-While this isn't a significant issue in medium-sized projects, it becomes verbose and hard to maintain once you have a large set of classes.
+اگرچه این موضوع در پروژه‌های متوسط مشکل بزرگی نیست، وقتی تعداد کلاس‌ها زیاد می‌شود، کد پرحجم می‌شود و نگهداری آن دشوار خواهد شد.
 
-With the GraphQL plugin enabled, the class definition above can be declared as follows:
+با فعال بودن GraphQL Plugin، تعریف کلاس بالا را می‌توان به شکل زیر نوشت:
 
 ```typescript
 @@filename(authors/models/author.model)
@@ -53,15 +53,15 @@ export class Author {
 }
 ```
 
-The plugin adds the appropriate decorators on the fly based on the **Abstract Syntax Tree**, so you don't have to scatter `@Field` decorators throughout the code.
+این Plugin بر اساس **Abstract Syntax Tree** هنگام Compile Decoratorهای مناسب را اضافه می‌کند، بنابراین دیگر نیازی نیست Decoratorهای `@Field` را در سراسر کد پراکنده کنید.
 
-> info **Hint** The plugin automatically generates any missing GraphQL properties. If you need to override them, set them explicitly with `@Field()`.
+> info **نکته** این Plugin به‌طور خودکار هر Property تعریف‌نشدهٔ GraphQL را تولید می‌کند. اگر نیاز به بازنویسی آن‌ها دارید، آن‌ها را به‌صورت صریح با `@Field()` تنظیم کنید.
 
-#### Comments introspection
+#### Introspection روی Commentها
 
-With the comments introspection feature enabled, the CLI plugin generates descriptions for fields based on comments.
+با فعال بودن قابلیت Introspection روی Commentها، CLI Plugin بر اساس Commentها برای Fieldها توضیحات تولید می‌کند.
 
-For example, consider a `roles` property:
+برای مثال، Property `roles` را در نظر بگیرید:
 
 ```typescript
 /**
@@ -73,7 +73,7 @@ For example, consider a `roles` property:
 roles: string[];
 ```
 
-Here, you must duplicate the description. With `introspectComments` enabled, the CLI plugin extracts these comments and automatically provides descriptions for properties. The field above can then be declared as follows:
+در اینجا باید توضیحات را دو بار بنویسید. با فعال بودن `introspectComments`، CLI Plugin این Commentها را استخراج می‌کند و به‌طور خودکار برای Propertyها توضیحات فراهم می‌کند. در این صورت Field بالا را می‌توان به شکل زیر تعریف کرد:
 
 ```typescript
 /**
@@ -82,9 +82,9 @@ Here, you must duplicate the description. With `introspectComments` enabled, the
 roles: string[];
 ```
 
-#### Using the CLI plugin
+#### استفاده از CLI Plugin
 
-To enable the plugin, open `nest-cli.json` (if you use the [Nest CLI](/cli/overview)) and add the following `plugins` configuration:
+برای فعال کردن Plugin، فایل `nest-cli.json` را باز کنید (اگر از [Nest CLI](/cli/overview) استفاده می‌کنید) و پیکربندی `plugins` زیر را اضافه کنید:
 
 ```javascript
 {
@@ -96,7 +96,7 @@ To enable the plugin, open `nest-cli.json` (if you use the [Nest CLI](/cli/overv
 }
 ```
 
-Use the `options` property to customize the behavior of the plugin:
+برای سفارشی‌سازی رفتار Plugin از Property `options` استفاده کنید:
 
 ```javascript
 {
@@ -117,7 +117,7 @@ Use the `options` property to customize the behavior of the plugin:
 
 ```
 
-The `options` property accepts the following options:
+Property `options` گزینه‌های زیر را می‌پذیرد:
 
 ```typescript
 export interface PluginOptions {
@@ -130,33 +130,33 @@ export interface PluginOptions {
 
 <table>
   <tr>
-    <th>Option</th>
-    <th>Default</th>
-    <th>Description</th>
+    <th>گزینه</th>
+    <th>پیش‌فرض</th>
+    <th>توضیحات</th>
   </tr>
   <tr>
     <td><code>typeFileNameSuffix</code></td>
     <td><code>['.input.ts', '.args.ts', '.entity.ts', '.model.ts']</code></td>
-    <td>Suffixes of the files that contain GraphQL types</td>
+    <td>پسوند فایل‌هایی که حاوی Typeهای GraphQL هستند</td>
   </tr>
   <tr>
     <td><code>introspectComments</code></td>
     <td><code>false</code></td>
-    <td>If set to <code>true</code>, the plugin generates descriptions for properties based on comments</td>
+    <td>اگر روی <code>true</code> تنظیم شود، Plugin بر اساس Commentها برای Propertyها توضیحات تولید می‌کند</td>
   </tr>
   <tr>
     <td><code>esmCompatible</code></td>
-    <td>Inferred from each file's module format</td>
-    <td>If set to <code>true</code>, the plugin emits ESM-compatible code (no <code>require()</code> calls, and output extensions appended to relative imports).</td>
+    <td>استنتاج‌شده از قالب Module هر فایل</td>
+    <td>اگر روی <code>true</code> تنظیم شود، Plugin کد سازگار با ESM تولید می‌کند (بدون فراخوانی‌های <code>require()</code> و با افزودن پسوند خروجی به Importهای نسبی).</td>
   </tr>
   <tr>
     <td><code>debug</code></td>
     <td><code>false</code></td>
-    <td>If set to <code>true</code>, the plugin logs diagnostic messages (e.g., when it finds a type that isn't exported)</td>
+    <td>اگر روی <code>true</code> تنظیم شود، Plugin پیام‌های عیب‌یابی را Log می‌کند (برای مثال، وقتی با یک Type مواجه شود که Export نشده است)</td>
   </tr>
 </table>
 
-If you don't use the CLI and have a custom `webpack` configuration instead, you can use this plugin in combination with `ts-loader`:
+اگر از CLI استفاده نمی‌کنید و به‌جای آن یک پیکربندی سفارشی `webpack` دارید، می‌توانید از این Plugin در ترکیب با `ts-loader` استفاده کنید:
 
 ```javascript
 getCustomTransformers: (program) => ({
@@ -164,22 +164,22 @@ getCustomTransformers: (program) => ({
 }),
 ```
 
-#### SWC builder
+#### SWC Builder
 
-For standard (non-monorepo) setups, using CLI plugins with the SWC builder requires type checking to be enabled, as described in [SWC type checking](/recipes/swc#type-checking).
+برای پیکربندی‌های استاندارد (غیر Monorepo)، استفاده از CLI Pluginها همراه با SWC Builder نیازمند فعال بودن Type Checking است، همان‌طور که در بخش [Type Checking در SWC](/recipes/swc#type-checking) توضیح داده شده است.
 
 ```bash
 $ nest start -b swc --type-check
 ```
 
-For monorepo setups, follow the instructions in [monorepo and CLI plugins](/recipes/swc#monorepo-and-cli-plugins).
+برای پیکربندی‌های Monorepo، دستورالعمل‌های بخش [Monorepo و CLI Pluginها](/recipes/swc#monorepo-and-cli-plugins) را دنبال کنید.
 
 ```bash
 $ npx ts-node src/generate-metadata.ts
 # OR npx ts-node apps/{YOUR_APP}/src/generate-metadata.ts
 ```
 
-Then, load the serialized metadata file in the `GraphQLModule` configuration, as shown below:
+سپس فایل Serialized Metadata را در پیکربندی `GraphQLModule` بارگذاری کنید، همان‌طور که در زیر نشان داده شده است:
 
 ```typescript
 import metadata from './metadata.js'; // <-- file auto-generated by the "PluginMetadataGenerator"
@@ -190,17 +190,17 @@ GraphQLModule.forRoot<...>({
 }),
 ```
 
-#### Integration with `ts-jest` (e2e tests)
+#### یکپارچه‌سازی با `ts-jest` (Testهای E2E)
 
-When you run e2e tests with this plugin enabled, you may run into issues compiling the schema. For example, one of the most common errors is:
+هنگام اجرای Testهای E2E با فعال بودن این Plugin، ممکن است در Compile کردن Schema با مشکل مواجه شوید. برای مثال، یکی از رایج‌ترین خطاها این است:
 
 ```json
 Object type <name> must define one or more fields.
 ```
 
-This happens because the `jest` configuration doesn't import the `@nestjs/graphql/plugin` plugin anywhere.
+این اتفاق به این دلیل رخ می‌دهد که پیکربندی `jest`، Plugin `@nestjs/graphql/plugin` را در هیچ جایی Import نمی‌کند.
 
-To fix this, create the following file in your e2e tests directory:
+برای رفع این مشکل، فایل زیر را در پوشهٔ Testهای E2E خود ایجاد کنید:
 
 ```javascript
 const transformer = require('@nestjs/graphql/plugin');
@@ -219,7 +219,7 @@ module.exports.factory = (cs) => {
 };
 ```
 
-With this in place, import the AST transformer in your `jest` configuration file. By default (in the starter application), the e2e test configuration file is located in the `test` folder and is named `jest-e2e.json`.
+پس از انجام این کار، AST Transformer را در فایل پیکربندی `jest` خود Import کنید. به‌طور پیش‌فرض (در برنامهٔ اولیه)، فایل پیکربندی Testهای E2E در پوشهٔ `test` قرار دارد و `jest-e2e.json` نام دارد.
 
 ```json
 {
@@ -234,7 +234,7 @@ With this in place, import the AST transformer in your `jest` configuration file
 }
 ```
 
-If you use `jest@^29` or later, use the snippet below instead, as the previous approach is deprecated.
+اگر از `jest@^29` یا بالاتر استفاده می‌کنید، به‌جای آن از کد زیر استفاده کنید، زیرا رویکرد قبلی منسوخ شده است.
 
 ```json
 {

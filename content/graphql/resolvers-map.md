@@ -1,16 +1,16 @@
-### Resolvers
+### Resolverها
 
-Resolvers provide the instructions for turning a [GraphQL](https://graphql.org/) operation (a query, mutation, or subscription) into data. They return data in the shape specified in the schema, either synchronously or as a promise that resolves to a result of that shape. Typically, you create a **resolver map** manually. The `@nestjs/graphql` package, on the other hand, generates the resolver map automatically from the metadata provided by the decorators you use to annotate classes. To demonstrate how to create a GraphQL API with the package, we'll build a simple authors API.
+Resolverها دستورالعمل‌هایی برای تبدیل یک Operation در [GraphQL](https://graphql.org/) (یک Query، Mutation یا Subscription) به داده ارائه می‌دهند. آن‌ها یا داده را به‌صورت Sync و با ساختار مشخص‌شده در Schema برمی‌گردانند یا یک Promise برمی‌گردانند که پس از Resolve شدن، نتیجه‌ای با همان ساختار در اختیار می‌گذارد. به‌طور معمول، یک **Resolver Map** را به‌صورت دستی می‌سازید. در مقابل، پکیج `@nestjs/graphql` به‌طور خودکار Resolver Map را از روی Metadata ارائه‌شده توسط Decoratorهایی تولید می‌کند که برای نشانه‌گذاری کلاس‌ها به کار می‌برید. برای نشان دادن نحوهٔ ساخت یک GraphQL API با این پکیج، یک API ساده برای نویسندگان می‌سازیم.
 
-#### Code first
+#### Code First
 
-In the code first approach, you don't write the GraphQL schema in SDL by hand. Instead, you use TypeScript decorators to generate the SDL from TypeScript class definitions. The `@nestjs/graphql` package reads the metadata defined through the decorators and generates the schema for you.
+در رویکرد Code First، GraphQL Schema را به‌صورت دستی در SDL نمی‌نویسید. در عوض، از Decoratorهای TypeScript برای تولید SDL از روی تعریف‌های کلاس در TypeScript استفاده می‌کنید. پکیج `@nestjs/graphql`، Metadata تعریف‌شده از طریق Decoratorها را می‌خواند و Schema را برای شما تولید می‌کند.
 
-#### Object types
+#### Object Typeها
 
-Most of the definitions in a GraphQL schema are **object types**. Each object type you define should represent a domain object that an application client might need to interact with. For example, our sample API needs to fetch a list of authors and their posts, so we define an `Author` type and a `Post` type.
+بیشتر تعریف‌ها در یک GraphQL Schema از نوع **Object Type** هستند. بهتر است هر Object Type که تعریف می‌کنید، نمایندهٔ یکی از Domain Objectهایی باشد که Client برنامه ممکن است به تعامل با آن‌ها نیاز داشته باشد. برای مثال، API نمونهٔ ما باید فهرستی از نویسندگان و پست‌های آن‌ها را واکشی کند؛ بنابراین یک Type `Author` و یک Type `Post` تعریف می‌کنیم.
 
-With the schema first approach, you would define the `Author` type in SDL like this:
+در رویکرد Schema First، Type `Author` را در SDL به این شکل تعریف می‌کردید:
 
 ```graphql
 type Author {
@@ -21,7 +21,7 @@ type Author {
 }
 ```
 
-With the code first approach, you define the schema with TypeScript classes and annotate their fields with TypeScript decorators. The equivalent of the above SDL in the code first approach is:
+در رویکرد Code First، Schema را با کلاس‌های TypeScript تعریف می‌کنید و Fieldهای آن‌ها را با Decoratorهای TypeScript نشانه‌گذاری می‌کنید. معادل SDL بالا در رویکرد Code First به شکل زیر است:
 
 ```typescript
 @@filename(authors/models/author.model)
@@ -44,13 +44,13 @@ export class Author {
 }
 ```
 
-> info **Hint** TypeScript's metadata reflection system has several limitations. For instance, it can't determine which properties a class consists of, or whether a given property is optional or required. Because of these limitations, you must either use the `@Field()` decorator in your schema definition classes to provide metadata about each field's GraphQL type and optionality, or use the [CLI plugin](/graphql/cli-plugin) to generate this metadata for you.
+> info **نکته** سیستم Metadata Reflection در TypeScript محدودیت‌هایی دارد. برای مثال، نمی‌تواند تشخیص دهد یک کلاس از چه Propertyهایی تشکیل شده است یا اینکه یک Property مشخص اختیاری است یا الزامی. به دلیل این محدودیت‌ها، باید یا در کلاس‌های تعریف Schema خود از Decorator `@Field()` برای ارائهٔ Metadata دربارهٔ GraphQL Type و اختیاری بودن هر Field استفاده کنید، یا از [CLI Plugin](/graphql/cli-plugin) برای تولید خودکار این Metadata کمک بگیرید.
 
-The `Author` object type, like any class, is made of a collection of fields, each declaring a type. A field's type corresponds to a [GraphQL type](https://graphql.org/learn/schema/), which can be either another object type or a scalar type. A GraphQL scalar type is a primitive (like `ID`, `String`, `Boolean`, or `Int`) that resolves to a single value.
+Object Type `Author` مانند هر کلاس دیگری از مجموعه‌ای از Fieldها تشکیل شده است که هر یک Type خود را اعلام می‌کنند. Type یک Field متناظر با یک [GraphQL Type](https://graphql.org/learn/schema/) است که می‌تواند یک Object Type دیگر یا یک Scalar Type باشد. یک GraphQL Scalar Type نوعی Primitive (مانند `ID`، `String`، `Boolean` یا `Int`) است که به یک مقدار واحد Resolve می‌شود.
 
-> info **Hint** In addition to GraphQL's built-in scalar types, you can define [custom scalar types](/graphql/scalars).
+> info **نکته** علاوه بر Scalar Typeهای داخلی GraphQL، می‌توانید [Scalar Typeهای سفارشی](/graphql/scalars) نیز تعریف کنید.
 
-The `Author` object type definition above causes Nest to **generate** the SDL shown earlier:
+تعریف Object Type `Author` در بالا باعث می‌شود Nest همان SDL نمایش‌داده‌شده در بالا را **تولید** کند:
 
 ```graphql
 type Author {
@@ -61,44 +61,44 @@ type Author {
 }
 ```
 
-The `@Field()` decorator accepts an optional type function (e.g., `type => Int`), and optionally an options object.
+Decorator `@Field()` یک Type Function اختیاری (برای مثال، `type => Int`) و به‌صورت اختیاری یک Object از گزینه‌ها را می‌پذیرد.
 
-The type function is required when the mapping between the TypeScript type system and the GraphQL type system is ambiguous. Specifically, it is **not** required for `string` and `boolean` types, but it **is** required for `number`, which can map to either a GraphQL `Int` or `Float` (without a type function, `number` maps to `Float` by default). The type function returns the desired GraphQL type, as shown in the examples throughout these chapters.
+Type Function زمانی الزامی است که نگاشت میان سیستم Type در TypeScript و سیستم Type در GraphQL مبهم باشد. به‌طور خاص، برای Typeهای `string` و `boolean` الزامی **نیست**، اما برای `number` الزامی **است**؛ زیرا می‌تواند به `Int` یا `Float` در GraphQL نگاشت شود (بدون Type Function، `number` به‌طور پیش‌فرض به `Float` نگاشت می‌شود). Type Function، GraphQL Type مورد نظر را برمی‌گرداند، همان‌طور که در مثال‌های این فصل‌ها نشان داده شده است.
 
-The options object can have any of the following key/value pairs:
+Object گزینه‌ها می‌تواند هر یک از جفت‌های کلید/مقدار زیر را داشته باشد:
 
-- `nullable`: whether the field is nullable (in `@nestjs/graphql`, each field is non-nullable by default); `boolean`
-- `description`: the field description; `string`
-- `deprecationReason`: marks the field as deprecated; `string`
+- `nullable`: مشخص می‌کند آیا Field می‌تواند Nullable باشد یا نه (در `@nestjs/graphql` هر Field به‌طور پیش‌فرض Non-Nullable است)؛ `boolean`
+- `description`: توضیحات Field؛ `string`
+- `deprecationReason`: Field را به‌عنوان منسوخ‌شده علامت‌گذاری می‌کند؛ `string`
 
-For example:
+برای مثال:
 
 ```typescript
 @Field({ description: `Book title`, deprecationReason: 'Not useful in v2 schema' })
 title: string;
 ```
 
-> info **Hint** You can also add a description to, or deprecate, the whole object type: `@ObjectType({{ '{' }} description: 'Author model' {{ '}' }})`. Likewise, if your application serves [multiple GraphQL endpoints](/graphql/quick-start#multiple-endpoints), you can scope a type to a specific module: `@ObjectType({{ '{' }} registerIn: () => AuthorsModule {{ '}' }})`.
+> info **نکته** همچنین می‌توانید به کل Object Type توضیحات اضافه کنید یا آن را منسوخ کنید: `@ObjectType({{ '{' }} description: 'Author model' {{ '}' }})`. به‌طور مشابه، اگر برنامهٔ شما [چند Endpoint در GraphQL](/graphql/quick-start#endpointهای-متعدد) ارائه می‌دهد، می‌توانید دامنهٔ یک Type را به یک Module مشخص محدود کنید: `@ObjectType({{ '{' }} registerIn: () => AuthorsModule {{ '}' }})`.
 
-When the field is an array, you must indicate the array type in the `@Field()` decorator's type function, as shown below:
+هنگامی که Field یک آرایه است، باید به شکل زیر Type آرایه را در Type Function متعلق به Decorator `@Field()` مشخص کنید:
 
 ```typescript
 @Field(type => [Post])
 posts: Post[];
 ```
 
-> info **Hint** Array bracket notation (`[ ]`) indicates the depth of the array. For example, `[[Int]]` represents an integer matrix.
+> info **نکته** نشانه‌گذاری کروشهٔ آرایه (`[ ]`) عمق آرایه را مشخص می‌کند. برای مثال، `[[Int]]` نمایندهٔ یک ماتریس از اعداد صحیح است.
 
-To declare that an array's items (not the array itself) are nullable, set the `nullable` property to `'items'` as shown below:
+برای اعلام اینکه عناصر یک آرایه (و نه خود آرایه) می‌توانند Nullable باشند، Property `nullable` را به شکل زیر روی `'items'` تنظیم کنید:
 
 ```typescript
 @Field(type => [Post], { nullable: 'items' })
 posts: Post[];
 ```
 
-> info **Hint** If both the array and its items are nullable, set `nullable` to `'itemsAndList'` instead.
+> info **نکته** اگر هم آرایه و هم عناصر آن Nullable هستند، به‌جای آن `nullable` را روی `'itemsAndList'` تنظیم کنید.
 
-With the `Author` object type in place, let's define the `Post` object type.
+پس از تعریف Object Type `Author`، بیایید Object Type `Post` را تعریف کنیم.
 
 ```typescript
 @@filename(posts/models/post.model)
@@ -117,7 +117,7 @@ export class Post {
 }
 ```
 
-The `Post` object type generates the following part of the GraphQL schema in SDL:
+Object Type `Post` بخش زیر از GraphQL Schema را در SDL تولید می‌کند:
 
 ```graphql
 type Post {
@@ -127,9 +127,9 @@ type Post {
 }
 ```
 
-#### Code first resolver
+#### Resolver در Code First
 
-At this point, we've defined the objects (type definitions) that can exist in our data graph, but clients don't yet have a way to interact with them. To address that, we need a resolver class. In the code first approach, a resolver class both defines resolver functions **and** generates the **Query type**. The example below shows how:
+تا اینجا، Objectهایی (Type Definitionهایی) را که می‌توانند در گراف دادهٔ ما وجود داشته باشند تعریف کرده‌ایم، اما Clientها هنوز راهی برای تعامل با آن‌ها ندارند. برای رفع این موضوع، به یک کلاس Resolver نیاز داریم. در رویکرد Code First، یک کلاس Resolver هم Resolver Functionها را تعریف می‌کند **و هم** **Query Type** را تولید می‌کند. مثال زیر نحوهٔ انجام آن را نشان می‌دهد:
 
 ```typescript
 @@filename(authors/authors.resolver)
@@ -153,27 +153,27 @@ export class AuthorsResolver {
 }
 ```
 
-> info **Hint** All decorators (e.g., `@Resolver`, `@ResolveField`, `@Args`, etc.) are exported from the `@nestjs/graphql` package.
+> info **نکته** همهٔ Decoratorها (برای مثال، `@Resolver`، `@ResolveField`، `@Args` و غیره) از پکیج `@nestjs/graphql` Export می‌شوند.
 
-You can define multiple resolver classes, and Nest combines them at run time. See the [Module](/graphql/resolvers#module) section below for more on code organization.
+می‌توانید چند کلاس Resolver تعریف کنید و Nest آن‌ها را در Runtime با هم ترکیب می‌کند. برای اطلاعات بیشتر دربارهٔ سازمان‌دهی کد، بخش [Module](/graphql/resolvers#module) را در ادامه ببینید.
 
-> warning **Note** The logic inside the `AuthorsService` and `PostsService` classes can be as simple or sophisticated as needed. The point of this example is to show how to construct resolvers and how they interact with other providers.
+> warning **توجه** منطق درون کلاس‌های `AuthorsService` و `PostsService` می‌تواند به هر اندازه که نیاز است ساده یا پیچیده باشد. هدف این مثال، نشان دادن نحوهٔ ساخت Resolverها و نحوهٔ تعامل آن‌ها با سایر Providerها است.
 
-The `AuthorsResolver` above defines one query resolver function and one field resolver function. To create a resolver, create a class with resolver functions as methods, and annotate the class with the `@Resolver()` decorator.
+`AuthorsResolver` بالا یک Query Resolver Function و یک Field Resolver Function تعریف می‌کند. برای ایجاد یک Resolver، یک کلاس بسازید که Resolver Functionها متدهای آن باشند و کلاس را با Decorator `@Resolver()` نشانه‌گذاری کنید.
 
-The `author()` method is a query handler that returns the author object for the `id` sent in the request. To mark a method as a query handler, use the `@Query()` decorator.
+متد `author()` یک Query Handler است که Object نویسنده را برای `id` ارسالی در Request برمی‌گرداند. برای علامت‌گذاری یک متد به‌عنوان Query Handler، از Decorator `@Query()` استفاده کنید.
 
-The argument passed to the `@Resolver()` decorator is optional, but it comes into play once your graph becomes non-trivial: it supplies the parent object used by field resolver functions as they traverse down an object graph.
+آرگومان ارسالی به Decorator `@Resolver()` اختیاری است، اما زمانی که گراف شما پیچیده‌تر شود به کار می‌آید: این آرگومان Parent Object مورد استفادهٔ Field Resolver Functionها را هنگام پیمایش به سمت پایین یک Object Graph تأمین می‌کند.
 
-Because this class includes a **field resolver** function (for the `posts` property of the `Author` object type), you **must** pass the `@Resolver()` decorator a value that indicates the parent type (i.e., the corresponding `ObjectType` class) for all field resolvers defined within the class. A field resolver needs access to the parent object (the object that the field being resolved belongs to). Here, the field resolver populates an author's `posts` array by calling a service with the author's `id`, which is why the parent object must be identified in the `@Resolver()` decorator. The `@Parent()` method parameter decorator then extracts a reference to that parent object in the field resolver.
+ازآنجاکه این کلاس شامل یک **Field Resolver** Function (برای Property `posts` از Object Type `Author`) است، **باید** به Decorator `@Resolver()` مقداری ارسال کنید که Parent Type (یعنی کلاس متناظر `ObjectType`) را برای همهٔ Field Resolverهای تعریف‌شده درون این کلاس مشخص کند. هر Field Resolver باید به Parent Object (یعنی همان Object که این Field به آن تعلق دارد) دسترسی داشته باشد. در اینجا، Field Resolver آرایهٔ `posts` یک نویسنده را با فراخوانی یک Service با `id` نویسنده پر می‌کند؛ به همین دلیل Parent Object باید در Decorator `@Resolver()` مشخص شود. سپس در Field Resolver، با استفاده از Decorator `@Parent()` روی پارامتر متد، مرجعی به همان Parent Object به دست می‌آید.
 
-You can define multiple `@Query()` resolver functions (both within this class and in other resolver classes). They are aggregated into a single **Query type** definition in the generated SDL, along with the corresponding entries in the resolver map. This lets you define queries close to the models and services they use, and keep them well organized in modules.
+می‌توانید چند Resolver Function دارای `@Query()` (هم درون این کلاس و هم در سایر کلاس‌های Resolver) تعریف کنید. این Resolverها در قالب یک تعریف واحد برای **Query Type** در SDL تولیدشده تجمیع می‌شوند و مدخل‌های متناظر آن‌ها در Resolver Map قرار می‌گیرند. این ویژگی به شما اجازه می‌دهد Queryها را نزدیک به Modelها و Serviceهایی که از آن‌ها استفاده می‌کنند تعریف کنید و آن‌ها را به‌خوبی در Moduleها سازمان‌دهی کنید.
 
-> info **Hint** The Nest CLI provides a generator (schematic) that generates **all the boilerplate code** for you. See the [CRUD generator](/recipes/crud-generator) recipe for details.
+> info **نکته** Nest CLI یک Generator (Schematic) فراهم می‌کند که **کل کد تکراری** را برای شما تولید می‌کند. برای جزئیات، دستورالعمل [CRUD Generator](/recipes/crud-generator) را ببینید.
 
-#### Query type names
+#### نام‌های Query Type
 
-In the examples above, the `@Query()` decorator derives the GraphQL query name from the method name. For example, consider the following construction from the example above:
+در مثال‌های بالا، Decorator `@Query()` نام GraphQL Query را از نام متد استخراج می‌کند. برای مثال، ساختار زیر را از مثال بالا در نظر بگیرید:
 
 ```typescript
 @Query(() => Author)
@@ -182,7 +182,7 @@ async author(@Args('id', { type: () => Int }) id: number) {
 }
 ```
 
-This generates the following entry for the author query in the schema (the query uses the same name as the method):
+این کار مدخل زیر را برای Query نویسنده در Schema تولید می‌کند (Query از همان نام متد استفاده می‌کند):
 
 ```graphql
 type Query {
@@ -190,9 +190,9 @@ type Query {
 }
 ```
 
-> info **Hint** Learn more about [GraphQL queries](https://graphql.org/learn/queries/).
+> info **نکته** دربارهٔ [GraphQL Queryها](https://graphql.org/learn/queries/) بیشتر بخوانید.
 
-Conventionally, these names are decoupled. For example, you might name the query handler method `getAuthor()` but still expose the query as `author`. The same applies to field resolvers. To do this, pass the mapping names as arguments to the `@Query()` and `@ResolveField()` decorators, as shown below:
+معمولاً نام متد و نام Query را مستقل از هم انتخاب می‌کنند. برای مثال، ممکن است نام متد Query Handler را `getAuthor()` بگذارید اما همچنان Query را با نام `author` ارائه دهید. همین موضوع برای Field Resolverها نیز صدق می‌کند. برای این کار، نام‌های نگاشت را به شکل زیر به‌عنوان آرگومان به Decoratorهای `@Query()` و `@ResolveField()` ارسال کنید:
 
 ```typescript
 @@filename(authors/authors.resolver)
@@ -216,7 +216,7 @@ export class AuthorsResolver {
 }
 ```
 
-The `getAuthor()` handler method above generates the following part of the GraphQL schema in SDL:
+متد Handler `getAuthor()` در بالا بخش زیر از GraphQL Schema را در SDL تولید می‌کند:
 
 ```graphql
 type Query {
@@ -224,26 +224,26 @@ type Query {
 }
 ```
 
-#### Query decorator options
+#### گزینه‌های Query Decorator
 
-The `@Query()` decorator's options object (where we pass `{{ '{' }}name: 'author'{{ '}' }}` above) accepts a number of key/value pairs:
+Object گزینه‌های Decorator `@Query()` (جایی که در بالا `{{ '{' }}name: 'author'{{ '}' }}` را ارسال کردیم) چند جفت کلید/مقدار را می‌پذیرد:
 
-- `name`: name of the query; a `string`
-- `description`: a description used to generate GraphQL schema documentation (e.g., in GraphiQL); a `string`
-- `deprecationReason`: marks the query as deprecated in the schema metadata (e.g., shown in GraphiQL); a `string`
-- `nullable`: whether the query can return a null data response; `boolean`, `'items'`, or `'itemsAndList'` (see above for details of `'items'` and `'itemsAndList'`)
+- `name`: نام Query؛ یک `string`
+- `description`: توضیحاتی که برای تولید مستندات GraphQL Schema (برای مثال در GraphiQL) استفاده می‌شود؛ یک `string`
+- `deprecationReason`: Query را در Metadata مربوط به Schema به‌عنوان منسوخ‌شده علامت‌گذاری می‌کند (برای مثال در GraphiQL نمایش داده می‌شود)؛ یک `string`
+- `nullable`: مشخص می‌کند آیا Query می‌تواند یک Response با دادهٔ null برگرداند یا نه؛ `boolean`، `'items'` یا `'itemsAndList'` (برای جزئیات `'items'` و `'itemsAndList'` بخش بالا را ببینید)
 
-#### Args decorator options
+#### گزینه‌های Args Decorator
 
-Use the `@Args()` decorator to extract arguments from a request for use in the handler method. This works much like [REST route parameter extraction](/controllers#route-parameters).
+با Decorator `@Args()` آرگومان‌ها را از Request استخراج کنید تا در متد Handler به کار ببرید. این کار بسیار شبیه [استخراج Route Parameterها در REST](/controllers#route-parameterها) است.
 
-Usually, the `@Args()` decorator doesn't need an options object. For example, if an identifier is a string, the following construction is sufficient: it plucks the named field from the inbound GraphQL request for use as a method argument.
+معمولاً Decorator `@Args()` نیازی به Object گزینه‌ها ندارد. برای مثال، اگر یک شناسه از نوع رشته باشد، ساختار زیر کافی است: Field مشخص‌شده با این نام را از GraphQL Request ورودی برای استفاده به‌عنوان آرگومان متد استخراج می‌کند.
 
 ```typescript
 @Args('id') id: string
 ```
 
-The `getAuthor()` method uses the `number` type, which presents a challenge: the TypeScript `number` type doesn't carry enough information about the expected GraphQL representation (e.g., `Int` vs. `Float`). You therefore have to pass the type reference **explicitly**, in an options object passed as the second argument to the `@Args()` decorator:
+متد `getAuthor()` از Type `number` استفاده می‌کند که یک چالش ایجاد می‌کند: Type `number` در TypeScript اطلاعات کافی دربارهٔ نمایش مورد انتظار در GraphQL (برای مثال، `Int` در برابر `Float`) ندارد. بنابراین باید مرجع Type را **به‌صورت صریح** در یک Object از گزینه‌ها به‌عنوان آرگومان دوم به Decorator `@Args()` ارسال کنید:
 
 ```typescript
 @Query(() => Author, { name: 'author' })
@@ -252,15 +252,15 @@ async getAuthor(@Args('id', { type: () => Int }) id: number) {
 }
 ```
 
-The options object accepts the following optional key/value pairs:
+Object گزینه‌ها جفت‌های کلید/مقدار اختیاری زیر را می‌پذیرد:
 
-- `type`: a function returning the GraphQL type
-- `defaultValue`: a default value; `any`
-- `description`: description metadata; `string`
-- `deprecationReason`: to deprecate a field and provide metadata describing why; `string`
-- `nullable`: whether the field is nullable
+- `type`: یک Function برای برگرداندن GraphQL Type
+- `defaultValue`: مقدار پیش‌فرض؛ `any`
+- `description`: Metadata توضیحات؛ `string`
+- `deprecationReason`: برای منسوخ کردن یک Field و ارائهٔ Metadata توضیح‌دهندهٔ دلیل آن؛ `string`
+- `nullable`: مشخص می‌کند آیا Field می‌تواند Nullable باشد یا نه
 
-Query handler methods can take multiple arguments. For example, to fetch an author by `firstName` and `lastName`, call `@Args()` twice:
+متدهای Query Handler می‌توانند چند آرگومان دریافت کنند. برای مثال، برای واکشی یک نویسنده بر اساس `firstName` و `lastName`، `@Args()` را دو بار فراخوانی کنید:
 
 ```typescript
 getAuthor(
@@ -269,17 +269,17 @@ getAuthor(
 ) {}
 ```
 
-> info **Hint** For a GraphQL nullable field like `firstName`, you don't need to add `null` or `undefined` to the field's TypeScript type. Be aware, however, that a nullable field lets these values through to your resolver, so you need to guard against them there.
+> info **نکته** برای یک Field از نوع Nullable در GraphQL مانند `firstName`، نیازی نیست `null` یا `undefined` را به TypeScript Type آن Field اضافه کنید. با این حال توجه داشته باشید که یک Field از نوع Nullable اجازهٔ عبور این مقادیر را به Resolver شما می‌دهد؛ بنابراین باید در Resolver خود این مقادیر را بررسی و مدیریت کنید.
 
-#### Dedicated arguments class
+#### کلاس اختصاصی آرگومان‌ها
 
-With inline `@Args()` calls, code like the example above quickly becomes bloated. Instead, you can create a dedicated `GetAuthorArgs` arguments class and access it in the handler method as follows:
+با فراخوانی‌های Inline مربوط به `@Args()`، کدی مانند مثال بالا به‌سرعت حجیم می‌شود. در عوض، می‌توانید یک کلاس اختصاصی آرگومان‌ها به نام `GetAuthorArgs` بسازید و در متد Handler به شکل زیر به آن دسترسی داشته باشید:
 
 ```typescript
 @Args() args: GetAuthorArgs
 ```
 
-Create the `GetAuthorArgs` class using `@ArgsType()` as shown below:
+کلاس `GetAuthorArgs` را با استفاده از `@ArgsType()` همان‌طور که در زیر نشان داده شده است ایجاد کنید:
 
 ```typescript
 @@filename(authors/dto/get-author.args)
@@ -297,9 +297,9 @@ export class GetAuthorArgs {
 }
 ```
 
-> info **Hint** Again, due to the limitations of TypeScript's metadata reflection system, you must either use the `@Field()` decorator to indicate type and optionality, or use the [CLI plugin](/graphql/cli-plugin). As before, you don't need to add `null` or `undefined` to the type of the nullable `firstName` field, but you do need to guard against these values in your resolvers.
+> info **نکته** باز هم به دلیل محدودیت‌های سیستم Metadata Reflection در TypeScript، یا باید از Decorator `@Field()` برای مشخص کردن Type و اختیاری بودن استفاده کنید، یا از [CLI Plugin](/graphql/cli-plugin) کمک بگیرید. مانند قبل، نیازی نیست `null` یا `undefined` را به Type مربوط به Nullable Field `firstName` اضافه کنید، اما باید در Resolverهای خود این مقادیر را بررسی و مدیریت کنید.
 
-This generates the following part of the GraphQL schema in SDL:
+این کار بخش زیر از GraphQL Schema را در SDL تولید می‌کند:
 
 ```graphql
 type Query {
@@ -307,13 +307,13 @@ type Query {
 }
 ```
 
-> info **Hint** Argument classes like `GetAuthorArgs` work well with the `ValidationPipe` (see [Validation](/application/validation)).
+> info **نکته** کلاس‌های آرگومان مانند `GetAuthorArgs` به‌خوبی با `ValidationPipe` کار می‌کنند (بخش [اعتبارسنجی](/application/validation) را ببینید).
 
-#### Class inheritance
+#### ارث‌بری کلاس‌ها
 
-You can use standard TypeScript class inheritance to create extensible base classes with generic utility features (fields and field properties, validations, etc.). For example, you may have a set of pagination-related arguments that always include the standard `offset` and `limit` fields, plus other type-specific index fields. You can set up a class hierarchy as shown below.
+می‌توانید از ارث‌بری استاندارد کلاس‌ها در TypeScript برای ساخت کلاس‌های پایهٔ قابل گسترش با قابلیت‌های کاربردی عمومی (Fieldها و Propertyهای Field، اعتبارسنجی‌ها و غیره) استفاده کنید. برای مثال، ممکن است مجموعه‌ای از آرگومان‌های مربوط به Pagination داشته باشید که همیشه شامل Fieldهای استاندارد `offset` و `limit` به‌علاوهٔ سایر Fieldهای Index اختصاصی هر Type هستند. می‌توانید سلسله‌مراتب کلاس‌ها را همان‌طور که در زیر نشان داده شده است تنظیم کنید.
 
-Base `@ArgsType()` class:
+کلاس پایهٔ `@ArgsType()`:
 
 ```typescript
 @ArgsType()
@@ -326,7 +326,7 @@ class PaginationArgs {
 }
 ```
 
-Type-specific subclass of the base `@ArgsType()` class:
+Subclass اختصاصی هر Type از کلاس پایهٔ `@ArgsType()`:
 
 ```typescript
 @ArgsType()
@@ -340,7 +340,7 @@ class GetAuthorArgs extends PaginationArgs {
 }
 ```
 
-The same approach can be taken with `@ObjectType()` objects. Define generic properties on the base class:
+همین رویکرد را می‌توان با Objectهای `@ObjectType()` نیز به کار برد. Propertyهای عمومی را روی کلاس پایه تعریف کنید:
 
 ```typescript
 @ObjectType()
@@ -353,7 +353,7 @@ class Character {
 }
 ```
 
-Add type-specific properties on subclasses:
+Propertyهای اختصاصی هر Type را روی Subclassها اضافه کنید:
 
 ```typescript
 @ObjectType()
@@ -363,7 +363,7 @@ class Warrior extends Character {
 }
 ```
 
-You can use inheritance with resolvers as well, and combine it with TypeScript generics to keep type safety. For example, to create a base class with a generic `findAll` query, use a construction like this:
+می‌توانید از ارث‌بری همراه با Resolverها نیز استفاده کنید و آن را با Genericهای TypeScript ترکیب کنید تا Type Safety حفظ شود. برای مثال، برای ساخت یک کلاس پایه با یک Generic Query به نام `findAll`، از ساختاری مانند زیر استفاده کنید:
 
 ```typescript
 function BaseResolver<T extends Type<unknown>>(classRef: T): any {
@@ -378,13 +378,13 @@ function BaseResolver<T extends Type<unknown>>(classRef: T): any {
 }
 ```
 
-Note the following:
+به نکات زیر توجه کنید:
 
-- An explicit return type (`any` above) is required; otherwise, TypeScript complains about the usage of a private class definition. We recommend defining an interface instead of using `any`.
-- `Type` is imported from the `@nestjs/common` package.
-- The `isAbstract: true` property indicates that SDL (Schema Definition Language statements) shouldn't be generated for this class. You can set this property on other types as well to suppress SDL generation.
+- یک Return Type صریح (`any` در بالا) الزامی است؛ در غیر این صورت، TypeScript دربارهٔ استفاده از یک تعریف کلاس خصوصی خطا می‌دهد. توصیه می‌کنیم به‌جای استفاده از `any` یک Interface تعریف کنید.
+- `Type` از پکیج `@nestjs/common` Import می‌شود.
+- Property `isAbstract: true` نشان می‌دهد که نباید برای این کلاس، SDL (دستورهای Schema Definition Language) تولید شود. می‌توانید این Property را روی سایر Typeها نیز تنظیم کنید تا از تولید SDL جلوگیری شود.
 
-Here's how you could create a concrete subclass of `BaseResolver`:
+در ادامه نحوهٔ ایجاد یک Concrete Subclass از `BaseResolver` نشان داده شده است:
 
 ```typescript
 @Resolver(() => Recipe)
@@ -395,7 +395,7 @@ export class RecipesResolver extends BaseResolver(Recipe) {
 }
 ```
 
-This construct would generate the following SDL:
+این ساختار، SDL زیر را تولید می‌کند:
 
 ```graphql
 type Query {
@@ -403,9 +403,9 @@ type Query {
 }
 ```
 
-#### Generics
+#### Genericها
 
-We saw one use of generics above. Generics let you build reusable abstractions. For example, here's a cursor-based pagination implementation based on the [GraphQL pagination guide](https://graphql.org/learn/pagination/#pagination-and-edges):
+در بالا یک کاربرد از Genericها را دیدیم. Genericها به شما اجازه می‌دهند انتزاع‌های قابل استفادهٔ مجدد بسازید. برای مثال، در اینجا یک پیاده‌سازی Pagination مبتنی بر Cursor بر اساس [راهنمای Pagination در GraphQL](https://graphql.org/learn/pagination/#pagination-and-edges) آمده است:
 
 ```typescript
 import { Field, ObjectType, Int } from '@nestjs/graphql';
@@ -451,18 +451,18 @@ export function Paginated<T>(classRef: Type<T>): Type<IPaginatedType<T>> {
 }
 ```
 
-With this base class defined, you can create specialized types that inherit its behavior. For example:
+با تعریف این کلاس پایه، می‌توانید Typeهای اختصاصی بسازید که رفتار آن را به ارث می‌برند. برای مثال:
 
 ```typescript
 @ObjectType()
 class PaginatedAuthor extends Paginated(Author) {}
 ```
 
-#### Schema first
+#### Schema First
 
-As mentioned in the [Quick start](/graphql/quick-start) chapter, in the schema first approach you start by manually defining schema types in SDL (see the [GraphQL type language](https://graphql.org/learn/schema/#type-language)). Consider the following SDL type definitions.
+همان‌طور که در فصل [شروع سریع](/graphql/quick-start) اشاره شد، در رویکرد Schema First با تعریف دستی Typeهای Schema در SDL شروع می‌کنید (بخش [زبان Type در GraphQL](https://graphql.org/learn/schema/#type-language) را ببینید). Type Definitionهای SDL زیر را در نظر بگیرید.
 
-> info **Hint** For convenience, this chapter keeps all of the SDL in one location (e.g., one `.graphql` file, as shown below). In practice, you may prefer a modular organization. For example, you can create individual SDL files with the type definitions for each domain entity, and keep them with the related services, resolver code, and Nest module class in a dedicated directory for that entity. Nest aggregates all the individual schema type definitions at run time.
+> info **نکته** برای سادگی، این فصل همهٔ SDL را در یک جا (برای مثال، یک فایل `.graphql`، همان‌طور که در زیر نشان داده شده است) نگه می‌دارد. در عمل، ممکن است سازمان‌دهی Modular را ترجیح دهید. برای مثال، می‌توانید فایل‌های SDL جداگانه‌ای با Type Definitionهای هر Domain Entity بسازید و آن‌ها را همراه با Serviceهای مرتبط، کد Resolver و کلاس Module مربوط به Nest در پوشهٔ اختصاصی آن Entity نگه دارید. Nest همهٔ Type Definitionهای جداگانهٔ Schema را در Runtime تجمیع می‌کند.
 
 ```graphql
 type Author {
@@ -483,13 +483,13 @@ type Query {
 }
 ```
 
-#### Schema first resolver
+#### Resolver در Schema First
 
-The schema above exposes a single query: `author(id: Int!): Author`.
+Schema بالا یک Query واحد ارائه می‌دهد: `author(id: Int!): Author`.
 
-> info **Hint** Learn more about [GraphQL queries](https://graphql.org/learn/queries/).
+> info **نکته** دربارهٔ [GraphQL Queryها](https://graphql.org/learn/queries/) بیشتر بخوانید.
 
-Now create an `AuthorsResolver` class that resolves author queries:
+اکنون یک کلاس `AuthorsResolver` بسازید که Queryهای نویسنده را Resolve می‌کند:
 
 ```typescript
 @@filename(authors/authors.resolver)
@@ -513,11 +513,11 @@ export class AuthorsResolver {
 }
 ```
 
-> info **Hint** All decorators (e.g., `@Resolver`, `@ResolveField`, `@Args`, etc.) are exported from the `@nestjs/graphql` package.
+> info **نکته** همهٔ Decoratorها (برای مثال، `@Resolver`، `@ResolveField`، `@Args` و غیره) از پکیج `@nestjs/graphql` Export می‌شوند.
 
-> warning **Note** The logic inside the `AuthorsService` and `PostsService` classes can be as simple or sophisticated as needed. The point of this example is to show how to construct resolvers and how they interact with other providers.
+> warning **توجه** منطق درون کلاس‌های `AuthorsService` و `PostsService` می‌تواند به هر اندازه که نیاز است ساده یا پیچیده باشد. هدف این مثال، نشان دادن نحوهٔ ساخت Resolverها و نحوهٔ تعامل آن‌ها با سایر Providerها است.
 
-The `@Resolver()` decorator is required. It takes an optional string argument with the name of a type. This name is required whenever the class includes `@ResolveField()` decorators, to tell Nest which parent type the decorated methods are associated with (the `Author` type in this example). Alternatively, instead of applying `@Resolver()` to the class, you can apply it to each method:
+Decorator `@Resolver()` الزامی است. این Decorator یک آرگومان رشته‌ای اختیاری با نام یک Type می‌پذیرد. این نام هر زمان که کلاس شامل Decoratorهای `@ResolveField()` باشد الزامی است تا به Nest بگوید متدهای نشانه‌گذاری‌شده به کدام Parent Type مرتبط هستند (در این مثال Type `Author`). همچنین می‌توانید `@Resolver()` را به‌جای کلاس، روی هر متد اعمال کنید:
 
 ```typescript
 @Resolver('Author')
@@ -528,13 +528,13 @@ async posts(@Parent() author) {
 }
 ```
 
-In this case (`@Resolver()` at the method level), if a class has multiple `@ResolveField()` methods, you must add `@Resolver()` to each of them. This is not considered best practice, as it adds overhead.
+در این حالت (`@Resolver()` در سطح متد)، اگر یک کلاس چند متد دارای `@ResolveField()` داشته باشد، باید `@Resolver()` را به هر یک از آن‌ها اضافه کنید. این کار بهترین رویه محسوب نمی‌شود، زیرا سربار اضافه می‌کند.
 
-> info **Hint** Any class name argument passed to `@Resolver()` **does not** affect queries (`@Query()` decorator) or mutations (`@Mutation()` decorator).
+> info **نکته** آرگومان نام کلاس ارسالی به `@Resolver()` بر Queryها (Decorator `@Query()`) یا Mutationها (Decorator `@Mutation()`) تأثیری **ندارد**.
 
-> warning **Warning** Using the `@Resolver` decorator at the method level is not supported with the **code first** approach.
+> warning **هشدار** استفاده از Decorator `@Resolver` در سطح متد در رویکرد **Code First** پشتیبانی نمی‌شود.
 
-In the examples above, the `@Query()` and `@ResolveField()` decorators are associated with GraphQL schema fields based on the method name. For example, consider the following construction from the example above:
+در مثال‌های بالا، Decoratorهای `@Query()` و `@ResolveField()` بر اساس نام متد به Fieldهای GraphQL Schema مرتبط می‌شوند. برای مثال، ساختار زیر را از مثال بالا در نظر بگیرید:
 
 ```typescript
 @Query()
@@ -543,7 +543,7 @@ async author(@Args('id') id: number) {
 }
 ```
 
-This generates the following entry for the author query in the schema (the query uses the same name as the method):
+این کار مدخل زیر را برای Query نویسنده در Schema تولید می‌کند (Query از همان نام متد استفاده می‌کند):
 
 ```graphql
 type Query {
@@ -551,7 +551,7 @@ type Query {
 }
 ```
 
-Conventionally, these names are decoupled, using names like `getAuthor()` or `getPosts()` for the resolver methods. To do this, pass the mapping name as an argument to the decorator, as shown below:
+معمولاً نام متد و نام Field متناظر در Schema را مستقل از هم انتخاب می‌کنند و برای متدهای Resolver از نام‌هایی مانند `getAuthor()` یا `getPosts()` استفاده می‌کنند. برای این کار، نام نگاشت را به شکل زیر به‌عنوان آرگومان به Decorator ارسال کنید:
 
 ```typescript
 @@filename(authors/authors.resolver)
@@ -575,11 +575,11 @@ export class AuthorsResolver {
 }
 ```
 
-> info **Hint** The Nest CLI provides a generator (schematic) that generates **all the boilerplate code** for you. See the [CRUD generator](/recipes/crud-generator) recipe for details.
+> info **نکته** Nest CLI یک Generator (Schematic) فراهم می‌کند که **کل کد تکراری** را برای شما تولید می‌کند. برای جزئیات، دستورالعمل [CRUD Generator](/recipes/crud-generator) را ببینید.
 
-#### Generating types
+#### تولید Typeها
 
-If you use the schema first approach and have enabled typings generation (with `outputAs: 'class'`, as shown in the [Quick start](/graphql/quick-start) chapter), running the application generates the following file in the location you specified in the `GraphQLModule.forRoot()` method, e.g., `src/graphql.ts`:
+اگر از رویکرد Schema First استفاده می‌کنید و تولید Typingها را فعال کرده‌اید (با `outputAs: 'class'`، همان‌طور که در فصل [شروع سریع](/graphql/quick-start) نشان داده شده است)، اجرای برنامه فایل زیر را در مکانی که در متد `GraphQLModule.forRoot()` مشخص کرده‌اید، برای مثال `src/graphql.ts`، تولید می‌کند:
 
 ```typescript
 @@filename(graphql)
@@ -600,7 +600,7 @@ export abstract class IQuery {
 }
 ```
 
-Generating classes (instead of the default interfaces) lets you combine declarative validation **decorators** with the schema first approach (see [Validation](/application/validation)). For example, you could add `class-validator` decorators to a generated `CreatePostInput` class, as shown below, to enforce minimum and maximum string lengths on the `title` field:
+تولید کلاس‌ها (به‌جای Interfaceهای پیش‌فرض) به شما اجازه می‌دهد **Decoratorهای** اعتبارسنجی Declarative را با رویکرد Schema First ترکیب کنید (بخش [اعتبارسنجی](/application/validation) را ببینید). برای مثال، همان‌طور که در زیر نشان داده شده است، می‌توانید Decoratorهای `class-validator` را به یک کلاس تولیدشدهٔ `CreatePostInput` اضافه کنید تا حداقل و حداکثر طول رشته را روی Field `title` اعمال کنید:
 
 ```typescript
 import { MinLength, MaxLength } from 'class-validator';
@@ -612,9 +612,9 @@ export class CreatePostInput {
 }
 ```
 
-> warning **Notice** To enable automatic validation of your inputs (and parameters), use `ValidationPipe`. Learn more in the [Validation](/application/validation) and [Pipes](/pipes) chapters.
+> warning **توجه** برای فعال کردن اعتبارسنجی خودکار ورودی‌ها (و Parameterها)، از `ValidationPipe` استفاده کنید. در فصل‌های [اعتبارسنجی](/application/validation) و [Pipeها](/pipes) بیشتر بخوانید.
 
-However, decorators added directly to the generated file are **overwritten** each time the file is regenerated. Instead, create a separate file and extend the generated class.
+با این حال، Decoratorهایی که مستقیماً به فایل تولیدشده اضافه می‌شوند، هر بار که فایل دوباره تولید شود **بازنویسی** می‌شوند. در عوض، یک فایل جداگانه بسازید و از کلاس تولیدشده ارث‌بری کنید.
 
 ```typescript
 import { MinLength, MaxLength } from 'class-validator';
@@ -627,14 +627,14 @@ export class CreatePostInput extends Post {
 }
 ```
 
-#### GraphQL argument decorators
+#### Decoratorهای آرگومان GraphQL
 
-You can access the standard GraphQL resolver arguments with dedicated decorators. The table below maps the Nest decorators to the plain Apollo parameters they represent.
+می‌توانید به آرگومان‌های استاندارد GraphQL Resolver با Decoratorهای اختصاصی دسترسی داشته باشید. جدول زیر Decoratorهای Nest را به Parameterهای سادهٔ معادل آن‌ها در Apollo نگاشت می‌کند.
 
 <table>
   <tbody>
     <tr>
-      <td><code>@Root()</code> and <code>@Parent()</code></td>
+      <td><code>@Root()</code> و <code>@Parent()</code></td>
       <td><code>root</code>/<code>parent</code></td>
     </tr>
     <tr>
@@ -652,22 +652,22 @@ You can access the standard GraphQL resolver arguments with dedicated decorators
   </tbody>
 </table>
 
-These arguments have the following meanings:
+این آرگومان‌ها معانی زیر را دارند:
 
-- `root`: an object that contains the result returned from the resolver on the parent field, or, in the case of a top-level `Query` field, the `rootValue` passed from the server configuration.
-- `context`: an object shared by all resolvers in a particular query; typically used to contain per-request state.
-- `info`: an object that contains information about the execution state of the query.
-- `args`: an object with the arguments passed into the field in the query.
+- `root`: یک Object حاوی نتیجهٔ بازگشتی از Resolver روی Parent Field، یا در مورد یک Field سطح بالای `Query`، مقدار `rootValue` ارسال‌شده از پیکربندی Server.
+- `context`: یک Object مشترک میان همهٔ Resolverها در یک Query مشخص؛ معمولاً برای نگهداری State به ازای هر Request استفاده می‌شود.
+- `info`: یک Object حاوی اطلاعاتی دربارهٔ وضعیت اجرای Query.
+- `args`: یک Object حاوی آرگومان‌های ارسال‌شده به Field در Query.
 
 <app-banner-observe></app-banner-observe>
 
 #### Module
 
-With the steps above, we have declaratively specified all the information the `GraphQLModule` needs to generate a resolver map. The `GraphQLModule` uses reflection to introspect the metadata provided via the decorators, and transforms the classes into the correct resolver map automatically.
+با مراحل بالا، تمام اطلاعاتی را که `GraphQLModule` برای تولید یک Resolver Map نیاز دارد به‌صورت Declarative مشخص کرده‌ایم. `GraphQLModule` از Reflection برای بررسی Metadata ارائه‌شده از طریق Decoratorها استفاده می‌کند و کلاس‌ها را به‌طور خودکار به Resolver Map درست تبدیل می‌کند.
 
-The only other thing you need to do is **provide** the resolver class (`AuthorsResolver`), i.e., list it as a provider in a module, and import that module (`AuthorsModule`) somewhere so Nest can use it.
+تنها کار دیگری که باید انجام دهید این است که کلاس Resolver (`AuthorsResolver`) را **به‌عنوان Provider ثبت کنید**، یعنی آن را در فهرست Providerهای یک Module قرار دهید و آن Module (`AuthorsModule`) را در جایی Import کنید تا Nest بتواند از آن استفاده کند.
 
-For example, you can do this in an `AuthorsModule`, which can also provide other services needed in this context. Be sure to import `AuthorsModule` somewhere (e.g., in the root module, or in another module imported by the root module).
+برای مثال، می‌توانید این کار را در یک `AuthorsModule` انجام دهید که می‌تواند Serviceهای دیگر مورد نیاز در این بافت را نیز فراهم کند. مطمئن شوید که `AuthorsModule` را در جایی Import می‌کنید (برای مثال، در Root Module یا در Module دیگری که توسط Root Module Import شده است).
 
 ```typescript
 @@filename(authors/authors.module)
@@ -678,4 +678,4 @@ For example, you can do this in an `AuthorsModule`, which can also provide other
 export class AuthorsModule {}
 ```
 
-> info **Hint** It helps to organize your code by **domain model** (similar to the way you would organize entry points in a REST API). In this approach, keep your models (`ObjectType` classes), resolvers, and services together within a Nest module representing the domain model, in a single folder per module. When you do this and use the [Nest CLI](/cli/overview) to generate each element, the CLI wires these parts together for you (placing files in the appropriate folders, adding entries to the `providers` and `imports` arrays, etc.).
+> info **نکته** سازمان‌دهی کد بر اساس **Domain Model** (مشابه نحوهٔ سازمان‌دهی Entry Pointها در یک REST API) مفید است. در این رویکرد، Modelها (کلاس‌های `ObjectType`)، Resolverها و Serviceهای خود را در کنار هم درون یک Nest Module نمایندهٔ Domain Model و در یک پوشهٔ واحد به ازای هر Module نگه دارید. وقتی این کار را انجام می‌دهید و از [Nest CLI](/cli/overview) برای تولید هر عنصر استفاده می‌کنید، CLI این بخش‌ها را برای شما به هم متصل می‌کند (قرار دادن فایل‌ها در پوشه‌های مناسب، افزودن مدخل‌ها به آرایه‌های `providers` و `imports` و غیره).

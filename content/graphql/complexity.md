@@ -1,22 +1,22 @@
 ### Complexity
 
-> warning **Warning** This chapter applies only to the code first approach.
+> warning **هشدار** این فصل تنها برای رویکرد Code First کاربرد دارد.
 
-Query complexity lets you define how complex certain fields are, and restrict queries with a **maximum complexity**. The idea is to express the complexity of each field as a number. A common default is to give each field a complexity of `1`. You can also customize how the complexity of a GraphQL query is calculated with complexity estimators. A complexity estimator is a function that calculates the complexity of a field. You can add any number of estimators to the rule, and they run one after another. The first estimator that returns a numeric value determines the complexity of that field.
+Query Complexity به شما اجازه می‌دهد Complexity برخی Fieldها را مشخص کنید و برای Queryها **حداکثر Complexity** تعیین کنید. ایده این است که Complexity هر Field را به‌صورت یک عدد بیان کنید. یک مقدار پیش‌فرض رایج، اختصاص Complexity برابر با `1` به هر Field است. همچنین می‌توانید نحوهٔ محاسبهٔ Complexity یک Query در GraphQL را با Complexity Estimatorها سفارشی‌سازی کنید. Complexity Estimator یک Function برای محاسبهٔ Complexity یک Field است. می‌توانید هر تعداد Estimator به این قاعده اضافه کنید و آن‌ها یکی پس از دیگری اجرا می‌شوند. نخستین Estimator که مقداری عددی برگرداند، Complexity آن Field را تعیین می‌کند.
 
-The `@nestjs/graphql` package integrates with tools like [graphql-query-complexity](https://github.com/slicknode/graphql-query-complexity), which provides a solution based on cost analysis. With this library, you can reject queries that are too costly to execute.
+پکیج `@nestjs/graphql` با ابزارهایی مانند [graphql-query-complexity](https://github.com/slicknode/graphql-query-complexity) یکپارچه می‌شود که راه‌حلی مبتنی بر تحلیل هزینه ارائه می‌دهد. با این کتابخانه می‌توانید Queryهایی را که اجرای آن‌ها بیش از حد پرهزینه است رد کنید.
 
-#### Installation
+#### نصب
 
-To begin, install the required dependency:
+برای شروع، وابستگی مورد نیاز را نصب کنید:
 
 ```bash
 $ npm install --save graphql-query-complexity
 ```
 
-#### Getting started
+#### شروع به کار
 
-Once the installation is complete, define the `ComplexityPlugin` class:
+پس از اتمام نصب، کلاس `ComplexityPlugin` را تعریف کنید:
 
 ```typescript
 import { GraphQLSchemaHost } from '@nestjs/graphql';
@@ -65,32 +65,32 @@ export class ComplexityPlugin implements ApolloServerPlugin {
 }
 ```
 
-For demonstration purposes, the maximum allowed complexity is set to `20`. The example above uses two estimators, `fieldExtensionsEstimator` and `simpleEstimator`:
+برای نمونه، حداکثر Complexity مجاز روی `20` تنظیم شده است. مثال بالا از دو Estimator یعنی `fieldExtensionsEstimator` و `simpleEstimator` استفاده می‌کند:
 
-- `fieldExtensionsEstimator`: extracts the complexity value defined for each field of your schema (through the field's `extensions`)
-- `simpleEstimator`: returns a fixed complexity for each field (used as the fallback for fields without a defined complexity)
+- `fieldExtensionsEstimator`: مقدار Complexity تعریف‌شده برای هر Field در Schema شما را (از طریق `extensions` مربوط به Field) استخراج می‌کند
+- `simpleEstimator`: یک Complexity ثابت برای هر Field برمی‌گرداند (به‌عنوان جایگزین برای Fieldهایی که Complexity تعریف‌شده ندارند استفاده می‌شود)
 
-> info **Hint** Remember to add this class to the `providers` array of a module.
+> info **نکته** به یاد داشته باشید که این کلاس را به آرایهٔ `providers` یکی از Moduleها اضافه کنید.
 
-#### Field-level complexity
+#### Complexity در سطح Field
 
-With this plugin in place, you can define the complexity of any field by specifying the `complexity` property in the options object passed to the `@Field()` decorator:
+پس از افزودن این Plugin، می‌توانید Complexity هر Field را با مشخص کردن Property `complexity` در Object گزینه‌های ارسالی به Decorator `@Field()` تعریف کنید:
 
 ```typescript
 @Field({ complexity: 3 })
 title: string;
 ```
 
-Alternatively, you can define an estimator function:
+به‌عنوان جایگزین، می‌توانید یک Estimator Function تعریف کنید:
 
 ```typescript
 @Field({ complexity: (options: ComplexityEstimatorArgs) => ... })
 title: string;
 ```
 
-#### Query/Mutation-level complexity
+#### Complexity در سطح Query/Mutation
 
-The `@Query()` and `@Mutation()` decorators also accept a `complexity` property in their options object:
+Decoratorهای `@Query()` و `@Mutation()` نیز Property `complexity` را در Object گزینه‌های خود می‌پذیرند:
 
 ```typescript
 @Query(() => [Item], {

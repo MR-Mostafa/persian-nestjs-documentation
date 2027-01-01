@@ -1,14 +1,14 @@
-### Field middleware
+### Field Middleware
 
-> warning **Warning** This chapter applies only to the code first approach.
+> warning **هشدار** این فصل تنها برای رویکرد Code First کاربرد دارد.
 
-Field middleware lets you run arbitrary code **before or after** a field is resolved. You can use field middleware to convert the result of a field, validate the arguments of a field, or check field-level roles (for example, the roles required to access the field the middleware function runs for).
+Field Middleware به شما اجازه می‌دهد کد دلخواهی را **پیش یا پس از** Resolve شدن یک Field اجرا کنید. می‌توانید از Field Middleware برای تبدیل نتیجهٔ یک Field، اعتبارسنجی آرگومان‌های یک Field یا بررسی نقش‌های سطح Field (برای مثال، نقش‌های مورد نیاز برای دسترسی به Field هدف که Middleware برای آن اجرا می‌شود) استفاده کنید.
 
-You can connect multiple middleware functions to a field. In this case, they are called sequentially along a chain, where each middleware decides whether to call the next one. The order of the functions in the `middleware` array matters. The first one is the outermost layer, so it runs first and finishes last (similar to the `graphql-middleware` package). The second one is the next layer in, so it runs second and finishes second to last.
+می‌توانید چند Middleware Function را به یک Field متصل کنید. در این حالت، آن‌ها به‌صورت ترتیبی در طول یک زنجیره فراخوانی می‌شوند و هر Middleware تصمیم می‌گیرد که آیا بعدی را فراخوانی کند یا نه. ترتیب Functionها در آرایهٔ `middleware` اهمیت دارد. نخستین مورد بیرونی‌ترین لایه است، بنابراین اول اجرا می‌شود و آخر از همه به پایان می‌رسد (مشابه پکیج `graphql-middleware`). دومین مورد لایهٔ داخلی بعدی است، بنابراین دوم اجرا می‌شود و یکی مانده به آخر به پایان می‌رسد.
 
-#### Getting started
+#### شروع به کار
 
-Let's start by creating a simple middleware that logs a field value before it's sent back to the client:
+بیایید با ساخت یک Middleware ساده شروع کنیم که مقدار یک Field را پیش از ارسال به Client در خروجی Log می‌کند:
 
 ```typescript
 import { FieldMiddleware, MiddlewareContext, NextFn } from '@nestjs/graphql';
@@ -23,13 +23,13 @@ const loggerMiddleware: FieldMiddleware = async (
 };
 ```
 
-> info **Hint** `MiddlewareContext` is an object that consists of the same arguments that the GraphQL resolver function normally receives (`{{ '{' }} source, args, context, info {{ '}' }}`), while `NextFn` is a function that executes the next middleware in the stack (bound to this field) or the actual field resolver.
+> info **نکته** `MiddlewareContext` یک Object است که از همان آرگومان‌هایی تشکیل شده که GraphQL Resolver Function به‌طور معمول دریافت می‌کند (`{{ '{' }} source, args, context, info {{ '}' }}`)، درحالی‌که `NextFn` یک Function است که Middleware بعدی در Stack (متصل به این Field) یا خود Field Resolver اصلی را اجرا می‌کند.
 
-> warning **Warning** Field middleware functions can't inject dependencies or access Nest's DI container. They are designed to be lightweight and shouldn't perform potentially time-consuming operations (like retrieving data from the database). If you need to call external services or query a data source, do it in a guard or interceptor bound to a root query or mutation handler, and assign the result to the `context` object. You can then access it from within the field middleware (through the `MiddlewareContext` object).
+> warning **هشدار** Field Middleware Functionها نمی‌توانند وابستگی تزریق کنند یا به DI Container متعلق به Nest دسترسی داشته باشند. آن‌ها به‌گونه‌ای طراحی شده‌اند که سبک باشند و نباید عملیات بالقوه زمان‌بر (مانند بازیابی داده از پایگاه‌داده) انجام دهند. اگر نیاز به فراخوانی Serviceهای خارجی یا اجرای Query روی یک منبع داده دارید، این کار را در یک Guard یا Interceptor متصل به Handler یک Query یا Mutation در سطح ریشه انجام دهید و نتیجه را در Object `context` قرار دهید. سپس می‌توانید از درون Field Middleware (از طریق Object `MiddlewareContext`) به آن دسترسی داشته باشید.
 
-Field middleware must match the `FieldMiddleware` interface. In the example above, we first call the `next()` function (which executes the actual field resolver and returns the field value), and then log this value to the terminal. The value returned from the middleware function replaces the field value (if the middleware returns `undefined`, the value from `next()` is used). Since we don't want to change anything, we return the original value.
+Field Middleware باید با Interface `FieldMiddleware` مطابقت داشته باشد. در مثال بالا، ابتدا Function `next()` را فراخوانی می‌کنیم (که Field Resolver اصلی را اجرا می‌کند و مقدار Field را برمی‌گرداند) و سپس این مقدار را در Terminal، Log می‌کنیم. مقداری که از Middleware Function برگردانده می‌شود، جایگزین مقدار Field می‌شود (اگر Middleware مقدار `undefined` برگرداند، از مقدار برگردانده‌شده توسط `next()` استفاده می‌شود). از آنجا که نمی‌خواهیم چیزی را تغییر دهیم، مقدار اصلی را برمی‌گردانیم.
 
-With this in place, register the middleware directly in the `@Field()` decorator:
+پس از تعریف آن، Middleware را مستقیماً در Decorator `@Field()` ثبت کنید:
 
 ```typescript
 @ObjectType()
@@ -39,22 +39,22 @@ export class Recipe {
 }
 ```
 
-Now, whenever you request the `title` field of the `Recipe` object type, the field's original value is logged to the console.
+اکنون هر زمان Field `title` از Object Type `Recipe` را درخواست کنید، مقدار اصلی Field در Console، Log می‌شود.
 
-> info **Hint** To learn how to implement a field-level permissions system with the [extensions](/graphql/extensions) feature, see [using custom metadata](/graphql/extensions#using-custom-metadata).
+> info **نکته** برای یادگیری نحوهٔ پیاده‌سازی یک سیستم مجوزدهی در سطح Field با قابلیت [Extensionها](/graphql/extensions)، بخش [استفاده از Metadata سفارشی](/graphql/extensions#استفاده-از-metadata-سفارشی) را ببینید.
 
-> warning **Warning** Field middleware can be applied only to `ObjectType` classes. For more details, see [this GitHub issue](https://github.com/nestjs/graphql/issues/2446).
+> warning **هشدار** Field Middleware تنها می‌تواند روی کلاس‌های `ObjectType` اعمال شود. برای جزئیات بیشتر، [این Issue در GitHub](https://github.com/nestjs/graphql/issues/2446) را ببینید.
 
-As mentioned above, you can control the field's value from within the middleware function. For demonstration purposes, let's uppercase a recipe's title (if present):
+همان‌طور که در بالا اشاره شد، می‌توانید مقدار Field را از درون Middleware Function کنترل کنید. برای نمونه، عنوان یک دستور پخت را (در صورت وجود) به حروف بزرگ تبدیل می‌کنیم:
 
 ```typescript
 const value = await next();
 return value?.toUpperCase();
 ```
 
-In this case, every title is automatically uppercased when requested.
+در این حالت، هر عنوان هنگام درخواست به‌طور خودکار به حروف بزرگ تبدیل می‌شود.
 
-Likewise, you can bind field middleware to a custom field resolver (a method annotated with the `@ResolveField()` decorator):
+به‌طور مشابه، می‌توانید Field Middleware را به یک Field Resolver سفارشی (یک متد نشانه‌گذاری‌شده با Decorator `@ResolveField()`) متصل کنید:
 
 ```typescript
 @ResolveField(() => String, { middleware: [loggerMiddleware] })
@@ -63,11 +63,11 @@ title() {
 }
 ```
 
-> warning **Warning** If enhancers are enabled at the field resolver level (see [executing enhancers at the field resolver level](/graphql/other-features#execute-enhancers-at-the-field-resolver-level)), field middleware functions run before any interceptors, guards, etc., **bound to the method** (but after the root-level enhancers registered for query or mutation handlers).
+> warning **هشدار** اگر Enhancerها در سطح Field Resolver فعال باشند (بخش [اجرای Enhancerها در سطح Field Resolver](/graphql/other-features#اجرای-enhancerها-در-سطح-field-resolver) را ببینید)، Field Middleware Functionها پیش از هرگونه Interceptor، Guard و موارد مشابه **متصل به متد** اجرا می‌شوند (اما پس از Enhancerهای سطح ریشه که برای Handlerهای Query یا Mutation ثبت شده‌اند).
 
-#### Applying middleware with a decorator
+#### اعمال Middleware با یک Decorator
 
-Alternatively, apply field middleware with the `@UseFieldMiddleware()` decorator. It works on both fields and field resolvers, and can be placed above or below the `@Field()` or `@ResolveField()` decorator:
+به‌عنوان جایگزین، Field Middleware را با Decorator `@UseFieldMiddleware()` اعمال کنید. این Decorator هم روی Fieldها و هم روی Field Resolverها کار می‌کند و می‌توان آن را بالاتر یا پایین‌تر از Decorator `@Field()` یا `@ResolveField()` قرار داد:
 
 ```typescript
 @ObjectType()
@@ -84,7 +84,7 @@ description() {
 }
 ```
 
-Because it's a separate decorator, you can combine it with others in a composed decorator:
+از آنجا که این یک Decorator جداگانه است، می‌توانید آن را با سایر Decoratorها در یک Decorator ترکیبی ادغام کنید:
 
 ```typescript
 export function Auth(...roles: Role[]) {
@@ -95,9 +95,9 @@ export function Auth(...roles: Role[]) {
 }
 ```
 
-#### Global field middleware
+#### Field Middleware سراسری
 
-In addition to binding middleware directly to a specific field, you can register one or more middleware functions globally. Global middleware is automatically connected to all fields of your object types.
+علاوه بر متصل کردن مستقیم Middleware به یک Field خاص، می‌توانید یک یا چند Middleware Function را به‌صورت سراسری ثبت کنید. Middleware سراسری به‌طور خودکار به همهٔ Fieldهای Object Typeهای شما متصل می‌شود.
 
 ```typescript
 GraphQLModule.forRoot({
@@ -108,4 +108,4 @@ GraphQLModule.forRoot({
 }),
 ```
 
-> info **Hint** Globally registered field middleware functions run **before** locally registered ones. Local middleware passed through the `middleware` option of `@Field()` or `@ResolveField()` runs before middleware applied with `@UseFieldMiddleware()`, which runs in the order given (when the decorator is stacked, the lowest one runs first, as with `@UseGuards()`).
+> info **نکته** Field Middleware Functionهای ثبت‌شده به‌صورت سراسری، **پیش از** موارد ثبت‌شده به‌صورت محلی اجرا می‌شوند. Middleware محلی ارسال‌شده از طریق گزینهٔ `middleware` در `@Field()` یا `@ResolveField()` پیش از Middleware اعمال‌شده با `@UseFieldMiddleware()` اجرا می‌شود. Middlewareهای ثبت‌شده با این Decorator به ترتیب مشخص‌شده اجرا می‌شوند (اگر چند بار از این Decorator استفاده کنید، مانند `@UseGuards()`، ابتدا Middleware مربوط به پایین‌ترین Decorator اجرا می‌شود).

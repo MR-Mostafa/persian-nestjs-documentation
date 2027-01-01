@@ -1,16 +1,16 @@
-## Harnessing the power of TypeScript & GraphQL
+## بهره‌گیری از قدرت TypeScript و GraphQL
 
-[GraphQL](https://graphql.org/) is a query language for APIs and a runtime for fulfilling those queries with your existing data. It solves many problems typically found with REST APIs. For background, see this [comparison of GraphQL and REST](https://www.apollographql.com/blog/graphql-vs-rest). Combined with [TypeScript](https://www.typescriptlang.org/), GraphQL gives you better type safety for your queries and end-to-end typing.
+[GraphQL](https://graphql.org/) یک زبان Query برای APIها و یک Runtime برای پاسخ‌گویی به آن Queryها با داده‌های موجود شما است. این فناوری بسیاری از مشکلاتی را که معمولاً در REST APIها دیده می‌شود حل می‌کند. برای آشنایی بیشتر، این [مقایسهٔ GraphQL و REST](https://www.apollographql.com/blog/graphql-vs-rest) را ببینید. GraphQL در ترکیب با [TypeScript](https://www.typescriptlang.org/)، Type Safety بهتری برای Queryهای شما و Typing سرتاسری در اختیار شما قرار می‌دهد.
 
-This chapter assumes a basic understanding of GraphQL and focuses on working with the built-in `@nestjs/graphql` module. The `GraphQLModule` can be configured to use [Apollo](https://www.apollographql.com/) Server (with the `@nestjs/apollo` driver) or [Mercurius](https://github.com/mercurius-js/mercurius) (with the `@nestjs/mercurius` driver). Nest provides official integrations for both packages (see also the [third-party integrations](/graphql/quick-start#third-party-integrations) below).
+این فصل فرض را بر آشنایی اولیه با GraphQL می‌گذارد و بر کار با Module داخلی `@nestjs/graphql` تمرکز دارد. `GraphQLModule` را می‌توان برای استفاده از [Apollo](https://www.apollographql.com/) Server (با Driver `@nestjs/apollo`) یا [Mercurius](https://github.com/mercurius-js/mercurius) (با Driver `@nestjs/mercurius`) پیکربندی کرد. Nest برای هر دو پکیج یکپارچه‌سازی رسمی ارائه می‌دهد (همچنین بخش [یکپارچه‌سازی‌های شخص ثالث](/graphql/quick-start#یکپارچهسازیهای-شخص-ثالث) در ادامه را ببینید).
 
-You can also build your own driver (see [Creating a custom driver](/graphql/other-features#creating-a-custom-driver)).
+همچنین می‌توانید Driver اختصاصی خود را بسازید (بخش [ایجاد یک Driver سفارشی](/graphql/other-features#ایجاد-یک-driver-سفارشی) را ببینید).
 
-> info **Hint** To build a complete GraphQL API step by step, with authentication, batched nested fields, per-field authorization and subscriptions, follow [Build a GraphQL API in Node.js](/tutorials/graphql-api).
+> info **نکته** برای ساخت گام‌به‌گام یک GraphQL API کامل همراه با Authentication، بارگذاری دسته‌ای Fieldهای تودرتو، Authorization در سطح هر Field و Subscriptionها، آموزش [ساخت یک GraphQL API در Node.js](/tutorials/graphql-api) را دنبال کنید.
 
-#### Installation
+#### نصب
 
-Start by installing the required packages:
+با نصب پکیج‌های مورد نیاز شروع کنید:
 
 ```bash
 # For Express and Apollo (default)
@@ -23,23 +23,23 @@ $ npm i @nestjs/graphql @nestjs/apollo @apollo/server @as-integrations/express5 
 # npm i @nestjs/graphql @nestjs/mercurius graphql mercurius
 ```
 
-> warning **Warning** `@nestjs/apollo` v14 requires **Apollo Server v5** (the `@apollo/server` package). If you are upgrading from an older Apollo Server version, see the [Apollo Server migration guide](https://www.apollographql.com/docs/apollo-server/migration/).
+> warning **هشدار** `@nestjs/apollo` نسخهٔ 14 به **Apollo Server نسخهٔ 5** (پکیج `@apollo/server`) نیاز دارد. اگر در حال ارتقا از نسخهٔ قدیمی‌تر Apollo Server هستید، [راهنمای مهاجرت Apollo Server](https://www.apollographql.com/docs/apollo-server/migration/) را ببینید.
 
-#### Overview
+#### نمای کلی
 
-Nest offers two ways of building GraphQL applications: **code first** and **schema first**. Choose the one that suits you best. Most chapters in this GraphQL section are divided into two parts: one for the **code first** approach and one for the **schema first** approach.
+Nest دو روش برای ساخت برنامه‌های GraphQL ارائه می‌دهد: **Code First** و **Schema First**. روشی را انتخاب کنید که بیشتر با نیاز شما سازگار است. بیشتر فصل‌های بخش GraphQL به دو قسمت تقسیم شده‌اند: یکی برای رویکرد **Code First** و یکی برای رویکرد **Schema First**.
 
-In the **code first** approach, you use decorators and TypeScript classes to generate the corresponding GraphQL schema. This approach suits you if you prefer to work exclusively in TypeScript and avoid switching between language syntaxes.
+در رویکرد **Code First**، از Decoratorها و کلاس‌های TypeScript برای تولید GraphQL Schema متناظر استفاده می‌کنید. این رویکرد زمانی مناسب است که ترجیح می‌دهید به‌طور انحصاری در TypeScript کار کنید و از جابه‌جایی میان Syntaxهای زبان‌های مختلف پرهیز کنید.
 
-In the **schema first** approach, the source of truth is a set of GraphQL SDL (Schema Definition Language) files. SDL is a language-agnostic way to share schema files between platforms. Nest generates your TypeScript definitions (as classes or interfaces) from the GraphQL schemas, so you don't have to write redundant boilerplate code.
+در رویکرد **Schema First**، مجموعه‌ای از فایل‌های GraphQL SDL (Schema Definition Language) مرجع اصلی تعریف Schema است. SDL روشی مستقل از زبان برای اشتراک‌گذاری فایل‌های Schema میان پلتفرم‌ها است. Nest تعریف‌های TypeScript شما (به‌صورت کلاس یا Interface) را از روی GraphQL Schemaها تولید می‌کند تا نیازی به نوشتن کدهای تکراری اضافی نداشته باشید.
 
 <app-banner-courses-graphql-cf></app-banner-courses-graphql-cf>
 
-#### Getting started with GraphQL & TypeScript
+#### شروع به کار با GraphQL و TypeScript
 
-> info **Hint** The following chapters use the `@nestjs/apollo` package. To use Mercurius instead, see [Mercurius integration](/graphql/quick-start#mercurius-integration).
+> info **نکته** فصل‌های بعدی از پکیج `@nestjs/apollo` استفاده می‌کنند. برای استفاده از Mercurius به‌جای آن، بخش [یکپارچه‌سازی Mercurius](/graphql/quick-start#یکپارچهسازی-mercurius) را ببینید.
 
-Once the packages are installed, import the `GraphQLModule` and configure it with the `forRoot()` static method.
+پس از نصب پکیج‌ها، `GraphQLModule` را Import کنید و آن را با متد Static `forRoot()` پیکربندی کنید.
 
 ```typescript
 @@filename()
@@ -57,9 +57,9 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 export class AppModule {}
 ```
 
-> info **Hint** For the Mercurius integration, use `MercuriusDriver` and `MercuriusDriverConfig` instead. Both are exported from the `@nestjs/mercurius` package.
+> info **نکته** برای یکپارچه‌سازی Mercurius، به‌جای آن از `MercuriusDriver` و `MercuriusDriverConfig` استفاده کنید. هر دو از پکیج `@nestjs/mercurius` Export می‌شوند.
 
-The `forRoot()` method takes an options object, which is passed through to the underlying driver instance (see the available settings for [Apollo](https://www.apollographql.com/docs/apollo-server/api/apollo-server) and [Mercurius](https://github.com/mercurius-js/mercurius/blob/master/docs/api/options.md#plugin-options)). For example, to disable the GraphQL IDE, pass the following options:
+متد `forRoot()` یک Object حاوی گزینه‌ها می‌گیرد و آن را به Instance مربوط به Driver می‌فرستد (تنظیمات موجود برای [Apollo](https://www.apollographql.com/docs/apollo-server/api/apollo-server) و [Mercurius](https://github.com/mercurius-js/mercurius/blob/master/docs/api/options.md#plugin-options) را ببینید). برای مثال، برای غیرفعال کردن GraphQL IDE، گزینه‌های زیر را ارسال کنید:
 
 ```typescript
 @@filename()
@@ -78,13 +78,13 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 export class AppModule {}
 ```
 
-> warning **Warning** The `graphql-playground` IDE was removed in `@nestjs/graphql` v14. The `playground` option remains only as a **deprecated boolean alias for GraphiQL**: `playground: false` disables the landing page and `playground: true` enables GraphiQL. Use `graphiql` in new code.
+> warning **هشدار** IDE `graphql-playground` در `@nestjs/graphql` نسخهٔ 14 حذف شده است. گزینهٔ `playground` تنها به‌عنوان یک **نام مستعار Boolean منسوخ‌شده برای GraphiQL** باقی مانده است: `playground: false` صفحهٔ فرود را غیرفعال و `playground: true`، GraphiQL را فعال می‌کند. در کدهای جدید از `graphiql` استفاده کنید.
 
-With the Apollo driver, these options are forwarded to the `ApolloServer` constructor.
+در Apollo Driver، این گزینه‌ها به Constructor `ApolloServer` Forward می‌شوند.
 
-#### Accessing the request and response objects
+#### دسترسی به Objectهای Request و Response
 
-The `context` option is a factory that builds the GraphQL execution context for each request. Use it to expose the underlying request and response objects to your resolvers:
+گزینهٔ `context` یک Factory است که GraphQL Execution Context را برای هر Request می‌سازد. از آن استفاده کنید تا Objectهای زیرین Request و Response را در اختیار Resolverهای خود قرار دهید:
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -93,7 +93,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-You can then read them in a resolver with the `@Context()` decorator:
+سپس می‌توانید آن‌ها را در یک Resolver با Decorator `@Context()` بخوانید:
 
 ```typescript
 @Query(() => String)
@@ -102,25 +102,25 @@ userAgent(@Context('req') req: Request): string {
 }
 ```
 
-> info **Hint** Guards, interceptors, and other enhancers running in the GraphQL context can reach the same object via `GqlExecutionContext.create(context).getContext()` (see [Other features](/graphql/other-features)).
+> info **نکته** Guardها، Interceptorها و سایر Enhancerهایی که در بافت GraphQL اجرا می‌شوند، می‌توانند از طریق `GqlExecutionContext.create(context).getContext()` به همان Object دسترسی پیدا کنند (بخش [سایر قابلیت‌ها](/graphql/other-features) را ببینید).
 
 #### GraphQL IDE
 
-[GraphiQL](https://github.com/graphql/graphiql) is the default graphical, interactive, in-browser GraphQL IDE. It is served on the same URL as the GraphQL server itself, so you need a basic GraphQL server configured and running to access it. To try it now, install and build the [code first sample application](https://github.com/nestjs/nest/tree/master/sample/23-graphql-code-first). If you're following along with these code samples, GraphiQL becomes available once you've completed the steps in the [Resolvers chapter](/graphql/resolvers).
+[GraphiQL](https://github.com/graphql/graphiql) یک GraphQL IDE گرافیکی، تعاملی و درون‌مرورگری است که به‌طور پیش‌فرض ارائه می‌شود. این ابزار روی همان URL خود GraphQL Server ارائه می‌شود، بنابراین برای دسترسی به آن به یک GraphQL Server پایه نیاز دارید که پیکربندی شده و در حال اجرا باشد. برای امتحان فوری آن، [برنامهٔ نمونهٔ Code First](https://github.com/nestjs/nest/tree/master/sample/23-graphql-code-first) را نصب و Build کنید. اگر همراه با این نمونه‌کدها پیش می‌روید، GraphiQL پس از تکمیل مراحل فصل [Resolverها](/graphql/resolvers) در دسترس قرار می‌گیرد.
 
-With your application running, open your browser and navigate to `http://localhost:3000/graphql` (host and port may vary depending on your configuration). You will see GraphiQL, as shown below.
+درحالی‌که برنامهٔ شما در حال اجرا است، مرورگر را باز کنید و به نشانی `http://localhost:3000/graphql` بروید (Host و Port ممکن است بسته به پیکربندی شما متفاوت باشند). GraphiQL را مانند تصویر زیر خواهید دید.
 
 <figure>
   <img src="/assets/playground.png" alt="" />
 </figure>
 
-> info **Note** The `@nestjs/mercurius` integration uses [GraphiQL](https://github.com/graphql/graphiql) as well.
+> info **نکته** یکپارچه‌سازی `@nestjs/mercurius` نیز از [GraphiQL](https://github.com/graphql/graphiql) استفاده می‌کند.
 
-##### Enabling and disabling GraphiQL
+##### فعال و غیرفعال کردن GraphiQL
 
-As of `@nestjs/graphql` v14, GraphiQL is the only built-in GraphQL IDE; the older `graphql-playground` has been removed. With the Apollo driver, GraphiQL is enabled automatically whenever `NODE_ENV` is not `production`. In development, it works without any configuration; in production, the landing page is disabled by default.
+از `@nestjs/graphql` نسخهٔ 14 به بعد، GraphiQL تنها GraphQL IDE داخلی است و `graphql-playground` قدیمی حذف شده است. با Apollo Driver، هر زمان `NODE_ENV` برابر `production` نباشد، GraphiQL به‌طور خودکار فعال است. در محیط توسعه بدون هیچ پیکربندی‌ای کار می‌کند و در محیط Production صفحهٔ فرود به‌طور پیش‌فرض غیرفعال است.
 
-To control it explicitly, use the `graphiql` option:
+برای کنترل صریح آن، از گزینهٔ `graphiql` استفاده کنید:
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -136,11 +136,11 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-> warning **Warning** The `playground` option still exists, but only as a **deprecated boolean alias** for `graphiql`. If both are set, `graphiql` takes precedence. Migrate `playground: false` to `graphiql: false` and `playground: true` to `graphiql: true`.
+> warning **هشدار** گزینهٔ `playground` همچنان وجود دارد، اما تنها به‌عنوان یک **نام مستعار Boolean منسوخ‌شده** برای `graphiql`. اگر هر دو تنظیم شوند، `graphiql` اولویت دارد. مقدار `playground: false` را به `graphiql: false` و `playground: true` را به `graphiql: true` تغییر دهید.
 
-##### Configuring GraphiQL
+##### پیکربندی GraphiQL
 
-To enable GraphiQL and configure it at the same time, pass an object instead of a boolean:
+برای فعال کردن و پیکربندی هم‌زمان GraphiQL، به‌جای مقدار Boolean یک Object ارسال کنید:
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -157,36 +157,36 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-The available options are:
+گزینه‌های موجود عبارت‌اند از:
 
 <table>
   <tr>
     <td><code>url</code></td>
-    <td>Endpoint the IDE sends operations to. Defaults to the driver's <code>path</code> option, so set it only when the IDE should target a different URL than the one it is served from.</td>
+    <td>این Endpoint مقصد Operationهایی است که IDE ارسال می‌کند. مقدار پیش‌فرض آن همان مقدار گزینهٔ <code>path</code> در Driver است. فقط زمانی آن را تنظیم کنید که URL مقصد Operationها با URL خود IDE متفاوت باشد.</td>
   </tr>
   <tr>
     <td><code>headers</code></td>
-    <td>Headers applied to every request, e.g., a preconfigured <code>authorization</code> header during development. If the headers editor is enabled and the user sets the same header, the user's value takes precedence.</td>
+    <td>Headerهایی که روی هر Request اعمال می‌شوند، برای مثال یک Header <code>authorization</code> از پیش پیکربندی‌شده در محیط توسعه. اگر ویرایشگر Headerها فعال باشد و کاربر همان Header را تنظیم کند، مقدار کاربر اولویت دارد.</td>
   </tr>
   <tr>
     <td><code>shouldPersistHeaders</code></td>
-    <td>Whether the contents of the headers editor are persisted in browser storage. Default: <code>true</code>.</td>
+    <td>مشخص می‌کند آیا محتوای ویرایشگر Headerها در فضای ذخیره‌سازی مرورگر باقی بماند یا نه. پیش‌فرض: <code>true</code>.</td>
   </tr>
   <tr>
     <td><code>isHeadersEditorEnabled</code></td>
-    <td>Whether the headers editor is shown inside the editor tools. Set to <code>false</code> to prevent users from editing headers. Default: <code>true</code>.</td>
+    <td>مشخص می‌کند آیا ویرایشگر Headerها درون ابزارهای ویرایشگر نمایش داده شود یا نه. برای جلوگیری از ویرایش Headerها توسط کاربران، آن را روی <code>false</code> تنظیم کنید. پیش‌فرض: <code>true</code>.</td>
   </tr>
   <tr>
     <td><code>inputValueDeprecation</code></td>
-    <td>If <code>true</code>, schema documentation includes deprecated input fields and argument values, and introspection returns them. Default: <code>false</code>.</td>
+    <td>اگر <code>true</code> باشد، مستندات Schema شامل Input Fieldهای منسوخ‌شده و مقادیر منسوخ‌شدهٔ آرگومان‌ها نیز می‌شود و Introspection آن‌ها را برمی‌گرداند. پیش‌فرض: <code>false</code>.</td>
   </tr>
 </table>
 
-> info **Hint** Because GraphiQL is enabled by default outside production, a common setup is to leave the default in place and set `graphiql: false` only for publicly reachable non-production environments where the IDE should not be exposed.
+> info **نکته** ازآنجاکه GraphiQL خارج از محیط Production به‌طور پیش‌فرض فعال است، یک الگوی رایج این است که مقدار پیش‌فرض را دست‌نخورده بگذارید و `graphiql: false` را فقط برای محیط‌هایی غیر از Production تنظیم کنید که دسترسی عمومی دارند و نباید IDE را در دسترس عموم قرار دهند.
 
-##### Subscriptions in the IDE
+##### Subscriptionها در IDE
 
-If your application uses [subscriptions](/graphql/subscriptions), use `graphql-ws`. Support for `subscriptions-transport-ws` has been **removed**: it is no longer accepted as a `subscriptions` key, and the package is no longer a dependency.
+اگر برنامهٔ شما از [Subscriptionها](/graphql/subscriptions) استفاده می‌کند، از `graphql-ws` استفاده کنید. پشتیبانی از `subscriptions-transport-ws` **حذف شده است**: دیگر به‌عنوان کلیدی در `subscriptions` پذیرفته نمی‌شود و این پکیج دیگر جزو وابستگی‌ها نیست.
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -197,13 +197,13 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-GraphiQL can then execute subscription operations against your server directly.
+پس از آن، GraphiQL می‌تواند Operationهای Subscription را مستقیماً روی Server شما اجرا کند.
 
-#### Code first
+#### Code First
 
-In the **code first** approach, you use decorators and TypeScript classes to generate the corresponding GraphQL schema.
+در رویکرد **Code First**، از Decoratorها و کلاس‌های TypeScript برای تولید GraphQL Schema متناظر استفاده می‌کنید.
 
-To use the code first approach, start by adding the `autoSchemaFile` property to the options object:
+برای استفاده از رویکرد Code First، ابتدا Property `autoSchemaFile` را به Object گزینه‌ها اضافه کنید:
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -212,7 +212,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-The `autoSchemaFile` property value is the path where the automatically generated schema is written. Alternatively, the schema can be generated on the fly in memory. To do so, set the `autoSchemaFile` property to `true`:
+مقدار Property `autoSchemaFile` مسیری است که Schema تولیدشده به‌صورت خودکار در آن نوشته می‌شود. به‌عنوان جایگزین، می‌توان Schema را به‌صورت پویا در حافظه تولید کرد. برای این کار، Property `autoSchemaFile` را روی `true` تنظیم کنید:
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -221,7 +221,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-By default, the types in the generated schema appear in the order they are defined in the included modules. To sort the schema lexicographically, set the `sortSchema` property to `true`:
+به‌طور پیش‌فرض، Typeها در Schema تولیدشده به همان ترتیبی ظاهر می‌شوند که در Moduleهای گنجانده‌شده تعریف شده‌اند. برای مرتب‌سازی Schema به ترتیب واژه‌نامه‌ای، Property `sortSchema` را روی `true` تنظیم کنید:
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -231,13 +231,13 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-#### Example
+#### مثال
 
-A fully working [code first sample](https://github.com/nestjs/nest/tree/master/sample/23-graphql-code-first) is available in the NestJS repository.
+یک [نمونهٔ کامل و اجرایی Code First](https://github.com/nestjs/nest/tree/master/sample/23-graphql-code-first) در مخزن NestJS موجود است.
 
-#### Schema first
+#### Schema First
 
-To use the schema first approach, start by adding a `typePaths` property to the options object. The `typePaths` property tells the `GraphQLModule` where to look for the GraphQL SDL schema definition files you'll write. These files are combined in memory, so you can split your schema into several files and keep them next to their resolvers.
+برای استفاده از رویکرد Schema First، ابتدا Property `typePaths` را به Object گزینه‌ها اضافه کنید. Property `typePaths` به `GraphQLModule` می‌گوید کجا به دنبال فایل‌های تعریف Schema به زبان GraphQL SDL که می‌نویسید بگردد. این فایل‌ها در حافظه ترکیب می‌شوند، بنابراین می‌توانید Schema خود را به چند فایل تقسیم کنید و آن‌ها را کنار Resolverهای مرتبط نگه دارید.
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -246,7 +246,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-You will typically also need TypeScript definitions (classes and interfaces) that correspond to the GraphQL SDL types. Writing them by hand is redundant and tedious, and it leaves you without a single source of truth: every change to the SDL forces you to update the TypeScript definitions as well. To address this, the `@nestjs/graphql` package can **automatically generate** TypeScript definitions from the abstract syntax tree ([AST](https://en.wikipedia.org/wiki/Abstract_syntax_tree)). To enable this feature, add the `definitions` property when configuring the `GraphQLModule`.
+معمولاً به تعریف‌های TypeScript متناظر با Typeهای GraphQL SDL (به‌صورت کلاس و Interface) نیز نیاز خواهید داشت. نوشتن دستی آن‌ها تکراری و خسته‌کننده است و باعث می‌شود مرجع واحدی برای تعریف Typeها نداشته باشید. با هر تغییر در SDL، باید تعریف‌های TypeScript را نیز به‌روزرسانی کنید. برای حل این مشکل، پکیج `@nestjs/graphql` می‌تواند به‌طور **خودکار** تعریف‌های TypeScript را از روی Abstract Syntax Tree ([AST](https://en.wikipedia.org/wiki/Abstract_syntax_tree)) تولید کند. برای فعال کردن این قابلیت، Property `definitions` را هنگام پیکربندی `GraphQLModule` اضافه کنید.
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -258,7 +258,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-The `path` property of the `definitions` object specifies where to save the generated TypeScript output. By default, all generated TypeScript types are interfaces. To generate classes instead, set the `outputAs` property to `'class'`.
+Property `path` در Object `definitions` مشخص می‌کند خروجی تولیدشدهٔ TypeScript کجا ذخیره شود. به‌طور پیش‌فرض، همهٔ Typeهای تولیدشدهٔ TypeScript به‌صورت Interface هستند. برای تولید کلاس به‌جای آن، Property `outputAs` را روی `'class'` تنظیم کنید.
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -271,7 +271,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-This approach generates the TypeScript definitions each time the application starts. Alternatively, you can write a script that generates them on demand. For example, create the following `generate-typings.ts` script:
+این رویکرد هر بار هنگام راه‌اندازی برنامه، تعریف‌های TypeScript را تولید می‌کند. به‌عنوان جایگزین، می‌توانید یک Script بنویسید تا آن‌ها را در صورت نیاز تولید کند. برای مثال، Script `generate-typings.ts` زیر را بسازید:
 
 ```typescript
 import { GraphQLDefinitionsFactory } from '@nestjs/graphql';
@@ -285,15 +285,15 @@ definitionsFactory.generate({
 });
 ```
 
-Now you can run this script on demand:
+اکنون می‌توانید این Script را در صورت نیاز اجرا کنید:
 
 ```bash
 $ ts-node generate-typings
 ```
 
-> info **Hint** You can compile the script beforehand (e.g., with `tsc`) and use `node` to execute it.
+> info **نکته** می‌توانید پیش از اجرا، Script را Compile کنید (برای مثال، با `tsc`) و برای اجرای آن از `node` استفاده کنید.
 
-To enable watch mode for the script (regenerating the typings whenever a `.graphql` file changes), pass the `watch` option to the `generate()` method.
+برای فعال کردن حالت Watch در این Script (تولید مجدد Typingها هر زمان که یک فایل `.graphql` تغییر کند)، گزینهٔ `watch` را به متد `generate()` ارسال کنید.
 
 ```typescript
 definitionsFactory.generate({
@@ -304,7 +304,7 @@ definitionsFactory.generate({
 });
 ```
 
-To generate an additional `__typename` field for every object type, enable the `emitTypenameField` option:
+برای تولید یک Field اضافی `__typename` برای هر Object Type، گزینهٔ `emitTypenameField` را فعال کنید:
 
 ```typescript
 definitionsFactory.generate({
@@ -313,7 +313,7 @@ definitionsFactory.generate({
 });
 ```
 
-To generate resolvers (queries, mutations, subscriptions) as plain fields without arguments, enable the `skipResolverArgs` option:
+برای تولید Resolverها (Queryها، Mutationها و Subscriptionها) به‌صورت Fieldهای ساده بدون آرگومان، گزینهٔ `skipResolverArgs` را فعال کنید:
 
 ```typescript
 definitionsFactory.generate({
@@ -322,7 +322,7 @@ definitionsFactory.generate({
 });
 ```
 
-To generate enums as TypeScript union types instead of regular TypeScript enums, set the `enumsAsTypes` option to `true`:
+برای تولید Enumها به‌صورت Union Typeهای TypeScript به‌جای Enumهای معمولی TypeScript، گزینهٔ `enumsAsTypes` را روی `true` تنظیم کنید:
 
 ```typescript
 definitionsFactory.generate({
@@ -333,7 +333,7 @@ definitionsFactory.generate({
 
 #### Apollo Sandbox
 
-To use [Apollo Sandbox](https://www.apollographql.com/blog/announcement/platform/apollo-sandbox-an-open-graphql-ide-for-local-development/) instead of GraphiQL as a GraphQL IDE for local development, use the following configuration:
+برای استفاده از [Apollo Sandbox](https://www.apollographql.com/blog/announcement/platform/apollo-sandbox-an-open-graphql-ide-for-local-development/) به‌جای GraphiQL به‌عنوان یک GraphQL IDE برای توسعهٔ محلی، از پیکربندی زیر استفاده کنید:
 
 ```typescript
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
@@ -353,27 +353,27 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
 export class AppModule {}
 ```
 
-#### Example
+#### مثال
 
-A fully working [schema first sample](https://github.com/nestjs/nest/tree/master/sample/12-graphql-schema-first) is available in the NestJS repository.
+یک [نمونهٔ کامل و اجرایی Schema First](https://github.com/nestjs/nest/tree/master/sample/12-graphql-schema-first) در مخزن NestJS موجود است.
 
-#### Accessing generated schema
+#### دسترسی به Schema تولیدشده
 
-In some circumstances, you may want a reference to the generated schema object. For example, in end-to-end tests you can then run queries with the `graphql` package directly, without any HTTP listeners.
+در برخی شرایط، ممکن است بخواهید مرجعی به Object مربوط به Schema تولیدشده داشته باشید. برای مثال، در End-to-End Testها می‌توانید Queryها را مستقیماً با پکیج `graphql` و بدون نیاز به HTTP Listener اجرا کنید.
 
-You can access the generated schema (in either the code first or schema first approach) using the `GraphQLSchemaHost` class:
+می‌توانید به Schema تولیدشده (در هر دو رویکرد Code First و Schema First) با استفاده از کلاس `GraphQLSchemaHost` دسترسی پیدا کنید:
 
 ```typescript
 const { schema } = app.get(GraphQLSchemaHost);
 ```
 
-> info **Hint** You must call the `GraphQLSchemaHost#schema` getter after the application has been initialized (after the `onModuleInit` hook has been triggered by either the `app.listen()` or `app.init()` method).
+> info **نکته** باید Getter `GraphQLSchemaHost#schema` را پس از مقداردهی اولیهٔ برنامه فراخوانی کنید (پس از اجرا شدن Hook `onModuleInit` توسط یکی از متدهای `app.listen()` یا `app.init()`).
 
-#### Async configuration
+#### پیکربندی Async
 
-When you need to pass module options asynchronously instead of statically, use the `forRootAsync()` method. As with most dynamic modules, Nest provides several techniques for async configuration.
+هنگامی که نیاز دارید گزینه‌های Module را به‌جای حالت ایستا به‌صورت Async ارسال کنید، از متد `forRootAsync()` استفاده کنید. همانند بیشتر Dynamic Moduleها، Nest چند تکنیک برای پیکربندی Async ارائه می‌دهد.
 
-One technique is to use a factory function:
+یک تکنیک، استفاده از یک Factory Function است:
 
 ```typescript
 GraphQLModule.forRootAsync<ApolloDriverConfig>({
@@ -384,7 +384,7 @@ GraphQLModule.forRootAsync<ApolloDriverConfig>({
 }),
 ```
 
-Like other [factory providers](/fundamentals/custom-providers#factory-providers-usefactory), the factory function can be async and can inject dependencies through `inject`.
+مانند سایر [Factory Providerها](/fundamentals/custom-providers#factory-providerها-usefactory)، Factory Function می‌تواند Async باشد و وابستگی‌ها را از طریق `inject` تزریق کند.
 
 ```typescript
 GraphQLModule.forRootAsync<ApolloDriverConfig>({
@@ -397,7 +397,7 @@ GraphQLModule.forRootAsync<ApolloDriverConfig>({
 }),
 ```
 
-Alternatively, you can configure the `GraphQLModule` using a class instead of a factory, as shown below:
+به‌عنوان جایگزین، همان‌طور که در زیر نشان داده شده است، می‌توانید `GraphQLModule` را به‌جای Factory با استفاده از یک کلاس پیکربندی کنید:
 
 ```typescript
 GraphQLModule.forRootAsync<ApolloDriverConfig>({
@@ -406,7 +406,7 @@ GraphQLModule.forRootAsync<ApolloDriverConfig>({
 }),
 ```
 
-The construction above instantiates `GqlConfigService` inside `GraphQLModule` and uses it to create the options object. `GqlConfigService` must implement the `GqlOptionsFactory` interface, as shown below. The `GraphQLModule` calls the `createGqlOptions()` method on the instantiated object of the supplied class.
+ساختار بالا از `GqlConfigService` درون `GraphQLModule` نمونه می‌سازد و از آن برای ایجاد Object گزینه‌ها استفاده می‌کند. همان‌طور که در زیر نشان داده شده است، `GqlConfigService` باید Interface `GqlOptionsFactory` را پیاده‌سازی کند. `GraphQLModule`، متد `createGqlOptions()` را روی Object نمونه‌سازی‌شده از کلاس ارائه‌شده فراخوانی می‌کند.
 
 ```typescript
 @Injectable()
@@ -419,7 +419,7 @@ class GqlConfigService implements GqlOptionsFactory {
 }
 ```
 
-To reuse an existing options provider instead of creating a private copy inside the `GraphQLModule`, use the `useExisting` syntax.
+برای استفادهٔ مجدد از یک Provider موجود برای گزینه‌ها به‌جای ایجاد یک نسخهٔ خصوصی درون `GraphQLModule`، از Syntax `useExisting` استفاده کنید.
 
 ```typescript
 GraphQLModule.forRootAsync<ApolloDriverConfig>({
@@ -429,9 +429,9 @@ GraphQLModule.forRootAsync<ApolloDriverConfig>({
 }),
 ```
 
-#### Mercurius integration
+#### یکپارچه‌سازی Mercurius
 
-Instead of Apollo, [Fastify](/http/performance#fastify-adapter) users can use the `@nestjs/mercurius` driver.
+کاربران [Fastify](/http/performance#fastify-adapter) می‌توانند به‌جای Apollo از Driver `@nestjs/mercurius` استفاده کنند.
 
 ```typescript
 @@filename()
@@ -450,15 +450,15 @@ import { MercuriusDriver, MercuriusDriverConfig } from '@nestjs/mercurius';
 export class AppModule {}
 ```
 
-> info **Hint** Once the application is running, open your browser and navigate to `http://localhost:3000/graphiql` to see the [GraphiQL IDE](https://github.com/graphql/graphiql).
+> info **نکته** پس از اجرای برنامه، مرورگر خود را باز کنید و به نشانی `http://localhost:3000/graphiql` بروید تا [GraphiQL IDE](https://github.com/graphql/graphiql) را ببینید.
 
-The `forRoot()` method takes an options object, which is passed through to the underlying driver instance. See the [Mercurius plugin options](https://github.com/mercurius-js/mercurius/blob/master/docs/api/options.md#plugin-options) for the available settings.
+متد `forRoot()` یک Object حاوی گزینه‌ها می‌گیرد و آن را به Instance مربوط به Driver می‌فرستد. برای تنظیمات موجود، [گزینه‌های Mercurius Plugin](https://github.com/mercurius-js/mercurius/blob/master/docs/api/options.md#plugin-options) را ببینید.
 
-> warning **Warning** Unlike Apollo Server, Mercurius doesn't enable CSRF prevention by default, and the `FastifyAdapter` parses `application/x-www-form-urlencoded` bodies, so a plain HTML form on another site can send a mutation with the user's cookies. If you authenticate GraphQL requests with cookies, enable Nest's [CSRF protection](/security/csrf) or set the Mercurius [`csrfPrevention`](https://github.com/mercurius-js/mercurius/blob/master/docs/security/csrf-prevention.md) option.
+> warning **هشدار** برخلاف Apollo Server، Mercurius به‌طور پیش‌فرض محافظت در برابر CSRF را فعال نمی‌کند و `FastifyAdapter` بدنه‌های `application/x-www-form-urlencoded` را Parse می‌کند، بنابراین یک فرم سادهٔ HTML در سایتی دیگر می‌تواند یک Mutation همراه با Cookieهای کاربر ارسال کند. اگر Requestهای GraphQL را با Cookie احراز هویت می‌کنید، [محافظت CSRF](/security/csrf) در Nest را فعال کنید یا گزینهٔ [`csrfPrevention`](https://github.com/mercurius-js/mercurius/blob/master/docs/security/csrf-prevention.md) در Mercurius را تنظیم کنید.
 
-#### Multiple endpoints
+#### Endpointهای متعدد
 
-The `@nestjs/graphql` module can also serve multiple endpoints at once, and you decide which modules are included in which endpoint. By default, `GraphQLModule` searches for resolvers throughout the whole application. To limit this scan to a subset of modules, use the `include` property.
+Module `@nestjs/graphql` می‌تواند هم‌زمان چند Endpoint را نیز ارائه دهد و شما تصمیم می‌گیرید کدام Moduleها در کدام Endpoint گنجانده شوند. به‌طور پیش‌فرض، `GraphQLModule` در کل برنامه به دنبال Resolverها می‌گردد. برای محدود کردن این اسکن به زیرمجموعه‌ای از Moduleها، از Property `include` استفاده کنید.
 
 ```typescript
 GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -467,7 +467,7 @@ GraphQLModule.forRoot<ApolloDriverConfig>({
 }),
 ```
 
-In the **code first** approach, the `include` option only determines which modules are scanned for resolvers. Types decorated with `@ObjectType()`, `@InputType()`, `@InterfaceType()`, `@ArgsType()`, or registered through `registerEnumType()` / `createUnionType()` still end up in every generated schema. To scope a type to a specific module, use the `registerIn` option:
+در رویکرد **Code First**، گزینهٔ `include` تنها مشخص می‌کند کدام Moduleها برای یافتن Resolverها اسکن شوند. Typeهایی که با `@ObjectType()`، `@InputType()`، `@InterfaceType()`، `@ArgsType()` نشانه‌گذاری شده‌اند یا از طریق `registerEnumType()` / `createUnionType()` ثبت شده‌اند، همچنان در هر Schema تولیدشده قرار می‌گیرند. برای محدود کردن دامنهٔ یک Type به یک Module مشخص، از گزینهٔ `registerIn` استفاده کنید:
 
 ```typescript
 @ObjectType({ registerIn: () => CatsModule })
@@ -477,9 +477,9 @@ export class Cat {
 }
 ```
 
-When a schema is built with `include: [CatsModule]`, only types assigned to `CatsModule` become part of it, and types assigned to other modules are left out. Types without `registerIn` keep the default behavior and are available in every schema that references them.
+وقتی یک Schema با `include: [CatsModule]` ساخته می‌شود، تنها Typeهایی که به `CatsModule` اختصاص یافته‌اند بخشی از آن می‌شوند و Typeهای اختصاص‌یافته به Moduleهای دیگر کنار گذاشته می‌شوند. Typeهای بدون `registerIn` رفتار پیش‌فرض را حفظ می‌کنند و در تمام Schemaهایی که به آن‌ها ارجاع می‌دهند در دسترس هستند.
 
-The `registerIn` option is available on `@InputType()`, `@InterfaceType()`, and `@ArgsType()`, as well as `registerEnumType()` and `createUnionType()`:
+گزینهٔ `registerIn` روی `@InputType()`، `@InterfaceType()` و `@ArgsType()` و همچنین `registerEnumType()` و `createUnionType()` در دسترس است:
 
 ```typescript
 @InputType({ registerIn: () => CatsModule })
@@ -500,12 +500,12 @@ export const CatsUnion = createUnionType({
 });
 ```
 
-> info **Hint** You can pass either the module class itself or a factory function returning it. Prefer the factory form (`() => CatsModule`) whenever the type and the module reference each other: it defers module resolution and avoids errors caused by circular imports.
+> info **نکته** می‌توانید خود کلاس مربوط به Module یا یک Factory Function برای برگرداندن آن را ارسال کنید. هر زمان که Type و Module به یکدیگر ارجاع می‌دهند، شکل Factory (`() => CatsModule`) را ترجیح دهید: این کار Resolve شدن Module را به تعویق می‌اندازد و از خطاهای ناشی از Importهای چرخه‌ای جلوگیری می‌کند.
 
-#### Third-party integrations
+#### یکپارچه‌سازی‌های شخص ثالث
 
 - [GraphQL Yoga](https://github.com/dotansimha/graphql-yoga)
 
-#### Example
+#### مثال
 
-A working [Mercurius sample](https://github.com/nestjs/nest/tree/master/sample/33-graphql-mercurius) is available in the NestJS repository.
+یک [نمونهٔ اجرایی Mercurius](https://github.com/nestjs/nest/tree/master/sample/33-graphql-mercurius) در مخزن NestJS موجود است.

@@ -1,16 +1,16 @@
-### Sharing models
+### اشتراک‌گذاری Modelها
 
-> warning **Warning** This chapter applies only to the code first approach.
+> warning **هشدار** این فصل فقط برای رویکرد Code First کاربرد دارد.
 
-One of the biggest advantages of using TypeScript for the backend of your project is the ability to reuse the same models in a TypeScript-based frontend application through a common TypeScript package.
+یکی از بزرگ‌ترین مزایای استفاده از TypeScript برای Backend پروژهٔ شما، امکان استفادهٔ مجدد از همان Modelها در یک برنامهٔ Frontend مبتنی بر TypeScript از طریق یک پکیج مشترک TypeScript است.
 
-However, models created with the code first approach are heavily annotated with GraphQL-related decorators. Those decorators are irrelevant in the frontend and hurt its performance.
+با این حال، برای نشانه‌گذاری Modelهایی که با رویکرد Code First ساخته می‌شوند، از تعداد زیادی Decorator مرتبط با GraphQL استفاده می‌شود. این Decoratorها در Frontend کاربردی ندارند و به کارایی آن آسیب می‌زنند.
 
-#### Using the model shim
+#### استفاده از Model Shim
 
-To solve this issue, Nest provides a "shim" that replaces the original decorators with inert code. The `@nestjs/graphql` package exposes the shim through the `browser` export condition, so bundlers that resolve that condition for browser builds (e.g., webpack with a `web` target) pick it up automatically.
+برای حل این مشکل، Nest یک «Shim» فراهم می‌کند که Decoratorهای اصلی را با کد بی‌اثر جایگزین می‌کند. پکیج `@nestjs/graphql` این Shim را از طریق Export Condition `browser` در دسترس قرار می‌دهد؛ بنابراین Bundlerهایی که آن شرط را برای Buildهای مرورگر Resolve می‌کنند (برای مثال، webpack با Target `web`) آن را به‌طور خودکار انتخاب می‌کنند.
 
-If your bundler doesn't resolve the `browser` condition, configure an alias between the `@nestjs/graphql` package and the shim. For example, with webpack:
+اگر Bundler شما شرط `browser` را Resolve نمی‌کند، یک Alias میان پکیج `@nestjs/graphql` و این Shim پیکربندی کنید. برای مثال، با webpack:
 
 ```typescript
 resolve: { // see: https://webpack.js.org/configuration/resolve/
@@ -20,4 +20,4 @@ resolve: { // see: https://webpack.js.org/configuration/resolve/
 }
 ```
 
-> info **Hint** The [TypeORM](/data/typeorm) package provides a similar [model shim](https://github.com/typeorm/typeorm/blob/master/packages/typeorm/extra/typeorm-model-shim.js).
+> info **نکته** پکیج [TypeORM](/data/typeorm) یک [Model Shim](https://github.com/typeorm/typeorm/blob/master/packages/typeorm/extra/typeorm-model-shim.js) مشابه فراهم می‌کند.
