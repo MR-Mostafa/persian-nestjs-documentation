@@ -1,43 +1,43 @@
-### Accept payments with webhooks in Node.js
+### پذیرش پرداخت‌ها با Webhookها در Node.js
 
-Accept payments in Node.js with NestJS: payment provider webhooks such as Stripe's, signature checks, idempotency keys, events applied exactly once.
+پرداخت‌ها را در Node.js با NestJS بپذیرید: Webhookهای ارائه‌دهندهٔ پرداخت مانند Stripe، بررسی امضا، Idempotency Keyها و اعمال دقیقاً یک‌بارهٔ Eventها.
 
-It adds payments to an e-commerce backend: the API creates a payment for each order at a payment provider, and an order becomes paid when the provider's signed webhook says so, never because the browser came back from the payment page. It continues [Build an e-commerce backend](/tutorials/ecommerce-backend). Taking the money is the provider's job. The API's job is to ask for it once, to believe only what the provider signed, and to apply each of the provider's events exactly once, whatever order they arrive in and however often.
+این آموزش پرداخت‌ها را به یک Backend فروشگاه اینترنتی اضافه می‌کند: API برای هر سفارش یک پرداخت در ارائه‌دهندهٔ پرداخت ایجاد می‌کند و سفارش تنها زمانی پرداخت‌شده محسوب می‌شود که Webhook امضاشدهٔ ارائه‌دهنده پرداخت را تأیید کند. بازگشت مرورگر از صفحهٔ پرداخت هرگز ملاک تأیید پرداخت نیست. این آموزش ادامهٔ [ساخت Backend فروشگاه اینترنتی](/tutorials/ecommerce-backend) است. دریافت پول کار ارائه‌دهنده است. کار API این است که آن را یک بار درخواست کند، تنها به چیزی اعتماد کند که ارائه‌دهنده امضا کرده است، و هر یک از Eventهای ارائه‌دهنده را دقیقاً یک بار اعمال کند، صرف‌نظر از اینکه با چه ترتیبی و چند بار برسند.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Create one payment per order at the provider, through a typed client on [`@nestjs/http-client`](/application/http-client), with the order's id as the provider's idempotency key, so a retry or a second click never creates a second payment.
-- Receive the provider's webhooks with [`@nestjs/webhooks`](/http/webhooks): verified on the raw body, deduplicated by event id, and recorded in the same transaction as the change they make.
-- Move an order from `placed` to `paid` with one conditional update, so a replayed, late or out-of-order event changes nothing, and a payment never brings a cancelled order back.
-- Cancel the order and put its stock back when a payment fails, with the e-commerce tutorial's cancel logic.
-- Announce `order.paid` only once the payment's transaction has committed, through the [transactional outbox](/reliability/outbox).
-- Prove it in tests that sign webhooks the way the provider does, against PostgreSQL.
+- از طریق یک Client دارای Type روی [`@nestjs/http-client`](/application/http-client) و با شناسهٔ سفارش به‌عنوان Idempotency Key ارائه‌دهنده، برای هر سفارش یک پرداخت در ارائه‌دهنده ایجاد می‌کند تا تلاش مجدد یا کلیک دوم هرگز پرداخت دومی نسازد.
+- Webhookهای ارائه‌دهنده را با [`@nestjs/webhooks`](/http/webhooks) دریافت می‌کند، امضای آن‌ها را با استفاده از Raw Body بررسی می‌کند، موارد تکراری را بر اساس شناسهٔ Event کنار می‌گذارد و هر Webhook را در همان Transaction ثبت می‌کند که تغییر ناشی از آن را اعمال می‌کند.
+- سفارش را با یک به‌روزرسانی شرطی از `placed` به `paid` منتقل می‌کند تا یک Event Replay شده، دیرهنگام یا خارج از ترتیب چیزی را تغییر ندهد و یک پرداخت هرگز سفارش لغوشده‌ای را برنگرداند.
+- هنگام شکست پرداخت، سفارش را لغو می‌کند و موجودی آن را با منطق لغو آموزش فروشگاه اینترنتی برمی‌گرداند.
+- `order.paid` را تنها پس از Commit شدن Transaction پرداخت، از طریق [Transactional Outbox](/reliability/outbox) اعلام می‌کند.
+- این موارد را در Testهایی که Webhookها را همانند ارائه‌دهنده امضا می‌کنند، روی PostgreSQL اثبات می‌کند.
 
-**What is simulated.** There is no real payment provider here, and nothing on this page charges a card. The provider is fictional: its API is shaped like Stripe's (a `POST` with a bearer key and an `Idempotency-Key` header), and its webhooks follow [Standard Webhooks](https://www.standardwebhooks.com), the scheme many providers use. When you try the API, a small script stands in for the provider, and the tests sign the provider's requests themselves. [Switch to a real provider](/tutorials/payments-webhooks#switch-to-a-real-provider) lists what changes for one.
+**چه چیزهایی شبیه‌سازی شده‌اند.** در این مثال از ارائه‌دهندهٔ پرداخت واقعی استفاده نمی‌شود و هیچ‌یک از کدهای این صفحه مبلغی از کارت برداشت نمی‌کنند. ارائه‌دهنده فرضی است: API آن شبیه Stripe طراحی شده است (یک `POST` با Bearer Key و یک Header `Idempotency-Key`) و Webhookهای آن از [Standard Webhooks](https://www.standardwebhooks.com) پیروی می‌کنند، یعنی طرحی که بسیاری از ارائه‌دهندگان از آن استفاده می‌کنند. وقتی API را امتحان می‌کنید، یک Script کوچک نقش ارائه‌دهنده را ایفا می‌کند و Testها خودشان Requestهای ارائه‌دهنده را امضا می‌کنند. بخش [انتقال به یک ارائه‌دهندهٔ واقعی](/tutorials/payments-webhooks#انتقال-به-یک-ارائهدهندهٔ-واقعی) مواردی را که برای یک ارائه‌دهندهٔ واقعی تغییر می‌کنند فهرست می‌کند.
 
-These are the endpoints, and the section that adds each one:
+در ادامه، Endpointها و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| The e-commerce tutorial's: `/auth/*`, `/me`, `/health/*`, `/products`, `/cart` and `/orders` | [Start from the e-commerce backend](/tutorials/payments-webhooks#start-from-the-e-commerce-backend) |
-| `POST /orders/:id/payment` | [Create the payment](/tutorials/payments-webhooks#create-the-payment) |
-| `POST /webhooks/payments` | [Receive the provider's webhooks](/tutorials/payments-webhooks#receive-the-providers-webhooks) |
+| Endpointهای آموزش فروشگاه اینترنتی: `/auth/*`، `/me`، `/health/*`، `/products`، `/cart` و `/orders` | [شروع از Backend فروشگاه اینترنتی](/tutorials/payments-webhooks#شروع-از-backend-فروشگاه-اینترنتی) |
+| `POST /orders/:id/payment` | [ایجاد پرداخت](/tutorials/payments-webhooks#ایجاد-پرداخت) |
+| `POST /webhooks/payments` | [دریافت Webhookهای ارائه‌دهنده](/tutorials/payments-webhooks#دریافت-webhookهای-ارائهدهنده) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-payments-webhooks](https://github.com/nestjs/example-payments-webhooks), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-payments-webhooks](https://github.com/nestjs/example-payments-webhooks) قرار دارد.
 
-#### Start from the e-commerce backend
+#### شروع از Backend فروشگاه اینترنتی
 
-Start from the finished application of [Build an e-commerce backend](/tutorials/ecommerce-backend), all of it: `src/`, `test/`, the `drizzle/` folder with its migration, and its database. This tutorial changes a few of its files and adds a second migration. Install the three packages it adds:
+از کل برنامهٔ تکمیل‌شدهٔ [ساخت Backend فروشگاه اینترنتی](/tutorials/ecommerce-backend) شروع کنید: `src/`، `test/`، پوشهٔ `drizzle/` همراه با Migration آن و پایگاه‌داده‌اش. این آموزش چند فایل آن را تغییر می‌دهد و دومین Migration را اضافه می‌کند. سه پکیج جدید را نصب کنید:
 
 ```bash
 $ npm i --save @nestjs/webhooks @nestjs/outbox @nestjs/http-client
 ```
 
-- `@nestjs/webhooks` verifies the provider's webhooks and skips the ones it has already processed.
-- `@nestjs/outbox` keeps the list of processed webhooks (its **inbox**), in your database, and sends `order.paid` after the commit. `@nestjs/webhooks` needs it for the inbox even in an application that sends no webhooks.
-- `@nestjs/http-client` calls the provider's API.
+- `@nestjs/webhooks`، Webhookهای ارائه‌دهنده را اعتبارسنجی می‌کند و مواردی را که قبلاً پردازش شده‌اند نادیده می‌گیرد.
+- `@nestjs/outbox` فهرست Webhookهای پردازش‌شده (**Inbox** خود) را در پایگاه‌دادهٔ شما نگه می‌دارد و `order.paid` را پس از Commit ارسال می‌کند. `@nestjs/webhooks` حتی در برنامه‌ای که هیچ Webhook ارسال نمی‌کند، برای Inbox به آن نیاز دارد.
+- `@nestjs/http-client`، API ارائه‌دهنده را فراخوانی می‌کند.
 
-The provider gives you three things: the URL of its API, an API key, and a webhook signing secret, which Standard Webhooks writes as `whsec_` followed by base64. The fake provider of [Try it](/tutorials/payments-webhooks#try-it) takes any key, and a secret you generate. Add them to `.env`:
+ارائه‌دهنده سه چیز به شما می‌دهد: URL مربوط به API خود، یک API Key و یک Secret امضای Webhook، که Standard Webhooks آن را به‌صورت `whsec_` و به دنبال آن base64 می‌نویسد. ارائه‌دهندهٔ ساختگی بخش [امتحان کنید](/tutorials/payments-webhooks#امتحان-کنید) هر کلیدی و Secret تولیدشدهٔ شما را می‌پذیرد. آن‌ها را به `.env` اضافه کنید:
 
 ```bash
 PAYMENTS_API_URL=http://localhost:4000
@@ -46,7 +46,7 @@ PAYMENTS_API_KEY=sk_test_anything
 PAYMENTS_WEBHOOK_SECRET=
 ```
 
-The configuration schema checks them at startup, so a missing secret stops the application rather than failing every webhook:
+Schema پیکربندی آن‌ها را هنگام راه‌اندازی بررسی می‌کند تا نبود Secret به‌جای شکست خوردن همهٔ Webhookها، برنامه را متوقف کند:
 
 ```typescript
 @@filename(src/config)
@@ -76,11 +76,11 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-`OUTBOX_RELAY` lets the tests run the outbox's relay themselves, as [Test it](/tutorials/payments-webhooks#test-it) does.
+متغیر `OUTBOX_RELAY` به Testها اجازه می‌دهد Relay مربوط به Outbox را خودشان اجرا کنند، همان‌طور که در بخش [Test کردن](/tutorials/payments-webhooks#test-کردن) انجام می‌شود.
 
-#### Record payments on orders
+#### ثبت پرداخت‌ها روی سفارش‌ها
 
-An order gains a status, `paid`, between `placed` and `shipped`, and the provider's id for the payment that paid it. In `src/database/schema.ts`, the `orders` table becomes:
+به هر سفارش، وضعیت `paid` (میان `placed` و `shipped`) و همچنین شناسهٔ پرداخت ثبت‌شده نزد ارائه‌دهنده اضافه می‌شود. در `src/database/schema.ts`، جدول `orders` به شکل زیر درمی‌آید:
 
 ```typescript
 @@filename(src/database/schema)
@@ -104,14 +104,14 @@ export const orders = pgTable(
 // ...
 ```
 
-The status is a `text` column whose values Drizzle types, so the new status needs no change in the database. Generate the migration, which adds the `payment_id` column, and apply it:
+وضعیت یک ستون `text` است که Drizzle برای مقادیر آن Type تعیین می‌کند، بنابراین وضعیت جدید نیازی به تغییر در پایگاه‌داده ندارد. Migration مربوط به افزودن ستون `payment_id` را بسازید و اعمال کنید:
 
 ```bash
 $ npx drizzle-kit generate --name=payments
 $ npx drizzle-kit migrate
 ```
 
-The services below hand Drizzle's transaction to each other, so give its type a name:
+Serviceهای زیر Transaction مربوط به Drizzle را به یکدیگر می‌دهند، بنابراین برای Type آن نامی تعیین کنید:
 
 ```typescript
 @@filename(src/database/drizzle)
@@ -121,9 +121,9 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 export type Transaction = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
 ```
 
-#### Create the payment
+#### ایجاد پرداخت
 
-The provider's API has one call this shop needs: create a payment for an amount, which returns the payment's id and the provider's payment page, where the customer enters their card. The shop never sees the card. The types of what the provider sends, in its API responses and in its webhooks:
+API ارائه‌دهنده یک فراخوانی دارد که این فروشگاه به آن نیاز دارد: ایجاد یک پرداخت برای یک مبلغ، که شناسهٔ پرداخت و صفحهٔ پرداخت ارائه‌دهنده را برمی‌گرداند تا مشتری اطلاعات کارتش را آنجا وارد کند. فروشگاه هرگز اطلاعات کارت را نمی‌بیند. Typeهای داده‌های ارسالی ارائه‌دهنده در Responseهای API و Webhookهای آن:
 
 ```typescript
 @@filename(src/payments/payment)
@@ -148,7 +148,7 @@ export interface PaymentEvent {
 }
 ```
 
-The client is a small class around an [`HttpClient`](/application/http-client) of its own, named `payments`:
+Client کلاس کوچکی است که یک [`HttpClient`](/application/http-client) اختصاصی با نام `payments` را در بر می‌گیرد:
 
 ```typescript
 @@filename(src/payments/payments.client)
@@ -181,12 +181,12 @@ export class PaymentsClient {
 }
 ```
 
-- **The idempotency key is the order's id.** A timeout after the provider created the payment looks like a failure, so the client retries, and the customer may click "Pay" twice. With the same key, the provider returns the payment it already created instead of creating another. One order, one payment.
-- **The `POST` is retried.** The HTTP client doesn't retry `POST` by default, since repeating one could charge twice (see [Retries](/application/http-client#retries)). The key makes it safe, so this request opts in.
-- **Errors become 502 or 504.** `toHttpException()` turns a failing provider into a `502 Bad Gateway` and a slow one into a `504 Gateway Timeout`, and logs it, instead of a `500` (see [Handling errors](/application/http-client#handling-errors)).
-- **`data` isn't validated.** The type argument describes the response; nothing checks it at runtime. That's acceptable for a provider's documented API, which you call with your own key.
+- **Idempotency Key برابر شناسهٔ سفارش است.** یک Timeout پس از ایجاد پرداخت توسط ارائه‌دهنده مانند خطا به نظر می‌رسد، بنابراین Client دوباره تلاش می‌کند و مشتری ممکن است دو بار روی «پرداخت» کلیک کند. با همان کلید، ارائه‌دهنده به‌جای ساخت پرداخت جدید، پرداختی را که قبلاً ساخته برمی‌گرداند. یک سفارش، یک پرداخت.
+- **تلاش مجدد برای `POST` فعال است.** HTTP Client به‌طور پیش‌فرض `POST` را Retry نمی‌کند، زیرا تکرار آن می‌تواند دو بار مبلغ برداشت کند (بخش [Retryها](/application/http-client#retries) را ببینید). این کلید تکرار را ایمن می‌کند، بنابراین در این Request، Retry فعال شده است.
+- **خطاها به 502 یا 504 تبدیل می‌شوند.** `toHttpException()` خطای ارائه‌دهنده را به‌جای `500` به `502 Bad Gateway` و کندی آن را به `504 Gateway Timeout` تبدیل و Log می‌کند (بخش [مدیریت خطاها](/application/http-client#مدیریت-خطاها) را ببینید).
+- **`data` اعتبارسنجی نمی‌شود.** Type Argument، Response را توصیف می‌کند؛ هیچ چیزی آن را در زمان اجرا بررسی نمی‌کند. این برای API مستند یک ارائه‌دهنده که آن را با کلید خودتان فراخوانی می‌کنید قابل‌قبول است.
 
-The service checks that the order is the customer's and still `placed`, then asks the provider:
+Service بررسی می‌کند که سفارش متعلق به مشتری و همچنان `placed` باشد، سپس از ارائه‌دهنده درخواست می‌کند:
 
 ```typescript
 @@filename(src/payments/payments.service)
@@ -214,7 +214,7 @@ export class PaymentsService {
 }
 ```
 
-The call to the provider happens outside any database transaction. A transaction that waited on another company's API would hold a connection of the pool, and its row locks, for as long as the provider takes. The read and the call aren't atomic: a customer can cancel the order between them. That's harmless here, because the payment can only change the order through the webhook, which checks the status again, in the statement that changes it.
+فراخوانی ارائه‌دهنده خارج از هر Transaction پایگاه‌داده انجام می‌شود. اگر Transaction منتظر پاسخ API شرکت دیگری بماند، تا زمان دریافت پاسخ، یکی از اتصال‌های Pool و Row Lockهای خود را در اختیار نگه می‌دارد. خواندن و فراخوانی Atomic نیستند: مشتری می‌تواند میان این دو سفارش را لغو کند. این موضوع در اینجا بی‌خطر است، زیرا پرداخت تنها از طریق Webhook می‌تواند سفارش را تغییر دهد و Webhook وضعیت را دوباره در همان دستوری بررسی می‌کند که تغییر را اعمال می‌کند.
 
 ```typescript
 @@filename(src/payments/payments.controller)
@@ -240,7 +240,7 @@ export class PaymentsController {
 }
 ```
 
-The payments module registers the client, with the API's URL, the key as a bearer token, and a timeout per attempt. It imports `OrdersModule`, so add `exports: [OrdersService]` to that module (its final version is in [Announce paid orders after the commit](/tutorials/payments-webhooks#announce-paid-orders-after-the-commit)):
+Payments Module، Client را با URL مربوط به API، کلید به‌صورت Bearer Token و Timeout به ازای هر تلاش ثبت می‌کند. این Module، `OrdersModule` را Import می‌کند، پس `exports: [OrdersService]` را به آن Module اضافه کنید (نسخهٔ نهایی آن در بخش [اعلام سفارش‌های پرداخت‌شده پس از Commit](/tutorials/payments-webhooks#اعلام-سفارشهای-پرداختشده-پس-از-commit) آمده است):
 
 ```typescript
 @@filename(src/payments/payments.module)
@@ -273,11 +273,11 @@ import { PaymentsService } from './payments.service.js';
 export class PaymentsModule {}
 ```
 
-The provider's key makes its retries safe. Your own `POST /orders/:id/payment` is safe to retry too, since a second call returns the same payment. A route whose second call would do something again, such as one that charges a saved card directly, needs idempotency keys of its own, sent by the client: [`@nestjs/idempotency`](/reliability/idempotency) runs the handler once per `Idempotency-Key` and answers retries with the stored response. It ships the contract for its store, not a store, so in production you write one on your database, as [Store keys in PostgreSQL](/reliability/idempotency#store-keys-in-postgresql) shows.
+استفاده از Idempotency Key در فراخوانی API ارائه‌دهنده، تلاش مجدد را ایمن می‌کند. مسیر `POST /orders/:id/payment` خود شما نیز برای تلاش مجدد ایمن است، زیرا فراخوانی دوم همان پرداخت را برمی‌گرداند. برای Routeهایی که فراخوانی دوم آن‌ها کاری را دوباره انجام می‌دهد، مانند Route مربوط به برداشت مستقیم از یک کارت ذخیره‌شده، به Idempotency Keyهای اختصاصی ارسالی از سمت Client نیاز است: [`@nestjs/idempotency`](/reliability/idempotency) Handler را یک بار به ازای هر `Idempotency-Key` اجرا می‌کند و به تلاش‌های مجدد با Response ذخیره‌شده پاسخ می‌دهد. این پکیج فقط قرارداد Store را ارائه می‌دهد. بنابراین در محیط Production باید Store را روی پایگاه‌دادهٔ خودتان پیاده‌سازی کنید، همان‌طور که بخش [ذخیرهٔ کلیدها در PostgreSQL](/reliability/idempotency#store-keys-in-postgresql) نشان می‌دهد.
 
-#### Receive the provider's webhooks
+#### دریافت Webhookهای ارائه‌دهنده
 
-When the customer has paid, or the card was declined, the provider sends a webhook: a signed `POST` to a URL you register in its dashboard, here `https://<your API>/webhooks/payments`. The signature is an HMAC of the event's id, a timestamp and the body, with the shared secret. Checking it needs the body exactly as it was signed, not the object the body parser made of it, so create the application with `rawBody: true` (see [Raw body](/faq/raw-body)):
+وقتی مشتری پرداخت را انجام داد یا کارت رد شد، ارائه‌دهنده یک Webhook ارسال می‌کند: یک `POST` امضاشده به URL ثبت‌شدهٔ شما در Dashboard آن، در اینجا `https://<your API>/webhooks/payments`. امضا یک HMAC از شناسهٔ Event، یک Timestamp و بدنه با Secret مشترک است. بررسی آن به بدنه دقیقاً همان‌گونه که امضا شده نیاز دارد، نه Object ساخته‌شده توسط Body Parser، بنابراین برنامه را با `rawBody: true` بسازید (بخش [Raw Body](/faq/raw-body) را ببینید):
 
 ```typescript
 @@filename(src/main)
@@ -293,7 +293,7 @@ const app = await NestFactory.create<NestNodeApplication>(AppModule, new NodeAda
 // ...
 ```
 
-The root module registers the outbox, its store, and the webhooks module with the provider as a **receiver**:
+Root Module، Outbox، Store آن و Webhooks Module را با ارائه‌دهنده به‌عنوان یک **Receiver** ثبت می‌کند:
 
 ```typescript
 @@filename(src/app.module)
@@ -405,11 +405,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- **`outgoing: false`.** `@nestjs/webhooks` also sends webhooks, with endpoints, deliveries and a store for them. This shop only receives them, so it needs none of that.
-- **The receiver's name**, `payments`, is what the route's decorator names. `scheme: 'standard'` checks the three `webhook-` headers, the signature in constant time, and that the signed timestamp is within five minutes of now, which stops a captured request from being replayed later.
-- **`PostgresOutboxStore`** keeps the inbox, and the outbox's messages, in the shop's database, in a schema of its own, `nest_outbox`, which it creates and migrates itself when the application starts in development and in tests. Your migrations don't create its tables (see [Keep messages in your database](/reliability/outbox#keep-messages-in-your-database)).
+- **`outgoing: false`.** `@nestjs/webhooks` می‌تواند Webhook نیز ارسال کند، همراه با Endpointها، تحویل‌ها و یک Store برای آن‌ها. این فروشگاه فقط آن‌ها را دریافت می‌کند، بنابراین به هیچ‌یک از آن‌ها نیاز ندارد.
+- **نام Receiver** یعنی `payments` همان نامی است که Decorator مربوط به Route ذکر می‌کند. `scheme: 'standard'` سه Header با پیشوند `webhook-` را بررسی می‌کند، امضا را در زمان ثابت اعتبارسنجی می‌کند و مطمئن می‌شود Timestamp امضاشده حداکثر پنج دقیقه با زمان فعلی فاصله دارد تا جلوی Replay شدن یک Request ضبط‌شده در آینده گرفته شود.
+- **`PostgresOutboxStore`**، Inbox و پیام‌های Outbox را در پایگاه‌دادهٔ فروشگاه و در یک Schema اختصاصی به نام `nest_outbox` نگه می‌دارد که هنگام راه‌اندازی برنامه در محیط توسعه و Testها خودش آن را می‌سازد و Migrate می‌کند. Migrationهای شما جدول‌های آن را نمی‌سازند (بخش [نگهداری پیام‌ها در پایگاه‌دادهٔ خودتان](/reliability/outbox#keep-messages-in-your-database) را ببینید).
 
-The controller:
+Controller:
 
 ```typescript
 @@filename(src/payments/payment-webhooks.controller)
@@ -469,15 +469,15 @@ export class PaymentWebhooksController {
 }
 ```
 
-- **`@VerifyWebhook('payments')`** runs before the handler. A request whose signature doesn't match one made with the secret gets a `401`, and the handler never runs. The answer doesn't say what was wrong: a forger learns nothing from it.
-- **`@Public()` and `@SkipThrottle()`.** The JWT tutorial's global guard would ask the provider for a token, and its per-IP limit would refuse a burst of deliveries. The signature is the authentication.
-- **`processInTransaction()`** is the deduplication by event id. It records the webhook's id in the inbox through `tx`, then runs the callback only if the id is new. The record and the order's change commit together, or roll back together. A redelivery, even one that arrives on another instance while the first is still running, finds the id and changes nothing; the controller still answers `200`, so the provider stops retrying.
-- **`@HttpCode(200)`.** The provider retries anything but a `2xx`, for days. A handler that throws rolls the transaction back, the record with it, and the provider's retry gets another chance.
-- **Events that aren't about an order are answered too.** A payment whose `reference` isn't an order id (another application on the same provider account, say) is logged and answered `200`; passed on, it would fail the `uuid` comparison with a `500`, retried for days. An event type the switch doesn't know is recorded, and changes nothing.
+- **`@VerifyWebhook('payments')`** پیش از Handler اجرا می‌شود. اگر امضای Request با امضایی که با استفاده از Secret محاسبه می‌شود مطابقت نداشته باشد، پاسخ `401` برگردانده می‌شود و Handler هرگز اجرا نمی‌شود. پاسخ نمی‌گوید چه چیزی اشتباه بوده است: یک جاعل چیزی از آن نمی‌آموزد.
+- **`@Public()` و `@SkipThrottle()`.** Global Guard آموزش JWT از ارائه‌دهنده Token می‌خواست و محدودیت به ازای هر IP آن موجی از تحویل‌ها را رد می‌کرد. خود امضا همان Authentication است.
+- **`processInTransaction()`** بر اساس شناسهٔ Event از پردازش تکراری جلوگیری می‌کند. شناسهٔ Webhook را از طریق `tx` در Inbox ثبت می‌کند و سپس Callback را تنها در صورتی اجرا می‌کند که شناسه جدید باشد. ثبت شناسه و تغییر سفارش با هم Commit یا با هم Rollback می‌شوند. اگر Webhook دوباره تحویل داده شود، حتی اگر هنگام پردازش نسخهٔ اول به Instance دیگری برسد، شناسه از قبل ثبت شده است و چیزی تغییر نمی‌کند. Controller همچنان `200` پاسخ می‌دهد تا ارائه‌دهنده تلاش مجدد را متوقف کند.
+- **`@HttpCode(200)`.** اگر ارائه‌دهنده پاسخی خارج از محدودهٔ `2xx` دریافت کند، تا چند روز ارسال Webhook را تکرار می‌کند. اگر Handler خطایی پرتاب کند، Transaction و همراه با آن ثبت شناسه در Inbox Rollback می‌شوند و تلاش مجدد ارائه‌دهنده شانس دیگری پیدا می‌کند.
+- **Eventهایی که مربوط به یک سفارش نیستند نیز پاسخ می‌گیرند.** پرداختی که `reference` آن شناسهٔ سفارش نباشد (مثلاً از برنامهٔ دیگری روی همان حساب ارائه‌دهنده) Log می‌شود و پاسخ `200` می‌گیرد؛ اگر به مرحلهٔ بعد می‌رفت، مقایسهٔ `uuid` با `500` شکست می‌خورد و تا روزها دوباره تلاش می‌شد. نوع Event ناشناخته برای switch ثبت می‌شود و چیزی را تغییر نمی‌دهد.
 
-#### Mark orders paid exactly once
+#### علامت‌گذاری سفارش‌ها به‌عنوان پرداخت‌شده دقیقاً یک بار
 
-The inbox catches a redelivery of the same event. It can't catch two different events about one order: a `payment.succeeded` that arrives after the customer cancelled, a `payment.failed` from an earlier attempt that arrives after the success, a provider that sends a second event for the same payment. So the order's change is a conditional update too, as every status change in the e-commerce tutorial is. In `OrdersService`, `cancel()` and `ship()` change, `markPaid()`, `cancelUnpaid()`, `cancelPlaced()` and `explainUnpaid()` are new, and the 409 of `refuse()` now names any status, as in `Order is placed`; `checkout()`, `findMine()`, `findOne()` and `items()` stay as they are:
+Inbox تحویل مجدد همان Event را تشخیص می‌دهد، اما نمی‌تواند دو Event متفاوت دربارهٔ یک سفارش را شناسایی کند: یک `payment.succeeded` که پس از لغو توسط مشتری می‌رسد، یک `payment.failed` از تلاش قبلی که پس از موفقیت می‌رسد، یا ارائه‌دهنده‌ای که Event دومی برای همان پرداخت ارسال می‌کند. بنابراین تغییر سفارش نیز یک به‌روزرسانی شرطی است، مانند هر تغییر وضعیت دیگر در آموزش فروشگاه اینترنتی. در `OrdersService`، متد‌های `cancel()` و `ship()` تغییر می‌کنند، `markPaid()`، `cancelUnpaid()`، `cancelPlaced()` و `explainUnpaid()` جدید هستند و پاسخ 409 در `refuse()` اکنون وضعیت فعلی سفارش را هرچه باشد نشان می‌دهد، مثلاً `Order is placed`؛ متد‌های `checkout()`، `findMine()`، `findOne()` و `items()` بدون تغییر می‌مانند:
 
 ```typescript
 @@filename(src/orders/orders.service)
@@ -600,15 +600,15 @@ export class OrdersService {
 }
 ```
 
-- **`markPaid()` is one `UPDATE`**, whose `WHERE` clause requires the order to be `placed` and the payment to be for its total. A cancelled order stays cancelled, a paid one stays paid, and a payment for the wrong amount pays nothing. There's no read before it, so there's no window in which a cancel could slip in between a check and the write.
-- **A customer's cancel and the provider's payment race on the same row**, both conditional on `placed`. PostgreSQL locks the row for the first `UPDATE`; the second waits, then finds the order no longer `placed`, and changes nothing. Exactly one wins, and the stock goes back only if the cancel did.
-- **A payment that changed nothing isn't an error.** The handler returns normally, the event is recorded, and the provider gets its `200`. A `409` would make the provider retry for days an event that can never apply. The money did move, though: `explainUnpaid()` logs a warning to refund it, unless the order is already paid by this same payment.
-- **`payment.failed` cancels the order** with the e-commerce tutorial's cancel logic, now in `cancelPlaced()`, which both the customer's cancel and the webhook run in their own transaction: the order is cancelled only while it's `placed`, and its stock goes back in the same transaction. The customer's cart is gone since checkout, so they check out again to retry.
-- **Customers cancel only orders that aren't paid.** Cancelling a paid order means a refund through the provider, which this tutorial leaves out. And staff now ship only `paid` orders: shipping a `placed` one is a 409, `Order is placed`.
+- **`markPaid()` یک `UPDATE` واحد است** که بند `WHERE` آن ایجاب می‌کند سفارش در وضعیت `placed` و پرداخت برابر مبلغ کل آن باشد. سفارش لغوشده، لغوشده می‌ماند، سفارش پرداخت‌شده، پرداخت‌شده می‌ماند و پرداخت با مبلغ نادرست هیچ سفارشی را تسویه نمی‌کند. پیش از این به‌روزرسانی، سفارش جداگانه خوانده نمی‌شود، بنابراین درخواست لغو نمی‌تواند بین بررسی و نوشتن اجرا شود.
+- **لغو مشتری و پرداخت ارائه‌دهنده روی همان ردیف با هم رقابت می‌کنند** و هر دو مشروط به `placed` هستند. PostgreSQL ردیف را برای نخستین `UPDATE` Lock می‌کند؛ دومی منتظر می‌ماند، سپس می‌بیند سفارش دیگر `placed` نیست و چیزی را تغییر نمی‌دهد. دقیقاً یکی برنده می‌شود و موجودی تنها در صورتی برمی‌گردد که لغو برنده شده باشد.
+- **پرداختی که چیزی را تغییر ندهد خطا نیست.** Handler به‌طور عادی برمی‌گردد، Event ثبت می‌شود و ارائه‌دهنده `200` خود را می‌گیرد. پاسخ `409` باعث می‌شد ارائه‌دهنده تا روزها یک Event غیرقابل‌اعمال را دوباره امتحان کند. با این حال پول جابه‌جا شده است: `explainUnpaid()` هشداری برای بازپرداخت آن Log می‌کند، مگر اینکه سفارش از قبل با همین پرداخت تسویه شده باشد.
+- **`payment.failed` سفارش را لغو می‌کند**. منطق لغو همان منطق آموزش فروشگاه اینترنتی است که اکنون در `cancelPlaced()` قرار دارد و هم لغو مشتری و هم Webhook آن را در Transaction اختصاصی خود اجرا می‌کنند: سفارش تنها تا زمانی که `placed` باشد لغو می‌شود و موجودی آن در همان Transaction برمی‌گردد. سبد خرید مشتری از زمان تسویه‌حساب خالی شده است، بنابراین برای تلاش مجدد دوباره تسویه‌حساب می‌کند.
+- **مشتریان تنها سفارش‌هایی را لغو می‌کنند که پرداخت نشده‌اند.** لغو یک سفارش پرداخت‌شده به معنای بازپرداخت از طریق ارائه‌دهنده است که این آموزش از آن صرف‌نظر کرده است. کارکنان نیز اکنون تنها سفارش‌های `paid` را ارسال می‌کنند: ارسال یک سفارش `placed` پاسخ 409 با متن `Order is placed` می‌گیرد.
 
-#### Announce paid orders after the commit
+#### اعلام سفارش‌های پرداخت‌شده پس از Commit
 
-Other parts of the shop react to a payment: a confirmation email, the warehouse, the accounting. Sending those from the webhook's handler has the problem the [outbox chapter](/reliability/outbox) describes: sent before the commit, they announce a payment whose transaction might still roll back; sent after it, they're lost when the process dies in between. `markPaid()` adds an `order.paid` message to the outbox through `tx`, so the message commits with the order's new status, and the relay delivers it after the commit, with retries. The handler for it, a stand-in for the confirmation email:
+بخش‌های دیگر فروشگاه به یک پرداخت واکنش نشان می‌دهند: ایمیل تأیید، انبار، حسابداری. ارسال پیام به این بخش‌ها از درون Handler مربوط به Webhook همان مشکلی را دارد که [فصل Outbox](/reliability/outbox) توضیح می‌دهد: اگر پیش از Commit ارسال شوند، پرداختی را اعلام می‌کنند که Transaction آن ممکن است همچنان Rollback شود؛ اگر پس از آن ارسال شوند، در صورت توقف فرایند در میانه از دست می‌روند. `markPaid()` یک پیام `order.paid` را از طریق `tx` به Outbox اضافه می‌کند تا پیام همراه با وضعیت جدید سفارش Commit شود و Relay آن را پس از Commit همراه با تلاش‌های مجدد تحویل دهد. Handler آن، به‌عنوان جایگزینی برای ایمیل تأیید:
 
 ```typescript
 @@filename(src/orders/order-paid.handler)
@@ -635,7 +635,7 @@ export class OrderPaidHandler {
 }
 ```
 
-Its `consumer` has an inbox of its own, so a message the relay delivers twice is handled once (see [Handle order.placed in-process](/reliability/outbox#handle-orderplaced-in-process)). The handler is discovered on providers, so `OrdersModule` registers it, and exports `OrdersService` for the payments module:
+`consumer` آن Inbox اختصاصی خودش را دارد، بنابراین پیامی که Relay دو بار تحویل دهد یک بار پردازش می‌شود (بخش [پردازش order.placed به‌صورت درون‌فرایندی](/reliability/outbox#handle-orderplaced-in-process) را ببینید). Handler روی Providerها شناسایی می‌شود، بنابراین `OrdersModule` آن را ثبت می‌کند و `OrdersService` را برای Payments Module Export می‌کند:
 
 ```typescript
 @@filename(src/orders/orders.module)
@@ -653,9 +653,9 @@ import { OrdersService } from './orders.service.js';
 export class OrdersModule {}
 ```
 
-#### Try it
+#### امتحان کنید
 
-The fake provider is a script, `scripts/fake-payments-provider.ts`. It creates payments, once per idempotency key, keeps them in memory, and plays the provider's payment page: a `POST` to a payment's `checkoutUrl` is the customer paying, and `?outcome=failed` is a declined card. Then it signs the event the way Standard Webhooks specifies, with the same secret, and posts it to the shop. It can also deliver an event again, with the same id, as a provider does when it didn't get a `2xx` in time:
+ارائه‌دهندهٔ ساختگی یک Script با نام `scripts/fake-payments-provider.ts` است. این Script پرداخت‌ها را یک بار به ازای هر Idempotency Key ایجاد می‌کند، در حافظه نگه می‌دارد و نقش صفحهٔ پرداخت ارائه‌دهنده را بازی می‌کند: یک `POST` به `checkoutUrl` یک پرداخت به معنای پرداخت مشتری است و `?outcome=failed` به معنای کارت ردشده. سپس Event را دقیقاً مطابق مشخصات Standard Webhooks با همان Secret امضا می‌کند و به فروشگاه می‌فرستد. همچنین می‌تواند یک Event را با همان شناسه دوباره تحویل دهد، همان‌طور که ارائه‌دهنده وقتی به‌موقع `2xx` نگیرد انجام می‌دهد:
 
 ```typescript
 @@filename(scripts/fake-payments-provider)
@@ -749,21 +749,21 @@ createServer((req, res) => {
 }).listen(port, () => console.log(`Fake payment provider on http://localhost:${port}`));
 ```
 
-Node.js runs the TypeScript file directly (22.18 or later). `--env-file` gives it the shop's secret. The script lives outside `src/`, so `nest build` leaves it out:
+Node.js فایل TypeScript را مستقیماً اجرا می‌کند (نسخهٔ 22.18 یا بالاتر). گزینهٔ `--env-file`، Secret فروشگاه را در اختیار آن می‌گذارد. این Script خارج از `src/` قرار دارد، بنابراین `nest build` آن را کنار می‌گذارد:
 
 ```bash
 $ node --env-file=.env scripts/fake-payments-provider.ts
 Fake payment provider on http://localhost:4000
 ```
 
-Start the shop in another terminal, with `npm run start`. At startup, the outbox's store creates its schema:
+فروشگاه را در Terminal دیگری با `npm run start` اجرا کنید. هنگام راه‌اندازی، Store مربوط به Outbox، Schema خود را می‌سازد:
 
 ```bash
 LOG [OutboxModule] OutboxStorage: PostgresOutboxStore
 LOG [OutboxModule] PostgresOutboxStore: migrated schema "nest_outbox" to version 1.
 ```
 
-As in the e-commerce tutorial, sign in as Ada and Sam (Sam is staff), add a keyboard to the catalog, and check out two of them (tokens and bodies are shortened here and below):
+مانند آموزش فروشگاه اینترنتی، به‌عنوان Ada و Sam وارد شوید (Sam جزو کارکنان است)، یک صفحه‌کلید به کاتالوگ اضافه کنید و برای دو عدد از آن سفارش ثبت کنید (Tokenها و بدنه‌ها اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -777,7 +777,7 @@ $ curl -X POST localhost:3000/orders -H "$ADA"
 {"id":"2145ea60-1156-47f1-b304-ffaa33582c34","userId":"884ebd52-aec8-4eec-b7db-6a3bb7623f36","status":"placed","total":25800,"paymentId":null,"createdAt":"2026-11-19T22:38:15.908Z","items":[...]}
 ```
 
-Ask for the payment. A second call, such as a retry after a timeout, gets the same payment, because the provider got the same idempotency key. Staff can't ship the order yet, since it isn't paid:
+پرداخت را درخواست کنید. فراخوانی دوم، مانند تلاش مجدد پس از Timeout، همان پرداخت را برمی‌گرداند زیرا ارائه‌دهنده همان Idempotency Key را دریافت کرده است. کارکنان هنوز نمی‌توانند سفارش را ارسال کنند، زیرا پرداخت نشده است:
 
 ```bash
 $ curl -X POST localhost:3000/orders/2145ea60-1156-47f1-b304-ffaa33582c34/payment -H "$ADA"
@@ -788,7 +788,7 @@ $ curl -X POST localhost:3000/orders/2145ea60-1156-47f1-b304-ffaa33582c34/ship -
 {"message":"Order is placed","error":"Conflict","statusCode":409}
 ```
 
-The customer pays on the provider's page. The fake provider answers with the event it sent, and the status the shop answered it with. The order is paid, so staff can ship it, and the confirmation went out after the commit:
+مشتری در صفحهٔ ارائه‌دهنده پرداخت می‌کند. ارائه‌دهندهٔ ساختگی در پاسخ، Event ارسالی و وضعیتی را که فروشگاه برگردانده است نشان می‌دهد. سفارش پرداخت شده است، بنابراین کارکنان می‌توانند آن را ارسال کنند و تأییدیه پس از Commit ارسال شده است:
 
 ```bash
 $ curl -X POST localhost:4000/checkout/pay_27a152e7
@@ -799,13 +799,13 @@ $ curl -X POST localhost:3000/orders/2145ea60-1156-47f1-b304-ffaa33582c34/ship -
 {"id":"2145ea60-1156-47f1-b304-ffaa33582c34",...,"status":"shipped","total":25800,"paymentId":"pay_27a152e7",...}
 ```
 
-The application's log shows the confirmation going out:
+Log برنامه ارسال شدن تأییدیه را نشان می‌دهد:
 
 ```bash
 LOG [OrderPaidHandler] Order 2145ea60-1156-47f1-b304-ffaa33582c34 paid (25800 cents): sending the confirmation
 ```
 
-The provider delivers the event again: the shop answers `200`, and nothing changes. A request signed with anything but the secret is a `401`:
+ارائه‌دهنده Event را دوباره تحویل می‌دهد: فروشگاه پاسخ `200` می‌دهد و هیچ چیز تغییر نمی‌کند. Request امضاشده با هر چیزی جز Secret پاسخ `401` می‌گیرد:
 
 ```bash
 $ curl -X POST localhost:4000/events/evt_a194bac0079a448a/resend
@@ -818,7 +818,7 @@ HTTP/1.1 401 Unauthorized
 {"message":"Webhook signature verification failed","error":"Unauthorized","statusCode":401}
 ```
 
-A declined card cancels the order and puts its stock back: three keyboards were left after the first order, the second order took one, and the decline returned it. If the customer then tries again on the provider's page and the payment succeeds, the late `payment.succeeded` doesn't bring the order back, and the shop logs the refund it owes:
+کارت ردشده سفارش را لغو می‌کند و موجودی آن را برمی‌گرداند: پس از سفارش اول سه صفحه‌کلید باقی مانده بود، سفارش دوم یکی برداشت و رد شدن کارت آن را برگرداند. اگر مشتری سپس در صفحهٔ ارائه‌دهنده دوباره تلاش کند و پرداخت موفق شود، `payment.succeeded` دیرهنگام سفارش را برنمی‌گرداند و فروشگاه بازپرداختی را که باید انجام دهد Log می‌کند:
 
 ```bash
 $ curl -X PUT localhost:3000/cart/items/dd947855-c8cd-4321-bec7-eb66d8f5f9c2 -H "$ADA" --json '{"quantity":1}'
@@ -838,13 +838,13 @@ $ curl localhost:3000/orders/20b90e94-af9e-4d41-8bca-e3449dc13deb -H "$ADA"
 {"id":"20b90e94-af9e-4d41-8bca-e3449dc13deb",...,"status":"cancelled","total":12900,"paymentId":null,...}
 ```
 
-The log flags the late success for a refund, and the order stays cancelled:
+Log موفقیت دیرهنگام را برای بازپرداخت علامت‌گذاری می‌کند و سفارش لغوشده باقی می‌ماند:
 
 ```bash
 WARN [OrdersService] Payment pay_07c5a5e9 of 12900 for order 20b90e94-af9e-4d41-8bca-e3449dc13deb changed nothing (order cancelled, total 12900): refund it
 ```
 
-Stop the fake provider, and asking for a payment gets a `502` once the client's three attempts failed, with the reason in the log, not in the response:
+ارائه‌دهندهٔ ساختگی را متوقف کنید؛ درخواست پرداخت پس از شکست سه تلاش Client، پاسخ `502` می‌گیرد و دلیل آن در Log ثبت می‌شود، نه در Response:
 
 ```bash
 $ curl -X PUT localhost:3000/cart/items/dd947855-c8cd-4321-bec7-eb66d8f5f9c2 -H "$ADA" --json '{"quantity":1}'
@@ -854,15 +854,15 @@ $ curl -X POST localhost:3000/orders/f43ba16e-fd3e-4f4e-ba12-bcff19c3c3bb/paymen
 {"message":"Bad Gateway","statusCode":502}
 ```
 
-The log has the reason the client gave up:
+Log دلیل انصراف Client را نشان می‌دهد:
 
 ```bash
 ERROR [HttpClient] POST http://localhost:4000/v1/payments failed: ECONNREFUSED; answering 502 Bad Gateway
 ```
 
-#### Test it
+#### Test کردن
 
-The tests play the provider: they sign each webhook with `signWebhook()` from `@nestjs/webhooks/testing`, which produces the body and headers a Standard Webhooks sender would, with the secret the application has. The provider's API is a stubbed `fetch`, so the tests check what the shop sends it, and the shop never reaches a network. As in the e-commerce tutorial, they run against a real PostgreSQL server through a pool, because two copies of an event and a customer's cancel only really race there. Add the payments settings to the environment the tests run with:
+Testها نقش ارائه‌دهنده را بازی می‌کنند: هر Webhook را با `signWebhook()` از `@nestjs/webhooks/testing` امضا می‌کنند که بدنه و Headerهای یک فرستندهٔ Standard Webhooks را با Secret موجود در برنامه تولید می‌کند. API ارائه‌دهنده یک `fetch` از نوع Stub است، بنابراین Testها بررسی می‌کنند فروشگاه چه چیزی ارسال می‌کند و فروشگاه هرگز به شبکه متصل نمی‌شود. مانند آموزش فروشگاه اینترنتی، آن‌ها روی یک PostgreSQL Server واقعی و از طریق Pool اجرا می‌شوند، زیرا دو نسخه از یک Event و لغو مشتری تنها آنجا واقعاً با هم رقابت می‌کنند. تنظیمات پرداخت را به محیط اجرای Testها اضافه کنید:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -887,7 +887,7 @@ export default defineConfig({
 });
 ```
 
-The tests cover the idempotency key, the provider being down, signed and forged webhooks, duplicates on two instances, wrong amounts, and a payment racing a cancel:
+Testها، Idempotency Key، از دسترس خارج بودن ارائه‌دهنده، Webhookهای امضاشده و جعلی، موارد تکراری روی دو Instance، مبالغ اشتباه و رقابت پرداخت با لغو را پوشش می‌دهند:
 
 ```typescript
 @@filename(test/payments.e2e-spec)
@@ -1100,13 +1100,13 @@ describe.skipIf(!url)('Payments (e2e)', () => {
 });
 ```
 
-- **Every event gets a new id.** `signWebhook()` generates one per call. The inbox lives in `nest_outbox`, which `TRUNCATE` of the shop's tables doesn't empty, so a fixed id would pass on the first run, and be skipped as a duplicate on every run after.
-- **The 401 comes from the signature check.** The same request with the right secret gets a `200` in the test before it, so the route isn't refusing for want of a token.
-- **The relay runs when the test says so.** With `OUTBOX_RELAY=off`, `relay.runOnce()` delivers the committed `order.paid` messages, and the spy counts the handler's calls.
-- **Two instances of the API** receive the same signed request at the same moment, each on its own pool, as two pods behind a load balancer would. One records the id and pays the order; the other's inbox insert waits for that transaction, then finds the id, and `markPaid()` runs once in all.
-- **The provider's API answers 503 once.** The client retries the `POST`, with the same idempotency key, and the customer gets the payment: three calls to the provider for two requests, every one with the order's id as its key.
+- **هر Event یک شناسهٔ جدید می‌گیرد.** `signWebhook()` در هر فراخوانی یکی می‌سازد. Inbox در `nest_outbox` قرار دارد که `TRUNCATE` جدول‌های فروشگاه آن را خالی نمی‌کند، بنابراین یک شناسهٔ ثابت در اجرای اول موفق می‌شد و در تمام اجراهای بعدی به‌عنوان تکراری نادیده گرفته می‌شد.
+- **پاسخ 401 از بررسی امضا می‌آید.** همان Request با Secret درست در Test قبلی پاسخ `200` می‌گیرد، بنابراین Route آن را به‌خاطر نبود Token رد نمی‌کند.
+- **Relay زمانی اجرا می‌شود که Test بگوید.** با `OUTBOX_RELAY=off`، `relay.runOnce()` پیام‌های `order.paid` Commit شده را تحویل می‌دهد و Spy تعداد فراخوانی‌های Handler را می‌شمارد.
+- **دو Instance از API** دقیقاً هم‌زمان همان Request امضاشده را دریافت می‌کنند، هر یک روی Pool اختصاصی خود، همانند دو Pod پشت یک Load Balancer. یکی شناسه را ثبت می‌کند و سفارش را پرداخت‌شده می‌کند؛ عملیات درج در Inbox در Instance دیگر منتظر آن Transaction می‌ماند، سپس شناسه را پیدا می‌کند و `markPaid()` در مجموع تنها یک بار اجرا می‌شود.
+- **API ارائه‌دهنده یک بار 503 پاسخ می‌دهد.** Client درخواست `POST` را با همان Idempotency Key دوباره امتحان می‌کند و مشتری پرداخت را دریافت می‌کند: سه فراخوانی به ارائه‌دهنده برای دو Request، هر سه با شناسهٔ سفارش به‌عنوان کلید.
 
-Run them with the e-commerce tutorial's, one file after the other, since they truncate the same tables:
+آن‌ها را همراه با Testهای آموزش فروشگاه اینترنتی، یکی پس از دیگری، اجرا کنید زیرا جدول‌های یکسانی را خالی می‌کنند:
 
 ```bash
 $ TEST_DATABASE_URL=postgres://postgres:shop@localhost:5432/shop_test npm run test:e2e -- --no-file-parallelism
@@ -1115,33 +1115,33 @@ $ TEST_DATABASE_URL=postgres://postgres:shop@localhost:5432/shop_test npm run te
       Tests  18 passed (18)
 ```
 
-Remove `eq(orders.status, 'placed')` from `markPaid()`, and "never brings a cancelled order back" and "lets a payment or a cancel win, never both" fail: the late payment resurrects the cancelled order, with its stock still returned. Call `markPaid()` directly instead of through `processInTransaction()`, and the two-instance test fails: both instances run it.
+عبارت `eq(orders.status, 'placed')` را از `markPaid()` حذف کنید؛ Testهای «never brings a cancelled order back» و «lets a payment or a cancel win, never both» شکست می‌خورند: پرداخت دیرهنگام سفارش لغوشده را دوباره فعال می‌کند، در حالی که کالاهای آن به موجودی برگشته‌اند. `markPaid()` را مستقیماً و بدون عبور از `processInTransaction()` فراخوانی کنید؛ Test دو Instance شکست می‌خورد: هر دو Instance آن را اجرا می‌کنند.
 
-#### Switch to a real provider
+#### انتقال به یک ارائه‌دهندهٔ واقعی
 
-What this tutorial simulates, and what a real provider changes:
+آنچه این آموزش شبیه‌سازی می‌کند و آنچه یک ارائه‌دهندهٔ واقعی تغییر می‌دهد:
 
-- **The API.** Replace `PaymentsClient.createPayment()` with your provider's create-payment call (or its SDK), and keep the order's id as its idempotency key. Providers keep keys for a limited time, and some refuse a key reused with different parameters: check what yours does. Run it against the provider's test mode, with its test keys, before live keys.
-- **The webhooks.** For a provider that follows Standard Webhooks, the receiver stays as it is: only the secret, and the payload type and its event names, change. Stripe signs with its own scheme, which the same module verifies with `scheme: 'stripe'` and no `header`; the event's id is then the payload's `id` (see [Receive the carrier's Stripe-like webhooks](/http/webhooks#receive-the-carriers-stripe-like-webhooks)). Map the provider's events to `markPaid()` and `cancelUnpaid()` in the controller.
-- **The URL.** Register `https://<your API>/webhooks/payments` in the provider's dashboard. On your machine, the provider's command-line tool or a tunnel forwards its webhooks to `localhost`.
+- **API.** متد `PaymentsClient.createPayment()` را با فراخوانی ایجاد پرداخت ارائه‌دهندهٔ خود (یا SDK آن) جایگزین کنید و شناسهٔ سفارش را به‌عنوان Idempotency Key آن نگه دارید. ارائه‌دهندگان کلیدها را برای مدت محدودی نگه می‌دارند و برخی کلید استفاده‌شده با Parameterهای متفاوت را رد می‌کنند: رفتار ارائه‌دهندهٔ خود را بررسی کنید. پیش از استفاده از کلیدهای واقعی، این فراخوانی را در حالت Test ارائه‌دهنده و با کلیدهای Test آن اجرا کنید.
+- **Webhookها.** برای ارائه‌دهنده‌ای که از Standard Webhooks پیروی می‌کند، Receiver بدون تغییر می‌ماند: تنها Secret، Type مربوط به Payload و نام Eventهای آن تغییر می‌کنند. Stripe با طرح اختصاصی خودش امضا می‌کند که همان Module آن را با `scheme: 'stripe'` و بدون `header` اعتبارسنجی می‌کند؛ در این حالت شناسهٔ Event برابر `id` موجود در Payload است (بخش [دریافت Webhookهای شبیه Stripe از شرکت حمل‌ونقل](/http/webhooks#receive-the-carriers-stripe-like-webhooks) را ببینید). Eventهای ارائه‌دهنده را در Controller به `markPaid()` و `cancelUnpaid()` نگاشت کنید.
+- **URL.** نشانی `https://<your API>/webhooks/payments` را در Dashboard ارائه‌دهنده ثبت کنید. روی دستگاه خودتان، ابزار خط فرمان ارائه‌دهنده یا یک Tunnel، Webhookهای آن را به `localhost` Forward می‌کند.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the e-commerce tutorial's [checklist](/tutorials/ecommerce-backend#production-checklist) applies. For payments in particular:
+همهٔ موارد موجود در [چک‌لیست](/tutorials/ecommerce-backend#production-checklist) آموزش فروشگاه اینترنتی اینجا هم صدق می‌کند. به‌طور خاص برای پرداخت‌ها:
 
-- **Trust only the webhook.** The browser returning from the provider's page proves nothing: anyone can open that URL. The order is paid when the signed `payment.succeeded` arrives, and the success page reads the order's status.
-- **Keep `rawBody: true`, and keep the secret in your platform's secret store.** While the provider rotates the secret, give the receiver both, as an array in its `secret` option: every one is tried.
-- **Refund what changed nothing.** A payment for a cancelled order is logged with `refund it`. Alert on that warning, or refund from the handler through the provider's API, keyed by the payment's id.
-- **Expire unpaid orders.** A placed order holds its stock until it's paid or cancelled. Cancel the ones left unpaid for, say, an hour, from a [cron job](/application/task-scheduling#declarative-cron-jobs) that runs `cancelUnpaid()` for each, under a [lock](/reliability/locks) so one instance runs it.
-- **Apply the outbox's migrations before a deploy**, with `npx @nestjs/outbox migrate`, next to `npx drizzle-kit migrate`. With `NODE_ENV=production`, the store doesn't migrate at startup.
-- **Prune the inbox** with `OutboxInbox.prune()` from a cron job, on a window longer than the provider's retry schedule (Stripe retries for three days). A redelivery that arrives after its id was pruned runs the handler again, and only the conditional update stops it.
-- **Keep the handler short.** The provider waits for the answer, and times out. Anything slow belongs in an outbox handler, after the commit.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. Then see the provider in your traces: [NestJS Observe](/observability/overview) records each request with a trace of its spans, and the call to the provider's API shows up in it as an outbound request under the method that made it, so a slow provider shows up in the trace of `POST /orders/:id/payment` (see [Queries, outbound calls, and captured requests](/observability/dashboard#queries-outbound-calls-and-captured-requests)).
+- **تنها به Webhook اعتماد کنید.** بازگشت مرورگر از صفحهٔ ارائه‌دهنده هیچ چیز را ثابت نمی‌کند: هر کسی می‌تواند آن URL را باز کند. سفارش زمانی پرداخت‌شده است که `payment.succeeded` امضاشده برسد، و صفحهٔ موفقیت وضعیت سفارش را می‌خواند.
+- **`rawBody: true` را حفظ کنید و Secret را در Secret Store پلتفرم خود نگه دارید.** هنگام Rotate کردن Secret توسط ارائه‌دهنده، هر دو را به‌صورت یک آرایه در گزینهٔ `secret` به Receiver بدهید: همهٔ آن‌ها امتحان می‌شوند.
+- **اگر پرداخت وضعیت سفارش را تغییر نداده است، مبلغ آن را برگردانید.** پرداختی برای یک سفارش لغوشده با `refund it` Log می‌شود. برای آن هشدار، Alert تنظیم کنید، یا از درون Handler از طریق API ارائه‌دهنده و با کلیدگذاری بر اساس شناسهٔ پرداخت، بازپرداخت انجام دهید.
+- **سفارش‌های پرداخت‌نشده را منقضی کنید.** موجودی کالاهای هر سفارش ثبت‌شده تا زمان پرداخت یا لغو آن سفارش در حالت رزرو می‌ماند. مواردی را که مثلاً یک ساعت پرداخت‌نشده مانده‌اند از طریق یک [Cron Job](/application/task-scheduling#cron-jobهای-declarative) لغو کنید؛ این Job برای هر سفارش `cancelUnpaid()` را اجرا می‌کند و خودش تحت یک [Lock](/reliability/locks) اجرا می‌شود تا فقط یک Instance آن را اجرا کند.
+- **Migrationهای Outbox را پیش از Deploy اعمال کنید**، با `npx @nestjs/outbox migrate` در کنار `npx drizzle-kit migrate`. با `NODE_ENV=production`، Store هنگام راه‌اندازی Migrate نمی‌کند.
+- **رکوردهای قدیمی Inbox را پاک کنید**. در یک Cron Job از `OutboxInbox.prune()` استفاده کنید و مدت نگهداری رکوردها را بیشتر از دورهٔ تلاش مجدد ارائه‌دهنده در نظر بگیرید (Stripe تا سه روز دوباره تلاش می‌کند). تحویل مجددی که پس از پاک شدن شناسه‌اش برسد دوباره Handler را اجرا می‌کند و تنها به‌روزرسانی شرطی جلوی آن را می‌گیرد.
+- **Handler را کوتاه نگه دارید.** ارائه‌دهنده منتظر پاسخ می‌ماند و دچار Timeout می‌شود. هر کار کندی باید در یک Outbox Handler و پس از Commit انجام شود.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. سپس ارائه‌دهنده را در Traceهای خود ببینید: [NestJS Observe](/observability/overview) هر Request را همراه با یک Trace از Spanهای آن ثبت می‌کند و فراخوانی API ارائه‌دهنده به‌صورت یک Request خروجی زیر متد فراخوانی‌کننده نمایش داده می‌شود، بنابراین یک ارائه‌دهندهٔ کند در Trace مربوط به `POST /orders/:id/payment` دیده می‌شود (بخش [Queryها، فراخوانی‌های خروجی و Requestهای ثبت‌شده](/observability/dashboard#queries-outbound-calls-and-captured-requests) را ببینید).
 
-#### What's next
+#### گام‌های بعدی
 
-- Refund paid orders, and cancel them with a refund: another call in `PaymentsClient`, with the payment's id in its idempotency key, and a `payment.refunded` event in the controller.
-- Send the confirmation email for real, from the `order.paid` handler: [Mail](/application/mail).
-- Tell partners when an order is paid, with signed webhooks of your own: [Webhooks](/http/webhooks#send-ordershipped-and-ordercancelled-after-the-commit).
-- Make other endpoints safe to retry with idempotency keys: [Idempotency keys](/reliability/idempotency).
-- Watch the payment flow in production, request by request: [Observability](/observability/overview).
+- امکان بازپرداخت مبلغ سفارش‌های پرداخت‌شده و لغو این سفارش‌ها همراه با بازپرداخت را فراهم کنید: یک فراخوانی دیگر در `PaymentsClient` با شناسهٔ پرداخت در Idempotency Key آن، و یک Event `payment.refunded` در Controller.
+- ایمیل تأیید را واقعاً از Handler مربوط به `order.paid` ارسال کنید: [ایمیل](/application/mail).
+- هنگام پرداخت شدن یک سفارش، با Webhookهای امضاشدهٔ اختصاصی خودتان به شرکا اطلاع دهید: [Webhookها](/http/webhooks#webhookها).
+- سایر Endpointها را با Idempotency Keyها برای تلاش مجدد ایمن کنید: [Idempotency Keyها](/reliability/idempotency).
+- فرایند پرداخت را در محیط Production، Request به Request مشاهده کنید: [Observability](/observability/overview).

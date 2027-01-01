@@ -1,36 +1,36 @@
-### Build a CRUD REST API with Node.js and MongoDB
+### ساخت یک CRUD REST API با Node.js و MongoDB
 
-Build a CRUD REST API with Node.js and MongoDB in TypeScript, with NestJS and Mongoose: validated input, pagination, and updates that are never lost.
+یک CRUD REST API با Node.js و MongoDB در TypeScript، با NestJS و Mongoose بسازید: ورودی اعتبارسنجی‌شده، Pagination و به‌روزرسانی‌هایی که هرگز از دست نمی‌روند.
 
-The API manages a product catalog: create a product, list the catalog page by page, read one, change some of its fields, delete it. Most of that is short. This tutorial spends its time on the parts that usually go wrong: a malformed id that becomes a 500, a duplicate SKU that does the same, a query operator smuggled into a filter, a list that repeats or skips products between pages, and two people who edit the same product at once and overwrite each other.
+این API یک کاتالوگ محصول را مدیریت می‌کند: ایجاد یک محصول، نمایش صفحه‌به‌صفحهٔ کاتالوگ، خواندن یک محصول، تغییر برخی Fieldهای آن و حذف آن. پیاده‌سازی بیشتر این عملیات کد کمی می‌خواهد. تمرکز این آموزش بر مواردی است که معمولاً مشکل‌ساز می‌شوند: شناسه‌ای با قالب نادرست که باعث خطای 500 می‌شود، یک SKU تکراری که همین نتیجه را می‌دهد، تزریق Query Operator به Filter، فهرستی که محصولات را میان صفحات تکرار یا جا می‌اندازد، و دو نفری که هم‌زمان یک محصول را ویرایش می‌کنند و تغییرات یکدیگر را بازنویسی می‌کنند.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Store products in MongoDB through [`@nestjs/mongoose`](/data/mongodb), with `id` instead of `_id` and `__v` in every response.
-- Validate every request body, query string and route parameter with [Zod](https://zod.dev/) schemas, which also refuse query operators such as `$gt` wherever a value is expected.
-- Answer 400 for a malformed ObjectId, 404 for an unknown one, and 409 for a duplicate SKU.
-- Update only the fields a request sends, and refuse an update made from a stale copy, with a version number.
-- Page through the catalog with a cursor, filtered by category, price and stock, in one of the sorts it has an index for.
-- Refuse to start when its configuration is invalid, or when the unique index it relies on is missing or can't be built.
-- Send security headers, accept browser requests only from the origins you list, describe itself in an OpenAPI document, answer health checks, and write JSON logs in production.
-- Prove the concurrency guarantees in tests against a real MongoDB server.
+- محصولات را از طریق [`@nestjs/mongoose`](/data/mongodb) در MongoDB ذخیره می‌کند، با `id` به‌جای `_id` و بدون `__v` در هر Response.
+- هر بدنهٔ Request، Query String و Route Parameter را با Schemaهای [Zod](https://zod.dev/) اعتبارسنجی می‌کند و در عین حال Query Operatorهایی مانند `$gt` را در هر جایی که انتظار مقدار می‌رود رد می‌کند.
+- برای ObjectId با قالب نادرست پاسخ 400، برای ObjectId ناشناس پاسخ 404 و برای SKU تکراری پاسخ 409 می‌دهد.
+- تنها Fieldهایی را که Request ارسال کرده به‌روزرسانی می‌کند و با بررسی شمارهٔ نسخه، به‌روزرسانی‌های مبتنی بر نسخهٔ قدیمی را رد می‌کند.
+- کاتالوگ را با Cursor، با فیلتر بر اساس دسته‌بندی، قیمت و موجودی و با یکی از ترتیب‌هایی که برایش Index دارد، صفحه‌بندی می‌کند.
+- وقتی پیکربندی نامعتبر باشد، یا Unique Index مورد نیازش وجود نداشته باشد یا قابل ساخت نباشد، از راه‌اندازی خودداری می‌کند.
+- Headerهای امنیتی ارسال می‌کند، Requestهای مرورگر را تنها از Originهای فهرست‌شده می‌پذیرد، خود را در یک سند OpenAPI توصیف می‌کند، به Health Checkها پاسخ می‌دهد و در محیط Production، Logهای JSON می‌نویسد.
+- تضمین‌های هم‌زمانی را در Testها روی یک MongoDB Server واقعی اثبات می‌کند.
 
-These are the endpoints, and the section that adds each one:
+در ادامه، Endpointها و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /products`, `GET /products/:id`, `PATCH /products/:id`, `DELETE /products/:id` | [Build the CRUD endpoints](/tutorials/mongodb-crud-api#build-the-crud-endpoints) |
-| `GET /products` | [Paginate, filter and sort the list](/tutorials/mongodb-crud-api#paginate-filter-and-sort-the-list) |
-| `GET /health/live`, `GET /health/ready` | [Add health checks](/tutorials/mongodb-crud-api#add-health-checks) |
-| `GET /docs` | [Assemble the application](/tutorials/mongodb-crud-api#assemble-the-application) |
+| `POST /products`, `GET /products/:id`, `PATCH /products/:id`, `DELETE /products/:id` | [ساخت Endpointهای CRUD](/tutorials/mongodb-crud-api#ساخت-endpointهای-crud) |
+| `GET /products` | [صفحه‌بندی، فیلتر کردن و مرتب‌سازی فهرست](/tutorials/mongodb-crud-api#صفحهبندی،-فیلتر-کردن-و-مرتبسازی-فهرست) |
+| `GET /health/live`, `GET /health/ready` | [افزودن Health Checkها](/tutorials/mongodb-crud-api#افزودن-health-checkها) |
+| `GET /docs` | [یکپارچه‌سازی اجزای برنامه](/tutorials/mongodb-crud-api#یکپارچهسازی-اجزای-برنامه) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-mongodb-crud-api](https://github.com/nestjs/example-mongodb-crud-api), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-mongodb-crud-api](https://github.com/nestjs/example-mongodb-crud-api) قرار دارد.
 
-You need Node.js 22 or later, and Docker to run MongoDB locally. The API has no sign-in, so that the MongoDB parts stay in focus; [What's next](/tutorials/mongodb-crud-api#whats-next) links the tutorial that adds it.
+به Node.js نسخهٔ 22 یا بالاتر و Docker برای اجرای محلی MongoDB نیاز دارید. این API ورود کاربر ندارد تا تمرکز روی بخش‌های MongoDB باقی بماند؛ بخش [گام‌های بعدی](/tutorials/mongodb-crud-api#گامهای-بعدی) به آموزشی پیوند می‌دهد که آن را اضافه می‌کند.
 
-#### Create the project
+#### ایجاد پروژه
 
-Create the project with the [Nest CLI](/cli/overview). `--minimal` generates an application whose code is one file, which this tutorial replaces. It also installs the [NestJS Observe SDK](/observability/sdk), `@nestjs/observe`, and wires it into that file; the application's own files keep it:
+پروژه را با [Nest CLI](/cli/overview) ایجاد کنید. گزینهٔ `--minimal` برنامه‌ای تولید می‌کند که کل کد آن یک فایل است و این آموزش آن را جایگزین می‌کند. همچنین [NestJS Observe SDK](/observability/sdk) یعنی `@nestjs/observe` را نصب و به آن فایل متصل می‌کند؛ فایل‌های اختصاصی خود برنامه آن را حفظ می‌کنند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -38,7 +38,7 @@ $ nest new products-api --minimal
 $ cd products-api
 ```
 
-Install the [Node adapter](/http/performance#node-adapter), which runs Nest directly on `node:http`, Zod, [`@nestjs/config`](/application/configuration), Mongoose with [`@nestjs/mongoose`](/data/mongodb), and the packages for the OpenAPI document and the health checks. The Express adapter that the CLI installed is no longer needed:
+[Node Adapter](/http/performance#node-adapter)، که Nest را مستقیماً روی `node:http` اجرا می‌کند، همراه با Zod، [`@nestjs/config`](/application/configuration)، Mongoose با [`@nestjs/mongoose`](/data/mongodb) و پکیج‌های مربوط به سند OpenAPI و Health Checkها را نصب کنید. دیگر به Express Adapter نصب‌شده توسط CLI نیازی نیست:
 
 ```bash
 $ npm uninstall @nestjs/platform-express @types/express
@@ -46,19 +46,19 @@ $ npm i --save @nestjs/platform-node zod @nestjs/config @nestjs/mongoose mongoos
 $ npm i --save-dev @nestjs/testing vitest vite
 ```
 
-Start MongoDB in a container:
+MongoDB را در یک Container اجرا کنید:
 
 ```bash
 $ docker run -d --name catalog-db -p 27017:27017 mongo:8
 ```
 
-Add its URI to a `.env` file in the project's root directory. `ConfigModule` loads the file at startup:
+URI آن را به یک فایل `.env` در پوشهٔ ریشهٔ پروژه اضافه کنید. `ConfigModule` هنگام راه‌اندازی فایل را بارگذاری می‌کند:
 
 ```bash
 MONGODB_URI=mongodb://localhost:27017/catalog
 ```
 
-The configuration is a Zod schema. `ConfigModule` validates the environment against it at startup, and the application refuses to start when a variable is missing or malformed:
+پیکربندی یک Zod Schema است. `ConfigModule` هنگام راه‌اندازی، محیط را بر اساس آن اعتبارسنجی می‌کند و وقتی متغیری وجود نداشته باشد یا قالب نادرستی داشته باشد، برنامه از راه‌اندازی خودداری می‌کند:
 
 ```typescript
 @@filename(src/config)
@@ -80,9 +80,9 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-`MONGODB_URI` isn't checked with `z.url()`: a replica set's connection string lists its hosts separated by commas, as in `mongodb://db1:27017,db2:27017/catalog`, which `z.url()` refuses.
+مقدار `MONGODB_URI` با `z.url()` بررسی نمی‌شود: رشتهٔ اتصال یک Replica Set، Hostهای خود را با ویرگول جدا می‌کند، مانند `mongodb://db1:27017,db2:27017/catalog` که `z.url()` آن را رد می‌کند.
 
-The application will have these files:
+برنامه این فایل‌ها را خواهد داشت:
 
 <div class="file-tree">
   <div class="item">src</div>
@@ -111,9 +111,9 @@ The application will have these files:
   </div>
 </div>
 
-#### Model products with Mongoose
+#### مدل‌سازی محصولات با Mongoose
 
-With Mongoose, a schema describes the documents of a collection, and a model reads and writes them. `@nestjs/mongoose` builds the schema from a class with decorators (see [Model injection](/data/mongodb#model-injection)):
+در Mongoose، یک Schema، Documentهای یک Collection را توصیف می‌کند و یک Model آن‌ها را می‌خواند و می‌نویسد. `@nestjs/mongoose`، Schema را از روی یک کلاس دارای Decorator می‌سازد (بخش [تزریق Model](/data/mongodb#model-injection) را ببینید):
 
 ```typescript
 @@filename(src/products/product.schema)
@@ -172,14 +172,14 @@ ProductSchema.index({ category: 1, createdAt: -1, _id: -1 });
 ProductSchema.index({ category: 1, price: 1, _id: 1 });
 ```
 
-- **`id`, not `_id`.** The `toJSON` options add the `id` virtual, the ObjectId as a 24-character string, and remove `_id`. Nest serializes a returned document with `JSON.stringify()`, which calls its `toJSON()`, so every response that contains a product has `id`.
-- **No `__v`.** Mongoose's own version key only changes in `save()`, and by default only when an array changes. The API needs a version that changes on every update, in the same statement, so it keeps its own `version` field and turns `__v` off.
-- **Prices are integers, in cents.** `19.99` can't be stored exactly as a floating-point number; `1999` can.
-- **The indexes are declared in the schema.** The unique index on `sku` is what makes a duplicate SKU impossible: a check in your code can't, since two requests can both check before either writes. The other four serve the [list](/tutorials/mongodb-crud-api#paginate-filter-and-sort-the-list). Mongoose builds them when the application starts, unless its `autoIndex` option is off, which is what production wants (see [Create indexes in production](/tutorials/mongodb-crud-api#create-indexes-in-production)).
+- **`id`، نه `_id`.** گزینه‌های `toJSON`، Field مجازی `id` (یعنی ObjectId به‌صورت یک رشتهٔ 24 نویسه‌ای) را اضافه می‌کنند و `_id` را حذف می‌کنند. Nest یک Document برگردانده‌شده را با `JSON.stringify()` Serialize می‌کند که `toJSON()` آن را فراخوانی می‌کند، بنابراین هر Response شامل یک محصول دارای `id` است.
+- **بدون `__v`.** کلید نسخهٔ خود Mongoose تنها در `save()` و به‌طور پیش‌فرض تنها هنگام تغییر یک آرایه عوض می‌شود. این API به نسخه‌ای نیاز دارد که در هر به‌روزرسانی و در همان دستور تغییر کند، بنابراین Field `version` اختصاصی خود را نگه می‌دارد و `__v` را خاموش می‌کند.
+- **قیمت‌ها عدد صحیح و بر حسب سنت هستند.** مقدار `19.99` به‌طور دقیق به‌صورت عدد ممیز شناور قابل ذخیره نیست؛ `1999` قابل ذخیره است.
+- **Indexها در Schema اعلان شده‌اند.** Unique Index روی `sku` همان چیزی است که SKU تکراری را ناممکن می‌کند: یک بررسی در کد شما نمی‌تواند این تضمین را بدهد، زیرا ممکن است هر دو Request پیش از آنکه هیچ‌کدام داده‌ای بنویسد، بررسی را انجام دهند. چهار مورد دیگر برای [فهرست](/tutorials/mongodb-crud-api#paginate-filter-and-sort-the-list) به کار می‌روند. Mongoose آن‌ها را هنگام راه‌اندازی برنامه می‌سازد، مگر اینکه گزینهٔ `autoIndex` آن خاموش باشد، همان‌طور که برای محیط Production توصیه می‌شود (بخش [ساخت Indexها در Production](/tutorials/mongodb-crud-api#ساخت-indexها-در-production) را ببینید).
 
-#### Validate requests with Zod
+#### اعتبارسنجی Requestها با Zod
 
-Every value that comes from the client goes through a schema before it reaches Mongoose. The request schemas:
+هر مقداری که از سمت Client می‌آید پیش از رسیدن به Mongoose از یک Schema عبور می‌کند. Schemaهای Request:
 
 ```typescript
 @@filename(src/products/products.schemas)
@@ -222,29 +222,29 @@ export const updateProductSchema = z
 export type UpdateProductDto = z.infer<typeof updateProductSchema>;
 ```
 
-`StandardSchemaValidationPipe`, registered globally later, validates every parameter that declares a `schema`, and passes the schema's output to the handler: trimmed strings, an upper-cased SKU, a lower-cased category, the description's default. Each schema's inferred type is the parameter's type, so there are no DTO classes (see [Schema-based validation](/application/validation#schema-based-validation)).
+`StandardSchemaValidationPipe`، که در ادامه به‌صورت سراسری ثبت می‌شود، هر Parameter دارای `schema` را اعتبارسنجی می‌کند و خروجی Schema را به Handler تحویل می‌دهد: رشته‌های بدون فاصلهٔ اضافی، SKU با حروف بزرگ، دسته‌بندی با حروف کوچک و مقدار پیش‌فرض توضیحات. Type استنتاج‌شدهٔ هر Schema همان Type مربوط به Parameter است، بنابراین از کلاس‌های DTO استفاده نمی‌شود (بخش [اعتبارسنجی مبتنی بر Schema](/application/validation#اعتبارسنجی-مبتنی-بر-schema) را ببینید).
 
-##### Validate MongoDB ObjectIds
+##### اعتبارسنجی ObjectIdهای MongoDB
 
-Mongoose converts a route's id to an ObjectId when it builds the query, and when the string isn't one, it throws a `CastError`, which reaches the client as a 500 Internal Server Error: the server is broken, it says, when the request was. The `objectId` schema answers 400 Bad Request instead, before any query runs. A valid id that matches no product is a 404 Not Found: the request was fine, the product isn't there.
+Mongoose هنگام ساخت Query شناسهٔ Route را به یک ObjectId تبدیل می‌کند و وقتی رشته یک ObjectId معتبر نباشد، یک `CastError` پرتاب می‌کند که به‌صورت 500 Internal Server Error به Client می‌رسد: یعنی می‌گوید Server خراب است، در حالی که Request اشتباه بوده است. در عوض، Schema `objectId` پیش از اجرای هر Query پاسخ 400 Bad Request می‌دهد. یک شناسهٔ معتبر که با هیچ محصولی تطابق ندارد 404 Not Found است: Request درست بوده اما محصول وجود ندارد.
 
-> info **Hint** `@nestjs/mongoose` also exports a `ParseObjectIdPipe` and an `IsObjectIdPipe`, which answer 400 for an invalid id too. The schema keeps every parameter on the same mechanism, and documents the id's pattern in the OpenAPI document.
+> info **نکته** `@nestjs/mongoose` همچنین `ParseObjectIdPipe` و `IsObjectIdPipe` را Export می‌کند که برای شناسهٔ نامعتبر پاسخ 400 می‌دهند. Schema همهٔ Parameterها را روی یک سازوکار واحد نگه می‌دارد و الگوی شناسه را در سند OpenAPI مستند می‌کند.
 
-##### Refuse NoSQL operator injection
+##### رد کردن تزریق NoSQL Operator
 
-MongoDB queries are objects, and a JSON body can carry objects. If the body's `version` reached the update's filter as it came, a client could send this:
+Queryهای MongoDB از نوع Object هستند و یک بدنهٔ JSON می‌تواند شامل Object باشد. اگر `version` بدنه همان‌گونه که رسیده به Filter به‌روزرسانی برسد، یک Client می‌تواند چنین چیزی بفرستد:
 
 ```json
 { "stock": 0, "version": { "$gte": 0 } }
 ```
 
-The filter would match any version, and the check that prevents [lost updates](/tutorials/mongodb-crud-api#prevent-lost-updates-with-a-version) would let a stale write through. The schemas are the defense: `version` must be a number and `name` a string, so an object where a value belongs is a 400 before any query is built. Unknown properties, such as a top-level `$where`, are stripped by `z.object()` (see [Unknown properties](/application/validation#unknown-properties)). And the service builds each filter itself, field by field, from validated values: it never hands a request body or query object to Mongoose.
+در این صورت Filter با هر نسخه‌ای تطابق می‌یابد و بررسی‌ای که از [به‌روزرسانی‌های ازدست‌رفته](/tutorials/mongodb-crud-api#prevent-lost-updates-with-a-version) جلوگیری می‌کند جلوی ثبت تغییرات مبتنی بر نسخهٔ قدیمی را نمی‌گیرد. Schemaها خط دفاع هستند: `version` باید عدد و `name` باید رشته باشد، بنابراین ارسال یک Object در جایی که مقدار لازم است پیش از ساخت هر Query پاسخ 400 می‌گیرد. Propertyهای ناشناس، مانند `$where` در سطح بالا، توسط `z.object()` حذف می‌شوند (بخش [Propertyهای ناشناس](/application/validation#unknown-properties) را ببینید). همچنین Service هر Filter را خودش، Field به Field، از مقادیر اعتبارسنجی‌شده می‌سازد: هرگز بدنهٔ Request یا Object مربوط به Query را به Mongoose نمی‌دهد.
 
-> info **Hint** Mongoose's `sanitizeFilter` option is a second line of defense: it wraps any object with a `$` key that appears in a filter in `$eq`, so it matches literally. Your own operators then need to be marked with `mongoose.trusted()`. With every value validated by a schema, this tutorial doesn't need it.
+> info **نکته** گزینهٔ `sanitizeFilter` در Mongoose دومین خط دفاع است: هر Object موجود در Filter را که کلیدی با پیشوند `$` دارد، درون `$eq` قرار می‌دهد تا خود مقدار برای تطبیق به کار رود. در آن صورت Operatorهای خودتان باید با `mongoose.trusted()` علامت‌گذاری شوند. با اعتبارسنجی هر مقدار توسط یک Schema، این آموزش به آن نیازی ندارد.
 
-#### Build the CRUD endpoints
+#### ساخت Endpointهای CRUD
 
-The service does the reads and writes, with the model that `@InjectModel()` injects:
+Service عملیات خواندن و نوشتن را با Model تزریق‌شده توسط `@InjectModel()` انجام می‌دهد:
 
 ```typescript
 @@filename(src/products/products.service)
@@ -308,29 +308,29 @@ function notFound(): never {
 }
 ```
 
-- **`onModuleInit()` checks the indexes.** `diffIndexes()` compares the schema's indexes with the collection's, and the application refuses to start if one is missing. It matters in production, where Mongoose builds no index and [a release step](/tutorials/mongodb-crud-api#create-indexes-in-production) does. Elsewhere, Mongoose has already built them by the time the service is created, since the connection's `waitForModelInit` option waits for the build (see [Assemble the application](/tutorials/mongodb-crud-api#assemble-the-application)).
-- **`findOne()` answers 404** when `findById()` finds nothing. The id was already validated, so this is the "valid but unknown" case.
-- **`remove()` checks `deletedCount`**, from the same statement that deletes, rather than reading the product first.
+- **`onModuleInit()`، Indexها را بررسی می‌کند.** `diffIndexes()` Indexهای Schema را با Indexهای Collection مقایسه می‌کند و اگر یکی وجود نداشته باشد برنامه از راه‌اندازی خودداری می‌کند. این موضوع در محیط Production اهمیت دارد، جایی که Mongoose ساخت Indexها را بر عهده ندارد و [یک مرحلهٔ انتشار](/tutorials/mongodb-crud-api#create-indexes-in-production) آن را انجام می‌دهد. در سایر محیط‌ها، Mongoose پیش از ایجاد Service آن‌ها را ساخته است، زیرا گزینهٔ `waitForModelInit` روی اتصال منتظر ساخت آن‌ها می‌ماند (بخش [یکپارچه‌سازی اجزای برنامه](/tutorials/mongodb-crud-api#یکپارچهسازی-اجزای-برنامه) را ببینید).
+- وقتی `findById()` چیزی پیدا نکند، **`findOne()` پاسخ 404 می‌دهد**. شناسه از قبل اعتبارسنجی شده است، بنابراین این حالت «معتبر اما ناشناس» است.
+- **`remove()` مقدار `deletedCount` را بررسی می‌کند**. این مقدار از همان دستور حذف به دست می‌آید و نیازی نیست ابتدا محصول خوانده شود.
 
-##### Update only the fields the client sent
+##### به‌روزرسانی تنها Fieldهای ارسالی Client
 
-`update()` sends one `findOneAndUpdate()` with `$set`. Zod leaves out the fields the client didn't send, so `$set` writes the fields it did send and no other: a `PATCH` that changes the price leaves the name, the description and the stock as they are, however they changed in the meantime. Three things would break that:
+`update()` یک `findOneAndUpdate()` همراه با `$set` ارسال می‌کند. Zod، Fieldهایی را که Client ارسال نکرده کنار می‌گذارد، بنابراین `$set` تنها Fieldهای ارسالی را می‌نویسد و نه هیچ چیز دیگر: یک `PATCH` که قیمت را تغییر می‌دهد، نام، توضیحات و موجودی را به همان صورت باقی می‌گذارد، هر طور که در این میان تغییر کرده باشند. سه مورد می‌توانند این رفتار را مختل کنند:
 
-- **Saving a whole document.** Reading the product, merging the body into it and calling `save()` or `replaceOne()` writes back every field it read, including those another request changed since.
-- **A default in the update schema.** `createProductSchema.partial()` would keep `description`'s `.default('')`, and clear the description on every `PATCH` that doesn't send one.
-- **A nested object in `$set`.** `$set` replaces a field's whole value: for a `dimensions` object, a `PATCH` with only its `width` would remove its `height`. Set one property of a nested object with a dotted path, `'dimensions.width'`.
+- **ذخیرهٔ کل یک Document.** خواندن محصول، ادغام بدنه در آن و فراخوانی `save()` یا `replaceOne()` هر Field خوانده‌شده را دوباره می‌نویسد، از جمله مواردی که یک Request دیگر در این میان تغییر داده است.
+- **مقدار پیش‌فرض در Schema به‌روزرسانی.** `createProductSchema.partial()` مقدار `.default('')` مربوط به `description` را حفظ می‌کرد و توضیحات را در هر `PATCH` بدون توضیحات پاک می‌کرد.
+- **یک Object تودرتو در `$set`.** `$set` کل مقدار یک Field را جایگزین می‌کند: برای یک Object به نام `dimensions`، یک `PATCH` تنها با `width` مقدار `height` آن را حذف می‌کرد. یک Property از یک Object تودرتو را با مسیر نقطه‌دار یعنی `'dimensions.width'` تنظیم کنید.
 
-A `null` field is a 400 rather than a stored `null`, and so is an update with nothing to update. `runValidators: true` makes Mongoose apply the schema's own rules, such as `min: 0` on `stock`, to updates too; without it, it checks them only on `create()` and `save()`.
+اگر مقدار یک Field برابر `null` باشد، API به‌جای ذخیرهٔ `null` پاسخ 400 می‌دهد. اگر فهرست Fieldهای ارسالی برای به‌روزرسانی خالی باشد نیز همین پاسخ را می‌دهد. `runValidators: true` باعث می‌شود Mongoose قواعد خود Schema، مانند `min: 0` روی `stock`، را روی به‌روزرسانی‌ها نیز اعمال کند؛ بدون آن، آن‌ها را تنها روی `create()` و `save()` بررسی می‌کند.
 
-##### Prevent lost updates with a version
+##### جلوگیری از به‌روزرسانی‌های ازدست‌رفته با شمارهٔ نسخه
 
-Ada and Bob both open the keyboard's edit form, at version 1. Ada changes the price; a minute later, Bob saves the copy he still has. Without a version, both requests succeed, and if Bob's form sends every field, Ada's price is gone. So every update says which version it was made from. The update's filter matches the product's `_id` and the `version` the client sent, and the same statement increments `version`. MongoDB applies the filter and the update to a document atomically, so of two updates made from version 1, exactly one finds the product at version 1. The other changes nothing, and the service answers 409 Conflict, which tells the client to read the product again and let the user decide. A second query tells that case apart from a product that doesn't exist (404). The 409 carries an `errorCode`, so a client can tell it from a duplicate SKU without parsing the message (see [Machine-readable error codes](/exception-filters#machine-readable-error-codes)).
+Ada و Bob هر دو فرم ویرایش صفحه‌کلید را در نسخهٔ 1 باز می‌کنند. Ada قیمت را تغییر می‌دهد؛ یک دقیقه بعد، Bob نسخه‌ای را که هنوز باز دارد ذخیره می‌کند. بدون شمارهٔ نسخه، هر دو Request موفق می‌شوند و اگر فرم Bob همهٔ Fieldها را ارسال کند، تغییر قیمت Ada از بین می‌رود. بنابراین هر به‌روزرسانی مشخص می‌کند از روی کدام نسخه ساخته شده است. Filter به‌روزرسانی با `_id` محصول و `version` ارسالی Client تطابق می‌یابد و همان دستور `version` را یکی افزایش می‌دهد. MongoDB، Filter و به‌روزرسانی را به‌صورت Atomic روی یک Document اعمال می‌کند، بنابراین از میان دو به‌روزرسانی از روی نسخهٔ 1، دقیقاً یکی محصول را در نسخهٔ 1 پیدا می‌کند. دیگری چیزی را تغییر نمی‌دهد و Service پاسخ 409 Conflict می‌دهد که به Client می‌گوید محصول را دوباره بخواند و تصمیم را به کاربر بسپارد. یک Query دوم این حالت را از محصولی که وجود ندارد (404) متمایز می‌کند. پاسخ 409 یک `errorCode` دارد تا Client بدون تجزیهٔ پیام بتواند آن را از SKU تکراری تشخیص دهد (بخش [کدهای خطای قابل‌خواندن توسط ماشین](/exception-filters#machine-readable-error-codes) را ببینید).
 
-This is optimistic concurrency: nothing is locked while a user looks at a form. Mongoose's `optimisticConcurrency` schema option does the same for `save()` only, which reads the document and then writes it, in two round trips; the conditional update needs one. The [test](/tutorials/mongodb-crud-api#test-it) at the end sends ten updates of the same version at once, and checks that exactly one is applied.
+این Optimistic Concurrency است: هنگام نگاه کردن کاربر به فرم هیچ چیز قفل نمی‌شود. گزینهٔ Schema `optimisticConcurrency` در Mongoose همین کار را تنها برای `save()` انجام می‌دهد. در این حالت، خواندن و سپس نوشتن Document در مجموع به دو رفت‌وبرگشت نیاز دارد. برای به‌روزرسانی شرطی یک رفت‌وبرگشت کافی است. [Test](/tutorials/mongodb-crud-api#test-it) پایان این آموزش ده به‌روزرسانی با یک نسخهٔ واحد را هم‌زمان ارسال می‌کند و بررسی می‌کند که دقیقاً یکی اعمال شود.
 
-#### Paginate, filter and sort the list
+#### صفحه‌بندی، فیلتر کردن و مرتب‌سازی فهرست
 
-`GET /products` returns a page of the catalog, with a default page size and a cap, so no request reads the whole collection. The rest of the request schemas:
+`GET /products` یک صفحه از کاتالوگ را با اندازهٔ صفحهٔ پیش‌فرض و یک سقف برمی‌گرداند تا با یک Request کل Collection خوانده نشود. بقیهٔ Schemaهای Request:
 
 ```typescript
 @@filename(src/products/products.schemas)
@@ -367,14 +367,14 @@ export const listProductsQuerySchema = z.strictObject({
 export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>;
 ```
 
-The list pages with a **cursor**, not with `page` and `skip()`. `skip(n)` walks past `n` products before it returns any, so deep pages get slower, and a product created while someone reads page 1 shifts every later one, so page 2 repeats a product. A cursor names the last product of the page, and the next page starts after it. The client passes each page's `nextCursor` back as `cursor`, and stops when it's `null`.
+فهرست با **Cursor** صفحه‌بندی می‌شود، نه با `page` و `skip()`. دستور `skip(n)` پیش از برگرداندن هر نتیجه‌ای از روی `n` محصول عبور می‌کند، بنابراین صفحات عمیق‌تر کندتر می‌شوند و محصولی که هنگام خواندن صفحهٔ 1 ساخته شود همهٔ محصولات بعدی را جابه‌جا می‌کند و در نتیجه صفحهٔ 2 یک محصول را تکرار می‌کند. Cursor آخرین محصول صفحه را مشخص می‌کند و صفحهٔ بعد پس از آن شروع می‌شود. Client مقدار `nextCursor` هر صفحه را به‌عنوان `cursor` برمی‌گرداند و وقتی `null` شد متوقف می‌شود.
 
-- **The sort is a whitelist.** Each allowed sort has an index on its field, and one with `category` in front for a filtered list, so MongoDB reads one page of index entries however deep the page is. A sort on any other field would read and sort every matching product before returning the first. To add a sort, add its index first.
-- **Every sort ends with `_id`.** Many products share a price, and without a tiebreaker their order isn't defined, so a page could repeat or skip one. `_id` is unique, so price and `_id` together are a total order, and the cursor holds both.
-- **The cursor is client input.** It's base64url-encoded JSON, and nothing stops a client from sending its own. The schema decodes and validates it, so a crafted cursor with an operator object where the price belongs is a 400.
-- **The query schema is strict.** `z.strictObject()` refuses parameters it doesn't declare, so a misspelled `?catgory=mice` is a 400 rather than an unfiltered catalog. The Node adapter's query parser keeps `?category[$ne]=x` as a parameter named `category[$ne]`, refused for the same reason; with a parser that builds nested objects, such as `qs`, it would be an object, which the string schema refuses.
+- **فقط ترتیب‌های موجود در Whitelist مجازند.** هر ترتیب مجاز روی Field خود یک Index و برای فهرست فیلترشده یکی با `category` در ابتدا دارد، بنابراین MongoDB صرف‌نظر از عمق صفحه تنها یک صفحه از ورودی‌های Index را می‌خواند. مرتب‌سازی روی هر Field دیگر، پیش از برگرداندن نخستین مورد، همهٔ محصولات منطبق را می‌خواند و مرتب می‌کرد. برای افزودن یک مرتب‌سازی، ابتدا Index آن را اضافه کنید.
+- **هر مرتب‌سازی به `_id` ختم می‌شود.** بسیاری از محصولات هم‌قیمت‌اند. بدون یک معیار دوم برای مرتب‌سازی، ترتیب این محصولات مشخص نیست و ممکن است محصولی هنگام صفحه‌بندی تکرار شود یا جا بیفتد. `_id` یکتاست، بنابراین قیمت و `_id` با هم یک ترتیب کامل تشکیل می‌دهند و Cursor هر دو را نگه می‌دارد.
+- **Cursor ورودی Client است.** این مقدار یک JSON کدگذاری‌شده با base64url است و هیچ چیز جلوی Client را از ارسال مقدار خودش نمی‌گیرد. Schema آن را Decode و اعتبارسنجی می‌کند، بنابراین یک Cursor دست‌کاری‌شده با یک Operator Object در جای قیمت پاسخ 400 می‌گیرد.
+- **Query Schema سخت‌گیرانه است.** `z.strictObject()` Parameterهایی را که اعلان نکرده رد می‌کند، بنابراین یک `?catgory=mice` با املای اشتباه به‌جای کاتالوگ فیلترنشده پاسخ 400 می‌گیرد. Query Parser متعلق به Node Adapter مقدار `?category[$ne]=x` را به‌صورت یک Parameter با نام `category[$ne]` نگه می‌دارد که به همان دلیل رد می‌شود؛ با یک Parser سازندهٔ Objectهای تودرتو، مانند `qs`، تبدیل به یک Object می‌شد که String Schema آن را رد می‌کند.
 
-The service's `list()` turns the query into a filter and a sort:
+متد `list()` در Service، Query را به یک Filter و یک Sort تبدیل می‌کند:
 
 ```typescript
 @@filename(src/products/products.service)
@@ -439,9 +439,9 @@ export class ProductsService implements OnModuleInit {
 }
 ```
 
-For `sort=-price`, the cursor's condition reads "a lower price, or the same price and a lower `_id`". The outer `$lte` on the price lets MongoDB start its index scan at the cursor. `explain()` on a later page of `?category=mice&sort=-price&limit=5` shows the `category_1_price_1__id_1` index, no `SORT` stage, and 6 documents examined: the page, and the one extra product that tells `list()` there's a next page.
+برای `sort=-price`، شرط Cursor این‌گونه خوانده می‌شود: «قیمتی کمتر، یا همان قیمت و `_id` کمتر». شرط بیرونی `$lte` روی قیمت به MongoDB اجازه می‌دهد اسکن Index خود را از Cursor شروع کند. اجرای `explain()` روی یک صفحهٔ بعدی `?category=mice&sort=-price&limit=5`، Index `category_1_price_1__id_1`، نبود مرحلهٔ `SORT` و بررسی 6 Document را نشان می‌دهد: صفحهٔ جاری و یک محصول اضافی که به `list()` می‌گوید صفحهٔ بعدی وجود دارد.
 
-The controller maps the five routes to the service, with the schemas on their parameters:
+Controller پنج Route را همراه با Schemaها روی Parameterهای آن‌ها به Service نگاشت می‌کند:
 
 ```typescript
 @@filename(src/products/products.controller)
@@ -491,7 +491,7 @@ export class ProductsController {
 }
 ```
 
-`POST` answers `201 Created` by default, and `DELETE` sets `204 No Content`, since there's nothing to return. The products module registers the model, the controller and the service:
+`POST` به‌طور پیش‌فرض `201 Created` پاسخ می‌دهد و `DELETE` مقدار `204 No Content` را تنظیم می‌کند، زیرا چیزی برای برگرداندن وجود ندارد. Products Module مسئول ثبت Model، Controller و Service است:
 
 ```typescript
 @@filename(src/products/products.module)
@@ -509,11 +509,11 @@ import { ProductsService } from './products.service.js';
 export class ProductsModule {}
 ```
 
-`MongooseModule.forFeature()` registers the model on the connection that `MongooseModule.forRootAsync()` opens in the root module, and makes it injectable with `@InjectModel(Product.name)`.
+`MongooseModule.forFeature()`، Model را روی اتصالی ثبت می‌کند که `MongooseModule.forRootAsync()` در Root Module باز می‌کند و آن را با `@InjectModel(Product.name)` قابل تزریق می‌سازد.
 
-#### Answer 409 for duplicate keys
+#### پاسخ 409 برای کلیدهای تکراری
 
-When an insert or an update would give two products the same SKU, MongoDB refuses it with a `MongoServerError` whose `code` is `11000`. Nest doesn't know that error, so the client gets a 500, which tells it nothing it can act on. It's a conflict with existing data, a 409, and an [exception filter](/exception-filters#inheritance) can say so for every collection at once:
+وقتی یک درج یا به‌روزرسانی به دو محصول SKU یکسان بدهد، MongoDB آن را با یک `MongoServerError` دارای `code` برابر `11000` رد می‌کند. Nest این خطا را نمی‌شناسد، بنابراین Client پاسخ 500 می‌گیرد که بر اساس آن نمی‌تواند تشخیص دهد چه اقدامی لازم است. این یک تعارض با داده‌های موجود یعنی 409 است و یک [Exception Filter](/exception-filters#inheritance) می‌تواند برای همهٔ Collectionها یکجا این را اعلام کند:
 
 ```typescript
 @@filename(src/common/duplicate-key.filter)
@@ -539,17 +539,17 @@ export class DuplicateKeyFilter extends BaseExceptionFilter {
 }
 ```
 
-- **It catches the `MongoServerError` of Mongoose's own copy of the driver**, `mongo` from `mongoose`, so the class is the one Mongoose throws.
-- **Every other server error goes to `BaseExceptionFilter`**, which answers 500 and logs it, as without the filter. A filter that answered 409 for anything from MongoDB would hide real failures.
-- **The message names the field, not the value**, which `keyValue` also holds: a message that echoes values would one day echo one it shouldn't.
+- **`MongoServerError` متعلق به نسخهٔ Driver خود Mongoose را می‌گیرد**، یعنی `mongo` از `mongoose`، تا کلاس خطا دقیقاً با کلاس خطایی که Mongoose پرتاب می‌کند یکسان باشد.
+- **هر خطای دیگر Server به `BaseExceptionFilter` می‌رود** که مانند حالت بدون Filter پاسخ 500 می‌دهد و آن را Log می‌کند. اگر یک Filter برای هر خطایی از MongoDB پاسخ 409 بدهد، خطاهای واقعی را پنهان می‌کند.
+- **پیام نام Field را ذکر می‌کند، نه مقدار آن را** که `keyValue` نیز نگه می‌دارد: پیامی که مقادیر را بازتاب دهد روزی مقداری را بازتاب می‌دهد که نباید.
 
-The root module registers it with `APP_FILTER`, in a later section.
+Root Module آن را در بخش بعدی با `APP_FILTER` ثبت می‌کند.
 
-> info **Hint** A check before the insert, such as "is this SKU taken?", doesn't replace the index. Two requests can both check before either inserts, and both inserts succeed. The test at the end sends ten creates with the same SKU at once: the index lets one through.
+> info **نکته** یک بررسی پیش از درج مانند «آیا این SKU قبلاً ثبت شده است؟» جایگزین Index نمی‌شود. ممکن است هر دو Request پیش از آنکه هیچ‌کدام محصولی درج کند، بررسی را انجام دهند و سپس هر دو درج موفق شوند. Test پایان این آموزش ده درخواست ایجاد با یک SKU یکسان را هم‌زمان ارسال می‌کند: Index تنها به یکی اجازهٔ عبور می‌دهد.
 
-#### Add health checks
+#### افزودن Health Checkها
 
-A container platform asks two questions: is the process alive, and can it serve requests right now. [`@nestjs/terminus`](/reliability/terminus) answers both, and has an indicator for Mongoose, which pings the connection that `@nestjs/mongoose` opened (see [Other database indicators](/reliability/terminus#other-database-indicators)):
+یک پلتفرم Container دو پرسش مطرح می‌کند: آیا فرایند زنده است و آیا هم‌اکنون می‌تواند به Requestها پاسخ دهد؟ [`@nestjs/terminus`](/reliability/terminus) به هر دو پاسخ می‌دهد و یک Indicator برای Mongoose دارد که اتصال بازشده توسط `@nestjs/mongoose` را Ping می‌کند (بخش [سایر Indicatorهای پایگاه‌داده](/reliability/terminus#سایر-indicatorهای-پایگاهداده) را ببینید):
 
 ```typescript
 @@filename(src/health/health.controller)
@@ -577,7 +577,7 @@ export class HealthController {
 }
 ```
 
-The health module imports Terminus, which provides `HealthCheckService` and `MongooseHealthIndicator`:
+Health Module، Terminus را Import می‌کند که `HealthCheckService` و `MongooseHealthIndicator` را فراهم می‌کند:
 
 ```typescript
 @@filename(src/health/health.module)
@@ -592,11 +592,11 @@ import { HealthController } from './health.controller.js';
 export class HealthModule {}
 ```
 
-The liveness check doesn't look at the database: a restart wouldn't repair it. The readiness check fails when MongoDB doesn't answer the ping within one second, and the platform stops sending traffic to the instance until it passes again.
+در بررسی Liveness وضعیت پایگاه‌داده اهمیتی ندارد: راه‌اندازی مجدد مشکل آن را برطرف نمی‌کند. بررسی Readiness زمانی شکست می‌خورد که MongoDB ظرف یک ثانیه به Ping پاسخ ندهد و پلتفرم تا موفقیت مجدد بررسی Readiness، ترافیکی به این Instance نمی‌فرستد.
 
-#### Assemble the application
+#### یکپارچه‌سازی اجزای برنامه
 
-The root module opens the connection with the URI from the configuration, and registers the validation pipe and the filter for every route:
+Root Module اتصال را با URI موجود در پیکربندی باز می‌کند و Validation Pipe و Filter را برای هر Route ثبت می‌کند:
 
 ```typescript
 @@filename(src/app.module)
@@ -645,15 +645,15 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- **`forRootAsync()`** reads the URI from `ConfigService`, after `ConfigModule` validated it, and closes the connection when the application shuts down (see [Async configuration](/data/mongodb#async-configuration)).
-- **`serverSelectionTimeoutMS`** is how long an operation waits for a reachable MongoDB server. With the driver's default of 30 seconds, a request during an outage would hang that long before its 500; with five, it gets its 500 after five.
-- **`autoIndex`** is on except in production, where [a release step](/tutorials/mongodb-crud-api#create-indexes-in-production) builds the indexes.
-- **`waitForModelInit`** makes each model wait for `model.init()`, which creates the collection and builds the indexes, before it's injected. Without it, Mongoose builds them in the background: the application can serve requests before the unique index on `sku` exists, and if the collection already holds a duplicate SKU, the build fails without a log line and the application accepts duplicates from then on. With it, a failed build stops the startup with the MongoDB error. It needs `@nestjs/mongoose` 12.0.2 or later (see [Wait for indexes](/data/mongodb#wait-for-indexes)).
-- **The pipe and the filter are providers** of `AppModule` rather than calls in `main.ts`, so the tests, which boot `AppModule` without `main.ts`, get them too.
-- **`ObserveModule` comes first** in `imports`, as the [SDK's quick start](/observability/sdk#quick-start) does: modules shut down in reverse order, so it stops last, and sends what the others recorded (see [Shutdown](/observability/sdk#shutdown)). `createObserveModule()` returns it with `ObserveInstrument`, which `main.ts` passes to Nest.
-- **The key pair is empty until you link the project.** Without one, the SDK sends nothing, and says so at startup. `npx @nestjs/observe link` writes `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` into `.env`, and adds `--env-file .env` to the `start` script, so they're in the environment before `AppModule` is imported, when the SDK reads them (see [Linking from the terminal](/observability/sdk#linking-from-the-terminal)).
+- **`forRootAsync()`** پس از اعتبارسنجی توسط `ConfigModule`، URI را از `ConfigService` می‌خواند و هنگام توقف برنامه اتصال را می‌بندد (بخش [پیکربندی Async](/data/mongodb#async-configuration) را ببینید).
+- **`serverSelectionTimeoutMS`** مدت‌زمانی است که یک عملیات منتظر یک MongoDB Server در دسترس می‌ماند. با مقدار پیش‌فرض 30 ثانیه‌ای Driver، هنگام قطعی، Request پیش از دریافت پاسخ 500 به همین مدت معطل می‌ماند. اگر این مقدار را روی پنج ثانیه تنظیم کنید، پاسخ 500 پس از پنج ثانیه می‌رسد.
+- **`autoIndex`** به‌جز در محیط Production روشن است، جایی که [یک مرحلهٔ انتشار](/tutorials/mongodb-crud-api#create-indexes-in-production) Indexها را می‌سازد.
+- **`waitForModelInit`** باعث می‌شود هر Model پیش از تزریق شدن، منتظر `model.init()` بماند که Collection را می‌سازد و Indexها را ایجاد می‌کند. بدون آن، Mongoose آن‌ها را در پس‌زمینه می‌سازد: برنامه می‌تواند پیش از وجود Unique Index روی `sku` به Requestها پاسخ دهد، و اگر Collection از قبل دارای SKU تکراری باشد، ساخت آن بدون حتی یک خط Log شکست می‌خورد و برنامه از آن پس مقادیر تکراری را می‌پذیرد. با فعال بودن آن، ساخت ناموفق Index باعث می‌شود راه‌اندازی با خطای MongoDB متوقف شود. این گزینه به `@nestjs/mongoose` نسخهٔ 12.0.2 یا بالاتر نیاز دارد (بخش [انتظار برای Indexها](/data/mongodb#wait-for-indexes) را ببینید).
+- **Pipe و Filter جزو Providerهای `AppModule` هستند**، به‌جای فراخوانی در `main.ts`، تا Testها که `AppModule` را بدون `main.ts` راه‌اندازی می‌کنند نیز آن‌ها را دریافت کنند.
+- **`ObserveModule` در `imports` اول می‌آید**، همانند [شروع سریع SDK](/observability/sdk#quick-start): Moduleها به ترتیب معکوس متوقف می‌شوند، بنابراین آخرین موردی است که متوقف می‌شود و آنچه را بقیه ثبت کرده‌اند ارسال می‌کند (بخش [توقف](/observability/sdk#shutdown) را ببینید). `createObserveModule()` آن را همراه با `ObserveInstrument` برمی‌گرداند که `main.ts` به Nest ارسال می‌کند.
+- **تا زمانی که پروژه را متصل نکنید، جفت کلید خالی است.** بدون آن، SDK چیزی ارسال نمی‌کند و هنگام راه‌اندازی این موضوع را اعلام می‌کند. دستور `npx @nestjs/observe link` مقادیر `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را در `.env` می‌نویسد و `--env-file .env` را به Script `start` اضافه می‌کند تا پیش از Import شدن `AppModule` و زمانی که SDK آن‌ها را می‌خواند در محیط موجود باشند (بخش [اتصال از Terminal](/observability/sdk#اتصال-از-terminal) را ببینید).
 
-`main.ts` creates the application on the Node adapter, and adds what belongs at the edge of any API. With an adapter, the application options, `instrument` among them, are the third argument:
+`main.ts` برنامه را روی Node Adapter می‌سازد و آنچه را به لبهٔ هر API تعلق دارد اضافه می‌کند. هنگام استفاده از Adapter، گزینه‌های برنامه، از جمله `instrument`، آرگومان سوم هستند:
 
 ```typescript
 @@filename(src/main)
@@ -683,13 +683,13 @@ SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, documen
 await app.listen(config.get('PORT', { infer: true }));
 ```
 
-- **JSON logs in production.** `ConsoleLogger` writes one JSON object per line when `NODE_ENV` is `production`, and readable text otherwise (see [JSON logging](/application/logger#json-logging)). It's created before `ConfigModule` reads `.env`, so it reads `NODE_ENV` from the process environment, where your platform sets it.
-- **Security headers.** `app.useSecurityHeaders()` sends the headers [Helmet](https://helmetjs.github.io/) would, with its defaults, on every response, errors included (see [Security headers](/security/helmet)).
-- **Shutdown hooks.** `enableShutdownHooks()` makes the application close on `SIGTERM`, which a container platform sends on every deploy: the server stops accepting connections, and `@nestjs/mongoose` closes the MongoDB connection.
-- **CORS from the configuration.** No browser origin is allowed unless `CORS_ORIGINS` lists it. Called without an `origin`, `enableCors()` would answer every website with `Access-Control-Allow-Origin: *` (see [Default allowed origins](/security/cors#default-allowed-origins)).
-- **An OpenAPI document.** [`@nestjs/swagger`](/openapi/introduction) builds it from the controllers, and takes the request bodies, query parameters and route parameters from the same Zod schemas that validate them (see [Standard Schema](/openapi/introduction#standard-schema-zod-valibot)). Swagger UI is at `http://localhost:3000/docs`, and the document at `http://localhost:3000/docs-json`.
+- **Logهای JSON در محیط Production.** وقتی `NODE_ENV` برابر `production` باشد `ConsoleLogger` یک JSON Object در هر خط می‌نویسد و در غیر این صورت متن خوانا (بخش [ثبت Log در قالب JSON](/application/logger#ثبت-log-در-قالب-json) را ببینید). این Logger پیش از خواندن `.env` توسط `ConfigModule` ساخته می‌شود، بنابراین `NODE_ENV` را از محیط فرایند می‌خواند، جایی که پلتفرم شما آن را تنظیم می‌کند.
+- **Headerهای امنیتی.** `app.useSecurityHeaders()` همان Headerهایی را که [Helmet](https://helmetjs.github.io/) با پیش‌فرض‌های خود ارسال می‌کند روی هر Response، از جمله خطاها، می‌فرستد (بخش [Headerهای امنیتی](/security/helmet) را ببینید).
+- **Shutdown Hookها.** `enableShutdownHooks()` باعث می‌شود برنامه با دریافت `SIGTERM`، که یک پلتفرم Container در هر Deploy ارسال می‌کند، بسته شود: Server پذیرش اتصال‌های جدید را متوقف می‌کند و `@nestjs/mongoose` اتصال MongoDB را می‌بندد.
+- **CORS از روی پیکربندی.** هیچ Origin مرورگری مجاز نیست مگر اینکه `CORS_ORIGINS` آن را فهرست کرده باشد. فراخوانی `enableCors()` بدون `origin` به هر وب‌سایتی با `Access-Control-Allow-Origin: *` پاسخ می‌داد (بخش [Originهای مجاز پیش‌فرض](/security/cors#originهای-مجاز-پیشفرض) را ببینید).
+- **یک سند OpenAPI.** [`@nestjs/swagger`](/openapi/introduction) آن را از روی Controllerها می‌سازد و بدنه‌های Request، Query Parameterها و Route Parameterها را از همان Zod Schemaهایی می‌گیرد که آن‌ها را اعتبارسنجی می‌کنند (بخش [Standard Schema](/openapi/introduction#standard-schema-zod-valibot) را ببینید). Swagger UI در `http://localhost:3000/docs` و سند در `http://localhost:3000/docs-json` قرار دارند.
 
-The id parameter in the OpenAPI document, from `objectId`:
+Parameter شناسه در سند OpenAPI، برگرفته از `objectId`:
 
 ```json
 {
@@ -703,22 +703,22 @@ The id parameter in the OpenAPI document, from `objectId`:
 }
 ```
 
-#### Try it
+#### امتحان کنید
 
-Start the application:
+برنامه را اجرا کنید:
 
 ```bash
 $ npm run start
 ```
 
-Create a product. The response has `id` and `version`, and no `_id` or `__v`:
+یک محصول ایجاد کنید. Response دارای `id` و `version` است و هیچ `_id` یا `__v` ندارد:
 
 ```bash
 $ curl localhost:3000/products --json '{"sku":"kb-001","name":"Mechanical keyboard","description":"Hot-swappable switches","category":"Keyboards","price":12900,"stock":5}'
 {"sku":"KB-001","name":"Mechanical keyboard","description":"Hot-swappable switches","category":"keyboards","price":12900,"stock":5,"version":1,"createdAt":"2026-11-23T18:54:18.607Z","updatedAt":"2026-11-23T18:54:18.607Z","id":"6b048bda3718dc2b670713ac"}
 ```
 
-The same SKU in lower case is the same SKU, and the unique index refuses it. A value that's an object, as an operator injection would send, never reaches MongoDB:
+تغییر حروف SKU به حروف کوچک، آن را به یک SKU متفاوت تبدیل نمی‌کند و Unique Index آن را رد می‌کند. مقداری که Object باشد، مانند آنچه تزریق Operator ارسال می‌کند، هرگز به MongoDB نمی‌رسد:
 
 ```bash
 $ curl localhost:3000/products --json '{"sku":"KB-001","name":"Compact keyboard","category":"keyboards","price":8900,"stock":3}'
@@ -727,7 +727,7 @@ $ curl localhost:3000/products --json '{"sku":"KB-002","name":{"$gt":""},"catego
 {"message":["name: Invalid input: expected string, received object"],"error":"Bad Request","statusCode":400}
 ```
 
-A malformed id is the client's mistake, and a well-formed one that matches nothing is a missing product:
+شناسه‌ای که قالب نادرستی دارد نشان‌دهندهٔ اشتباه Client است. اگر قالب شناسه درست باشد اما با هیچ محصولی تطابق نداشته باشد، یعنی محصول وجود ندارد:
 
 ```bash
 $ curl localhost:3000/products/not-an-id
@@ -736,7 +736,7 @@ $ curl localhost:3000/products/507f1f77bcf86cd799439011
 {"message":"Product not found","error":"Not Found","statusCode":404}
 ```
 
-Change the price from version 1. A second change from the same version 1, by a client that didn't see the first, is refused, and so is a version that's an operator:
+قیمت را از نسخهٔ 1 تغییر دهید. تغییر دوم از همان نسخهٔ 1 توسط یک Client بی‌خبر از تغییر اول رد می‌شود، و نسخه‌ای که یک Operator باشد نیز همین‌طور:
 
 ```bash
 $ curl -X PATCH localhost:3000/products/6b048bda3718dc2b670713ac --json '{"price":13900,"version":1}'
@@ -747,7 +747,7 @@ $ curl -X PATCH localhost:3000/products/6b048bda3718dc2b670713ac --json '{"stock
 {"message":["version: Invalid input: expected number, received object"],"error":"Bad Request","statusCode":400}
 ```
 
-Add four mice the same way, two of them at the same price, and page through them by price, two at a time. The second page starts after the cursor, which holds the last product's price and `_id`. Filters combine, and a sort or a parameter the schema doesn't declare is a 400 (`-g` stops curl from reading the brackets as a pattern):
+چهار ماوس را به همین شکل اضافه کنید، دو مورد از آن‌ها با قیمت یکسان، و آن‌ها را بر اساس قیمت، دو به دو، صفحه‌بندی کنید. صفحهٔ دوم پس از Cursor شروع می‌شود که قیمت و `_id` آخرین محصول را نگه می‌دارد. Filterها با هم ترکیب می‌شوند و یک Sort یا Parameter اعلان‌نشده در Schema پاسخ 400 می‌گیرد (`-g` مانع از خواندن کروشه‌ها به‌عنوان الگو توسط curl می‌شود):
 
 ```bash
 $ curl 'localhost:3000/products?category=mice&sort=price&limit=2'
@@ -762,7 +762,7 @@ $ curl -g 'localhost:3000/products?category[$ne]=mice'
 {"message":["Unrecognized key: \"category[$ne]\""],"error":"Bad Request","statusCode":400}
 ```
 
-Delete the product. A second delete finds nothing:
+محصول را حذف کنید. حذف دوم چیزی پیدا نمی‌کند:
 
 ```bash
 $ curl -i -X DELETE localhost:3000/products/6b048bda3718dc2b670713ac
@@ -772,7 +772,7 @@ $ curl -X DELETE localhost:3000/products/6b048bda3718dc2b670713ac
 {"message":"Product not found","error":"Not Found","statusCode":404}
 ```
 
-When MongoDB stops answering, the readiness check fails within its one-second timeout, while the liveness check still passes:
+وقتی MongoDB دیگر پاسخ ندهد، بررسی Readiness ظرف Timeout یک‌ثانیه‌ای خود شکست می‌خورد، در حالی که بررسی Liveness همچنان موفق است:
 
 ```bash
 $ curl localhost:3000/health/ready
@@ -787,9 +787,9 @@ $ curl localhost:3000/health/live
 $ docker unpause catalog-db
 ```
 
-#### Test it
+#### Test کردن
 
-The guarantees that matter here are about concurrency, so the tests run against a real MongoDB server, and send concurrent requests with `app.inject()`, which the Node adapter provides, so no server has to listen. They boot the real `AppModule` with one change: the connection is replaced with one to a database of the test file's own, which `createTestApp()` empties first:
+تضمین‌هایی که اینجا اهمیت دارند مربوط به هم‌زمانی هستند، بنابراین Testها روی یک MongoDB Server واقعی اجرا می‌شوند و Requestهای هم‌زمان را با `app.inject()`، که Node Adapter فراهم می‌کند، ارسال می‌کنند تا نیازی نباشد Server روی پورتی به اتصال‌های ورودی گوش دهد. آن‌ها `AppModule` واقعی را با یک تغییر راه‌اندازی می‌کنند: اتصال با اتصالی به یک پایگاه‌دادهٔ اختصاصی برای همان فایل Test جایگزین می‌شود که `createTestApp()` ابتدا آن را خالی می‌کند:
 
 ```typescript
 @@filename(test/test-app)
@@ -818,7 +818,7 @@ export async function createTestApp(name: string): Promise<NestNodeApplication> 
 }
 ```
 
-`useDb()` shares the first connection's pool, and closing the application closes both. Since each file has its own database, Vitest can run the files in parallel. The test configuration gives the application the environment it validates at startup; the URI is never used:
+`useDb()` از Pool اتصال اول به‌صورت مشترک استفاده می‌کند و بستن برنامه هر دو را می‌بندد. از آنجا که هر فایل پایگاه‌دادهٔ اختصاصی خودش را دارد، Vitest می‌تواند فایل‌ها را به‌صورت موازی اجرا کند. پیکربندی Test محیطی را که برنامه هنگام راه‌اندازی اعتبارسنجی می‌کند در اختیار آن می‌گذارد؛ این URI هرگز استفاده نمی‌شود:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -837,7 +837,7 @@ export default defineConfig({
 });
 ```
 
-The first file covers the CRUD routes and what they refuse:
+فایل اول Routeهای CRUD و مواردی را که رد می‌کنند پوشش می‌دهد:
 
 ```typescript
 @@filename(test/products.e2e-spec)
@@ -988,7 +988,7 @@ function encode(value: unknown) {
 }
 ```
 
-The second file sends concurrent writes. Ten updates made from the same version must produce exactly one change, and ten creates with the same SKU exactly one product:
+فایل دوم چند Request را برای نوشتن داده‌ها به‌طور هم‌زمان ارسال می‌کند. ده به‌روزرسانی از روی یک نسخهٔ واحد باید دقیقاً یک تغییر ایجاد کنند و ده درخواست ایجاد با یک SKU یکسان باید دقیقاً یک محصول بسازند:
 
 ```typescript
 @@filename(test/concurrency.e2e-spec)
@@ -1042,13 +1042,13 @@ describe.skipIf(!url)('Concurrent writes (e2e)', () => {
 });
 ```
 
-Add a script to `package.json`:
+یک Script به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Run both files against the MongoDB container. Their databases are named after the URI's, here `catalog_test_products` and `catalog_test_concurrency`:
+هر دو فایل را روی Container مربوط به MongoDB اجرا کنید. نام پایگاه‌داده‌های آن‌ها بر اساس نام پایگاه‌دادهٔ موجود در URI ساخته می‌شود، اینجا `catalog_test_products` و `catalog_test_concurrency`:
 
 ```bash
 $ TEST_MONGODB_URI=mongodb://localhost:27017/catalog_test npm run test:e2e
@@ -1057,11 +1057,11 @@ $ TEST_MONGODB_URI=mongodb://localhost:27017/catalog_test npm run test:e2e
       Tests  8 passed (8)
 ```
 
-Remove `version` from the filter of `findOneAndUpdate()` in `update()`, and the first concurrency test fails: all ten updates succeed, each overwriting the one before. Drop the `_id` from the cursor's condition in `list()`, and the pagination test fails: products that share a price at a page boundary are skipped. Remove `waitForModelInit` from `AppModule`, and `onModuleInit()` can check the indexes while Mongoose is still building them: the application refuses to start, and both files fail before their first test.
+مقدار `version` را از Filter مربوط به `findOneAndUpdate()` در `update()` حذف کنید؛ نخستین Test هم‌زمانی شکست می‌خورد: هر ده به‌روزرسانی موفق می‌شوند و هر کدام تغییر قبلی را بازنویسی می‌کند. `_id` را از شرط Cursor در `list()` حذف کنید؛ Test مربوط به Pagination شکست می‌خورد: محصولاتی که در مرز صفحه قیمت یکسان دارند جا می‌افتند. `waitForModelInit` را از `AppModule` حذف کنید؛ `onModuleInit()` ممکن است در حالی که Mongoose هنوز در حال ساخت Indexها است آن‌ها را بررسی کند: برنامه از راه‌اندازی خودداری می‌کند و هر دو فایل پیش از نخستین Test خود شکست می‌خورند.
 
-#### Create indexes in production
+#### ساخت Indexها در Production
 
-Building an index reads the whole collection, and slows every other request while it runs. Mongoose's documentation recommends turning `autoIndex` off in production for that reason, which `AppModule` does when `NODE_ENV` is `production`. A release step builds the indexes instead, once per release, before the new version starts:
+ساخت یک Index کل Collection را می‌خواند و در حین اجرا هر Request دیگری را کند می‌کند. مستندات Mongoose به همین دلیل خاموش کردن `autoIndex` را در محیط Production توصیه می‌کند که `AppModule` وقتی `NODE_ENV` برابر `production` باشد همین کار را انجام می‌دهد. در عوض یک مرحلهٔ انتشار، یک بار به ازای هر انتشار و پیش از شروع نسخهٔ جدید، Indexها را می‌سازد:
 
 ```typescript
 @@filename(src/create-indexes)
@@ -1081,15 +1081,15 @@ try {
 }
 ```
 
-It's a plain Mongoose script, since `AppModule` would refuse to start without the very indexes it creates. `createIndexes()` adds the missing indexes; `syncIndexes()` would also drop the ones the schema doesn't declare, including any added by hand for a reason.
+این یک Script سادهٔ Mongoose است، زیرا `AppModule` بدون همان Indexهایی که این Script می‌سازد از راه‌اندازی خودداری می‌کرد. `createIndexes()` Indexهایی را که وجود ندارند اضافه می‌کند؛ `syncIndexes()` Indexهایی را که Schema اعلان نکرده، از جمله هر Index اضافه‌شده به‌صورت دستی به دلیلی خاص، نیز حذف می‌کرد.
 
-Add a script to `package.json`. `--env-file-if-exists` (Node.js 22.9 or later) reads `.env` in development, and changes nothing where the platform sets the environment:
+یک Script به `package.json` اضافه کنید. گزینهٔ `--env-file-if-exists` (در Node.js نسخهٔ 22.9 یا بالاتر) در محیط توسعه `.env` را می‌خواند و در جایی که پلتفرم محیط را تنظیم می‌کند تغییری ایجاد نمی‌کند:
 
 ```json
 "db:indexes": "node --env-file-if-exists=.env dist/create-indexes.js"
 ```
 
-A production start before the release step refuses to run, rather than accept duplicate SKUs without a unique index (the stack trace is shortened):
+اگر برنامه را پیش از مرحلهٔ انتشار در محیط Production اجرا کنید، راه‌اندازی متوقف می‌شود تا در نبود Unique Index، SKUهای تکراری پذیرفته نشوند (Stack Trace کوتاه شده است):
 
 ```bash
 $ npm run build
@@ -1098,7 +1098,7 @@ $ NODE_ENV=production npm run start:prod
 Error: Missing indexes on products: [{"sku":1},{"createdAt":-1,"_id":-1},{"price":1,"_id":1},{"category":1,"createdAt":-1,"_id":-1},{"category":1,"price":1,"_id":1}]. Run npm run db:indexes.
 ```
 
-After the release step, it starts, and logs in JSON:
+پس از مرحلهٔ انتشار، اجرا می‌شود و Logها را در قالب JSON می‌نویسد:
 
 ```bash
 $ npm run db:indexes
@@ -1115,21 +1115,21 @@ $ NODE_ENV=production npm run start:prod
 {"level":"log","pid":2641,"timestamp":1795460206229,"message":"Nest application successfully started","context":"NestApplication"}
 ```
 
-#### Production checklist
+#### چک‌لیست Production
 
-- **Set `NODE_ENV` to `production`**, and run `npm run build` and `npm run db:indexes` as a release step, before the new version starts. A new index on a large collection takes a while to build: add it in a release of its own before the release whose queries need it.
-- **Run MongoDB as a replica set**, as any managed MongoDB service does. A single server is a single point of failure, and multi-document transactions, which this API doesn't need, require a replica set. The `mongodb+srv://` URI of a managed service passes the configuration's check.
-- **Create the application's database user with the `readWrite` role on its database only**, and put its credentials in your platform's secret store, injected as `MONGODB_URI` at runtime, not in an image or a committed `.env` file.
-- **Set `CORS_ORIGINS` to your web app's origins**, with their scheme and no path, or leave it empty if no browser calls the API.
-- **Point the platform's probes at the health checks**: liveness at `/health/live`, readiness at `/health/ready`. If MongoDB is unreachable at startup, `@nestjs/mongoose` tries nine times, three seconds apart, each attempt waiting `serverSelectionTimeoutMS`, and the process exits with the error about 70 seconds after it started.
-- **Collect the JSON logs from stdout** with your platform's log driver.
-- **Keep every value that reaches a filter behind a schema**, in every new route, cursor and header: that's what keeps operator injection out.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/overview) then records every request with its latency and failure rate per route, and a trace of each one, with the MongoDB queries it ran under the method that ran them, their values removed (see [Database queries and outbound HTTP](/observability/sdk#database-queries-and-outbound-http)). A list query that has lost its index shows up as a slow route before users complain.
+- **مقدار `NODE_ENV` را روی `production` تنظیم کنید** و `npm run build` و `npm run db:indexes` را به‌عنوان یک مرحلهٔ انتشار، پیش از شروع نسخهٔ جدید، اجرا کنید. ساخت یک Index جدید روی یک Collection بزرگ مدتی طول می‌کشد: آن را در یک انتشار جداگانه، پیش از انتشاری که Queryهای آن به این Index نیاز دارند، اضافه کنید.
+- **MongoDB را به‌صورت یک Replica Set اجرا کنید**، همان‌گونه که هر سرویس مدیریت‌شدهٔ MongoDB انجام می‌دهد. یک Server تکی نقطهٔ شکست واحد است و Transactionهای Multi-Document، که این API به آن‌ها نیازی ندارد، به Replica Set نیاز دارند. URI نوع `mongodb+srv://` در یک سرویس مدیریت‌شده از بررسی پیکربندی عبور می‌کند.
+- **کاربر پایگاه‌دادهٔ برنامه را با نقش `readWrite` فقط روی پایگاه‌دادهٔ همان برنامه بسازید** و اعتبارنامه‌های آن را در Secret Store پلتفرم خود قرار دهید تا در زمان اجرا به‌صورت `MONGODB_URI` تزریق شوند، نه در یک Image یا یک فایل `.env` که Commit شده است.
+- **`CORS_ORIGINS` را روی Originهای وب‌اپلیکیشن خود تنظیم کنید**، همراه با Scheme و بدون مسیر، یا اگر هیچ مرورگری API را فراخوانی نمی‌کند آن را خالی بگذارید.
+- **Probeهای پلتفرم را برای فراخوانی Health Checkها تنظیم کنید**: Liveness روی `/health/live` و Readiness روی `/health/ready`. اگر MongoDB هنگام راه‌اندازی در دسترس نباشد، `@nestjs/mongoose` نه بار با فاصلهٔ سه ثانیه تلاش می‌کند که هر تلاش به اندازهٔ `serverSelectionTimeoutMS` منتظر می‌ماند، و فرایند حدود 70 ثانیه پس از شروع با خطا خارج می‌شود.
+- با Log Driver پلتفرم خود، **Logهای JSON را از stdout جمع‌آوری کنید**.
+- **پیش از رسیدن هر مقدار به Filter، آن را با یک Schema اعتبارسنجی کنید**. این قاعده را در هر Route، Cursor و Header جدید رعایت کنید تا جلوی تزریق Operator گرفته شود.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/overview) همهٔ Requestها، Latency و نرخ خطا به تفکیک Route و یک Trace برای هر Request را ثبت می‌کند. در هر Trace، Queryهای MongoDB بدون مقادیرشان زیر متدی نمایش داده می‌شوند که آن‌ها را اجرا کرده است (بخش [Queryهای پایگاه‌داده و HTTP خروجی](/observability/sdk#queryهای-پایگاهداده-و-http-خروجی) را ببینید). یک Query فهرست که Index خود را از دست داده، پیش از شکایت کاربران به‌صورت یک Route کند ظاهر می‌شود.
 
-#### What's next
+#### گام‌های بعدی
 
-- Let users sign up and sign in with JWT access and refresh tokens, and give each product an owner: [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication) adds sign-in to an API like this one, step by step.
-- Decide who may edit the catalog: [Authorization](/security/authorization), as the [e-commerce tutorial](/tutorials/ecommerce-backend#let-staff-manage-the-catalog) does for staff.
-- Limit how fast clients may call the API: [Rate limiting](/security/rate-limiting).
-- Shape responses with a schema instead of `toJSON`: [Schema-based serialization](/application/serialization#schema-based-serialization).
-- More of Mongoose in Nest, from subdocuments to multiple databases: [MongoDB](/data/mongodb).
+- به کاربران اجازه دهید با Access Token و Refresh Token مبتنی بر JWT ثبت‌نام کنند و وارد شوند و برای هر محصول مالکی تعیین کنید: آموزش [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) ورود کاربران را گام‌به‌گام به یک API مانند این اضافه می‌کند.
+- تعیین کنید چه کسی می‌تواند کاتالوگ را ویرایش کند: [Authorization](/security/authorization)، همان‌طور که [آموزش فروشگاه اینترنتی](/tutorials/ecommerce-backend#let-staff-manage-the-catalog) برای کارکنان انجام می‌دهد.
+- سرعت فراخوانی API توسط Clientها را محدود کنید: [Rate Limiting](/security/rate-limiting).
+- Responseها را به‌جای `toJSON` با یک Schema شکل دهید: [Serialization مبتنی بر Schema](/application/serialization#serialization-مبتنی-بر-schema).
+- امکانات بیشتر Mongoose در Nest، از Subdocumentها تا چند پایگاه‌داده: [MongoDB](/data/mongodb).

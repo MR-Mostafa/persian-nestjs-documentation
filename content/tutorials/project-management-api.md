@@ -1,35 +1,35 @@
-### Build a project-management API in Node.js
+### ساخت یک API مدیریت پروژه در Node.js
 
-Build a project-management API in Node.js with NestJS: projects, tasks and comments, per-record permissions, live updates over SSE, and due-date reminders.
+یک API مدیریت پروژه در Node.js با NestJS بسازید: پروژه‌ها، وظیفه‌ها و نظرها، مجوزهای سطح Record، به‌روزرسانی‌های زنده از طریق SSE و یادآورهای سررسید.
 
-The API serves a project-management tool for teams: projects with members, tasks with a status, an assignee and a due date, comments, live updates in the browser, and reminders before tasks are due. Most of it is CRUD. The parts that aren't are where several people work on the same records at once, so this tutorial spends its time there: permissions checked against each record, status changes that can't overwrite each other, a task list that pages correctly while it changes, and a stream that carries only a user's own projects.
+این API به یک ابزار مدیریت پروژهٔ تیمی سرویس می‌دهد: پروژه‌هایی با اعضا، وظیفه‌هایی با وضعیت، مسئول انجام و تاریخ سررسید، نظرها، به‌روزرسانی‌های زنده در مرورگر و یادآورها پیش از سررسید وظیفه‌ها. بیشتر آن CRUD است. بخش‌هایی که CRUD نیستند همان جاهایی هستند که چند نفر هم‌زمان روی Recordهای یکسان کار می‌کنند، بنابراین این آموزش بر آن‌ها تمرکز دارد: مجوزهایی که برای هر Record بررسی می‌شوند، تغییرات وضعیتی که نمی‌توانند یکدیگر را بازنویسی کنند، فهرست وظیفه‌ها که حین تغییر به‌درستی صفحه‌بندی می‌شود، و یک Stream محدود به پروژه‌های خود کاربر.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Check every request against the record it touches, with [`@nestjs/authorization`](/security/authorization) policies: project members read, the assignee or a project admin changes a task, and only its author edits a comment. Someone outside a project gets a 404 for everything in it.
-- Move tasks between `todo`, `in_progress` and `done` with conditional updates, so two people moving the same card at once can't both win.
-- List a project's tasks filtered by status, assignee and due date, with keyset pagination and an index for each way the list is read.
-- Push every change to the project's members over [Server-Sent Events](/http/server-sent-events), fed by [`@nestjs/event-emitter`](/application/events).
-- Remind assignees of tasks due within a day, from a scheduled job that runs on one instance with [`@nestjs/locks`](/reliability/locks).
-- Prove the races, the stream and the reminders in tests against PostgreSQL.
+- هر Request را با Policyهای [`@nestjs/authorization`](/security/authorization) بر اساس Record مرتبط با آن بررسی می‌کند: اعضای پروژه مجوز خواندن دارند، مسئول وظیفه یا یک Admin پروژه وظیفه را تغییر می‌دهد و یک نظر را تنها نویسندهٔ آن ویرایش می‌کند. هر فرد خارج از پروژه برای همهٔ بخش‌های آن پاسخ 404 می‌گیرد.
+- وظیفه‌ها را با به‌روزرسانی‌های شرطی میان `todo`، `in_progress` و `done` جابه‌جا می‌کند تا اگر دو نفر هم‌زمان یک کارت را جابه‌جا کنند، فقط یکی از دو تغییر اعمال شود.
+- وظیفه‌های یک پروژه را با فیلتر بر اساس وضعیت، مسئول و تاریخ سررسید، همراه با Keyset Pagination و یک Index برای هر روش خواندن فهرست، برمی‌گرداند.
+- هر تغییر را از طریق [Server-Sent Events](/http/server-sent-events) با تکیه بر [`@nestjs/event-emitter`](/application/events) به اعضای پروژه ارسال می‌کند.
+- وظیفه‌هایی را که ظرف یک روز آینده سررسید دارند از طریق یک Job زمان‌بندی‌شده که تنها روی یک Instance با [`@nestjs/locks`](/reliability/locks) اجرا می‌شود، به مسئولانشان یادآوری می‌کند.
+- با اجرای Testها روی PostgreSQL نشان می‌دهد که API در شرایط رقابت درست عمل می‌کند و Stream و یادآورها هم درست کار می‌کنند.
 
-It starts from the API of [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication), which signs users in with access and refresh tokens, validates requests with Zod, and keeps its data in PostgreSQL through Drizzle. This tutorial doesn't explain those parts again.
+این آموزش از API بخش [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) شروع می‌شود که ورود کاربران را با Access Token و Refresh Token انجام می‌دهد، Requestها را با Zod اعتبارسنجی می‌کند و داده‌های خود را از طریق Drizzle در PostgreSQL نگه می‌دارد. این آموزش آن بخش‌ها را دوباره توضیح نمی‌دهد.
 
-These are the endpoints, and the section that adds each one:
+در ادامه، Endpointها و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [Start from the JWT API](/tutorials/project-management-api#start-from-the-jwt-api) |
-| `POST /projects`, `GET /projects`, `GET /projects/:projectId/members`, `POST /projects/:projectId/members` | [Share projects with their members](/tutorials/project-management-api#share-projects-with-their-members) |
-| `POST /projects/:projectId/tasks`, `GET /projects/:projectId/tasks`, `GET /tasks/:id`, `PATCH /tasks/:id`, `POST /tasks/:id/status` | [Add tasks](/tutorials/project-management-api#add-tasks) |
-| `GET /tasks/:taskId/comments`, `POST /tasks/:taskId/comments`, `PATCH /comments/:id` | [Comment on tasks](/tutorials/project-management-api#comment-on-tasks) |
-| `GET /projects/:projectId/events` | [Stream changes with server-sent events](/tutorials/project-management-api#stream-changes-with-server-sent-events) |
+| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [شروع از JWT API](/tutorials/project-management-api#شروع-از-jwt-api) |
+| `POST /projects`, `GET /projects`, `GET /projects/:projectId/members`, `POST /projects/:projectId/members` | [اشتراک‌گذاری پروژه‌ها با اعضای آن‌ها](/tutorials/project-management-api#اشتراکگذاری-پروژهها-با-اعضای-آنها) |
+| `POST /projects/:projectId/tasks`, `GET /projects/:projectId/tasks`, `GET /tasks/:id`, `PATCH /tasks/:id`, `POST /tasks/:id/status` | [افزودن وظیفه‌ها](/tutorials/project-management-api#افزودن-وظیفهها) |
+| `GET /tasks/:taskId/comments`, `POST /tasks/:taskId/comments`, `PATCH /comments/:id` | [ثبت نظر روی وظیفه‌ها](/tutorials/project-management-api#ثبت-نظر-روی-وظیفهها) |
+| `GET /projects/:projectId/events` | [Stream کردن تغییرات با Server-Sent Events](/tutorials/project-management-api#stream-کردن-تغییرات-با-server-sent-events) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-project-management-api](https://github.com/nestjs/example-project-management-api), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-project-management-api](https://github.com/nestjs/example-project-management-api) قرار دارد.
 
-#### Start from the JWT API
+#### شروع از JWT API
 
-Create the project, and install everything this tutorial uses. These are the JWT tutorial's packages plus `@nestjs/authorization`, `@nestjs/event-emitter`, `@nestjs/schedule` and `@nestjs/locks`:
+پروژه را ایجاد کنید و هر آنچه در این آموزش استفاده می‌شود نصب کنید. این‌ها پکیج‌های آموزش JWT به‌علاوهٔ `@nestjs/authorization`، `@nestjs/event-emitter`، `@nestjs/schedule` و `@nestjs/locks` هستند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -40,25 +40,25 @@ $ npm i --save @nestjs/platform-node zod @nestjs/config @nestjs/drizzle drizzle-
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-Then take these files from the [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts), as they are:
+سپس این فایل‌ها را عیناً از [آموزش تکمیل‌شدهٔ JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) بردارید:
 
-- `src/config.ts`, `src/main.ts`, `drizzle.config.ts` and `vitest.config.e2e.ts`
-- everything under `src/auth/`, `src/users/` and `src/health/`
+- `src/config.ts`، `src/main.ts`، `drizzle.config.ts` و `vitest.config.e2e.ts`
+- همهٔ فایل‌های زیر `src/auth/`، `src/users/` و `src/health/`
 - `test/refresh-token.store.e2e-spec.ts`
 
-Leave out `src/notes/` and the JWT tutorial's `drizzle/` folder: this application's first migration comes from its own schema, in the next section. Rename the notes to the projects where they're named: the `realm` in `JwtAuth` and the title of the OpenAPI document in `main.ts`. Add the test script to `package.json`:
+`src/notes/` و پوشهٔ `drizzle/` مربوط به آموزش JWT را کنار بگذارید: نخستین Migration این برنامه از Schema اختصاصی خودش در بخش بعدی ساخته می‌شود. هر جا نام notes آمده است آن را به projects تغییر دهید: مقدار `realm` در `JwtAuth` و عنوان سند OpenAPI در `main.ts`. Script مربوط به Test را به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Finally, add the database's URL and a `JWT_SECRET` to `.env`, as in the JWT tutorial, with a database of the application's own:
+در پایان، مانند آموزش JWT، URL پایگاه‌داده و یک `JWT_SECRET` را به `.env` اضافه کنید و برای این برنامه یک پایگاه‌دادهٔ اختصاصی بسازید:
 
 ```bash
 $ docker run -d --name projects-db -e POSTGRES_PASSWORD=projects -e POSTGRES_DB=projects -p 5432:5432 postgres:17
 ```
 
-Its URL goes in `.env`, next to the signing secret:
+URL آن کنار Signing Secret در `.env` قرار می‌گیرد:
 
 ```bash
 DATABASE_URL=postgres://postgres:projects@localhost:5432/projects
@@ -66,7 +66,7 @@ DATABASE_URL=postgres://postgres:projects@localhost:5432/projects
 JWT_SECRET=
 ```
 
-Adding a member to a project goes by email, so `UsersRepository` gets a method that finds a user by their address:
+افزودن عضو به یک پروژه بر اساس ایمیل انجام می‌شود، بنابراین به `UsersRepository` متدی اضافه می‌کنیم که کاربر را از روی نشانی ایمیلش پیدا می‌کند:
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -77,9 +77,9 @@ Adding a member to a project goes by email, so `UsersRepository` gets a method t
   }
 ```
 
-#### Design the schema
+#### طراحی Schema
 
-The whole schema, in one file. The users and refresh tokens are the JWT tutorial's:
+کل Schema در یک فایل قرار دارد. جدول‌های کاربران و Refresh Tokenها همان نسخهٔ آموزش JWT هستند:
 
 ```typescript
 @@filename(src/database/schema)
@@ -230,22 +230,22 @@ export type Task = typeof tasks.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 ```
 
-- **A membership is a row of `project_members`**, keyed by project and user, with the user's role in that project: `admin` or `member`. Roles belong to the membership, not to the user, so Ada can run one project and be a member of another.
-- **The assignee is a member, by a foreign key.** `tasks_assignee_is_member_fk` points `(project_id, assignee_id)` at `project_members`, so PostgreSQL refuses a task assigned to someone outside its project, whatever the code does. When `assignee_id` is null, the key isn't checked, and the task is unassigned.
-- **`created_at` of a task is stored to the millisecond.** The list's page cursor carries it, and a JavaScript `Date` holds milliseconds while PostgreSQL's default is microseconds. A cursor that dropped the microseconds would skip the tasks created within the same millisecond; [Page through the list](/tutorials/project-management-api#page-through-the-list) explains it.
-- **Each way the task list is read has an index**: all of a project's tasks, those with a status, and those of an assignee, each in the order the list pages through them. The reminder job has a partial index of its own, holding only the open tasks that haven't been reminded yet, so it stays small however many tasks are done.
-- **`locks` and its sequence are for `@nestjs/locks`**, which keeps its leases in the application's database. They are the tables of [Keep locks in your database](/reliability/locks#keep-locks-in-your-database).
+- **عضویت، ردیفی از `project_members` است** که با پروژه و کاربر کلیدگذاری شده و نقش کاربر در آن پروژه یعنی `admin` یا `member` را نگه می‌دارد. نقش‌ها به عضویت تعلق دارند، نه به کاربر، بنابراین Ada می‌تواند یک پروژه را مدیریت کند و عضو پروژهٔ دیگری باشد.
+- **یک Foreign Key تضمین می‌کند که مسئول انجام وظیفه عضو پروژه باشد.** قید `tasks_assignee_is_member_fk` زوج `(project_id, assignee_id)` را به `project_members` ارجاع می‌دهد، بنابراین PostgreSQL واگذاری یک وظیفه به فردی خارج از پروژه را رد می‌کند، صرف‌نظر از اینکه کد چه کار می‌کند. وقتی `assignee_id` برابر null باشد، کلید بررسی نمی‌شود و وظیفه بدون مسئول است.
+- **ستون `created_at` هر وظیفه با دقت میلی‌ثانیه ذخیره می‌شود.** Cursor صفحه‌بندی فهرست آن را در خود نگه می‌دارد و دقت `Date` در JavaScript میلی‌ثانیه است، در حالی که دقت پیش‌فرض PostgreSQL میکروثانیه است. اگر یک Cursor میکروثانیه‌ها را حذف کند، وظیفه‌های ساخته‌شده در همان میلی‌ثانیه را جا می‌اندازد؛ بخش [صفحه‌بندی فهرست](/tutorials/project-management-api#صفحهبندی-فهرست) آن را توضیح می‌دهد.
+- **هر روش خواندن فهرست وظیفه‌ها یک Index دارد**: همهٔ وظیفه‌های یک پروژه، وظیفه‌های دارای یک وضعیت مشخص و وظیفه‌های یک مسئول، هر کدام به همان ترتیبی که فهرست آن‌ها را صفحه‌بندی می‌کند. Job یادآوری نیز یک Partial Index اختصاصی دارد که تنها شامل وظیفه‌هایی است که هنوز بازند و برایشان یادآوری ارسال نشده است، بنابراین صرف‌نظر از تعداد وظیفه‌های انجام‌شده کوچک باقی می‌ماند.
+- **جدول `locks` و Sequence آن برای `@nestjs/locks` هستند** که Leaseهای خود را در پایگاه‌دادهٔ برنامه نگه می‌دارد. این‌ها جدول‌های بخش [نگهداری Lockها در پایگاه‌دادهٔ خودتان](/reliability/locks#keep-locks-in-your-database) هستند.
 
-Generate the migration and apply it (see [Migrations](/data/drizzle#migrations)):
+Migration را بسازید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=projects
 $ npx drizzle-kit migrate
 ```
 
-#### Share projects with their members
+#### اشتراک‌گذاری پروژه‌ها با اعضای آن‌ها
 
-Register the modules this tutorial adds in the root module, with the feature modules of the sections that follow:
+Moduleهای جدید این آموزش را همراه با Feature Moduleهای بخش‌های بعدی در Root Module ثبت کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -336,10 +336,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- `AuthorizationModule` comes right after `AuthenticationModule`. Both register a global guard, and authorization's needs the user that authentication sets. Its guard **denies by default**: a route runs only if it declares who may call it, with `@Can()`, `@Can.Anyone()`, or `@Public()`. The JWT tutorial's routes under `/auth` and `/health` are `@Public()` already.
-- `EventEmitterModule` has wildcards on, for the stream's listeners. `ScheduleModule` and `LocksModule` run the reminder job, and `DrizzleLockStore` keeps the job's lease in PostgreSQL. They come up in their own sections below.
+- `AuthorizationModule` بلافاصله پس از `AuthenticationModule` می‌آید. هر دو یک Global Guard ثبت می‌کنند و Guard مربوط به Authorization به کاربری نیاز دارد که Authentication تنظیم می‌کند. این Guard **به‌طور پیش‌فرض دسترسی را رد می‌کند**: یک Route تنها در صورتی اجرا می‌شود که با `@Can()`، `@Can.Anyone()` یا `@Public()` اعلام کند چه کسی مجاز به فراخوانی آن است. Routeهای آموزش JWT زیر `/auth` و `/health` از قبل `@Public()` هستند.
+- قابلیت Wildcard در `EventEmitterModule` برای Listenerهای Stream فعال است. `ScheduleModule` و `LocksModule`، Job یادآوری را اجرا می‌کنند و `DrizzleLockStore`، Lease این Job را در PostgreSQL نگه می‌دارد. این موارد در بخش‌های اختصاصی خود در ادامه بررسی می‌شوند.
 
-`GET /me` is for any signed-in user:
+مسیر `GET /me` برای هر کاربر واردشده است:
 
 ```typescript
 @@filename(src/users/me.controller)
@@ -353,9 +353,9 @@ export class MeController {
 }
 ```
 
-##### Policies on memberships
+##### Policyها روی عضویت‌ها
 
-Who may do what in a project depends on the user's membership of it, so the project policy takes the membership as its record:
+اینکه چه کسی در یک پروژه چه کاری می‌تواند انجام دهد به عضویت کاربر در آن بستگی دارد، بنابراین Policy پروژه عضویت را به‌عنوان Record خود می‌گیرد:
 
 ```typescript
 @@filename(src/projects/project.policy)
@@ -378,7 +378,7 @@ export class ProjectPolicy {
 }
 ```
 
-The abilities take `User`, not `User | null`: every route of this API requires a signed-in user. Services call them, after loading the membership, as the authorization chapter does with [orders record by record](/security/authorization#check-orders-record-by-record). `MembershipsService` loads the user's membership and checks it, for every service that works inside a project:
+Abilityها `User` را می‌گیرند نه `User | null`: هر Route این API به یک کاربر واردشده نیاز دارد. Serviceها آن‌ها را پس از بارگذاری عضویت فراخوانی می‌کنند، همان‌طور که فصل Authorization با [سفارش‌ها Record به Record](/security/authorization#check-orders-record-by-record) انجام می‌دهد. `MembershipsService` عضویت کاربر را برای هر Service فعال در یک پروژه بارگذاری و بررسی می‌کند:
 
 ```typescript
 @@filename(src/projects/memberships.service)
@@ -417,11 +417,11 @@ export class MembershipsService {
 }
 ```
 
-A user who isn't a member of a project gets a 404 for it, the same answer as for a project that doesn't exist; a 403 would confirm that it exists. `can()` resolves to `false` on a denial instead of throwing, so the service throws the 404 itself. Members who aren't allowed something get a 403 from `authorize()`, which [the authorization module turns into a `ForbiddenException`](/security/authorization#tell-guests-from-forbidden-users-and-expose-permissions): they know the project is there, and signing in again won't help.
+کاربری که عضو یک پروژه نیست برای آن پاسخ 404 می‌گیرد، دقیقاً همان پاسخی که برای پروژه‌ای ناموجود داده می‌شود؛ پاسخ 403 وجود آن را تأیید می‌کرد. `can()` در صورت رد شدن به‌جای پرتاب خطا به `false` Resolve می‌شود، بنابراین Service خودش 404 پرتاب می‌کند. اعضایی که مجاز به انجام کاری نیستند از `authorize()` پاسخ 403 می‌گیرند که [Authorization Module آن را به یک `ForbiddenException` تبدیل می‌کند](/security/authorization#tell-guests-from-forbidden-users-and-expose-permissions): آن‌ها می‌دانند پروژه وجود دارد و ورود مجدد کمکی نمی‌کند.
 
-##### Projects and members
+##### پروژه‌ها و اعضا
 
-A project has a name, and a member is added by email, as an admin or a member:
+یک پروژه نام دارد و هر عضو با ایمیل، به‌عنوان Admin یا Member اضافه می‌شود:
 
 ```typescript
 @@filename(src/projects/projects.schemas)
@@ -439,7 +439,7 @@ export const addMemberSchema = z.object({
 export type AddMemberDto = z.infer<typeof addMemberSchema>;
 ```
 
-The service creates projects and lists their members, and checks the project's policy before adding a member:
+Service پروژه‌ها را می‌سازد و اعضای آن‌ها را فهرست می‌کند، و پیش از افزودن عضو Policy پروژه را بررسی می‌کند:
 
 ```typescript
 @@filename(src/projects/projects.service)
@@ -513,11 +513,11 @@ export class ProjectsService {
 }
 ```
 
-- **A project and its first admin are created in one transaction.** A project without a member would be visible to nobody, and nobody could ever add one.
-- **`addMember()` checks `manage` against the caller's own membership**: it loads it with `access()`, which also answers 404 to non-members, then asks the policy whether that membership is an admin's.
-- **Adding someone twice is a 409**, from `onConflictDoNothing()` on the membership's primary key: of two admins adding the same user at once, one adds them and the other learns they're already there. Changing a role isn't in this tutorial, because it brings a rule of its own: a project must always keep an admin.
+- **یک پروژه و نخستین Admin آن در یک Transaction واحد ساخته می‌شوند.** پروژه‌ای بدون عضو برای هیچ‌کس قابل‌مشاهده نبود و هیچ‌کس هرگز نمی‌توانست عضوی به آن اضافه کند.
+- **`addMember()` مجوز `manage` را بر اساس عضویت خود فراخوانی‌کننده بررسی می‌کند**: آن را با `access()` بارگذاری می‌کند که به غیرعضوها نیز 404 پاسخ می‌دهد، سپس از Policy می‌پرسد آیا آن عضویت متعلق به یک Admin است یا نه.
+- **دو بار افزودن یک فرد پاسخ 409 می‌گیرد**، به لطف `onConflictDoNothing()` روی Primary Key عضویت: اگر دو Admin هم‌زمان یک کاربر را اضافه کنند، یکی او را اضافه می‌کند و دیگری متوجه می‌شود که از قبل عضو است. تغییر نقش در این آموزش نیامده است، زیرا مستلزم رعایت قاعدهٔ دیگری است: هر پروژه باید همیشه حداقل یک Admin داشته باشد.
 
-Every route checks permissions in the service, so the controller declares `@Can.Anyone()`. Without it, the authorization guard would deny them all:
+هر Route مجوزها را در Service بررسی می‌کند، بنابراین Controller، `@Can.Anyone()` را اعلام می‌کند. بدون آن، Authorization Guard همهٔ آن‌ها را رد می‌کرد:
 
 ```typescript
 @@filename(src/projects/projects.controller)
@@ -563,7 +563,7 @@ export class ProjectsController {
 }
 ```
 
-The projects module registers the controller, the services and the policy, and exports the memberships for the other modules:
+Projects Module وظیفهٔ ثبت Controller، Serviceها و Policy را دارد و Service عضویت‌ها را برای سایر Moduleها Export می‌کند:
 
 ```typescript
 @@filename(src/projects/projects.module)
@@ -583,11 +583,11 @@ import { ProjectsService } from './projects.service.js';
 export class ProjectsModule {}
 ```
 
-`ProjectsModule` exports `MembershipsService`, for the tasks, comments and the stream.
+`ProjectsModule`، `MembershipsService` را برای وظیفه‌ها، نظرها و Stream Export می‌کند.
 
-#### Add tasks
+#### افزودن وظیفه‌ها
 
-The request schemas:
+Schemaهای Request:
 
 ```typescript
 @@filename(src/tasks/tasks.schemas)
@@ -659,14 +659,14 @@ export const listTasksQuerySchema = z.object({
 export type ListTasksQuery = z.infer<typeof listTasksQuerySchema>;
 ```
 
-- **`assigneeId` and `dueAt` take `null` in an update**, which unassigns the task or clears its due date. The other fields aren't nullable: a `null` title is a 400.
-- **The update schema is strict.** `z.strictObject()` refuses keys it doesn't know, so a `PATCH` with a `status` is a 400 that names the key, rather than a 200 that quietly ignored it. Status changes have their own endpoint.
-- **Instants carry their offset.** `z.iso.datetime()` with the `offset` option accepts `2026-12-01T17:00:00+01:00` and `2026-12-01T16:00:00Z`, and refuses a date without a time, whose time zone would be a guess.
-- **The cursor is opaque to the client**, a base64url string, and validated like any other input: one that doesn't decode to a timestamp and an id is a 400.
+- **`assigneeId` و `dueAt` در به‌روزرسانی مقدار `null` می‌پذیرند** که مسئول وظیفه یا تاریخ سررسید آن را پاک می‌کند. سایر Fieldها Nullable نیستند: عنوان `null` پاسخ 400 می‌گیرد.
+- **Schema به‌روزرسانی سخت‌گیرانه است.** `z.strictObject()` کلیدهای ناشناس را رد می‌کند، بنابراین یک `PATCH` همراه با `status` به‌جای پاسخ 200 که بدون خطا آن را نادیده بگیرد، پاسخ 400 همراه با نام کلید می‌دهد. تغییرات وضعیت Endpoint اختصاصی خود را دارند.
+- **لحظه‌های زمانی Offset خود را همراه دارند.** `z.iso.datetime()` با گزینهٔ `offset` مقادیر `2026-12-01T17:00:00+01:00` و `2026-12-01T16:00:00Z` را می‌پذیرد و تاریخ بدون ساعت را که منطقهٔ زمانی آن حدسی خواهد بود رد می‌کند.
+- **ساختار داخلی Cursor از دید Client پنهان است**. Cursor رشته‌ای با کدگذاری base64url است و مانند هر ورودی دیگری اعتبارسنجی می‌شود. اگر با Decode کردن آن یک Timestamp و یک شناسه به دست نیاید، API پاسخ 400 می‌دهد.
 
-##### Who may change a task
+##### چه کسی می‌تواند یک وظیفه را تغییر دهد
 
-Any member adds tasks and comments. Changing a task is for its assignee and the project's admins, which depends on the task and on the user's membership of its project, so the ability takes both:
+هر عضوی می‌تواند وظیفه و نظر اضافه کند. فقط مسئول وظیفه و Adminهای پروژه می‌توانند آن وظیفه را تغییر دهند. بررسی این مجوز هم به وظیفه و هم به عضویت کاربر در پروژه بستگی دارد، بنابراین Ability هر دو را می‌گیرد:
 
 ```typescript
 @@filename(src/tasks/task.policy)
@@ -686,7 +686,7 @@ export class TaskPolicy {
 }
 ```
 
-The service loads each task together with the user's membership of its project, in one query, and checks the policies against what it loaded:
+Service هر وظیفه را همراه با عضویت کاربر در پروژهٔ آن در یک Query واحد بارگذاری می‌کند و Policyها را بر اساس آنچه بارگذاری کرده بررسی می‌کند:
 
 ```typescript
 @@filename(src/tasks/tasks.service)
@@ -824,30 +824,30 @@ function assigneeNotMember(error: unknown): never {
 }
 ```
 
-- **`load()` is one query**: the task, left-joined with the caller's row of `project_members`. A missing task and a task in someone else's project are the same 404.
-- **The emitter is called after the write has returned**, so nothing announces a change the database refused. The stream that listens comes in [its own section](/tutorials/project-management-api#stream-changes-with-server-sent-events).
-- **An assignee outside the project is a 400.** The foreign key refuses the write, and `assigneeNotMember()` turns that one constraint's violation into a `BadRequestException`. Drizzle wraps the driver's error, so the constraint's name is on its `cause`. Any other database error still reaches the client as a 500, as it should.
-- **A new due date clears `reminded_at`**, so the assignee is reminded of the new date too.
+- **`load()` یک Query واحد است**: وظیفه‌ای که با ردیف فراخوانی‌کننده در `project_members` به‌صورت Left Join ترکیب شده است. هم برای وظیفه‌ای که وجود ندارد و هم برای وظیفه‌ای در پروژه‌ای که کاربر عضوش نیست، پاسخ 404 برمی‌گردد.
+- **Emitter پس از اتمام عملیات نوشتن فراخوانی می‌شود** تا هیچ چیز تغییری را که پایگاه‌داده رد کرده اعلام نکند. Stream شنونده در [بخش اختصاصی خودش](/tutorials/project-management-api#stream-changes-with-server-sent-events) می‌آید.
+- **واگذاری وظیفه به فردی خارج از پروژه باعث می‌شود API پاسخ 400 بدهد.** Foreign Key نوشتن را رد می‌کند و `assigneeNotMember()` نقض همان یک قید را به یک `BadRequestException` تبدیل می‌کند. Drizzle خطای Driver را Wrap می‌کند، بنابراین نام قید روی `cause` آن قرار دارد. هر خطای دیگر پایگاه‌داده همچنان همان‌طور که باید با 500 به Client می‌رسد.
+- **تاریخ سررسید جدید، `reminded_at` را پاک می‌کند** تا تاریخ جدید نیز به مسئول یادآوری شود.
 
-##### Move a task without losing a change
+##### جابه‌جایی وظیفه بدون از دست دادن تغییر
 
-Two people look at the same board. Bob drags a task from `todo` to `in_progress` and, at the same moment, Ada drags it from `todo` to `done`. With an `UPDATE` that only sets the status, both requests succeed, the last one wins, and one of them is looking at a board that is wrong without knowing it.
+دو نفر به یک بورد واحد نگاه می‌کنند. Bob وظیفه‌ای را از `todo` به `in_progress` می‌کشد و در همان لحظه، Ada آن را از `todo` به `done` می‌کشد. اگر دستور `UPDATE` تنها وضعیت را تنظیم کند، هر دو Request موفق می‌شوند، آخرین تغییر باقی می‌ماند و یکی از دو نفر بی‌آنکه بداند، وضعیت نادرست را روی بورد می‌بیند.
 
-So the client says which status it moves the task **from**: the one it showed the user. `move()` makes that the condition of its `UPDATE`, and when the task has left that status in the meantime, the statement changes nothing and the client gets a 409, which tells it to reload the task and let the user decide again. The status is checked in the statement that writes, not in the policy's earlier read: PostgreSQL locks the row for the update, so of ten moves from `todo` at once, exactly one finds the task still in `todo`. The [test](/tutorials/project-management-api#test-it) at the end runs those ten.
+بنابراین Client مشخص می‌کند وظیفه را **از** کدام وضعیت جابه‌جا می‌کند: همان وضعیتی که به کاربر نشان داده است. `move()` آن را شرط `UPDATE` خود قرار می‌دهد و وقتی وظیفه در این میان از آن وضعیت خارج شده باشد، دستور چیزی را تغییر نمی‌دهد و Client پاسخ 409 می‌گیرد که به آن می‌گوید وظیفه را دوباره بارگذاری کند و تصمیم را دوباره به کاربر بسپارد. وضعیت در همان دستور به‌روزرسانی بررسی می‌شود، نه هنگام خواندن داده‌ها در مرحلهٔ قبلی برای بررسی Policy: PostgreSQL ردیف را برای به‌روزرسانی Lock می‌کند، بنابراین از میان ده جابه‌جایی هم‌زمان از `todo`، دقیقاً یکی وظیفه را همچنان در `todo` پیدا می‌کند. [Test](/tutorials/project-management-api#test-it) پایان این آموزش همین ده مورد را اجرا می‌کند.
 
-##### Page through the list
+##### صفحه‌بندی فهرست
 
-`list()` reads a page of a project's tasks, newest first, with any of the filters. It pages with a **cursor** rather than an offset. With `offset=20`, a task created while the user reads the first page shifts every task down by one, so the second page repeats one; and PostgreSQL has to read and discard every row before the offset, so deep pages get slower. A cursor names the last task of the page instead, by its `created_at` and its id, and the next page is the tasks that sort after it:
+`list()` یک صفحه از وظیفه‌های یک پروژه را، از جدیدترین به قدیمی‌ترین، با هر یک از فیلترها می‌خواند. این متد به‌جای Offset با **Cursor** صفحه‌بندی می‌کند. با `offset=20`، وظیفه‌ای که هنگام خواندن صفحهٔ اول ساخته شود هر وظیفه را یکی پایین می‌برد، بنابراین صفحهٔ دوم یکی را تکرار می‌کند؛ همچنین PostgreSQL باید هر ردیف پیش از Offset را بخواند و دور بریزد، پس صفحات عمیق‌تر کندتر می‌شوند. در عوض Cursor آخرین وظیفهٔ صفحه را با `created_at` و شناسهٔ آن مشخص می‌کند و صفحهٔ بعدی شامل وظیفه‌هایی است که در ترتیب مرتب‌سازی پس از آن قرار می‌گیرند:
 
 ```sql
 (created_at, id) < ($1, $2)  -- ORDER BY created_at DESC, id DESC
 ```
 
-The id is in the cursor because `created_at` alone isn't unique: tasks inserted by one statement share it. And the cursor's `created_at` must be exactly the stored one, which is why the column is stored to the millisecond. With PostgreSQL's default precision, a task created at `21:54:53.387412` would get a cursor of `21:54:53.387`, and the tasks of that millisecond that sort after it would never appear on a page.
+شناسه در Cursor قرار دارد زیرا `created_at` به‌تنهایی یکتا نیست: وظیفه‌های درج‌شده با یک دستور واحد مقدار یکسانی دارند. همچنین `created_at` در Cursor باید دقیقاً همان مقدار ذخیره‌شده باشد، به همین دلیل ستون با دقت میلی‌ثانیه ذخیره می‌شود. با دقت پیش‌فرض PostgreSQL، وظیفه‌ای که در `21:54:53.387412` ساخته شده Cursor `21:54:53.387` می‌گرفت و وظیفه‌های آن میلی‌ثانیه که پس از آن مرتب می‌شدند هرگز در هیچ صفحه‌ای ظاهر نمی‌شدند.
 
-The query's `WHERE` and `ORDER BY` match an index, so PostgreSQL reads one page of index entries however deep the page is, with the cursor in the index condition. With 100,000 tasks in 50 projects, `EXPLAIN` shows each list reading its own index, backward: `tasks_project_id_status_created_at_idx` for a board's `todo` column, `tasks_project_id_assignee_id_created_at_idx` for an assignee's tasks, and `tasks_project_id_created_at_idx` for a later page of the whole list. The reminder job's scan uses `tasks_due_at_unreminded_idx`.
+بندهای `WHERE` و `ORDER BY` این Query با یک Index تطابق دارند، بنابراین PostgreSQL صرف‌نظر از عمق صفحه، با قرار گرفتن Cursor در شرط Index، تنها یک صفحه از مدخل‌های Index را می‌خواند. با 100,000 وظیفه در 50 پروژه، `EXPLAIN` نشان می‌دهد هر فهرست Index اختصاصی خود را به‌صورت معکوس می‌خواند: `tasks_project_id_status_created_at_idx` برای ستون `todo` در بورد، `tasks_project_id_assignee_id_created_at_idx` برای وظیفه‌های یک مسئول، و `tasks_project_id_created_at_idx` برای صفحهٔ بعدی کل فهرست. اسکن Job یادآوری از `tasks_due_at_unreminded_idx` استفاده می‌کند.
 
-`dueBefore` filters the rows each index returns, rather than having an index of its own: it narrows a list, but a list sorted by due date would need a cursor on a column that can be null. A list that pages by due date is the same technique with `(due_at, id)`, and an index to match.
+`dueBefore` به‌جای اینکه Index اختصاصی خودش را داشته باشد، ردیف‌های برگردانده‌شده توسط هر Index را فیلتر می‌کند: این فیلتر فهرست را محدود می‌کند، اما فهرستی که بر اساس تاریخ سررسید مرتب شود به Cursor روی ستونی نیاز دارد که می‌تواند null باشد. فهرستی که بر اساس تاریخ سررسید صفحه‌بندی شود از همان تکنیک با `(due_at, id)` و یک Index منطبق استفاده می‌کند.
 
 ```typescript
 @@filename(src/tasks/tasks.controller)
@@ -912,11 +912,11 @@ export class TasksController {
 }
 ```
 
-`POST /tasks/:id/status` changes an existing task, so it answers 200 rather than 201.
+مسیر `POST /tasks/:id/status` یک وظیفهٔ موجود را تغییر می‌دهد، بنابراین به‌جای 201 پاسخ 200 می‌دهد.
 
-#### Comment on tasks
+#### ثبت نظر روی وظیفه‌ها
 
-Only its author edits a comment. The record is enough for that, so the ability takes just the comment:
+یک نظر را تنها نویسندهٔ آن ویرایش می‌کند. خود Record برای این کار کافی است، بنابراین Ability تنها نظر را می‌گیرد:
 
 ```typescript
 @@filename(src/tasks/comment.policy)
@@ -933,7 +933,7 @@ export class CommentPolicy {
 }
 ```
 
-Its body schema, `commentSchema`, is in `tasks.schemas.ts` above. The service:
+Schema بدنهٔ آن یعنی `commentSchema` در `tasks.schemas.ts` در بالا قرار دارد. Service:
 
 ```typescript
 @@filename(src/tasks/comments.service)
@@ -1006,7 +1006,7 @@ export class CommentsService {
 }
 ```
 
-The order of the checks in `update()` decides the status code: someone outside the project gets a 404, as for every record of a project, and a member who isn't the author gets a 403. The author is in the `UPDATE`'s `WHERE` clause too, so the statement can't change someone else's comment whatever happened before it.
+ترتیب بررسی‌ها در `update()` مقدار Status Code را تعیین می‌کند: فردی که عضو پروژه نیست، در اینجا هم مانند درخواست سایر Recordهای پروژه پاسخ 404 می‌گیرد و عضوی که نویسنده نباشد پاسخ 403. نویسنده در بند `WHERE` دستور `UPDATE` نیز قرار دارد تا دستور نتواند نظر فرد دیگری را تغییر دهد، صرف‌نظر از آنچه پیش از آن رخ داده است.
 
 ```typescript
 @@filename(src/tasks/comments.controller)
@@ -1042,7 +1042,7 @@ export class CommentsController {
 }
 ```
 
-`TasksModule` registers the tasks, the comments, their policies, and the reminder job of a later section:
+`TasksModule` وظیفه‌ها، نظرها، Policyهای آن‌ها و Job یادآوری یکی از بخش‌های بعدی را ثبت می‌کند:
 
 ```typescript
 @@filename(src/tasks/tasks.module)
@@ -1064,11 +1064,11 @@ import { TasksService } from './tasks.service.js';
 export class TasksModule {}
 ```
 
-#### Stream changes with server-sent events
+#### Stream کردن تغییرات با Server-Sent Events
 
-A board that doesn't update itself shows changes only on a reload. [Server-Sent Events](/http/server-sent-events) push them: the browser keeps one HTTP response open, and the server writes an event to it for every change. The services already emit an event for each change through `EventEmitter2`; the stream listens to them.
+بوردی که خودش را به‌روزرسانی نکند، تغییرات را تنها با بارگذاری مجدد صفحه نشان می‌دهد. [Server-Sent Events](/http/server-sent-events) آن‌ها را ارسال می‌کنند: مرورگر یک HTTP Response را باز نگه می‌دارد و Server برای هر تغییر یک Event در آن می‌نویسد. Serviceها از قبل برای هر تغییر از طریق `EventEmitter2` یک Event Emit می‌کنند؛ Stream به آن‌ها گوش می‌دهد.
 
-An event says what changed, in which project, and carries the record as the database returned it:
+یک Event می‌گوید چه چیزی در کدام پروژه تغییر کرده و Record را همان‌گونه که پایگاه‌داده برگردانده همراه دارد:
 
 ```typescript
 @@filename(src/activity/project-activity)
@@ -1080,7 +1080,7 @@ export type ProjectActivity =
   | { type: 'comment.created' | 'comment.updated'; projectId: string; data: Comment };
 ```
 
-The activity service listens for those events, and gives each project's stream only its own:
+Activity Service به آن Eventها گوش می‌دهد و به Stream هر پروژه تنها Eventهای خودش را می‌دهد:
 
 ```typescript
 @@filename(src/activity/activity.service)
@@ -1120,12 +1120,12 @@ export class ActivityService {
 }
 ```
 
-- **There's one listener for the whole application.** `@OnEvent()` registers `onTask()` and `onComment()` once, at startup, and they push every event into a `Subject`; each open stream subscribes to it and keeps its own project's events. Adding a listener to the emitter for each connection instead would pass `maxListeners`, ten by default, with the eleventh browser tab, and EventEmitter2 would warn about a memory leak.
-- **`type` becomes the event's name**, so a browser listens with `addEventListener('task.updated', ...)`, and `data` is sent as JSON (see [Usage](/http/server-sent-events#usage)).
-- **The first message is a comment, `: connected`.** It tells the client, and the test at the end, that the stream is subscribed: changes from that moment on reach it. Comments are ignored by `EventSource`.
-- **A comment every 20 seconds keeps the connection open** through proxies that close a silent response. When the client goes away, Nest unsubscribes from the `Observable`, which stops the interval and the subscription to the `Subject` ([Client disconnection](/http/server-sent-events#client-disconnection)).
+- **برای کل برنامه تنها یک Listener وجود دارد.** `@OnEvent()` متد‌های `onTask()` و `onComment()` را یک بار هنگام راه‌اندازی ثبت می‌کند و آن‌ها هر Event را به یک `Subject` می‌فرستند؛ هر Stream باز در آن Subscribe می‌شود و تنها Eventهای پروژهٔ خودش را نگه می‌دارد. در عوض، افزودن یک Listener به Emitter به ازای هر اتصال، با باز شدن یازدهمین تب مرورگر از `maxListeners` (به‌طور پیش‌فرض ده) عبور می‌کرد و EventEmitter2 دربارهٔ نشت حافظه هشدار می‌داد.
+- **`type` به نام Event تبدیل می‌شود**، بنابراین مرورگر با `addEventListener('task.updated', ...)` گوش می‌دهد و `data` به‌صورت JSON ارسال می‌شود (بخش [کاربرد](/http/server-sent-events#usage) را ببینید).
+- **نخستین پیام یک Comment یعنی `: connected` است.** این پیام به Client و به Test پایان آموزش می‌گوید که Stream Subscribe شده است: تغییرات از آن لحظه به بعد به آن می‌رسند. Commentها توسط `EventSource` نادیده گرفته می‌شوند.
+- **ارسال یک Comment هر 20 ثانیه اتصال را باز نگه می‌دارد**، حتی اگر Proxy در صورت دریافت نکردن داده، Response را ببندد. وقتی Client اتصال را قطع کند، Nest از `Observable` Unsubscribe می‌کند که هم ارسال دوره‌ای Commentها را متوقف می‌کند و هم اشتراک در `Subject` را لغو می‌کند ([قطع اتصال Client](/http/server-sent-events#قطع-اتصال-client)).
 
-The stream is for members of the project only. The obvious place for that check is the handler, as in the other controllers, but an `@Sse()` route sends its headers as soon as the handler is called: when an async handler then throws a `NotFoundException`, the client gets a `200` and a stream whose only event is `event: error` with `data: Project not found`. A guard runs before that, so its exception is a real 404:
+Stream تنها برای اعضای پروژه است. جای سرراست برای این بررسی مانند سایر Controllerها درون Handler است، اما یک Route با `@Sse()` به‌محض فراخوانی Handler، Headerهای خود را ارسال می‌کند: وقتی یک Async Handler پس از آن یک `NotFoundException` پرتاب کند، Client پاسخ `200` و یک Stream می‌گیرد که تنها Event آن `event: error` با `data: Project not found` است. یک Guard پیش از آن اجرا می‌شود، بنابراین Exception آن یک 404 واقعی است:
 
 ```typescript
 @@filename(src/activity/project-member.guard)
@@ -1155,7 +1155,7 @@ export class ProjectMemberGuard implements CanActivate {
 }
 ```
 
-The controller puts that guard in front of the stream:
+Controller این Guard را پیش از Stream قرار می‌دهد:
 
 ```typescript
 @@filename(src/activity/activity.controller)
@@ -1179,7 +1179,7 @@ export class ActivityController {
 }
 ```
 
-The activity module registers the controller and the service, and imports the projects module for the guard's membership check:
+Activity Module وظیفهٔ ثبت Controller و Service را دارد و Projects Module را Import می‌کند تا Guard بتواند عضویت کاربر را بررسی کند:
 
 ```typescript
 @@filename(src/activity/activity.module)
@@ -1196,21 +1196,21 @@ import { ActivityService } from './activity.service.js';
 export class ActivityModule {}
 ```
 
-`ProjectMemberGuard` runs after the global guards, so the user is signed in by then, and it reuses `MembershipsService.access()`, so the stream and the rest of the API answer non-members alike. The handler itself only returns the `Observable`.
+`ProjectMemberGuard` پس از Global Guardها اجرا می‌شود، بنابراین کاربر تا آن زمان وارد شده است. این Guard از `MembershipsService.access()` استفادهٔ مجدد می‌کند تا Stream و بقیهٔ API پاسخ یکسانی به غیرعضوها بدهند. خود Handler تنها `Observable` را برمی‌گرداند.
 
-> info **Hint** The browser's `EventSource` can't send an `Authorization` header, and this API takes its access tokens from that header. In the browser, read the stream with `fetch()`, which sends the header and returns the body as a stream, as the test at the end does, or with a library that wraps it.
+> info **نکته** `EventSource` مرورگر نمی‌تواند Header `Authorization` ارسال کند و این API Access Tokenهای خود را از آن Header می‌گیرد. در مرورگر، Stream را با `fetch()` بخوانید که Header را می‌فرستد و بدنه را به‌صورت Stream برمی‌گرداند (همان‌طور که Test پایان آموزش انجام می‌دهد)، یا از کتابخانه‌ای استفاده کنید که آن را Wrap می‌کند.
 
-#### Remind assignees before tasks are due
+#### یادآوری به مسئولان پیش از سررسید وظیفه‌ها
 
-Once a minute, a job reminds the assignee of every open task due within a day. [`@nestjs/schedule`](/application/task-scheduling) runs it, and with more than one instance of the API, it runs on every instance: [`@OnOneInstance()`](/application/task-scheduling#running-on-several-instances) from `@nestjs/locks` keeps it on one. The instances agree on which one through a lock store they share, and the package defines the store's contract and leaves the store to the application. Take `DrizzleLockStore` from [Keep locks in your database](/reliability/locks#keep-locks-in-your-database), the Drizzle version, and save it as `src/database/drizzle-lock.store.ts`. It works on the `locks` table and sequence of the schema above. Make one change: the chapter's application has a `Database` type of its own, from `./drizzle.js`, so import `NodePgDatabase` from `drizzle-orm/node-postgres` in its place, and type the constructor's `db` parameter with it.
+یک بار در دقیقه، یک Job به مسئول هر وظیفهٔ باز که ظرف یک روز آینده سررسید دارد یادآوری می‌کند. [`@nestjs/schedule`](/application/task-scheduling) آن را اجرا می‌کند و با بیش از یک Instance از API، روی هر Instance اجرا می‌شود: [`@OnOneInstance()`](/application/task-scheduling#running-on-several-instances) از `@nestjs/locks` آن را روی یک Instance نگه می‌دارد. Instanceها از طریق یک Lock Store مشترک توافق می‌کنند کدام یک Job را اجرا کند، و این پکیج قرارداد Store را تعریف می‌کند و پیاده‌سازی Store را به برنامه می‌سپارد. `DrizzleLockStore` نسخهٔ Drizzle را از بخش [نگهداری Lockها در پایگاه‌دادهٔ خودتان](/reliability/locks#keep-locks-in-your-database) بردارید و با نام `src/database/drizzle-lock.store.ts` ذخیره کنید. این Store روی جدول `locks` و Sequence موجود در Schema بالا کار می‌کند. یک تغییر بدهید: برنامهٔ آن فصل یک Type `Database` اختصاصی از `./drizzle.js` دارد، بنابراین به‌جای آن `NodePgDatabase` را از `drizzle-orm/node-postgres` Import کنید و Type مربوط به Parameter `db` در Constructor را با آن مشخص کنید.
 
-Each of the store's methods is one conditional statement, so of any number of instances racing for a lock, exactly one gets it; the chapter explains each. The store registers itself from its constructor, and `AppModule` lists it as a provider. At startup, the locks module logs the store it uses:
+هر یک از متد‌های Store یک دستور شرطی است، بنابراین از میان هر تعداد Instance رقیب برای یک Lock، دقیقاً یکی آن را می‌گیرد؛ آن فصل هر یک را توضیح می‌دهد. Store خودش را در Constructor ثبت می‌کند و `AppModule` آن را به‌عنوان یک Provider فهرست می‌کند. هنگام راه‌اندازی، Locks Module نام Store مورد استفادهٔ خود را Log می‌کند:
 
 ```bash
 LOG [LocksModule] LocksStorage: DrizzleLockStore
 ```
 
-The job:
+Job:
 
 ```typescript
 @@filename(src/tasks/reminders.job)
@@ -1255,22 +1255,22 @@ export class RemindersJob {
 }
 ```
 
-- **The job claims the tasks in the statement that finds them.** `UPDATE ... SET reminded_at = now() WHERE reminded_at IS NULL ... RETURNING` both selects the due tasks and marks them, so of two runs that overlap, each task is returned to one of them. A `SELECT` followed by an `UPDATE` would hand the same tasks to both, and the test at the end shows it: three overlapping runs of that version sent three reminders for one task.
-- **`@OnOneInstance()` keeps the scan on one instance.** The first instance whose scheduler fires the job takes its lease, and the others skip their ticks. When that instance stops, another one takes the job over at its next tick (see [Run each job on one instance](/reliability/locks#run-each-job-on-one-instance)). The claim makes duplicates impossible on its own; the lease saves the other instances the work, and keeps the job's runs, and its logs, in one place.
-- **A reminder is claimed before it's sent.** If sending fails, that reminder is lost rather than sent twice. For email, send it with [`@nestjs/mail`](/application/mail), from a [queue](/application/queues) that retries.
-- **Missed ticks catch up by themselves.** The job takes everything that is due, not "the last minute's" tasks, so a tick that didn't run is covered by the next one.
+- **Job وظیفه‌ها را در همان دستوری Claim می‌کند که آن‌ها را پیدا می‌کند.** دستور `UPDATE ... SET reminded_at = now() WHERE reminded_at IS NULL ... RETURNING` هم وظیفه‌هایی را که زمان یادآوری آن‌ها رسیده است، انتخاب می‌کند و هم آن‌ها را علامت می‌زند، بنابراین از میان دو اجرای هم‌پوشان، هر وظیفه تنها به یکی از آن‌ها برگردانده می‌شود. یک `SELECT` و به دنبال آن `UPDATE` همان وظیفه‌ها را به هر دو می‌داد، و Test پایان آموزش آن را نشان می‌دهد: سه اجرای هم‌پوشان از آن نسخه سه یادآوری برای یک وظیفه ارسال کردند.
+- **`@OnOneInstance()` اسکن را روی یک Instance نگه می‌دارد.** نخستین مورد از Instanceها که Scheduler آن Job را اجرا کند، Lease آن را می‌گیرد و بقیه از Tickهای خود صرف‌نظر می‌کنند. وقتی آن Instance متوقف شود، Instance دیگری در Tick بعدی کار را تحویل می‌گیرد (بخش [اجرای هر Job روی یک Instance](/reliability/locks#run-each-job-on-one-instance) را ببینید). خود Claim به‌تنهایی تکرار را ناممکن می‌کند؛ Lease سایر Instanceها را از انجام کار بی‌نیاز می‌کند و اجراها و Logهای Job را در یک جا نگه می‌دارد.
+- **یک یادآوری پیش از ارسال Claim می‌شود.** اگر ارسال با خطا مواجه شود، آن یادآوری به‌جای ارسال دو بار از دست می‌رود. برای ایمیل، آن را با [`@nestjs/mail`](/application/mail) و از یک [Queue](/application/queues) با تلاش مجدد ارسال کنید.
+- **Tickهای ازدست‌رفته خودبه‌خود جبران می‌شوند.** Job همهٔ وظیفه‌هایی را که زمان یادآوری آن‌ها رسیده است برمی‌دارد، نه فقط وظیفه‌های «دقیقهٔ گذشته» را، بنابراین یک Tick اجرانشده توسط Tick بعدی پوشش داده می‌شود.
 
-The [last step of Try it](/tutorials/project-management-api#try-it) shows a reminder going out.
+[آخرین گام بخش امتحان کنید](/tutorials/project-management-api#try-it) ارسال شدن یک یادآوری را نشان می‌دهد.
 
-#### Try it
+#### امتحان کنید
 
-Start the application:
+برنامه را اجرا کنید:
 
 ```bash
 $ npm run start:dev
 ```
 
-Sign up Ada, Bob and Eve, as in the JWT tutorial, and keep their access tokens in variables (tokens and long bodies are shortened here and below):
+Ada، Bob و Eve را مانند آموزش JWT ثبت‌نام کنید و Access Tokenهای آن‌ها را در متغیرها نگه دارید (Tokenها و بدنه‌های طولانی اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -1280,7 +1280,7 @@ $ BOB="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 $ EVE="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 ```
 
-Ada creates a project, and is its admin. Eve, who isn't in it, gets a 404 for it. Ada adds Bob, who can see the members but can't add anyone himself:
+Ada پروژه‌ای می‌سازد و Admin آن است. Eve، که عضو آن نیست، برایش 404 می‌گیرد. Ada، Bob را اضافه می‌کند که می‌تواند اعضا را ببیند اما خودش نمی‌تواند کسی را اضافه کند:
 
 ```bash
 $ curl localhost:3000/projects -H "$ADA" --json '{"name":"Website relaunch"}'
@@ -1298,7 +1298,7 @@ $ curl localhost:3000/projects/$PROJECT/members -H "$BOB"
 [{"userId":"8290d579-c516-4f78-9688-7bae25ba082c","email":"ada@example.com","role":"admin"},{"userId":"c1ffc2db-5cf3-4835-b05a-1e0daf80903b","email":"bob@example.com","role":"member"}]
 ```
 
-A task can't be assigned to Eve, who isn't a member. Ada assigns it to Bob instead, and Bob adds one of his own:
+وظیفه نمی‌تواند به Eve، که عضو نیست، واگذار شود. Ada به‌جای آن وظیفه را به Bob واگذار می‌کند و خود Bob هم یک وظیفهٔ جدید اضافه می‌کند:
 
 ```bash
 $ curl localhost:3000/projects/$PROJECT/tasks -H "$ADA" --json '{"title":"Write the launch post","assigneeId":"8e73d73c-58e6-419a-a717-c77d845a6b9c"}'
@@ -1309,7 +1309,7 @@ $ curl localhost:3000/projects/$PROJECT/tasks -H "$BOB" --json '{"title":"Fix th
 {"id":"a77318f3-3f27-4bb0-bc4b-fe8c0c12057b",...,"title":"Fix the footer links","description":"","status":"todo","assigneeId":null,...}
 ```
 
-Bob created the second task, but nobody is assigned to it and Bob isn't an admin, so he can't change it. And the status isn't a field of the update:
+Bob وظیفهٔ دوم را ساخته است، اما کسی مسئول آن نیست و Bob Admin نیست، بنابراین نمی‌تواند آن را تغییر دهد. وضعیت نیز جزو Fieldهای به‌روزرسانی نیست:
 
 ```bash
 $ curl -i -X PATCH localhost:3000/tasks/a77318f3-3f27-4bb0-bc4b-fe8c0c12057b -H "$BOB" --json '{"title":"Fix footer links"}'
@@ -1319,7 +1319,7 @@ $ curl -X PATCH localhost:3000/tasks/b9690f26-f034-4985-b635-2bd112d5b132 -H "$B
 {"message":["Unrecognized key: \"status\""],"error":"Bad Request","statusCode":400}
 ```
 
-Bob starts his task. Ada, whose board still showed it in `todo`, tries to close it from there, and is told to look again:
+Bob وظیفه‌اش را شروع می‌کند. Ada، که بوردش همچنان آن را در `todo` نشان می‌داد، تلاش می‌کند آن را از همان وضعیت ببندد و به او گفته می‌شود دوباره نگاه کند:
 
 ```bash
 $ curl -X POST localhost:3000/tasks/b9690f26-f034-4985-b635-2bd112d5b132/status -H "$BOB" --json '{"from":"todo","to":"in_progress"}'
@@ -1328,7 +1328,7 @@ $ curl -X POST localhost:3000/tasks/b9690f26-f034-4985-b635-2bd112d5b132/status 
 {"message":"Task is no longer todo","error":"Conflict","statusCode":409}
 ```
 
-The list, filtered, then a page at a time:
+فهرست، فیلترشده و سپس صفحه به صفحه:
 
 ```bash
 $ curl "localhost:3000/projects/$PROJECT/tasks?status=in_progress&assigneeId=c1ffc2db-5cf3-4835-b05a-1e0daf80903b" -H "$ADA"
@@ -1341,7 +1341,7 @@ $ curl "localhost:3000/projects/$PROJECT/tasks?dueBefore=2026-12-24&after=abc" -
 {"message":["dueBefore: Invalid ISO datetime","after: Invalid cursor"],"error":"Bad Request","statusCode":400}
 ```
 
-Bob comments. Ada is an admin, and still can't edit his comment:
+Bob نظر می‌گذارد. Ada Admin است، اما همچنان نمی‌تواند نظر او را ویرایش کند:
 
 ```bash
 $ curl localhost:3000/tasks/b9690f26-f034-4985-b635-2bd112d5b132/comments -H "$BOB" --json '{"body":"First draft is in the doc."}'
@@ -1350,7 +1350,7 @@ $ curl -X PATCH localhost:3000/comments/022d3d18-54e4-41ec-936e-8ab377731af8 -H 
 {"message":"Forbidden","statusCode":403}
 ```
 
-The stream answers Eve with a plain 404, and a request without a token with a 401, before any stream starts. Ada opens it (`-N` turns off curl's buffering), and in another terminal Bob closes his task and comments on it:
+پیش از آغاز هر Stream، به Eve یک 404 ساده و به Request بدون Token یک 401 پاسخ داده می‌شود. Ada آن را باز می‌کند (`-N` قابلیت Buffering در curl را خاموش می‌کند) و در Terminal دیگر Bob وظیفه‌اش را می‌بندد و روی آن نظر می‌گذارد:
 
 ```bash
 $ curl -i localhost:3000/projects/$PROJECT/events -H "$EVE"
@@ -1369,7 +1369,7 @@ id: 2
 data: {"id":"8970ada9-2ce4-4a7f-9144-e12069fbd9a0","taskId":"b9690f26-...","authorId":"c1ffc2db-...","body":"Published.",...}
 ```
 
-Any member reads a task's comments, oldest first, and Eve gets a 404 for them:
+هر عضوی نظرهای یک وظیفه را از قدیمی‌ترین به جدیدترین می‌خواند و Eve برای آن‌ها 404 می‌گیرد:
 
 ```bash
 $ curl localhost:3000/tasks/b9690f26-f034-4985-b635-2bd112d5b132/comments -H "$BOB"
@@ -1379,23 +1379,23 @@ HTTP/1.1 404 Not Found
 {"message":"Task not found","error":"Not Found","statusCode":404}
 ```
 
-Last, a task due within a day. At the first tick after startup, the instance takes the job's lease, and at the first tick after the task exists, the job reminds Bob, once:
+در آخر، وظیفه‌ای با سررسید ظرف یک روز آینده. در نخستین Tick پس از راه‌اندازی، Instance، Lease مربوط به Job را می‌گیرد و در نخستین Tick پس از ایجاد وظیفه، Job یک بار به Bob یادآوری می‌کند:
 
 ```bash
 $ curl localhost:3000/projects/$PROJECT/tasks -H "$ADA" --json '{"title":"Send the newsletter","assigneeId":"c1ffc2db-5cf3-4835-b05a-1e0daf80903b","dueAt":"2026-11-20T01:00:00Z"}'
 {"id":"e0b29e6d-cc14-4251-a64e-61fbe530e072",...,"title":"Send the newsletter",...,"dueAt":"2026-11-20T01:00:00.000Z","remindedAt":null,...}
 ```
 
-The log shows the lease being taken, and the reminder:
+Log گرفته شدن Lease و یادآوری را نشان می‌دهد:
 
 ```bash
 LOG [Locks] RemindersJob.sendReminders runs on this instance (lease "tasks:due-reminders:owner", fencing token 1)
 LOG [RemindersJob] Reminder to bob@example.com: "Send the newsletter" is due 2026-11-20T01:00:00.000Z
 ```
 
-#### Test it
+#### Test کردن
 
-As in the e-commerce tutorial, the guarantees that matter here are about concurrency, and an in-process database such as PGlite has a single connection, where requests never truly race. So the tests run against a real PostgreSQL server, through a connection pool. The stream test reads a real HTTP response, so the application listens on a free port, and the others send requests with `app.inject()`:
+مانند آموزش فروشگاه اینترنتی، تضمین‌هایی که اینجا اهمیت دارند مربوط به هم‌زمانی هستند و یک پایگاه‌دادهٔ درون‌فرایندی مانند PGlite تنها یک اتصال دارد که در آن Requestها هرگز واقعاً با هم رقابت نمی‌کنند. بنابراین Testها روی یک PostgreSQL Server واقعی و از طریق یک Connection Pool اجرا می‌شوند. Test مربوط به Stream یک HTTP Response واقعی می‌خواند، پس برنامه روی یک Port آزاد گوش می‌دهد و سایر Testها، Requestها را با `app.inject()` ارسال می‌کنند:
 
 ```typescript
 @@filename(test/projects.e2e-spec)
@@ -1585,11 +1585,11 @@ describe.skipIf(!url)('Project management API (e2e)', () => {
 });
 ```
 
-- **Every user sends their requests from an address of their own**, as in production: sign-up is limited to 10 an hour per IP address, and every route to 100 a minute.
-- **The cron is stopped** through `SchedulerRegistry` (see [Dynamic cron jobs](/application/task-scheduling#dynamic-cron-jobs)), so the test calls the job when it chooses, and a tick at the turn of a minute can't claim the test's tasks first. The first call takes the job's lease; after that, every call on this instance runs, so the three calls really overlap.
-- **The stream is closed when its test ends**, pass or fail: an open response would keep `app.close()` waiting for it.
+- **هر کاربر Requestهای خود را از یک نشانی اختصاصی می‌فرستد**، همانند محیط Production: ثبت‌نام به 10 بار در ساعت به ازای هر نشانی IP و هر Route به 100 بار در دقیقه محدود شده است.
+- از طریق `SchedulerRegistry`، **Cron متوقف می‌شود** (بخش [Cron Jobهای پویا](/application/task-scheduling#cron-jobهای-پویا) را ببینید)، تا Test، Job را هر زمان بخواهد فراخوانی کند و یک Tick سر دقیقه نتواند وظیفه‌های Test را زودتر Claim کند. فراخوانی اول Lease مربوط به Job را می‌گیرد؛ پس از آن هر فراخوانی روی این Instance اجرا می‌شود، بنابراین سه فراخوانی واقعاً هم‌پوشانی دارند.
+- **Stream در پایان Test خود بسته می‌شود**، چه موفق شود و چه شکست بخورد: یک Response باز باعث می‌شد `app.close()` منتظر آن بماند.
 
-Create a database for the tests, since they truncate the tables, and run them with the JWT tutorial's refresh-token store test, one file after the other:
+یک پایگاه‌داده برای Testها بسازید، زیرا جدول‌ها را خالی می‌کنند، و آن‌ها را همراه با Test مربوط به Refresh Token Store از آموزش JWT اجرا کنید. فایل‌های Test را یکی پس از دیگری اجرا کنید:
 
 ```bash
 $ docker exec projects-db psql -U postgres -c "CREATE DATABASE projects_test"
@@ -1599,24 +1599,24 @@ $ TEST_DATABASE_URL=postgres://postgres:projects@localhost:5432/projects_test np
       Tests  10 passed (10)
 ```
 
-Replace the status condition in `move()` with a check of the status that `load()` read, and "moves a task once" fails: three of the ten moves succeeded in the run that tried it. Store `created_at` with PostgreSQL's default precision, and the paging test sees two of the five tasks.
+شرط وضعیت در `move()` را با بررسی وضعیتی که `load()` خوانده جایگزین کنید؛ Test «moves a task once» شکست می‌خورد: در آزمایشی با این تغییر، سه مورد از ده جابه‌جایی موفق شدند. `created_at` را با دقت پیش‌فرض PostgreSQL ذخیره کنید؛ Test صفحه‌بندی تنها دو وظیفه از پنج وظیفه را می‌بیند.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies. For this API in particular:
+همهٔ موارد موجود در [چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT اینجا هم صدق می‌کند. به‌طور خاص برای این API:
 
-- **Fan the events out between instances.** `EventEmitter2` is in-process: with two instances, a change saved on one reaches the streams open on that one only. Put a shared channel between the services and the stream, such as PostgreSQL's `LISTEN`/`NOTIFY` or Redis pub/sub, and keep the `Subject` per instance.
-- **Have clients reload after a reconnect.** Events are sent once, to the streams open at that moment, and not stored, so a client that was disconnected for a minute missed that minute. An `EventSource` reconnects by itself; on reconnecting, the client fetches the task list again.
-- **Check the proxy in front of the stream.** Nest sends `X-Accel-Buffering: no` and the keep-alive comment every 20 seconds keeps idle connections open, but a load balancer with a shorter idle timeout, or one that buffers responses, still cuts or delays the stream. Every open stream is also an open connection: size the proxy's and the server's connection limits for one per open browser tab.
-- **Set `NODE_ENV` to `production`**, as the JWT tutorial's checklist says. `LocksModule` then refuses to start without a registered lock store, as the authentication module does without its refresh-token store, instead of running every job on every instance.
-- **Run the lock store's contract suite in CI.** `lockStoreContract()` from `@nestjs/locks/testing` checks every rule of [the store contract](/reliability/locks#the-store-contract), races included with `concurrent: true`, against the PostgreSQL version you run.
-- **Remove members carefully.** The assignee foreign key refuses to delete a membership while that member has tasks assigned. Unassign them in the same transaction as the removal, and close the member's open streams, which checked membership once, when they opened.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/overview) then reports the latency of every route, its average and p95, so a filter combination that misses its index shows up as a slow `GET /projects/:projectId/tasks`. It reports cron runs as jobs, with their duration and outcome, and a job silence alert fires when the reminder job stops reporting, which a crashed scheduler never tells you itself (see [Knowing a cron job actually ran](/application/task-scheduling#knowing-a-cron-job-actually-ran)).
+- **Eventها را میان Instanceها پخش کنید.** `EventEmitter2` درون‌فرایندی است: با دو Instance، تغییری که روی یکی ذخیره می‌شود تنها به Streamهای باز روی همان یکی می‌رسد. یک کانال مشترک میان Serviceها و Stream قرار دهید، مانند `LISTEN`/`NOTIFY` در PostgreSQL یا Redis Pub/Sub، و `Subject` را به ازای هر Instance نگه دارید.
+- **پس از اتصال مجدد، Clientها باید فهرست وظیفه‌ها را دوباره بارگذاری کنند.** Eventها یک بار به Streamهای باز در آن لحظه ارسال می‌شوند و ذخیره نمی‌شوند، بنابراین اگر Client به مدت یک دقیقه قطع بوده باشد، Eventهای آن یک دقیقه را از دست داده است. `EventSource` خودش دوباره متصل می‌شود؛ هنگام اتصال مجدد، Client دوباره فهرست وظیفه‌ها را می‌گیرد.
+- **Proxy پیش از Stream را بررسی کنید.** Nest مقدار `X-Accel-Buffering: no` را ارسال می‌کند و Comment نگه‌دارندهٔ اتصال در هر 20 ثانیه اتصال‌های Idle را باز نگه می‌دارد، اما یک Load Balancer با Idle Timeout کوتاه‌تر یا یکی که Responseها را Buffer کند همچنان Stream را قطع می‌کند یا به تأخیر می‌اندازد. هر Stream باز یک اتصال باز نیز هست: محدودیت‌های اتصال Proxy و Server را به اندازهٔ یک اتصال برای هر تب باز مرورگر تنظیم کنید.
+- **مقدار `NODE_ENV` را روی `production` تنظیم کنید**، همان‌طور که چک‌لیست آموزش JWT می‌گوید. در این حالت `LocksModule` بدون یک Lock Store ثبت‌شده از راه‌اندازی خودداری می‌کند، همان‌طور که Authentication Module بدون Refresh Token Store خود چنین می‌کند، به‌جای اینکه هر Job را روی همهٔ Instanceها اجرا کند.
+- **مجموعهٔ Contract Test مربوط به Lock Store را در CI اجرا کنید.** `lockStoreContract()` از `@nestjs/locks/testing` هر قاعدهٔ [قرارداد Store](/reliability/locks#قرارداد-store)، از جمله رقابت‌ها با `concurrent: true`، را روی نسخهٔ PostgreSQL اجرایی شما بررسی می‌کند.
+- **اعضا را با احتیاط حذف کنید.** Foreign Key مربوط به مسئول انجام وظیفه تا زمانی که عضوی وظیفهٔ واگذارشده دارد از حذف عضویت او جلوگیری می‌کند. در همان Transaction که عضو را حذف می‌کنید، واگذاری وظیفه‌ها به او را لغو کنید و Streamهای باز آن عضو را ببندید، زیرا عضویت را یک بار هنگام باز شدن بررسی کرده‌اند.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/overview) Latency هر Route، میانگین و p95 آن را گزارش می‌دهد، بنابراین ترکیب فیلتری که از Index استفاده نمی‌کند به‌صورت یک `GET /projects/:projectId/tasks` کند ظاهر می‌شود. اجراهای Cron را به‌صورت Job همراه با مدت‌زمان و نتیجهٔ آن‌ها گزارش می‌دهد و وقتی Job یادآوری دیگر گزارش ندهد یک هشدار Job Silence فعال می‌شود، چیزی که یک Scheduler ازکارافتاده هرگز خودش به شما نمی‌گوید (بخش [اطمینان از اجرای واقعی یک Cron Job](/application/task-scheduling#اطمینان-از-اجرای-واقعی-یک-cron-job) را ببینید).
 
-#### What's next
+#### گام‌های بعدی
 
-- Invite people who don't have an account yet, by email: [Mail](/application/mail), with a single-use token.
-- Send the reminders by email with retries: [Mail](/application/mail) and [Queues](/application/queues).
-- Let users reorder tasks within a column, or move them between projects; both are conditional updates like `move()`.
-- See which routes and jobs are slow in production, request by request: [Observability](/observability/overview).
-- Build an e-commerce backend on the same foundation: [Build an e-commerce backend](/tutorials/ecommerce-backend).
+- افرادی را که هنوز حساب کاربری ندارند از طریق ایمیل دعوت کنید: [ایمیل](/application/mail)، با یک Token یک‌بارمصرف.
+- یادآورها را از طریق ایمیل همراه با تلاش مجدد ارسال کنید: [ایمیل](/application/mail) و [Queueها](/application/queues).
+- به کاربران اجازه دهید ترتیب وظیفه‌ها را درون یک ستون عوض کنند یا آن‌ها را میان پروژه‌ها جابه‌جا کنند؛ هر دو به‌روزرسانی‌های شرطی مانند `move()` هستند.
+- ببینید کدام Routeها و Jobها در محیط Production کند هستند، Request به Request: [Observability](/observability/overview).
+- روی همین پایه یک Backend فروشگاه اینترنتی بسازید: [ساخت Backend فروشگاه اینترنتی](/tutorials/ecommerce-backend).

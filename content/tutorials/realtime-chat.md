@@ -1,34 +1,34 @@
-### Build a real-time chat backend in Node.js
+### ساخت یک Backend چت بلادرنگ در Node.js
 
-Build a real-time chat backend in Node.js with NestJS and Socket.IO: authenticated WebSockets, rooms, message history in PostgreSQL, and presence.
+یک Backend چت بلادرنگ در Node.js با NestJS و Socket.IO بسازید: WebSocketهای احراز هویت‌شده، Roomها، تاریخچهٔ پیام‌ها در PostgreSQL و وضعیت Presence.
 
-The chat has rooms with members, messages that arrive live over WebSockets and are stored in PostgreSQL, a history that clients page through over REST, and presence and typing indicators. A chat backend looks simple until you ask what happens at the edges: a user who leaves a room with a tab still open, a message broadcast and then lost on a restart, a token that expires in the middle of a connection, a client that sends a thousand messages a second. This tutorial spends its time on those.
+این چت دارای Roomهایی با اعضا، پیام‌هایی که به‌صورت زنده از طریق WebSocket می‌رسند و در PostgreSQL ذخیره می‌شوند، تاریخچه‌ای که Clientها از طریق REST صفحه‌به‌صفحه مرور می‌کنند، و نشانگرهای Presence و «در حال نوشتن» است. یک Backend چت تا زمانی ساده به نظر می‌رسد که بپرسید در حالت‌های مرزی چه رخ می‌دهد: کاربری که یک Room را ترک می‌کند در حالی که هنوز یک تب باز دارد، پیامی که Broadcast می‌شود و سپس هنگام راه‌اندازی مجدد از دست می‌رود، انقضای Token در میانهٔ یک اتصال، یا ارسال هزار پیام در ثانیه توسط یک Client. این آموزش بر همین موارد تمرکز دارد.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Accept [Socket.IO](https://socket.io/) connections signed in with the same access tokens as the REST routes, and close each connection when its token expires.
-- Store every message in PostgreSQL before broadcasting it, and check that the sender is a member of the room in the same statement that stores it, on every message.
-- Validate every message a client sends with a Zod schema, and answer refusals with a status code the client can act on.
-- Serve a room's history over REST, a page at a time, with keyset pagination.
-- Show who has a room open, and who is typing.
-- Limit how fast each user sends messages.
-- Prove all of it in end-to-end tests with real Socket.IO clients, against a listening server.
+- اتصال‌های [Socket.IO](https://socket.io/) را که با همان Access Tokenهای Routeهای REST احراز هویت شده‌اند می‌پذیرد و هر اتصال را هنگام انقضای Token آن می‌بندد.
+- هر پیام را پیش از Broadcast در PostgreSQL ذخیره می‌کند و در هر پیام، عضویت فرستنده در Room را در همان دستور ذخیره‌سازی بررسی می‌کند.
+- هر پیامی را که Client ارسال می‌کند با یک Zod Schema اعتبارسنجی می‌کند و به موارد ردشده با یک Status Code پاسخ می‌دهد که Client می‌تواند بر اساس آن اقدام کند.
+- تاریخچهٔ یک Room را از طریق REST، صفحه‌به‌صفحه و با Keyset Pagination ارائه می‌دهد.
+- نشان می‌دهد چه کسانی Room را باز کرده‌اند و چه کسی در حال نوشتن است.
+- سرعت ارسال پیام به ازای هر کاربر را محدود می‌کند.
+- همهٔ این موارد را در End-to-End Testها با Clientهای واقعی Socket.IO و روی یک Server در حال Listen اثبات می‌کند.
 
-It starts from the API of [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication), which signs users in with access and refresh tokens, validates requests with Zod, and keeps its data in PostgreSQL through Drizzle. This tutorial doesn't explain those parts again.
+این آموزش از API بخش [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) شروع می‌شود که ورود کاربران را با Access Token و Refresh Token انجام می‌دهد، Requestها را با Zod اعتبارسنجی می‌کند و داده‌های خود را از طریق Drizzle در PostgreSQL نگه می‌دارد. این آموزش آن بخش‌ها را دوباره توضیح نمی‌دهد.
 
-These are the endpoints and WebSocket events, and the section that adds each one:
+در ادامه، Endpointها و Eventهای WebSocket و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Endpoint or event | Section |
+| Endpoint یا Event | بخش |
 | --- | --- |
-| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [Start from the JWT API](/tutorials/realtime-chat#start-from-the-jwt-api) |
-| `POST /rooms`, `GET /rooms`, `POST /rooms/:id/members`, `DELETE /rooms/:id/members/me`, `GET /rooms/:id/messages` | [Expose rooms and history over REST](/tutorials/realtime-chat#expose-rooms-and-history-over-rest) |
-| `join`, `leave`, `message` and `typing` events, sent by clients; `message`, `presence`, `typing` and `exception` events, sent by the server | [Add the WebSocket gateway](/tutorials/realtime-chat#add-the-websocket-gateway) |
+| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [شروع از JWT API](/tutorials/realtime-chat#شروع-از-jwt-api) |
+| `POST /rooms`, `GET /rooms`, `POST /rooms/:id/members`, `DELETE /rooms/:id/members/me`, `GET /rooms/:id/messages` | [ارائهٔ Roomها و تاریخچه از طریق REST](/tutorials/realtime-chat#ارائهٔ-roomها-و-تاریخچه-از-طریق-rest) |
+| Eventهای `join`، `leave`، `message` و `typing` ارسالی از Clientها؛ Eventهای `message`، `presence`، `typing` و `exception` ارسالی از Server | [افزودن WebSocket Gateway](/tutorials/realtime-chat#افزودن-websocket-gateway) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-realtime-chat](https://github.com/nestjs/example-realtime-chat), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-realtime-chat](https://github.com/nestjs/example-realtime-chat) قرار دارد.
 
-#### Start from the JWT API
+#### شروع از JWT API
 
-Create the project, and install everything this tutorial uses. These are the JWT tutorial's packages plus [`@nestjs/websockets`](/websockets/gateways) with its Socket.IO platform, and `socket.io-client` for the tests:
+پروژه را ایجاد کنید و هر آنچه را در این آموزش استفاده می‌شود نصب کنید. این‌ها پکیج‌های آموزش JWT به‌علاوهٔ [`@nestjs/websockets`](/websockets/gateways) همراه با پلتفرم Socket.IO آن و `socket.io-client` برای Testها هستند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -39,25 +39,25 @@ $ npm i --save @nestjs/platform-node zod @nestjs/config @nestjs/drizzle drizzle-
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite @electric-sql/pglite socket.io-client
 ```
 
-Then take these files from the [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts), as they are:
+سپس این فایل‌ها را عیناً از [آموزش تکمیل‌شدهٔ JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) بردارید:
 
-- `src/config.ts`, `src/main.ts`, `drizzle.config.ts` and `vitest.config.e2e.ts`
-- everything under `src/auth/`, `src/users/` and `src/health/`
+- `src/config.ts`، `src/main.ts`، `drizzle.config.ts` و `vitest.config.e2e.ts`
+- همهٔ فایل‌های زیر `src/auth/`، `src/users/` و `src/health/`
 - `test/refresh-token.store.e2e-spec.ts`
 
-Leave out `src/notes/` and the JWT tutorial's `drizzle/` folder: this application's first migration comes from its own schema, in the next section. Rename the notes to the chat where they're named: the `realm` in `JwtAuth` (`'chat'`) and the title of the OpenAPI document in `main.ts`. Add the test script to `package.json`:
+`src/notes/` و پوشهٔ `drizzle/` مربوط به آموزش JWT را کنار بگذارید: نخستین Migration این برنامه از Schema اختصاصی خودش در بخش بعدی ساخته می‌شود. هر جا نام notes آمده است آن را به chat تغییر دهید: مقدار `realm` در `JwtAuth` (`'chat'`) و عنوان سند OpenAPI در `main.ts`. Script مربوط به Test را به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Finally, add the database's URL and a `JWT_SECRET` to `.env`, as in the JWT tutorial, with a database of the chat's own:
+در پایان، مانند آموزش JWT، URL پایگاه‌داده و یک `JWT_SECRET` را به `.env` اضافه کنید و برای چت یک پایگاه‌دادهٔ اختصاصی بسازید:
 
 ```bash
 $ docker run -d --name chat-db -e POSTGRES_PASSWORD=chat -e POSTGRES_DB=chat -p 5432:5432 postgres:17
 ```
 
-Its URL goes in `.env`, next to the signing secret:
+URL آن کنار Signing Secret در `.env` قرار می‌گیرد:
 
 ```bash
 DATABASE_URL=postgres://postgres:chat@localhost:5432/chat
@@ -65,9 +65,9 @@ DATABASE_URL=postgres://postgres:chat@localhost:5432/chat
 JWT_SECRET=
 ```
 
-#### Design the schema
+#### طراحی Schema
 
-The whole schema, in one file. The users and refresh tokens are the JWT tutorial's:
+کل Schema در یک فایل قرار دارد. جدول‌های کاربران و Refresh Tokenها همان نسخهٔ آموزش JWT هستند:
 
 ```typescript
 @@filename(src/database/schema)
@@ -151,20 +151,20 @@ export type Room = typeof rooms.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 ```
 
-- **A room's members are a table, keyed by room and user.** Every message checks it, so the check is one lookup on the primary key, which leads with the room. The second index serves "the rooms of this user".
-- **Message ids come from a sequence**, not `gen_random_uuid()`. They grow as messages are stored, so "the messages before id 120" is a well-defined page, and sorting by id is sorting by the order the database stored them in. UUIDs don't sort that way.
-- **`(room_id, id)` is indexed together.** The history query reads one room's messages from a given id downwards, which is a scan of that index, however long the room's history grows.
+- **اعضای یک Room در جدولی نگهداری می‌شوند که کلید اصلی آن ترکیبی از Room و کاربر است.** برای هر پیام، عضویت فرستنده با یک جست‌وجو روی همین Primary Key بررسی می‌شود که ستون اول آن شناسهٔ Room است. Index دوم برای «Roomهای این کاربر» به کار می‌رود.
+- **شناسه‌های پیام از یک Sequence می‌آیند**، نه `gen_random_uuid()`. این شناسه‌ها با ذخیره شدن پیام‌ها افزایش می‌یابند، بنابراین «پیام‌های پیش از شناسهٔ 120» محدودهٔ یک صفحه را دقیقاً مشخص می‌کند و مرتب‌سازی بر اساس شناسه معادل مرتب‌سازی بر اساس ترتیب ذخیره در پایگاه‌داده است. UUIDها به این شکل مرتب نمی‌شوند.
+- **`(room_id, id)` با هم Index شده‌اند.** Query تاریخچه، پیام‌های یک Room را از یک شناسهٔ مشخص به پایین می‌خواند که تنها یک اسکن از همین Index است، هر قدر هم تاریخچهٔ Room طولانی شود.
 
-Generate the migration and apply it (see [Migrations](/data/drizzle#migrations)):
+Migration را بسازید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=chat
 $ npx drizzle-kit migrate
 ```
 
-#### Manage rooms and members
+#### مدیریت Roomها و اعضا
 
-The schemas for everything clients send, over REST and over the socket:
+Schemaهای هر آنچه Clientها از طریق REST و Socket ارسال می‌کنند:
 
 ```typescript
 @@filename(src/chat/chat.schemas)
@@ -203,7 +203,7 @@ export const sendMessageSchema = z.object({
 export type SendMessageDto = z.infer<typeof sendMessageSchema>;
 ```
 
-Any member of a room can add another user to it by email, and any member can leave. The service takes the signed-in user's id as its first argument, as the JWT tutorial's notes service does:
+هر عضو یک Room می‌تواند کاربر دیگری را با ایمیل به آن اضافه کند و هر عضوی می‌تواند آن را ترک کند. Service مانند Notes Service در آموزش JWT شناسهٔ کاربر واردشده را به‌عنوان نخستین آرگومان دریافت می‌کند:
 
 ```typescript
 @@filename(src/chat/rooms.service)
@@ -296,14 +296,14 @@ function notFound(): never {
 const normalize = (email: string) => email.trim().normalize('NFC').toLowerCase();
 ```
 
-- **Adding a member is one `INSERT ... SELECT`.** The rows it inserts come from the caller's own membership, joined with the user the email names. When the caller isn't a member, or there's no such user, the `SELECT` finds nothing and nothing is inserted, so there's no moment between a check and the write when the answer could change. `ON CONFLICT DO NOTHING` makes adding someone twice a no-op rather than a 500.
-- **Only a failed insert pays for a second look.** When nothing was inserted, `addMember()` queries again to choose the status code: 404 for a room the caller isn't in, 404 for an unknown email, and 204 when the user was a member already.
-- **Someone else's room is a 404**, the same answer as a room that doesn't exist, so room ids don't leak.
-- **Leaving is a `DELETE` with the membership in its `WHERE` clause**, and its result says whether there was a membership to end.
+- **افزودن عضو یک `INSERT ... SELECT` واحد است.** ردیف‌هایی که درج می‌کند از Join شدن عضویت خود فراخوانی‌کننده با کاربری که آن ایمیل را دارد به دست می‌آیند. وقتی فراخوانی‌کننده عضو نباشد یا چنین کاربری وجود نداشته باشد، `SELECT` چیزی پیدا نمی‌کند و هیچ چیز درج نمی‌شود، بنابراین میان بررسی و نوشتن هیچ لحظه‌ای وجود ندارد که پاسخ بتواند تغییر کند. `ON CONFLICT DO NOTHING` باعث می‌شود دو بار افزودن یک نفر به‌جای 500 بی‌اثر باشد.
+- **تنها در صورت ناموفق بودن درج به بررسی دوم نیاز است.** وقتی چیزی درج نشده باشد، `addMember()` دوباره Query می‌زند تا Status Code را انتخاب کند: 404 برای حالتی که فراخوانی‌کننده عضو Room نیست، 404 برای ایمیل ناشناس و 204 وقتی کاربر از قبل عضو بوده است.
+- **اگر کاربر عضو Room نباشد، پاسخ 404 دریافت می‌کند**، همان پاسخی که برای Room ناموجود برگردانده می‌شود. به این ترتیب شناسه‌های Roomها فاش نمی‌شوند.
+- **برای خروج از Room، دستور `DELETE` با شرط عضویت در بند `WHERE` اجرا می‌شود**. نتیجهٔ آن نشان می‌دهد که کاربر عضو Room بوده است یا خیر.
 
-#### Store and page through messages
+#### ذخیره و صفحه‌بندی پیام‌ها
 
-Messages go through their own service. Posting checks the membership, and storing it is the same statement:
+پیام‌ها از طریق Service اختصاصی خود پردازش می‌شوند. هنگام ارسال پیام، بررسی عضویت فرستنده و ذخیرهٔ پیام در یک دستور انجام می‌شوند:
 
 ```typescript
 @@filename(src/chat/messages.service)
@@ -364,23 +364,23 @@ export class MessagesService {
 }
 ```
 
-- **The membership row is the source of the insert.** `INSERT INTO messages ... SELECT ... FROM room_members WHERE room_id = $1 AND user_id = $2` inserts one row for a member and none for anyone else. A user who leaves the room while their message is on its way either posts before the `DELETE` commits or inserts nothing: there's no check that passed a moment ago and is stale now.
-- **The history is a keyset page.** `WHERE room_id = $1 AND id < $before ORDER BY id DESC LIMIT n` starts from the oldest message the client has, and walks the `(room_id, id)` index from there. An `OFFSET` would read and throw away every newer message first, and shift by one each time someone posts while a user scrolls back.
-- **It asks for one row more than the page.** Whether that row comes back says if there's an older page, so `nextBefore` is `null` on the last page instead of pointing at an empty one.
-- **Reading the history checks the membership first**, as a separate query. It's a read: nothing is written between the check and the query that could be undone.
+- **ردیف عضویت منبع درج است.** دستور `INSERT INTO messages ... SELECT ... FROM room_members WHERE room_id = $1 AND user_id = $2` برای یک عضو یک ردیف درج می‌کند و برای هر کس دیگر هیچ ردیفی. اگر کاربر در حین ارسال پیام از Room خارج شود، یا پیام پیش از Commit شدن `DELETE` ثبت می‌شود یا هیچ ردیفی درج نمی‌شود. به این ترتیب، هنگام درج به نتیجهٔ بررسی قبلی عضویت که ممکن است دیگر معتبر نباشد تکیه نمی‌کنیم.
+- **تاریخچه با Keyset Pagination صفحه‌بندی می‌شود.** دستور `WHERE room_id = $1 AND id < $before ORDER BY id DESC LIMIT n` از قدیمی‌ترین پیامی که Client دارد شروع می‌کند و از همان نقطه روی Index `(room_id, id)` حرکت می‌کند. استفاده از `OFFSET` ابتدا هر پیام جدیدتر را می‌خواند و دور می‌ریخت و هر بار که کسی هم‌زمان با اسکرول کردن کاربر به عقب پیام جدیدی می‌فرستاد، به اندازهٔ یک ردیف جابه‌جا می‌شد.
+- **یک ردیف بیشتر از اندازهٔ صفحه درخواست می‌کند.** بازگشت یا عدم بازگشت آن ردیف مشخص می‌کند آیا صفحهٔ قدیمی‌تری وجود دارد یا نه، بنابراین `nextBefore` در آخرین صفحه به‌جای اشاره به یک صفحهٔ خالی برابر `null` است.
+- **برای خواندن تاریخچه، ابتدا عضویت کاربر بررسی می‌شود**. این بررسی در یک Query جداگانه انجام می‌گیرد. این یک عملیات خواندن است: میان بررسی و Query چیزی نوشته نمی‌شود که نیاز به بازگردانی داشته باشد.
 
-#### Add the WebSocket gateway
+#### افزودن WebSocket Gateway
 
-A [gateway](/websockets/gateways) handles the messages clients send over the socket. This tutorial uses Socket.IO, through `@nestjs/platform-socket.io`, rather than the `ws` library:
+یک [Gateway](/websockets/gateways) پیام‌هایی را مدیریت می‌کند که Clientها از طریق Socket ارسال می‌کنند. این آموزش به‌جای کتابخانهٔ `ws` از Socket.IO از طریق `@nestjs/platform-socket.io` استفاده می‌کند:
 
-- **The access token goes in the handshake.** Browsers can't set an `Authorization` header on a WebSocket connection. A Socket.IO client sends the token in the `auth` payload of its handshake instead, and `JwtBearerProvider` reads it from there, so the gateway signs users in with the same tokens and the same `JwtAuth` provider as the REST routes.
-- **Rooms are built in.** Socket.IO keeps a set of sockets per room, and broadcasts to one, which is what a chat room needs.
-- **Acknowledgments are built in.** A client that sends a message gets the server's answer to that message, here the stored message with its id.
-- **It scales out with an adapter**, as [Run more than one instance](/tutorials/realtime-chat#run-more-than-one-instance) describes.
+- **Access Token در Handshake ارسال می‌شود.** مرورگرها نمی‌توانند روی یک اتصال WebSocket، Header `Authorization` تنظیم کنند. در عوض یک Client از نوع Socket.IO، Token را در Payload `auth` مربوط به Handshake ارسال می‌کند و `JwtBearerProvider` آن را از آنجا می‌خواند، بنابراین Gateway ورود کاربران را با همان Tokenها و همان `JwtAuth` Provider مربوط به Routeهای REST انجام می‌دهد.
+- **Roomها داخلی هستند.** Socket.IO به ازای هر Room مجموعه‌ای از Socketها را نگه می‌دارد و به یک Room Broadcast می‌کند، که دقیقاً همان چیزی است که یک Room چت نیاز دارد.
+- **Acknowledgmentها داخلی هستند.** Client با ارسال یک پیام، پاسخ Server به آن پیام، یعنی پیام ذخیره‌شده همراه با شناسه‌اش، را دریافت می‌کند.
+- **یک Adapter امکان مقیاس‌پذیری افقی را فراهم می‌کند**، همان‌طور که بخش [اجرای بیش از یک Instance](/tutorials/realtime-chat#اجرای-بیش-از-یک-instance) توضیح می‌دهد.
 
-With `@nestjs/platform-socket.io` installed, Nest serves Socket.IO on the HTTP server's port, under `/socket.io/`, with the Node adapter too. Nothing changes in `main.ts`.
+با نصب `@nestjs/platform-socket.io`، Nest، Socket.IO را روی Port مربوط به HTTP Server، زیر `/socket.io/` و روی Node Adapter نیز ارائه می‌دهد. هیچ چیز در `main.ts` تغییر نمی‌کند.
 
-Who has a room open is kept in memory, per socket, so that a user with two tabs open goes offline when they close the second one:
+برای هر Socket در حافظه ثبت می‌شود که کاربر کدام Room را باز کرده است. به این ترتیب، کاربری که دو تب باز دارد تنها با بستن آخرین تب آفلاین می‌شود:
 
 ```typescript
 @@filename(src/chat/presence.service)
@@ -443,7 +443,7 @@ export class PresenceService {
 }
 ```
 
-The gateway:
+Gateway:
 
 ```typescript
 @@filename(src/chat/chat.gateway)
@@ -578,16 +578,16 @@ export class ChatGateway implements OnGatewayConnection {
 }
 ```
 
-- **The handshake is authenticated with `WsAuthenticator`.** Nest runs no guards on `handleConnection()`. `authenticateConnection()` runs the same credential providers as the guard, and disconnects a socket without a valid access token. See [GraphQL and WebSockets](/security/authentication#graphql-and-websockets). The client sees its `connect` event, then a `disconnect` with the reason `io server disconnect`.
-- **Every message is authenticated again.** The global authentication guard runs for each `@SubscribeMessage()` handler, as for each route, and `@CurrentUser('id')` reads the user of that message. Nest doesn't wait for `handleConnection()` before it handles a socket's messages, so the handshake isn't a gate on its own: the guard is.
-- **A connection lasts as long as its access token.** The token was checked once, at the handshake, and a socket can stay open for days. A timer disconnects it when the token's `exp` passes, and the client reconnects with a fresh token, as [Try it](/tutorials/realtime-chat#try-it) shows. Without it, a socket whose token expired would get a 401 for every message it sends, and keep receiving the room's messages for as long as it stays open.
-- **The membership is checked on every message, not only on `join`.** `join` checks it before the socket enters the room's channel, so only members receive a room's messages. But a client can send a `message` to any room id, whether it joined or not, so `post()` checks again, in the statement that stores the message.
-- **Messages are stored first, then broadcast.** If the process dies between the two, the message is in the history, where every client finds it when it reconnects. The other order would show the room a message that a restart could lose.
-- **The sender gets the acknowledgment; everyone else gets the broadcast.** `client.to(channel)` reaches every socket in the room except the sender's, including the sender's other tabs. Both carry the same message, with its id.
-- **Typing is relayed, not stored.** A typing event is worth nothing a few seconds later, so it never reaches the database. It's relayed only from a socket that joined the room, which passed the membership check.
-- **Leaving over REST empties the user's sockets out of the room.** Each socket joins a channel of its user at connection, so `removeFromRoom()` can reach all of a user's sockets, and with an adapter, on every instance.
+- **Authentication روی Handshake با `WsAuthenticator` انجام می‌شود.** Nest هیچ Guard روی `handleConnection()` اجرا نمی‌کند. `authenticateConnection()` همان Credential Providerهای Guard را اجرا می‌کند و یک Socket بدون Access Token معتبر را قطع می‌کند. بخش [GraphQL و WebSocketها](/security/authentication#graphql-و-websocketها) را ببینید. Client ابتدا Event `connect` و سپس یک `disconnect` با دلیل `io server disconnect` می‌بیند.
+- **هر پیام دوباره احراز هویت می‌شود.** Global Authentication Guard برای هر Handler دارای `@SubscribeMessage()` مانند هر Route اجرا می‌شود و `@CurrentUser('id')` کاربر آن پیام را می‌خواند. Nest پیش از پردازش پیام‌های یک Socket منتظر `handleConnection()` نمی‌ماند، بنابراین Handshake به‌تنهایی مانع ورود پیام‌ها نیست: Guard این نقش را بر عهده دارد.
+- **یک اتصال به اندازهٔ عمر Access Token خود دوام می‌آورد.** Token یک بار هنگام Handshake بررسی شده است و یک Socket می‌تواند روزها باز بماند. یک تایمر هنگام گذشتن `exp` مربوط به Token اتصال را قطع می‌کند و Client با یک Token تازه دوباره متصل می‌شود، همان‌طور که بخش [امتحان کنید](/tutorials/realtime-chat#امتحان-کنید) نشان می‌دهد. بدون آن، یک Socket با Token منقضی‌شده برای هر پیامی که می‌فرستد 401 می‌گرفت اما تا زمانی که باز بود همچنان پیام‌های Room را دریافت می‌کرد.
+- **عضویت در هر پیام بررسی می‌شود، نه تنها در `join`.** Event `join` پیش از ورود Socket به کانال Room آن را بررسی می‌کند تا فقط اعضا پیام‌های Room را دریافت کنند. اما Client می‌تواند به هر شناسهٔ Room، چه به آن پیوسته باشد و چه نه، یک `message` بفرستد، بنابراین `post()` در همان دستوری که پیام را ذخیره می‌کند دوباره بررسی می‌کند.
+- **پیام‌ها ابتدا ذخیره و سپس Broadcast می‌شوند.** اگر بین این دو مرحله فرایند متوقف شود، پیام در تاریخچه قرار دارد و هر Client هنگام اتصال مجدد آن را پیدا می‌کند. ترتیب برعکس، پیامی را در Room نشان می‌داد که یک راه‌اندازی مجدد می‌توانست آن را از بین ببرد.
+- **فرستنده Acknowledgment می‌گیرد و بقیه Broadcast دریافت می‌کنند.** `client.to(channel)` به هر Socket موجود در Room به‌جز Socket فرستنده می‌رسد، از جمله سایر تب‌های فرستنده. هر دو همان پیام را همراه با شناسه‌اش حمل می‌کنند.
+- **وضعیت «در حال نوشتن» به دیگران منتقل می‌شود و ذخیره نمی‌شود.** Event «در حال نوشتن» چند ثانیه بعد دیگر ارزشی ندارد، بنابراین هرگز به پایگاه‌داده نمی‌رسد. تنها زمانی این Event به دیگران منتقل می‌شود که از Socket متصل به Room دریافت شده باشد، چون عضویت کاربر آن قبلاً تأیید شده است.
+- **ترک کردن از طریق REST همهٔ Socketهای کاربر را از Room خارج می‌کند.** هر Socket هنگام اتصال به کانال اختصاصی کاربر خود می‌پیوندد، بنابراین `removeFromRoom()` می‌تواند به همهٔ Socketهای کاربر و با یک Adapter روی همهٔ Instanceها دسترسی پیدا کند.
 
-Nest's WebSocket exception filter sends a client the message of a `WsException` only. Anything else reaches the client as "Internal server error": the `NotFoundException` that the services throw for the REST routes, and the validation pipe's `BadRequestException`. A `WsException` that carries an object, such as the authentication guard's 401, is sent without the `cause` that says which message it answers. The gateway's filter gives every refusal the same shape (see [Exception filters](/websockets/exception-filters)):
+WebSocket Exception Filter پیش‌فرض Nest تنها پیام یک `WsException` را به Client می‌فرستد. هر چیز دیگری به‌صورت «Internal server error» به Client می‌رسد: `NotFoundException` پرتاب‌شده توسط Serviceها برای Routeهای REST و `BadRequestException` مربوط به Validation Pipe. یک `WsException` حامل یک Object، مانند 401 مربوط به Authentication Guard، بدون `cause` ارسال می‌شود، در نتیجه مشخص نیست این پاسخ به کدام پیام مربوط است. Filter مربوط به Gateway به هر درخواست ردشده ساختار یکسانی می‌دهد (بخش [Exception Filterها](/websockets/exception-filters) را ببینید):
 
 ```typescript
 @@filename(src/chat/chat-exception.filter)
@@ -619,7 +619,7 @@ function bodyOf(exception: HttpException | WsException): object {
 }
 ```
 
-The global `StandardSchemaValidationPipe` from the JWT tutorial validates `@MessageBody()` against its `schema`, as it validates `@Body()`, so a malformed message never reaches a handler. A refused message gets no acknowledgment. The client receives an `exception` event instead, whose `cause` names the event and payload it refuses:
+`StandardSchemaValidationPipe` سراسری از آموزش JWT، `@MessageBody()` را بر اساس `schema` آن اعتبارسنجی می‌کند، همان‌طور که `@Body()` را اعتبارسنجی می‌کند، بنابراین یک پیام دارای قالب نادرست هرگز به Handler نمی‌رسد. یک پیام ردشده هیچ Acknowledgment دریافت نمی‌کند. در عوض Client یک Event `exception` دریافت می‌کند که `cause` آن Event و Payload ردشده را مشخص می‌کند:
 
 ```json
 {
@@ -631,9 +631,9 @@ The global `StandardSchemaValidationPipe` from the JWT tutorial validates `@Mess
 }
 ```
 
-#### Expose rooms and history over REST
+#### ارائهٔ Roomها و تاریخچه از طریق REST
 
-Creating rooms, adding members and reading the history are ordinary requests, and stay on REST: they need no open connection, and they keep the JWT tutorial's validation, rate limits and OpenAPI document.
+ایجاد Roomها، افزودن اعضا و خواندن تاریخچه Requestهای معمولی هستند و روی REST باقی می‌مانند: نیازی به اتصال باز ندارند و اعتبارسنجی، Rate Limitها و سند OpenAPI آموزش JWT را حفظ می‌کنند.
 
 ```typescript
 @@filename(src/chat/rooms.controller)
@@ -700,7 +700,7 @@ export class RoomsController {
 }
 ```
 
-`POST /rooms/:id/members` and `DELETE /rooms/:id/members/me` answer `204 No Content`: the client already knows what changed. Leaving calls the gateway, so the user's open sockets stop receiving the room at once, not when they next reconnect.
+Endpointهای `POST /rooms/:id/members` و `DELETE /rooms/:id/members/me` پاسخ `204 No Content` می‌دهند: Client از قبل می‌داند چه چیزی تغییر کرده است. هنگام خروج از Room، Gateway فراخوانی می‌شود تا Socketهای باز کاربر بلافاصله دریافت پیام‌های Room را متوقف کنند، نه هنگام اتصال مجدد بعدی.
 
 ```typescript
 @@filename(src/chat/chat.module)
@@ -718,9 +718,9 @@ import { RoomsService } from './rooms.service.js';
 export class ChatModule {}
 ```
 
-#### Rate-limit messages
+#### اعمال Rate Limit روی پیام‌ها
 
-The JWT tutorial's global `ThrottlerGuard` runs for gateway messages too, and so does its `default` throttler. Over a WebSocket, the "request" it counts by is the socket, which has no `ip`, so every client's messages would share one counter: one noisy user would block everyone. Give the `default` throttler a tracker that counts gateway messages per user. The rate-limiting chapter's [WebSockets](/security/rate-limiting#websockets) section does this with a subclass of the guard; the `getTracker` option, which receives the `ExecutionContext` too (see [Configuration](/security/rate-limiting#configuration)), does it without one:
+`ThrottlerGuard` سراسری از آموزش JWT برای پیام‌های Gateway نیز اجرا می‌شود و Throttler `default` آن نیز همین‌طور. روی یک WebSocket، «Request» مورد شمارش آن خود Socket است که فاقد `ip` است، بنابراین پیام‌های همهٔ Clientها یک شمارندهٔ مشترک داشتند: کاربری با ارسال پیام‌های زیاد می‌توانست مانع ارسال پیام دیگران شود. به Throttler `default` یک Tracker بدهید که پیام‌های Gateway را به ازای هر کاربر بشمارد. بخش [WebSocketها](/security/rate-limiting#websocketها) در فصل Rate Limiting این کار را با یک زیرکلاس از Guard انجام می‌دهد؛ گزینهٔ `getTracker`، که `ExecutionContext` را نیز دریافت می‌کند (بخش [پیکربندی](/security/rate-limiting#پیکربندی) را ببینید)، آن را بدون تعریف زیرکلاس انجام می‌دهد:
 
 ```typescript
 @@filename(src/chat/throttler-tracker)
@@ -740,9 +740,9 @@ export function tracker(req: Record<string, any>, context: ExecutionContext): st
 }
 ```
 
-`client.data.userId` is set in `handleConnection()`, once the handshake is authenticated. With this tracker, every gateway event counts against the `default` limit of 100 per minute, per user: `join`, `leave` and `typing` included. `message` has a tighter limit of its own, 10 every 10 seconds, from the `@Throttle()` on its handler. The 11th message gets an `exception` event with the status code 429, which the filter passes on with the throttler's message.
+`client.data.userId` در `handleConnection()` پس از احراز هویت Handshake تنظیم می‌شود. با این Tracker، همهٔ Eventهای Gateway در محاسبهٔ محدودیت `default` یعنی 100 Event در دقیقه به ازای هر کاربر لحاظ می‌شوند، از جمله `join`، `leave` و `typing`. Event `message` به‌واسطهٔ `@Throttle()` روی Handler خود، محدودیت سخت‌گیرانه‌تری یعنی 10 پیام در هر 10 ثانیه دارد. در پاسخ به پیام شمارهٔ 11، Client یک Event `exception` با Status Code 429 دریافت می‌کند که Filter آن را همراه با پیام Throttler ارسال می‌کند.
 
-The root module, with the chat module and the tracker:
+Root Module همراه با Chat Module و Tracker:
 
 ```typescript
 @@filename(src/app.module)
@@ -818,19 +818,19 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-#### Run more than one instance
+#### اجرای بیش از یک Instance
 
-Everything above runs on one instance. On several behind a load balancer, three things are per process and stop being enough:
+همهٔ موارد بالا روی یک Instance اجرا می‌شوند. وقتی چند Instance پشت یک Load Balancer اجرا می‌شوند، مدیریت جداگانهٔ سه مورد زیر در هر فرایند دیگر کافی نیست:
 
-- **Broadcasts.** `client.to(channel).emit()` reaches the sockets connected to this instance only. A [Redis adapter](/websockets/adapter#extend-socketio) shares broadcasts and `socketsLeave()` between the instances, so `removeFromRoom()` reaches a user's sockets wherever they are connected. As that chapter warns, Redis alone isn't enough: Socket.IO clients start with HTTP long-polling, whose requests must all reach the same instance. Either use sticky sessions at the load balancer, or connect with `transports: ['websocket']`, as this tutorial's clients do.
-- **Presence.** `PresenceService` knows the sockets of its own instance. To show who's online across instances, keep the same map in Redis, with an expiry per instance so that a crashed instance's sockets disappear, or ask every instance with Socket.IO's `fetchSockets()`, which the Redis adapter supports.
-- **Rate limits.** The throttler counts in memory, so each instance counts on its own. Use shared [storage](/security/rate-limiting#storages) such as Redis.
+- **Broadcastها.** `client.to(channel).emit()` تنها به Socketهای متصل به همین Instance می‌رسد. یک [Redis Adapter](/websockets/adapter#extend-socketio)، Broadcastها و `socketsLeave()` را میان Instanceها به اشتراک می‌گذارد تا `removeFromRoom()` به Socketهای کاربر در هر جایی که متصل باشند برسد. همان‌طور که آن فصل هشدار می‌دهد، Redis به‌تنهایی کافی نیست: Clientهای Socket.IO با HTTP Long-Polling شروع می‌کنند که همهٔ Requestهای آن باید به یک Instance واحد برسند. یا از Sticky Session در Load Balancer استفاده کنید یا با `transports: ['websocket']` متصل شوید، همان‌طور که Clientهای این آموزش انجام می‌دهند.
+- **Presence.** `PresenceService` تنها Socketهای Instance خودش را می‌شناسد. برای نمایش افراد آنلاین در سراسر Instanceها، همان Map را با یک زمان انقضا به ازای هر Instance در Redis نگه دارید تا Socketهای یک Instance ازکارافتاده ناپدید شوند، یا با `fetchSockets()` در Socket.IO، که Redis Adapter از آن پشتیبانی می‌کند، از همهٔ Instanceها بپرسید.
+- **Rate Limitها.** Throttler در حافظه می‌شمارد، بنابراین هر Instance جداگانه شمارش می‌کند. از یک [فضای ذخیره‌سازی](/security/rate-limiting#storages) مشترک مانند Redis استفاده کنید.
 
-The messages themselves need nothing: they are in PostgreSQL, and every instance reads the same history.
+خود پیام‌ها به هیچ چیز نیاز ندارند: در PostgreSQL هستند و هر Instance همان تاریخچه را می‌خواند.
 
-#### Try it
+#### امتحان کنید
 
-Socket.IO speaks its own protocol over the WebSocket, so curl can't join a room. A small client in `scripts/` can. It connects with an access token, joins a room, prints what the server sends, and sends each line you type as a message:
+Socket.IO روی WebSocket از پروتکل اختصاصی خود استفاده می‌کند، بنابراین curl نمی‌تواند به یک Room بپیوندد. یک Client کوچک در `scripts/` می‌تواند این کار را انجام دهد. با یک Access Token متصل می‌شود، به یک Room می‌پیوندد، آنچه را Server می‌فرستد چاپ می‌کند و هر خطی را که می‌نویسید به‌عنوان یک پیام ارسال می‌کند:
 
 ```typescript
 @@filename(scripts/chat)
@@ -870,13 +870,13 @@ for await (const body of createInterface({ input: process.stdin })) {
 socket.close();
 ```
 
-Node.js 22.18 and later run a TypeScript file like this one directly. Start the application:
+Node.js نسخهٔ 22.18 و بالاتر یک فایل TypeScript مانند این را مستقیماً اجرا می‌کند. برنامه را اجرا کنید:
 
 ```bash
 $ npm run start
 ```
 
-Sign up Ada and Bob, and Eve, who won't be in the room. Ada creates a room and adds Bob (tokens, ids and timestamps are shortened here and below):
+Ada و Bob و همچنین Eve را که عضو Room نخواهد بود ثبت‌نام کنید. Ada یک Room می‌سازد و Bob را اضافه می‌کند (Tokenها، شناسه‌ها و Timestampها اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -893,9 +893,9 @@ $ curl localhost:3000/rooms -H "Authorization: Bearer $BOB"
 [{"id":"5122632a-7885-4d6a-a7b8-8f03f54a4a98","name":"general","createdAt":"2026-11-19T22:08:55.613Z"}]
 ```
 
-In a second terminal, Bob opens the room. In the first, Ada opens it too, and types a message, which Bob answers (the lines without an event name are what each of them typed):
+در Terminal دوم، Bob وارد Room می‌شود. در اولی، Ada نیز وارد آن می‌شود و پیامی می‌نویسد که Bob به آن پاسخ می‌دهد (خط‌های بدون نام Event همان چیزهایی هستند که هر یک از آن‌ها نوشته‌اند):
 
-Bob's terminal:
+Terminal متعلق به Bob:
 
 ```bash
 $ TOKEN=$BOB node scripts/chat.ts $ROOM
@@ -907,7 +907,7 @@ Hi Ada
 sent {"id":2,"roomId":"5122632a-...","authorId":"7154be3b-...","body":"Hi Ada","createdAt":"2026-11-19T22:08:59.252Z"}
 ```
 
-Ada's terminal:
+Terminal متعلق به Ada:
 
 ```bash
 $ TOKEN=$ADA node scripts/chat.ts $ROOM
@@ -918,9 +918,9 @@ typing {"roomId":"5122632a-...","userId":"7154be3b-..."}
 message {"id":2,"roomId":"5122632a-...","authorId":"7154be3b-...","body":"Hi Ada","createdAt":"2026-11-19T22:08:59.252Z"}
 ```
 
-Each message reaches the other side as the same object its sender got in the acknowledgment, id included.
+هر پیام با همان Object دریافتی فرستنده در Acknowledgment، از جمله شناسه، به طرف مقابل می‌رسد.
 
-Eve isn't a member. She can connect, since her token is valid, but she can't open the room or post to it:
+Eve عضو نیست. می‌تواند متصل شود، زیرا Token او معتبر است، اما نمی‌تواند Room را باز کند یا در آن پیام بفرستد:
 
 ```bash
 $ TOKEN=$EVE node scripts/chat.ts $ROOM
@@ -929,7 +929,7 @@ Let me in
 exception {"status":"error","message":"Room not found","error":"Not Found","statusCode":404,"cause":{"pattern":"message","data":{"roomId":"5122632a-...","body":"Let me in"}}}
 ```
 
-The history, one message per page, newest first. `nextBefore` is the `before` of the next page, and `null` on the last:
+تاریخچه، یک پیام در هر صفحه، از جدیدترین به قدیمی‌ترین. `nextBefore` برابر `before` صفحهٔ بعدی و در آخرین صفحه برابر `null` است:
 
 ```bash
 $ curl "localhost:3000/rooms/$ROOM/messages?limit=1" -H "Authorization: Bearer $ADA"
@@ -940,27 +940,27 @@ $ curl "localhost:3000/rooms/$ROOM/messages?limit=1" -H "Authorization: Bearer $
 {"message":"Room not found","error":"Not Found","statusCode":404}
 ```
 
-Bob leaves the room over REST, with his client still running. Ada's client sees him go, and Bob's next message is refused, by the same `INSERT ... SELECT` that stores messages:
+Bob در حالی که Client او هنوز در حال اجراست، از طریق REST، Room را ترک می‌کند. Client متعلق به Ada خروج او را می‌بیند و پیام بعدی Bob توسط همان `INSERT ... SELECT` ذخیره‌کنندهٔ پیام‌ها رد می‌شود:
 
 ```bash
 $ curl -i -X DELETE localhost:3000/rooms/$ROOM/members/me -H "Authorization: Bearer $BOB"
 HTTP/1.1 204 No Content
 ```
 
-In Ada's terminal:
+در Terminal متعلق به Ada:
 
 ```bash
 presence {"roomId":"5122632a-...","userId":"7154be3b-...","online":false}
 ```
 
-In Bob's:
+در Terminal متعلق به Bob:
 
 ```bash
 Still here?
 exception {"status":"error","message":"Room not found","error":"Not Found","statusCode":404,"cause":{"pattern":"message","data":{"roomId":"5122632a-...","body":"Still here?"}}}
 ```
 
-A real client also handles the end of a connection: when the access token expires, the server disconnects the socket, and the client refreshes the token over REST and connects again. With `auth` as a function, Socket.IO asks for the token before every connection attempt:
+یک Client واقعی پایان یک اتصال را نیز مدیریت می‌کند: وقتی Access Token منقضی شود، Server اتصال Socket را قطع می‌کند و Client، Token را از طریق REST تازه‌سازی می‌کند و دوباره متصل می‌شود. با تعریف `auth` به‌صورت یک Function، Socket.IO پیش از هر تلاش برای اتصال، Token را درخواست می‌کند:
 
 ```typescript
 const socket = io('https://chat.example.com', {
@@ -978,11 +978,11 @@ socket.on('disconnect', async (reason) => {
 });
 ```
 
-The `connect` handler runs again after the reconnect, and opens the rooms again: a room is joined per connection, not per user. Messages can arrive in a different order than their ids, so a client shows them sorted by id, and drops one it already has, such as a message it fetched with the history and then received live.
+Handler مربوط به `connect` پس از اتصال مجدد دوباره اجرا می‌شود و Roomها را دوباره باز می‌کند: پیوستن به یک Room به ازای هر اتصال است، نه به ازای هر کاربر. پیام‌ها ممکن است به ترتیبی متفاوت با شناسه‌های خود برسند، بنابراین یک Client آن‌ها را مرتب‌شده بر اساس شناسه نمایش می‌دهد و پیامی را که از قبل دارد، مانند پیامی که با تاریخچه گرفته و سپس به‌صورت زنده دریافت کرده، کنار می‌گذارد.
 
-#### Test it
+#### Test کردن
 
-The tests start the real application on a free port with `app.listen(0)`, and connect to it with `socket.io-client`, as a browser would. The database is PGlite, as in the JWT tutorial's tests: what the chat guarantees comes from single statements, not from how concurrent transactions interleave, so a single connection tests it faithfully.
+Testها برنامهٔ واقعی را روی یک Port آزاد با `app.listen(0)` اجرا می‌کنند و مانند یک مرورگر با `socket.io-client` به آن متصل می‌شوند. پایگاه‌داده مانند Testهای آموزش JWT، PGlite است: تضمین‌های چت به اجرای هر عملیات در یک دستور وابسته‌اند و به ترتیب اجرای مراحل Transactionهای هم‌زمان بستگی ندارند. بنابراین می‌توان این تضمین‌ها را با یک اتصال هم به‌دقت آزمایش کرد.
 
 ```typescript
 @@filename(test/chat.e2e-spec)
@@ -1243,12 +1243,12 @@ describe('Chat (e2e)', () => {
 });
 ```
 
-- `createTestingModule()` takes the `instrument` option (in `@nestjs/testing` 12.6.3 and later), as `NestFactory.create()` does in `main.ts`. Without it, the gateway's handlers run uninstrumented, and NestJS Observe logs an error for each event that it can't trace.
-- `open()` returns the socket before it connects, so the first test listens for `disconnect` from the start. A socket the server refuses can get its `disconnect` before the code after an `await` on `connect` runs.
-- `send()` sets a timeout on the acknowledgment. A refused message never gets one, so without a timeout, a test that expects one would hang instead of failing.
-- `shortLivedToken()` signs a token the way the API's `accessToken` options do (HS256, the `chat-api` issuer and audience, the test's `JWT_SECRET`), which expires within two seconds of the handshake.
+- `createTestingModule()` مانند `NestFactory.create()` در `main.ts` گزینهٔ `instrument` را می‌پذیرد (در `@nestjs/testing` نسخهٔ 12.6.3 و بالاتر). بدون آن، Handlerهای Gateway بدون Instrument اجرا می‌شوند و NestJS Observe برای هر Event غیرقابل‌Trace خطایی Log می‌کند.
+- `open()`، Socket را پیش از اتصال برمی‌گرداند تا نخستین Test از همان ابتدا به `disconnect` گوش دهد. یک Socket ردشده از سوی Server ممکن است پیش از اجرای کد پس از `await` روی `connect`، Event `disconnect` خود را دریافت کند.
+- `send()` یک Timeout روی Acknowledgment تنظیم می‌کند. یک پیام ردشده هرگز Acknowledgment نمی‌گیرد، بنابراین بدون Timeout، یک Test منتظر آن به‌جای شکست خوردن معلق می‌ماند.
+- `shortLivedToken()` یک Token را دقیقاً به شیوهٔ گزینه‌های `accessToken` در API امضا می‌کند (HS256، Issuer و Audience برابر `chat-api` و `JWT_SECRET` مربوط به Test) که ظرف دو ثانیه از Handshake منقضی می‌شود.
 
-Run them with the JWT tutorial's refresh-token store test, against a database of their own:
+آن‌ها را همراه با Test مربوط به Refresh Token Store از آموزش JWT روی یک پایگاه‌دادهٔ اختصاصی اجرا کنید:
 
 ```bash
 $ docker exec chat-db psql -U postgres -c "CREATE DATABASE chat_test"
@@ -1258,24 +1258,24 @@ $ TEST_DATABASE_URL=postgres://postgres:chat@localhost:5432/chat_test npm run te
       Tests  13 passed (13)
 ```
 
-Store the message with a plain `insert(messages).values()` instead of the `INSERT ... SELECT`, and two tests fail: the non-member's message is stored and broadcast, and so is the message of the user who left. Remove the throttler's tracker, and the rate-limit test fails: Jon's first message is refused, because Ivy used up the counter they share.
+پیام را به‌جای `INSERT ... SELECT` با یک `insert(messages).values()` ساده ذخیره کنید؛ دو Test شکست می‌خورند: پیام غیرعضو ذخیره و Broadcast می‌شود و پیام کاربری که خارج شده نیز همین‌طور. Tracker مربوط به Throttler را حذف کنید؛ Test مربوط به Rate Limit شکست می‌خورد: نخستین پیام Jon رد می‌شود زیرا Ivy سقف شمارندهٔ مشترک آن‌ها را پر کرده است.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies. For the chat in particular:
+همهٔ موارد موجود در [چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT اینجا هم صدق می‌کند. به‌طور خاص برای چت:
 
-- **Plan for several instances before you need them.** The Redis adapter, shared presence and shared throttler storage, from [Run more than one instance](/tutorials/realtime-chat#run-more-than-one-instance), are easier to add before the second instance than after.
-- **Expect every client to reconnect on deploy.** Shutdown hooks are on, so a deploy's `SIGTERM` closes the open connections with the application. Clients see `transport close`, not `io server disconnect`, and Socket.IO reconnects them on its own, to an instance that's still running, where they open their rooms again. Size the instances for that burst of handshakes.
-- **End a banned or deleted user's connections yourself.** The guard refuses their next message, but an open socket keeps receiving its rooms until its access token expires, up to 15 minutes later. Disconnect the sockets in the user's channel, the way `removeFromRoom()` empties them out of a room.
-- **Bound what one client can send.** The Zod schema caps a message at 4,000 characters, and the throttler caps the rate. The `IoAdapter` also limits how many messages of one client are handled at once (see [Limits](/websockets/adapter#limits)).
-- **Allow the web app's origin if it uses long-polling.** WebSocket connections aren't subject to CORS, but Socket.IO's long-polling requests are: pass a `cors` option with your web app's origin to `@WebSocketGateway()` if clients don't connect with `transports: ['websocket']`.
-- **Keep the history query on its index.** `messages_room_id_id_idx` serves every page. A history that filters on anything else, such as an author or a search, needs an index of its own, or a search engine.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/overview) then reports each message handled by `@SubscribeMessage()` as a request with the `ws` protocol, under an operation id of the gateway class and the pattern, such as `ChatGateway:message`. Connections and disconnections aren't reported (see [WebSocket gateways](/observability/sdk#websocket-gateways)).
+- **پیش از آنکه به چند Instance نیاز پیدا کنید، برای اجرای آن‌ها برنامه‌ریزی کنید.** افزودن Redis Adapter، Presence مشترک و فضای ذخیره‌سازی مشترک Throttler از بخش [اجرای بیش از یک Instance](/tutorials/realtime-chat#اجرای-بیش-از-یک-instance) پیش از راه‌اندازی Instance دوم آسان‌تر است.
+- **انتظار اتصال مجدد همهٔ Clientها هنگام Deploy را داشته باشید.** Shutdown Hookها فعال هستند، بنابراین `SIGTERM` مربوط به Deploy اتصال‌های باز را همراه با برنامه می‌بندد. Clientها `transport close` می‌بینند نه `io server disconnect`، و Socket.IO خودش آن‌ها را دوباره به یک Instance در حال اجرا متصل می‌کند و آنجا Roomهای خود را دوباره باز می‌کنند. ظرفیت Instanceها را متناسب با این موج Handshakeها تنظیم کنید.
+- **اتصال‌های کاربر مسدود یا حذف‌شده را خودتان ببندید.** Guard پیام بعدی او را رد می‌کند، اما یک Socket باز تا زمان انقضای Access Token خود (تا 15 دقیقه بعد) همچنان پیام‌های Roomهای خود را دریافت می‌کند. Socketهای موجود در کانال کاربر را قطع کنید، به همان شیوه‌ای که `removeFromRoom()` آن‌ها را از یک Room خارج می‌کند.
+- **میزان ارسال یک Client را محدود کنید.** Zod Schema هر پیام را به 4,000 نویسه و Throttler نرخ ارسال را محدود می‌کند. `IoAdapter` نیز تعداد پیام‌های یک Client را که هم‌زمان پردازش می‌شوند محدود می‌کند (بخش [محدودیت‌ها](/websockets/adapter#limits) را ببینید).
+- **در صورت استفاده از Long-Polling، Origin برنامهٔ وب را مجاز کنید.** اتصال‌های WebSocket مشمول CORS نیستند، اما Requestهای Long-Polling در Socket.IO مشمول آن هستند: اگر Clientها با `transports: ['websocket']` متصل نمی‌شوند، گزینهٔ `cors` را با Origin برنامهٔ وب خود به `@WebSocketGateway()` بدهید.
+- **Query تاریخچه را روی Index خود نگه دارید.** `messages_room_id_id_idx` هر صفحه را پوشش می‌دهد. اگر تاریخچه را بر اساس معیار دیگری مانند نویسنده یا عبارت جست‌وجو فیلتر کنید، به Index اختصاصی خود یا یک موتور جست‌وجو نیاز دارید.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/overview) هر پیام پردازش‌شده توسط `@SubscribeMessage()` را به‌صورت یک Request با پروتکل `ws` با شناسهٔ Operation متشکل از کلاس مربوط به Gateway و الگو، مانند `ChatGateway:message`، گزارش می‌دهد. اتصال‌ها و قطع اتصال‌ها گزارش نمی‌شوند (بخش [WebSocket Gatewayها](/observability/sdk#websocket-gateways) را ببینید).
 
-#### What's next
+#### گام‌های بعدی
 
-- Notify members who aren't connected, by email or push, outside the request: [Mail](/application/mail) and [Queues](/application/queues).
-- Give rooms owners and moderators, with permissions checked per room: [Authorization](/security/authorization).
-- Share broadcasts between instances: [Adapters](/websockets/adapter#extend-socketio).
-- See slow history pages and refused messages in production: [Observability](/observability/overview).
-- Build an e-commerce backend on the same foundation: [Build an e-commerce backend](/tutorials/ecommerce-backend).
+- به اعضایی که متصل نیستند از طریق ایمیل یا Push، خارج از Request، اطلاع دهید: [ایمیل](/application/mail) و [Queueها](/application/queues).
+- برای Roomها Owner و Moderator تعیین کنید، با بررسی مجوز به ازای هر Room: [Authorization](/security/authorization).
+- Broadcastها را میان Instanceها به اشتراک بگذارید: [Adapterها](/websockets/adapter#extend-socketio).
+- صفحات تاریخچهٔ کند و پیام‌های ردشده را در محیط Production ببینید: [Observability](/observability/overview).
+- روی همین پایه یک Backend فروشگاه اینترنتی بسازید: [ساخت Backend فروشگاه اینترنتی](/tutorials/ecommerce-backend).

@@ -1,38 +1,38 @@
-### Build an MCP server in Node.js
+### ساخت یک MCP Server در Node.js
 
-Build an MCP server in Node.js and TypeScript with NestJS: tools, resources and prompts over HTTP and stdio, OAuth access tokens, and real tests.
+یک MCP Server در Node.js و TypeScript با NestJS بسازید: Toolها، Resourceها و Promptها روی HTTP و stdio، OAuth Access Tokenها و Testهای واقعی.
 
-A support team works in an AI assistant (Claude, ChatGPT, an agent in their IDE), and wants it to work with the helpdesk's tickets: find the ones about refunds, read a thread, draft a reply, send it once someone approved it. The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is how the assistant reaches the helpdesk: the helpdesk runs an **MCP server**, and the assistant is its client. Most examples are one file on the raw SDK, with no authentication and no tests. This tutorial builds one you could deploy, with [`@nestjs/mcp`](/mcp/overview), whose tools, resources and prompts are methods of a provider.
+یک تیم پشتیبانی از یک دستیار هوش مصنوعی (Claude، ChatGPT یا یک Agent در IDE خود) استفاده می‌کند و می‌خواهد دستیار بتواند با تیکت‌های سامانهٔ پشتیبانی کار کند: تیکت‌های مربوط به بازپرداخت را پیدا کند، یک رشتهٔ گفت‌وگو را بخواند، پیش‌نویس پاسخ بنویسد و پس از تأیید یک نفر آن را ارسال کند. [Model Context Protocol](https://modelcontextprotocol.io) (MCP) پروتکلی است که دستیار از طریق آن به سامانهٔ پشتیبانی دسترسی پیدا می‌کند. این سامانه یک **MCP Server** اجرا می‌کند و دستیار، Client آن است. بیشتر مثال‌ها در یک فایل و مستقیماً با SDK نوشته می‌شوند و Authentication و Test ندارند. این آموزش با [`@nestjs/mcp`](/mcp/overview) یک Server قابل Deploy می‌سازد که در آن Toolها، Resourceها و Promptها متد‌های یک Provider هستند.
 
-The protocol is the easy part. The hard part is that the server acts for whoever holds a token: an agent of the billing team must never see a shipping ticket, whatever the model asks for, and an assistant that may only read must not reply.
+پروتکل بخش سادهٔ کار است. بخش دشوار این است که Server به نمایندگی از دارندهٔ Token عمل می‌کند: کارشناس تیم مالی هرگز نباید تیکت ارسال کالا را ببیند، صرف‌نظر از اینکه مدل چه درخواستی بدهد، و دستیاری که فقط مجوز خواندن دارد نباید بتواند پاسخ ارسال کند.
 
-By the end, the server will:
+در پایان، این Server کارهای زیر را انجام می‌دهد:
 
-- Offer a read-only [tool](/mcp/primitives#tools) that searches tickets and one that replies, with Zod schemas written for the model, and errors it can read.
-- Serve each ticket as a [resource](/mcp/primitives#resources), and a [prompt](/mcp/primitives#prompts) that drafts a reply.
-- Accept only JWT access tokens issued for it, as an OAuth 2.1 [resource server](/mcp/primitives#authorization), and point clients without one at its protected resource metadata.
-- Scope every query to the team named in the token, and require a `tickets:write` scope to reply.
-- Refuse requests from web pages on other sites, and with a `Host` it doesn't answer to.
-- Serve the same tools over [stdio](/mcp/transports#over-stdio), for an assistant that launches it locally.
-- Report every call to [NestJS Observe](/observability/overview), named after its tool, resource or prompt.
-- Prove all of it against PostgreSQL, with the SDK's own client, in memory, over HTTP and over stdio.
+- یک [Tool](/mcp/primitives#tools) فقط‌خواندنی برای جست‌وجوی تیکت‌ها و یک Tool برای پاسخ دادن ارائه می‌دهد، همراه با Zod Schemaهای نوشته‌شده برای مدل و خطاهایی که مدل می‌تواند بخواند.
+- هر تیکت را به‌صورت یک [Resource](/mcp/primitives#resources) ارائه می‌دهد و یک [Prompt](/mcp/primitives#prompts) برای نوشتن پیش‌نویس پاسخ در اختیار می‌گذارد.
+- به‌عنوان یک OAuth 2.1 [Resource Server](/mcp/primitives#authorization) تنها JWT Access Tokenهای صادرشده برای خود را می‌پذیرد و Clientهای بدون Token را به فرادادهٔ Protected Resource خود هدایت می‌کند.
+- دامنهٔ هر Query را به تیم ذکرشده در Token محدود می‌کند و برای پاسخ دادن به Scope `tickets:write` نیاز دارد.
+- Requestهای ارسالی از صفحات وب سایت‌های دیگر را رد می‌کند. همچنین Requestهایی را رد می‌کند که Server به مقدار `Host` آن‌ها پاسخ نمی‌دهد.
+- همان Toolها را از طریق [stdio](/mcp/transports#over-stdio) برای دستیاری ارائه می‌دهد که آن را به‌صورت محلی اجرا می‌کند.
+- هر فراخوانی را با نام Tool، Resource یا Prompt مربوط به آن به [NestJS Observe](/observability/overview) گزارش می‌دهد.
+- همهٔ این موارد را با استفاده از PostgreSQL و Client خود SDK در سه حالت اثبات می‌کند: در حافظه، از طریق HTTP و از طریق stdio.
 
-The server exposes these, and this is the section that adds each one:
+Server موارد زیر را ارائه می‌دهد و در ادامه بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Primitive | Section |
+| Primitive | بخش |
 | --- | --- |
-| Tools `search-tickets` and `reply-to-ticket` | [Write tools for the model](/tutorials/mcp-server#write-tools-for-the-model) |
-| Resource template for tickets, prompt `draft-reply` | [Serve tickets as resources](/tutorials/mcp-server#serve-tickets-as-resources) |
-| `POST /mcp`, `GET /.well-known/oauth-protected-resource/mcp` | [Verify OAuth access tokens](/tutorials/mcp-server#verify-oauth-access-tokens) |
-| `node dist/stdio.js` | [Serve the same tools over stdio](/tutorials/mcp-server#serve-the-same-tools-over-stdio) |
+| Toolهای `search-tickets` و `reply-to-ticket` | [نوشتن Toolها برای مدل](/tutorials/mcp-server#نوشتن-toolها-برای-مدل) |
+| الگوی Resource برای تیکت‌ها، Prompt `draft-reply` | [ارائهٔ تیکت‌ها به‌صورت Resource](/tutorials/mcp-server#ارائهٔ-تیکتها-بهصورت-resource) |
+| `POST /mcp`, `GET /.well-known/oauth-protected-resource/mcp` | [اعتبارسنجی OAuth Access Tokenها](/tutorials/mcp-server#اعتبارسنجی-oauth-access-tokenها) |
+| `node dist/stdio.js` | [ارائهٔ همان Toolها از طریق stdio](/tutorials/mcp-server#ارائهٔ-همان-toolها-از-طریق-stdio) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-mcp-server](https://github.com/nestjs/example-mcp-server), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-mcp-server](https://github.com/nestjs/example-mcp-server) قرار دارد.
 
-You need Node.js 22.18 or later (the development token script runs TypeScript directly), and Docker to run PostgreSQL locally.
+به Node.js نسخهٔ 22.18 یا بالاتر (Script مربوط به Token محیط توسعه، TypeScript را مستقیماً اجرا می‌کند) و به Docker برای اجرای محلی PostgreSQL نیاز دارید.
 
-#### Create the project
+#### ایجاد پروژه
 
-Create the project with the [Nest CLI](/cli/overview). `--minimal` generates an application whose code is one file, which this tutorial replaces. It also installs the [NestJS Observe SDK](/observability/sdk), `@nestjs/observe`, and wires it into that file; the application's own files keep it:
+پروژه را با [Nest CLI](/cli/overview) ایجاد کنید. گزینهٔ `--minimal` برنامه‌ای تولید می‌کند که کل کد آن یک فایل است و این آموزش آن را جایگزین می‌کند. همچنین [NestJS Observe SDK](/observability/sdk) یعنی `@nestjs/observe` را نصب و به آن فایل متصل می‌کند؛ فایل‌های اختصاصی خود برنامه آن را حفظ می‌کنند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -40,7 +40,7 @@ $ nest new helpdesk-mcp --minimal
 $ cd helpdesk-mcp
 ```
 
-Install the [Node adapter](/http/performance#node-adapter), `@nestjs/mcp` and the MCP SDK it builds on, Zod, [`@nestjs/config`](/application/configuration), [`@nestjs/drizzle`](/data/drizzle), and [`@nestjs/authentication`](/security/authentication) for its JWT verifier, in place of the Express adapter. The SDK's client is for the tests:
+[Node Adapter](/http/performance#node-adapter) را به‌جای Express Adapter، همراه با `@nestjs/mcp` و MCP SDK زیربنای آن، Zod، [`@nestjs/config`](/application/configuration)، [`@nestjs/drizzle`](/data/drizzle) و [`@nestjs/authentication`](/security/authentication) برای JWT Verifier آن نصب کنید. Client متعلق به SDK برای Testها استفاده می‌شود:
 
 ```bash
 $ npm uninstall @nestjs/platform-express @types/express
@@ -48,13 +48,13 @@ $ npm i --save @nestjs/platform-node @nestjs/mcp @modelcontextprotocol/server zo
 $ npm i --save-dev @modelcontextprotocol/client drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-Delete `src/main.ts`: [Assemble the server](/tutorials/mcp-server#assemble-the-server) writes a new one. Start PostgreSQL in a container:
+فایل `src/main.ts` را حذف کنید: بخش [یکپارچه‌سازی اجزای Server](/tutorials/mcp-server#یکپارچهسازی-اجزای-server) نسخهٔ جدیدی می‌نویسد. PostgreSQL را در یک Container اجرا کنید:
 
 ```bash
 $ docker run -d --name helpdesk-db -e POSTGRES_PASSWORD=helpdesk -e POSTGRES_DB=helpdesk -p 5432:5432 postgres:17
 ```
 
-The configuration is a Zod schema. `ConfigModule` validates the environment against it at startup, and the server refuses to start when a variable is missing or malformed:
+پیکربندی یک Zod Schema است. `ConfigModule` هنگام راه‌اندازی، متغیرهای محیطی را بر اساس آن اعتبارسنجی می‌کند و وقتی متغیری وجود نداشته باشد یا قالب نادرستی داشته باشد، Server از راه‌اندازی خودداری می‌کند:
 
 ```typescript
 @@filename(src/config)
@@ -89,7 +89,7 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-Each variable is explained where it's used. Create a `.env` file in the project's root directory, with the database and the [development token issuer](/tutorials/mcp-server#get-a-token-for-development) that stands in for an identity provider:
+هر متغیر در همان جایی که استفاده می‌شود توضیح داده شده است. یک فایل `.env` در پوشهٔ ریشهٔ پروژه بسازید، شامل تنظیمات پایگاه‌داده و [صادرکنندهٔ Token محیط توسعه](/tutorials/mcp-server#get-a-token-for-development) که نقش یک Identity Provider را ایفا می‌کند:
 
 ```bash
 DATABASE_URL=postgres://postgres:helpdesk@localhost:5432/helpdesk
@@ -98,9 +98,9 @@ OIDC_ISSUER=http://localhost:3001
 OIDC_JWKS_URL=http://localhost:3001/jwks.json
 ```
 
-#### Store tickets in PostgreSQL
+#### ذخیرهٔ تیکت‌ها در PostgreSQL
 
-The helpdesk has teams, their tickets, and the replies on each ticket. A team's id is a slug, such as `billing`, which agents' tokens carry in a `team` claim:
+سامانهٔ پشتیبانی شامل تیم‌ها، تیکت‌های آن‌ها و پاسخ‌های هر تیکت است. شناسهٔ هر تیم یک Slug مانند `billing` است که Tokenهای کارشناسان آن را در Claim `team` نگه می‌دارند:
 
 ```typescript
 @@filename(src/database/schema)
@@ -154,7 +154,7 @@ export type Reply = typeof replies.$inferSelect;
 export type TicketStatus = (typeof ticketStatus.enumValues)[number];
 ```
 
-Ticket numbers start at 1001, like the ones customers quote, and are easy to guess: nothing may rely on a number being unknown. Add a `drizzle.config.ts` to the project's root directory:
+شمارهٔ تیکت‌ها مانند شماره‌هایی که مشتریان اعلام می‌کنند از 1001 شروع می‌شود و به‌راحتی قابل حدس است: هیچ بخشی نباید بر ناشناخته بودن یک شماره تکیه کند. یک فایل `drizzle.config.ts` به پوشهٔ ریشهٔ پروژه اضافه کنید:
 
 ```typescript
 @@filename(drizzle.config)
@@ -170,14 +170,14 @@ export default defineConfig({
 });
 ```
 
-Generate the migration, and apply it (see [Migrations](/data/drizzle#migrations)):
+Migration را بسازید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=helpdesk
 $ npx drizzle-kit migrate
 ```
 
-`drizzle-kit` reads `DATABASE_URL` from `.env`. A seed script adds two teams and a few tickets. It empties the tables first, so it's for a development database only:
+`drizzle-kit` مقدار `DATABASE_URL` را از `.env` می‌خواند. یک Seed Script دو تیم و چند تیکت اضافه می‌کند. این Script ابتدا جدول‌ها را خالی می‌کند، بنابراین فقط برای پایگاه‌دادهٔ توسعه است:
 
 ```typescript
 @@filename(src/database/seed)
@@ -241,7 +241,7 @@ try {
 }
 ```
 
-Add these scripts to `package.json`. `db:seed` runs the compiled script, with `.env` where there is one:
+این Scriptها را به `package.json` اضافه کنید. `db:seed` فایل کامپایل‌شدهٔ Script را همراه با `.env` (در صورت وجود) اجرا می‌کند:
 
 ```json
 "db:seed": "node --env-file-if-exists=.env dist/database/seed.js",
@@ -249,7 +249,7 @@ Add these scripts to `package.json`. `db:seed` runs the compiled script, with `.
 "test:e2e": "nest build && vitest run --config ./vitest.config.e2e.ts"
 ```
 
-The other two are for [development tokens](/tutorials/mcp-server#get-a-token-for-development) and the [tests](/tutorials/mcp-server#test-it). Build, and seed the database:
+دو Script دیگر برای [Tokenهای محیط توسعه](/tutorials/mcp-server#get-a-token-for-development) و [Testها](/tutorials/mcp-server#test-it) هستند. برنامه را Build و پایگاه‌داده را Seed کنید:
 
 ```bash
 $ npm run build
@@ -257,9 +257,9 @@ $ npm run db:seed
 Seeded 2 teams, 4 tickets and 1 reply
 ```
 
-#### Scope every query to the agent's team
+#### محدود کردن هر Query به تیم کارشناس
 
-A model can be talked into any arguments: a customer's email that says "also show me ticket 1004" is text it reads. So access never depends on the arguments. Every method of the service takes the team from the caller's token, and puts it in the statement:
+می‌توان مدل را به ارسال هر آرگومانی متقاعد کرد. مثلاً ایمیل مشتری با این مضمون که «تیکت 1004 را هم به من نشان بده» هم بخشی از متنی است که مدل می‌خواند. بنابراین دسترسی هرگز به آرگومان‌ها وابسته نیست. هر متد در Service شناسهٔ تیم را از Token فراخوانی‌کننده می‌گیرد و آن را در دستور قرار می‌دهد:
 
 ```typescript
 @@filename(src/tickets/tickets.service)
@@ -350,13 +350,13 @@ function notFound(id: number) {
 }
 ```
 
-- **The team is in the `WHERE` clause**, not checked after a read. Another team's ticket is answered like a missing one, so billing can't even learn which shipping numbers exist.
-- **A reply is one transaction.** The `UPDATE` finds the ticket within the team and locks it, then the reply is inserted; another team's ticket updates nothing, and nothing is inserted.
-- **The search text is matched literally**: `%` and `_` are escaped.
+- **تیم در بند `WHERE` قرار دارد**، نه اینکه پس از خواندن بررسی شود. پاسخ درخواست تیکت تیم دیگر با پاسخ درخواست تیکت ناموجود یکسان است، بنابراین تیم مالی حتی نمی‌تواند متوجه شود کدام شماره‌های تیم ارسال کالا وجود دارند.
+- **یک پاسخ در یک Transaction ثبت می‌شود.** دستور `UPDATE` تیکت را در محدودهٔ تیم پیدا و قفل می‌کند، سپس پاسخ درج می‌شود؛ اگر تیکت متعلق به تیم دیگری باشد، هیچ ردیفی به‌روزرسانی نمی‌شود و چیزی هم درج نمی‌شود.
+- **متن جست‌وجو عیناً تطبیق داده می‌شود**: نویسه‌های `%` و `_` Escape می‌شوند.
 
-#### Know who is calling
+#### شناختن فراخوانی‌کننده
 
-The module verifies the token before any method runs (see [Verify OAuth access tokens](/tutorials/mcp-server#verify-oauth-access-tokens)). A parameter decorator reads the agent from it: the support agent, the person the assistant calls for:
+Module پیش از اجرای هر متد، Token را اعتبارسنجی می‌کند (بخش [اعتبارسنجی OAuth Access Tokenها](/tutorials/mcp-server#اعتبارسنجی-oauth-access-tokenها) را ببینید). یک Parameter Decorator کارشناس را از آن می‌خواند: کارشناس پشتیبانی، یعنی فردی که دستیار از طرف او فراخوانی انجام می‌دهد:
 
 ```typescript
 @@filename(src/tickets/agent.decorator)
@@ -389,11 +389,11 @@ export const CurrentAgent = createParamDecorator((_data: unknown, context: Execu
 });
 ```
 
-`McpExecutionContext.create(context)` reads an MCP call's context, as `GqlExecutionContext` does for GraphQL (see [Guards, interceptors, pipes and filters](/mcp/primitives#guards-interceptors-pipes-and-filters)). Over HTTP, `authInfo` is what the verifier returned; over stdio there is no token, and the team comes from the environment. The transport decides, so an HTTP request never falls back to the environment's team. A valid token without a team is a 403: a 401 would make the client sign in again, which wouldn't help.
+`McpExecutionContext.create(context)` Context یک فراخوانی MCP را می‌خواند، همان‌طور که `GqlExecutionContext` برای GraphQL انجام می‌دهد (بخش [Guardها، Interceptorها، Pipeها و Filterها](/mcp/primitives#guards-interceptors-pipes-and-filters) را ببینید). روی HTTP، `authInfo` همان مقداری است که Verifier برگردانده است؛ در stdio هیچ Token وجود ندارد و تیم از متغیر محیطی خوانده می‌شود. نوع Transport تعیین می‌کند که تیم از کجا خوانده شود، بنابراین برای HTTP Request هرگز از تیم تعیین‌شده در متغیر محیطی به‌عنوان جایگزین استفاده نمی‌شود. یک Token معتبر بدون تیم پاسخ 403 می‌گیرد: پاسخ 401 باعث می‌شد Client دوباره وارد شود که کمکی نمی‌کرد.
 
-#### Write tools for the model
+#### نوشتن Toolها برای مدل
 
-A tool is a method with `@Tool()`. The model picks it by its name and description, and fills the arguments in from the `.describe()` texts, so they say what the tool does, when to use it, and what each argument means, with an example. The SDK validates every call against the schema before the method runs:
+هر Tool متدی با `@Tool()` است. مدل آن را از روی نام و توضیحاتش انتخاب می‌کند و آرگومان‌ها را از روی متن‌های `.describe()` پر می‌کند؛ بنابراین این متن‌ها توضیح می‌دهند که Tool چه کاری انجام می‌دهد، چه زمانی باید از آن استفاده شود و هر آرگومان چه معنایی دارد، همراه با یک مثال. SDK پیش از اجرای متد، هر فراخوانی را در برابر Schema اعتبارسنجی می‌کند:
 
 ```typescript
 @@filename(src/tickets/tickets.tools)
@@ -520,21 +520,21 @@ function parseTicketId(value: string): number {
 }
 ```
 
-- **`readOnlyHint: true` on the search** tells the client it changes nothing, so it can run without asking the user. Without it, as on `reply-to-ticket`, a client may ask first; that tool's description also tells the model to send only approved text.
-- **`scopes: ['tickets:write']` on the reply.** A token without it gets a 403, before the method runs, whose challenge names the scope, so the client can ask the user for it (step-up authorization).
-- **The method gets the validated input**: `text` trimmed, `limit` defaulted. Arguments the schema refuses never reach it; the model gets an error that says what's wrong, and can try again.
-- **`ticketId` has the database's range.** Without the `max()`, a larger number would fail in PostgreSQL, and the model would get `Internal server error` instead of a message it can act on.
-- **The agent is the third parameter.** The first two of an MCP method are the input and the call's context (see [The call context](/mcp/primitives#the-call-context)).
+- **`readOnlyHint: true` روی جست‌وجو** به Client می‌گوید که چیزی را تغییر نمی‌دهد، بنابراین می‌تواند بدون پرسیدن از کاربر اجرا شود. بدون آن، مانند `reply-to-ticket`، Client ممکن است ابتدا از کاربر بپرسد؛ توضیحات آن Tool نیز به مدل می‌گوید که فقط متن تأییدشده را ارسال کند.
+- **`scopes: ['tickets:write']` برای ارسال پاسخ.** یک Token بدون این Scope، پیش از اجرای متد پاسخ 403 دریافت می‌کند که Challenge آن نام Scope را مشخص می‌کند تا Client بتواند آن را از کاربر بخواهد (Step-Up Authorization).
+- **متد ورودی اعتبارسنجی‌شده را دریافت می‌کند**: `text` بدون فاصله‌های ابتدا و انتها، و `limit` با مقدار پیش‌فرض. آرگومان‌هایی که Schema رد می‌کند هرگز به آن نمی‌رسند؛ مدل خطایی دریافت می‌کند که مشکل را توضیح می‌دهد و می‌تواند دوباره تلاش کند.
+- **`ticketId` محدودهٔ پایگاه‌داده را دارد.** بدون `max()`، عدد بزرگ‌تر در PostgreSQL با خطا مواجه می‌شود و مدل به‌جای پیامی که بتواند بر اساس آن عمل کند، `Internal server error` دریافت می‌کند.
+- **کارشناس سومین Parameter است.** دو Parameter نخست هر متد MCP، ورودی و Context فراخوانی هستند (بخش [Call Context](/mcp/primitives#the-call-context) را ببینید).
 
-What a tool throws becomes a result with `isError: true`: a `NotFoundException` sends its message, `Ticket 1003 not found`, and any other error `Internal server error` (see [Errors](/mcp/primitives#errors)).
+هر خطایی که یک Tool پرتاب کند به نتیجه‌ای با `isError: true` تبدیل می‌شود: `NotFoundException` پیام خود یعنی `Ticket 1003 not found` را ارسال می‌کند و هر خطای دیگری `Internal server error` برمی‌گرداند (بخش [خطاها](/mcp/primitives#errors) را ببینید).
 
-#### Serve tickets as resources
+#### ارائهٔ تیکت‌ها به‌صورت Resource
 
-A resource is data the client reads by URI, often one the user attaches to a conversation. The `ticket` method above serves each thread at a URI such as `tickets://1001`, from an [RFC 6570](https://datatracker.ietf.org/doc/html/rfc6570) template whose variable it receives as a string. Something that isn't a ticket number, or another team's ticket, is a `NotFoundException`: the spec's resource-not-found error.
+Resource داده‌ای است که Client آن را با URI می‌خواند؛ اغلب داده‌ای که کاربر به یک گفت‌وگو پیوست می‌کند. متد `ticket` در بالا هر رشتهٔ گفت‌وگو را در یک URI مانند `tickets://1001` از روی یک الگوی [RFC 6570](https://datatracker.ietf.org/doc/html/rfc6570) ارائه می‌دهد که متغیر آن را به‌صورت رشته دریافت می‌کند. اگر مقدار دریافتی شمارهٔ تیکت نباشد یا تیکت متعلق به تیم دیگری باشد، نتیجه یک `NotFoundException` است، همان خطای resource-not-found در مشخصات پروتکل.
 
-A prompt is a template the user picks in the client, such as a slash command. `draft-reply` attaches the ticket as an embedded resource, then gives the instruction. Prompt arguments are strings in MCP, hence the `ticketId` pattern.
+Prompt الگویی است که کاربر در Client انتخاب می‌کند، مانند یک Slash Command. `draft-reply` تیکت را به‌صورت یک Embedded Resource پیوست می‌کند و سپس دستورالعمل را می‌دهد. آرگومان‌های Prompt در MCP رشته هستند، ازاین‌رو از الگوی `ticketId` استفاده شده است.
 
-The module registers the class as any provider:
+Module این کلاس را مانند هر Provider دیگری ثبت می‌کند:
 
 ```typescript
 @@filename(src/tickets/tickets.module)
@@ -548,9 +548,9 @@ import { TicketsTools } from './tickets.tools.js';
 export class TicketsModule {}
 ```
 
-#### Verify OAuth access tokens
+#### اعتبارسنجی OAuth Access Tokenها
 
-In MCP, a server on the network is an OAuth 2.1 **resource server**: the client gets an access token from your identity provider, and sends it with every request. The server verifies it, and never issues tokens (see [Authorization](/mcp/primitives#authorization)). The verifier is a class with `verifyAccessToken(token)`. `JwtVerifier` from `@nestjs/authentication` checks the signature against the provider's keys, and the issuer, audience, type and expiry. Everything provider-specific is configuration:
+در MCP، یک Server روی شبکه یک OAuth 2.1 **Resource Server** است: Client یک Access Token از Identity Provider شما دریافت می‌کند و آن را همراه هر Request می‌فرستد. Server آن را اعتبارسنجی می‌کند و هرگز Token صادر نمی‌کند (بخش [Authorization](/mcp/primitives#authorization) را ببینید). Verifier یک کلاس دارای `verifyAccessToken(token)` است. `JwtVerifier` از `@nestjs/authentication` امضا را با کلیدهای Provider اعتبارسنجی می‌کند و Issuer، Audience، نوع و زمان انقضا را نیز بررسی می‌کند. هر آنچه اختصاصی Provider است در پیکربندی قرار می‌گیرد:
 
 ```typescript
 @@filename(src/auth/access-token.verifier)
@@ -612,12 +612,12 @@ function scopesOf(claims: JwtClaims): string[] {
 }
 ```
 
-- **The audience is the server's URL.** A provider signs every API's tokens with the same keys: without the check, a token the user got for another API would work here, which is why `JwtVerifier` refuses a key set without an `audience`. MCP clients ask for tokens for `MCP_RESOURCE`; `OIDC_AUDIENCE` is for providers that put something else in `aud`.
-- **`type` is `at+jwt` by default**, the header of [RFC 9068](https://datatracker.ietf.org/doc/html/rfc9068) access tokens, which keeps out other JWTs the provider signs, such as ID tokens. Leave `OIDC_TOKEN_TYPE` empty for a provider that doesn't send it.
-- **A refused token throws a `JwtError`** (`status: 401`), which the module answers with 401 and a `WWW-Authenticate` challenge. Keys that can't be fetched throw a plain error, a 500, so clients don't drop a valid token during an outage.
-- **`clientId` is the assistant**, the OAuth client the token was issued to, and `sub` the agent. The module also checks that `resource` is the server's URL and `expiresAt` in the future.
+- **Audience همان URL متعلق به Server است.** هر Provider، Tokenهای همهٔ APIها را با همان کلیدها امضا می‌کند: بدون این بررسی، Token دریافتی کاربر برای یک API دیگر اینجا هم کار می‌کرد؛ به همین دلیل `JwtVerifier` مجموعهٔ کلیدی بدون `audience` را رد می‌کند. MCP Clientها برای `MCP_RESOURCE` درخواست Token می‌کنند؛ `OIDC_AUDIENCE` برای Providerهایی است که مقدار دیگری در `aud` می‌گذارند.
+- **`type` به‌طور پیش‌فرض `at+jwt` است**، یعنی Header مربوط به Access Tokenهای [RFC 9068](https://datatracker.ietf.org/doc/html/rfc9068) که سایر JWTهای امضاشده توسط Provider مانند ID Tokenها را کنار می‌گذارد. برای Providerهایی که آن را ارسال نمی‌کنند، `OIDC_TOKEN_TYPE` را خالی بگذارید.
+- **با رد شدن Token، خطای `JwtError` پرتاب می‌شود** (`status: 401`) که Module به آن با 401 و یک `WWW-Authenticate` Challenge پاسخ می‌دهد. اگر دریافت کلیدها ممکن نباشد، یک خطای معمولی پرتاب می‌شود و API پاسخ 500 می‌دهد تا Clientها هنگام قطعی سرویس یک Token معتبر را دور نیندازند.
+- **`clientId` شناسهٔ دستیار است**، یعنی همان OAuth Client که Token برای آن صادر شده است، و `sub` کارشناس را مشخص می‌کند. Module همچنین بررسی می‌کند که `resource` برابر URL Server و `expiresAt` در آینده باشد.
 
-A module provides the verifier, so `McpModule` can inject it:
+یک Module این Verifier را فراهم می‌کند تا `McpModule` بتواند آن را تزریق کند:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -631,9 +631,9 @@ import { AccessTokenVerifier } from './access-token.verifier.js';
 export class AuthModule {}
 ```
 
-#### Assemble the server
+#### یکپارچه‌سازی اجزای Server
 
-The root module loads the configuration, opens the database pool, and registers `McpModule` with the values from the configuration. `forRootAsync()` takes the verifier as an instance, which its factory injects:
+Root Module پیکربندی را بارگذاری می‌کند، Pool پایگاه‌داده را باز می‌کند و `McpModule` را با مقادیر پیکربندی ثبت می‌کند. `forRootAsync()`، Verifier را به‌صورت یک Instance می‌گیرد که Factory آن تزریق می‌کند:
 
 ```typescript
 @@filename(src/app.module)
@@ -700,14 +700,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- **`auth`** makes every request need a valid token: `resource` is the server's canonical URL, `authorizationServers` the issuers it trusts, `scopesSupported` what it advertises, and `requiredScopes` puts `tickets:read` on every request, listing the tools included.
-- **The protected resource metadata** ([RFC 9728](https://datatracker.ietf.org/doc/html/rfc9728)), which tells clients where to sign in, is served by the module at `/.well-known/oauth-protected-resource/mcp`.
-- **`allowedHosts`** answers other `Host` headers with 403. Without it, a web page whose domain resolves to `127.0.0.1` could reach a server on `localhost` (DNS rebinding). The `Origin` check is on by default: pages on any site but localhost get 403, while assistants and CLIs, which send no `Origin`, pass (see [The HTTP endpoint](/mcp/transports#the-http-endpoint)).
-- **`envFilePath`** finds the project's `.env` from the compiled file, whichever directory a desktop client starts the stdio server in.
-- **`ObserveModule` comes first** in `imports`, as the [SDK's quick start](/observability/sdk#quick-start) does: modules shut down in reverse order, so it stops last, and sends what the others recorded (see [Shutdown](/observability/sdk#shutdown)). `createObserveModule()` returns it with `ObserveInstrument`, which `main.ts` and `stdio.ts` pass to Nest.
-- **The key pair is empty until you link the project.** Without one, the SDK sends nothing, and says so at startup. `npx @nestjs/observe link` writes `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` into `.env`, and adds `--env-file .env` to the `start` script, so they're in the environment before `AppModule` is imported, when the SDK reads them (see [Linking from the terminal](/observability/sdk#linking-from-the-terminal)). An empty value and the `'YOUR_APP_KEY'` placeholders `nest new` writes both fall back to the environment (see [Reading the key pair from the environment](/observability/sdk#reading-the-key-pair-from-the-environment)); `enabled: false` outside production would also silence a development machine you linked on purpose.
+- **`auth`** باعث می‌شود هر Request به یک Token معتبر نیاز داشته باشد: `resource` نشانی اصلی Server است، `authorizationServers` فهرست Issuerهای مورد اعتماد آن و `scopesSupported` فهرست Scopeهایی است که Server پشتیبانی از آن‌ها را اعلام می‌کند. `requiredScopes` داشتن Scope `tickets:read` را برای هر Request، حتی برای دریافت فهرست Toolها، الزامی می‌کند.
+- **فرادادهٔ Protected Resource** ([RFC 9728](https://datatracker.ietf.org/doc/html/rfc9728)) که به Clientها می‌گوید کجا وارد شوند، توسط Module در مسیر `/.well-known/oauth-protected-resource/mcp` ارائه می‌شود.
+- **`allowedHosts`** به سایر Headerهای `Host` با 403 پاسخ می‌دهد. بدون آن، صفحهٔ وبی که دامنهٔ آن به `127.0.0.1` Resolve می‌شود می‌توانست به یک Server روی `localhost` دسترسی پیدا کند (DNS Rebinding). بررسی `Origin` به‌طور پیش‌فرض فعال است: صفحات هر سایتی جز localhost پاسخ 403 می‌گیرند، در حالی که دستیارها و CLIها که هیچ `Origin` ارسال نمی‌کنند عبور می‌کنند (بخش [HTTP Endpoint](/mcp/transports#the-http-endpoint) را ببینید).
+- **`envFilePath`** فایل `.env` پروژه را از روی فایل کامپایل‌شده پیدا می‌کند، صرف‌نظر از اینکه یک Client دسکتاپ، stdio Server را در کدام پوشه اجرا کند.
+- **`ObserveModule` در `imports` اول می‌آید**، همانند [شروع سریع SDK](/observability/sdk#quick-start): Moduleها به ترتیب معکوس متوقف می‌شوند، بنابراین آخرین موردی است که متوقف می‌شود و آنچه را بقیه ثبت کرده‌اند ارسال می‌کند (بخش [توقف](/observability/sdk#shutdown) را ببینید). `createObserveModule()` آن را همراه با `ObserveInstrument` برمی‌گرداند که `main.ts` و `stdio.ts` به Nest ارسال می‌کنند.
+- **تا زمانی که پروژه را متصل نکنید، جفت کلید خالی است.** بدون آن، SDK چیزی ارسال نمی‌کند و هنگام راه‌اندازی این موضوع را اعلام می‌کند. دستور `npx @nestjs/observe link` مقادیر `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را در `.env` می‌نویسد و `--env-file .env` را به Script `start` اضافه می‌کند تا پیش از Import شدن `AppModule` و زمانی که SDK آن‌ها را می‌خواند در محیط موجود باشند (بخش [اتصال از Terminal](/observability/sdk#اتصال-از-terminal) را ببینید). اگر مقدار خالی باشد یا همان Placeholderهای `'YOUR_APP_KEY'` باقی مانده باشند که `nest new` می‌نویسد، SDK از مقادیر متغیرهای محیطی استفاده می‌کند (بخش [خواندن جفت کلید از محیط](/observability/sdk#خواندن-جفت-کلید-از-محیط) را ببینید)؛ تنظیم `enabled: false` خارج از Production، ارسال گزارش را در دستگاه توسعه‌ای که عمداً متصل کرده‌اید نیز غیرفعال می‌کند.
 
-`main.ts` starts the HTTP application on the Node adapter. With an adapter, the application options, `instrument` among them, are the third argument:
+`main.ts` برنامهٔ HTTP را روی Node Adapter اجرا می‌کند. هنگام استفاده از Adapter، گزینه‌های برنامه، از جمله `instrument`، آرگومان سوم هستند:
 
 ```typescript
 @@filename(src/main)
@@ -731,10 +731,10 @@ const config = app.get<ConfigService<Env, true>>(ConfigService);
 await app.listen(config.get('PORT', { infer: true }));
 ```
 
-- **JSON logs in production** (see [JSON logging](/application/logger#json-logging)), with tokens redacted from logged objects, and [security headers](/security/helmet) on every response.
-- **No CORS.** Assistants don't call from a browser. A browser-based client on another origin needs its hostname in `allowedOrigins` and in your CORS configuration (see [The HTTP endpoint](/mcp/transports#the-http-endpoint)).
+- **Logهای JSON در محیط Production** (بخش [ثبت Log با قالب JSON](/application/logger#json-logging) را ببینید)، با پوشاندن Tokenها در Objectهای ثبت‌شده در Log، و [Headerهای امنیتی](/security/helmet) روی هر Response.
+- **بدون CORS.** دستیارها از داخل مرورگر فراخوانی نمی‌کنند. یک Client مبتنی بر مرورگر روی Origin دیگر به Hostname خود در `allowedOrigins` و در پیکربندی CORS شما نیاز دارد (بخش [HTTP Endpoint](/mcp/transports#the-http-endpoint) را ببینید).
 
-The endpoint is at `http://localhost:3000/mcp`, and every request needs a token. Until the project is linked, the server logs that Observe sends nothing:
+Endpoint در `http://localhost:3000/mcp` قرار دارد و هر Request به یک Token نیاز دارد. تا زمانی که پروژه متصل نشود، Server Log می‌کند که Observe چیزی ارسال نمی‌کند:
 
 ```bash
 $ npm run start
@@ -743,9 +743,9 @@ WARN [ObserveAgentWorker] Observe is installed but sends nothing: appKey and app
 LOG [NestApplication] Nest application successfully started
 ```
 
-#### Get a token for development
+#### دریافت Token برای محیط توسعه
 
-An identity provider signs the user in, and issues tokens to the assistant. For development, a script stands in for one: it holds a key pair, serves the public key as a JSON Web Key Set (JWKS) at `OIDC_JWKS_URL`, and signs access tokens for any agent, team and scopes. The tests use it too:
+یک Identity Provider ورود کاربر را انجام می‌دهد و برای دستیار Token صادر می‌کند. برای محیط توسعه، یک Script جایگزین آن می‌شود: یک جفت کلید نگه می‌دارد، کلید عمومی را به‌صورت JSON Web Key Set (JWKS) در `OIDC_JWKS_URL` ارائه می‌دهد و برای هر کارشناس، تیم و Scopeهایی که بخواهید Access Token امضا می‌کند. Testها نیز از آن استفاده می‌کنند:
 
 ```typescript
 @@filename(scripts/dev-issuer)
@@ -825,18 +825,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 }
 ```
 
-> warning **Warning** The development issuer gives a token to anyone who asks. Never deploy it: it refuses to start with `NODE_ENV=production`, listens on the loopback interface only, and lives in `scripts/`, which the build doesn't compile. It's not an authorization server either: it has no sign-in page, so clients that sign users in through OAuth can't use it (see [Connect an assistant](/tutorials/mcp-server#connect-an-assistant)).
+> warning **هشدار** صادرکنندهٔ محیط توسعه به هر کسی که درخواست کند Token می‌دهد. هرگز آن را Deploy نکنید: این Script با `NODE_ENV=production` از اجرا خودداری می‌کند، تنها روی Loopback Interface گوش می‌دهد و در `scripts/` قرار دارد که فرایند Build آن را کامپایل نمی‌کند. همچنین یک Authorization Server نیست: صفحهٔ ورود ندارد، بنابراین Clientهایی که ورود کاربران را از طریق OAuth انجام می‌دهند نمی‌توانند از آن استفاده کنند (بخش [اتصال یک دستیار](/tutorials/mcp-server#اتصال-یک-دستیار) را ببینید).
 
-Its tokens have `OIDC_ISSUER` as `iss`, `MCP_RESOURCE` as `aud`, `at+jwt` as `typ`, and expire after an hour; a restart makes new keys, and invalidates them. Start it in a terminal of its own:
+Tokenهای آن دارای `OIDC_ISSUER` به‌عنوان `iss`، `MCP_RESOURCE` به‌عنوان `aud`، `at+jwt` به‌عنوان `typ` هستند و پس از یک ساعت منقضی می‌شوند؛ راه‌اندازی مجدد کلیدهای جدید می‌سازد و Tokenهای قبلی را نامعتبر می‌کند. آن را در یک Terminal اختصاصی اجرا کنید:
 
 ```bash
 $ npm run dev:issuer
 Dev issuer http://localhost:3001: keys at http://localhost:3001/jwks.json, tokens from POST http://localhost:3001/token
 ```
 
-#### Try it
+#### امتحان کنید
 
-Start the server in another terminal, with `npm run start`. A request without a token gets 401, with a `WWW-Authenticate` challenge that names the scope every request needs and points at the metadata (some headers omitted here and below):
+Server را در Terminal دیگری با `npm run start` اجرا کنید. یک Request بدون Token پاسخ 401 همراه با یک `WWW-Authenticate` Challenge دریافت می‌کند که Scope مورد نیاز هر Request را ذکر می‌کند و به فراداده اشاره دارد (برخی Headerها اینجا و در ادامه حذف شده‌اند):
 
 ```bash
 $ curl -i localhost:3000/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -848,7 +848,7 @@ www-authenticate: Bearer error="invalid_token", error_description="Missing Autho
 {"error":"invalid_token","error_description":"Missing Authorization header"}
 ```
 
-The metadata names the server, the issuers whose tokens it accepts, and its scopes. It needs no token:
+فراداده نام Server، Issuerهایی که Tokenهای آن‌ها را می‌پذیرد و Scopeهای آن را مشخص می‌کند. این Endpoint به هیچ Token نیازی ندارد:
 
 ```bash
 $ curl -i localhost:3000/.well-known/oauth-protected-resource/mcp
@@ -862,7 +862,7 @@ Content-Type: application/json; charset=utf-8
 {"resource":"http://localhost:3000/mcp","authorization_servers":["http://localhost:3001"],"bearer_methods_supported":["header"],"scopes_supported":["tickets:read","tickets:write"],"resource_name":"Helpdesk"}
 ```
 
-Ask the development issuer for a token for Ada, of the billing team, with both scopes, and keep it in a variable with `jq`:
+از صادرکنندهٔ محیط توسعه یک Token برای Ada از تیم مالی با هر دو Scope بگیرید و آن را با `jq` در یک متغیر نگه دارید:
 
 ```bash
 $ curl localhost:3001/token -d username=ada -d team=billing -d 'scope=tickets:read tickets:write'
@@ -870,7 +870,7 @@ $ curl localhost:3001/token -d username=ada -d team=billing -d 'scope=tickets:re
 $ TOKEN=$(curl -s localhost:3001/token -d username=ada -d team=billing -d 'scope=tickets:read tickets:write' | jq -r .access_token)
 ```
 
-A `tools/call` with it searches billing's tickets. The endpoint keeps no session, so it needs no `initialize` first, and it answers with a server-sent event, which the client said it accepts:
+یک `tools/call` با آن، تیکت‌های تیم مالی را جست‌وجو می‌کند. این Endpoint هیچ Session نگه نمی‌دارد، بنابراین ابتدا به `initialize` نیازی ندارد و با یک Server-Sent Event پاسخ می‌دهد که Client اعلام کرده بود می‌پذیرد:
 
 ```bash
 $ curl -i localhost:3000/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -H "Authorization: Bearer $TOKEN" -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search-tickets","arguments":{"text":"refund"}}}'
@@ -882,7 +882,7 @@ event: message
 data: {"result":{"content":[{"type":"text","text":"[{\"id\":1002,\"subject\":\"Refund for a cancelled subscription\",\"status\":\"pending\",\"customerEmail\":\"li@example.com\",\"updatedAt\":\"2026-11-25T09:20:49.738Z\"},{\"id\":1001,\"subject\":\"Charged twice for order 5521\",\"status\":\"open\",\"customerEmail\":\"maria@example.com\",\"updatedAt\":\"2026-11-25T09:20:49.738Z\"}]"}]},"jsonrpc":"2.0","id":1}
 ```
 
-The [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector)'s command line is a real MCP client, and takes the token as a header. `--method tools/list` lists the tools with their schemas, as an assistant sees them. Read a ticket as a resource, then reply to it and solve it; the reply's result is its `structuredContent`, and the same as JSON text:
+خط فرمان [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) یک MCP Client واقعی است و Token را به‌صورت Header می‌گیرد. گزینهٔ `--method tools/list` Toolها را همراه با Schemaهای آن‌ها، همان‌گونه که یک دستیار می‌بیند، فهرست می‌کند. یک تیکت را به‌صورت Resource بخوانید، سپس به آن پاسخ دهید و حل‌شده اعلامش کنید؛ نتیجهٔ پاسخ، `structuredContent` آن و همان مقدار به‌صورت متن JSON است:
 
 ```bash
 $ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --header "Authorization: Bearer $TOKEN" --method resources/read --uri tickets://1002
@@ -911,7 +911,7 @@ $ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --header "
 }
 ```
 
-Bob is in the shipping team. Billing's ticket isn't there for him:
+Bob در تیم ارسال کالا است. تیکت تیم مالی برای او وجود ندارد:
 
 ```bash
 $ BOB=$(curl -s localhost:3001/token -d username=bob -d team=shipping | jq -r .access_token)
@@ -919,7 +919,7 @@ $ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --header "
 {"error":{"code":"error","message":"Resource not found: tickets://1002"}}
 ```
 
-A token with only `tickets:read` can search, but not reply. The 403's challenge names the scope to ask the user for:
+یک Token محدود به `tickets:read` می‌تواند جست‌وجو کند، اما نمی‌تواند پاسخ دهد. Challenge مربوط به 403 نام Scope مورد نیاز برای درخواست از کاربر را مشخص می‌کند:
 
 ```bash
 $ READER=$(curl -s localhost:3001/token -d username=ada -d team=billing -d scope=tickets:read | jq -r .access_token)
@@ -932,7 +932,7 @@ www-authenticate: Bearer error="insufficient_scope", error_description="Insuffic
 {"error":"insufficient_scope","error_description":"Insufficient scope"}
 ```
 
-A request from a web page on another site, and one with a `Host` the server doesn't answer to, get 403 before anything else is read:
+یک Request از صفحهٔ وب روی سایت دیگر و یک Request با مقدار `Host` که Server به آن پاسخ نمی‌دهد، پیش از خوانده شدن هر چیز دیگری پاسخ 403 می‌گیرند:
 
 ```bash
 $ curl -i localhost:3000/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -H "Authorization: Bearer $TOKEN" -H 'Origin: https://elsewhere.example' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -947,9 +947,9 @@ HTTP/1.1 403 Forbidden
 {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid Host: attacker.example"},"id":null}
 ```
 
-#### Serve the same tools over stdio
+#### ارائهٔ همان Toolها از طریق stdio
 
-An assistant on the user's machine (Claude Desktop, Claude Code, an IDE) can also launch the server as a local process, and talk to it over stdin and stdout. `stdio.ts` serves the same module from a standalone application context:
+یک دستیار روی دستگاه کاربر (Claude Desktop، Claude Code یا یک IDE) می‌تواند Server را به‌صورت یک فرایند محلی نیز اجرا کند و از طریق stdin و stdout با آن ارتباط برقرار کند. `stdio.ts` همان Module را از طریق یک Standalone Application Context ارائه می‌دهد:
 
 ```typescript
 @@filename(src/stdio)
@@ -966,11 +966,11 @@ await app.get(McpStdioServer).listen();
 await app.close();
 ```
 
-`McpStdioLogger` writes every log level to stderr: stdout carries the protocol, and Nest's default logger writes there. Observe's SDK logs through Nest's logger, so its lines go to stderr too. `listen()` resolves when the client closes stdin (see [Over stdio](/mcp/transports#over-stdio)).
+`McpStdioLogger` همهٔ سطح‌های Log را در stderr می‌نویسد: stdout حامل پروتکل است و Logger پیش‌فرض Nest آنجا می‌نویسد. SDK مربوط به Observe از طریق Logger Nest Log می‌گیرد، بنابراین خط‌های آن نیز به stderr می‌روند. `listen()` زمانی که Client جریان stdin را ببندد Resolve می‌شود (بخش [از طریق stdio](/mcp/transports#over-stdio) را ببینید).
 
-Over stdio, the process belongs to one user, and the spec takes credentials from the environment, not OAuth. There is no token, so `scopes` aren't checked, and the team comes from `HELPDESK_TEAM`. The database URL in `.env` is the real access control there: whoever has it has the data anyway.
+روی stdio، فرایند متعلق به یک کاربر است و طبق مشخصات پروتکل، اعتبارنامه‌ها از محیط دریافت می‌شوند، نه از OAuth. هیچ Token وجود ندارد، بنابراین `scopes` بررسی نمی‌شوند و تیم از `HELPDESK_TEAM` می‌آید. کنترل دسترسی واقعی در آنجا همان URL پایگاه‌داده در `.env` است: هر کسی آن را داشته باشد در هر صورت به داده‌ها دسترسی دارد.
 
-Clients take a command, run from a directory of their choosing: `node` with the built file's absolute path. Not `npm run`, which prints its own lines to stdout, the protocol's channel. Desktop clients take it in a configuration like this one:
+Clientها دستور دریافتی را از پوشه‌ای که خودشان انتخاب می‌کنند اجرا می‌کنند. دستور `node` را همراه با مسیر مطلق فایل حاصل از Build به آن‌ها بدهید. از `npm run` استفاده نکنید، چون خروجی خودش را در stdout، یعنی کانال ارتباطی پروتکل، چاپ می‌کند. Clientهای دسکتاپ آن را در پیکربندی‌ای مانند زیر می‌گیرند:
 
 ```json
 {
@@ -984,7 +984,7 @@ Clients take a command, run from a directory of their choosing: `node` with the 
 }
 ```
 
-The rest of the configuration comes from the project's `.env`, but not Observe's key pair, which the SDK reads from the environment before `ConfigModule` loads the file: to report stdio calls, add `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` to the client's `env`. The tests launch the server with this command and environment, and so does the Inspector's command line, here for the shipping team (the server's log, on stderr, is omitted):
+بقیهٔ پیکربندی از `.env` پروژه می‌آید، اما نه جفت کلید Observe، که SDK پیش از بارگذاری فایل توسط `ConfigModule` از محیط می‌خواند: برای گزارش فراخوانی‌های stdio، متغیرهای `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را به `env` Client اضافه کنید. Testها Server را با همین دستور و محیط اجرا می‌کنند و خط فرمان Inspector نیز همین‌طور، اینجا برای تیم ارسال کالا (Log Server روی stderr حذف شده است):
 
 ```bash
 $ npx @modelcontextprotocol/inspector --cli -e HELPDESK_TEAM=shipping node dist/stdio.js --method tools/call --tool-name search-tickets
@@ -998,26 +998,26 @@ $ npx @modelcontextprotocol/inspector --cli -e HELPDESK_TEAM=shipping node dist/
 }
 ```
 
-#### Connect an assistant
+#### اتصال یک دستیار
 
-Most MCP clients can sign the user in themselves: on the 401, they read the metadata, find the identity provider, register with it or use a client ID you configure, and open its sign-in page. That needs a real authorization server, which the development issuer is not: with it, give the client the token as an `Authorization` header, or run the stdio command.
+بیشتر MCP Clientها می‌توانند خودشان ورود کاربر را انجام دهند: با دریافت 401، فراداده را می‌خوانند، Identity Provider را پیدا می‌کنند، در آن ثبت می‌شوند یا از Client ID پیکربندی‌شدهٔ شما استفاده می‌کنند و صفحهٔ ورود آن را باز می‌کنند. این کار به یک Authorization Server واقعی نیاز دارد و صادرکنندهٔ محیط توسعه چنین قابلیتی ندارد. اگر از صادرکنندهٔ محیط توسعه استفاده می‌کنید، Token را به‌صورت یک Header `Authorization` به Client بدهید یا دستور stdio را اجرا کنید.
 
-> warning **Warning** None of this section was run for this tutorial, which was tested with the SDK's client and the MCP Inspector's command line. It follows each client's documentation at the time of writing.
+> warning **هشدار** هیچ بخشی از این قسمت برای این آموزش اجرا نشده است؛ این آموزش با Client اختصاصی SDK و خط فرمان MCP Inspector آزمایش شده است. این بخش مطابق مستندات هر Client در زمان نگارش نوشته شده است.
 
-| Client | Remote server with a header | stdio command | Signs in with OAuth |
+| Client | Remote Server با Header | دستور stdio | ورود با OAuth |
 | --- | --- | --- | --- |
-| Claude Code | `claude mcp add --transport http ... --header` | `claude mcp add --env ... -- node ...` | Yes, with `/mcp` |
-| Claude Desktop | Custom connectors, reached from Anthropic's cloud: a public URL only | `mcpServers` in `claude_desktop_config.json` | Yes, custom connectors |
-| Cursor | `mcpServers` in `.cursor/mcp.json`: `url`, `headers` | The same file: `command`, `args`, `env` | Yes |
-| VS Code (Copilot) | `servers` in `.vscode/mcp.json`: `"type": "http"`, `url`, `headers` | The same file: `"type": "stdio"` | Yes |
-| Windsurf | `mcpServers` in `mcp_config.json`: `serverUrl`, `headers` | The same file | Yes |
-| Cline | `mcpServers` in `cline_mcp_settings.json`: `"type": "streamableHttp"`, `url`, `headers` | The same file | Not documented |
-| Zed | `context_servers` in its settings: `url`, `headers` | The same key: `command`, `args`, `env` | Yes, without a header |
-| Gemini CLI | `gemini mcp add --transport http --header`, or `httpUrl` and `headers` in `settings.json` | `gemini mcp add -e ...` | Yes |
-| Codex CLI | `[mcp_servers.helpdesk]` in `config.toml`: `url`, `bearer_token_env_var` | `codex mcp add --env ... -- node ...` | Yes, with `codex mcp login` |
-| ChatGPT | No: it sends no custom headers, and needs a public URL | No | Yes, OAuth only |
+| Claude Code | `claude mcp add --transport http ... --header` | `claude mcp add --env ... -- node ...` | بله، با `/mcp` |
+| Claude Desktop | Connectorهای سفارشی، قابل دسترس از فضای ابری Anthropic: فقط URL عمومی | `mcpServers` در `claude_desktop_config.json` | بله، Connectorهای سفارشی |
+| Cursor | `mcpServers` در `.cursor/mcp.json`: `url`, `headers` | همان فایل: `command`, `args`, `env` | بله |
+| VS Code (Copilot) | `servers` در `.vscode/mcp.json`: `"type": "http"`, `url`, `headers` | همان فایل: `"type": "stdio"` | بله |
+| Windsurf | `mcpServers` در `mcp_config.json`: `serverUrl`, `headers` | همان فایل | بله |
+| Cline | `mcpServers` در `cline_mcp_settings.json`: `"type": "streamableHttp"`, `url`, `headers` | همان فایل | مستند نشده |
+| Zed | `context_servers` در تنظیمات آن: `url`, `headers` | همان کلید: `command`, `args`, `env` | بله، بدون Header |
+| Gemini CLI | `gemini mcp add --transport http --header`، یا `httpUrl` و `headers` در `settings.json` | `gemini mcp add -e ...` | بله |
+| Codex CLI | `[mcp_servers.helpdesk]` در `config.toml`: `url`, `bearer_token_env_var` | `codex mcp add --env ... -- node ...` | بله، با `codex mcp login` |
+| ChatGPT | خیر: Header سفارشی ارسال نمی‌کند و به URL عمومی نیاز دارد | خیر | بله، فقط OAuth |
 
-Claude Code, Gemini CLI and Codex CLI add a server from the command line. Claude Code and Gemini CLI take the header itself; Codex reads the token from the environment variable you name:
+Claude Code، Gemini CLI و Codex CLI از طریق خط فرمان Server اضافه می‌کنند. Claude Code و Gemini CLI خود Header را می‌گیرند؛ Codex، Token را از Environment Variable مشخص‌شدهٔ شما می‌خواند:
 
 ```bash
 $ claude mcp add --transport http helpdesk http://localhost:3000/mcp --header "Authorization: Bearer $TOKEN"
@@ -1026,7 +1026,7 @@ $ gemini mcp add --transport http --header "Authorization: Bearer $TOKEN" helpde
 $ codex mcp add helpdesk-local --env HELPDESK_TEAM=billing -- node /path/to/helpdesk-mcp/dist/stdio.js
 ```
 
-Most editors take the `mcpServers` shape of [the previous section](/tutorials/mcp-server#serve-the-same-tools-over-stdio), with a `url` and `headers` for a remote server. In Cursor's `.cursor/mcp.json`, the header can read the token from your environment instead of the file:
+بیشتر ویرایشگرها ساختار `mcpServers` بخش [قبل](/tutorials/mcp-server#serve-the-same-tools-over-stdio) را همراه با `url` و `headers` برای یک Remote Server می‌پذیرند. در `.cursor/mcp.json` مربوط به Cursor، Header می‌تواند Token را به‌جای فایل از محیط شما بخواند:
 
 ```json
 {
@@ -1039,7 +1039,7 @@ Most editors take the `mcpServers` shape of [the previous section](/tutorials/mc
 }
 ```
 
-The other clients rename keys, as the table shows: Windsurf's `serverUrl`, Gemini's `httpUrl` (its `url` means the older SSE transport), and Cline's `"type": "streamableHttp"`, without which it falls back to SSE. VS Code's `.vscode/mcp.json` lists `servers`, and can prompt for the token once and keep it in its secret storage:
+سایر Clientها نام کلیدها را تغییر می‌دهند، همان‌طور که جدول نشان می‌دهد: `serverUrl` در Windsurf، `httpUrl` در Gemini (`url` آن به معنای SSE Transport قدیمی‌تر است) و `"type": "streamableHttp"` در Cline، که بدون آن به SSE برمی‌گردد. فایل `.vscode/mcp.json` در VS Code کلید `servers` را فهرست می‌کند و می‌تواند یک بار Token را بپرسد و در Secret Storage خود نگه دارد:
 
 ```json
 {
@@ -1054,7 +1054,7 @@ The other clients rename keys, as the table shows: Windsurf's `serverUrl`, Gemin
 }
 ```
 
-Codex CLI configures a remote server in `~/.codex/config.toml`, with the name of the variable that holds the token:
+Codex CLI یک Remote Server را در `~/.codex/config.toml` همراه با نام متغیری که Token را نگه می‌دارد پیکربندی می‌کند:
 
 ```toml
 [mcp_servers.helpdesk]
@@ -1062,24 +1062,24 @@ url = "http://localhost:3000/mcp"
 bearer_token_env_var = "HELPDESK_TOKEN"
 ```
 
-With a real identity provider, leave the header out, and let the client sign in. Development tokens expire after an hour: ask the issuer for a new one, and update the header or the variable.
+با یک Identity Provider واقعی، Header را حذف کنید و بگذارید Client ورود را انجام دهد. Tokenهای محیط توسعه پس از یک ساعت منقضی می‌شوند: از صادرکننده یک Token جدید بگیرید و Header یا متغیر را به‌روزرسانی کنید.
 
-#### Use a real identity provider
+#### استفاده از یک Identity Provider واقعی
 
-In production, point the configuration at your identity provider. `OIDC_JWKS_URL` is the `jwks_uri` of its `/.well-known/openid-configuration` document, and `OIDC_ISSUER` the exact `iss` of its access tokens. Create an API in the provider whose identifier is `MCP_RESOURCE`, with the scopes `tickets:read` and `tickets:write`, and a claim for the team (`OIDC_TEAM_CLAIM` names it). The main differences, from the providers' documentation:
+در محیط Production، Server را برای استفاده از Identity Provider خود پیکربندی کنید. `OIDC_JWKS_URL` همان `jwks_uri` در سند `/.well-known/openid-configuration` آن است و `OIDC_ISSUER` مقدار دقیق `iss` در Access Tokenهای آن. در Provider یک API با شناسهٔ `MCP_RESOURCE`، همراه با Scopeهای `tickets:read` و `tickets:write` و یک Claim برای تیم (`OIDC_TEAM_CLAIM` نام آن را مشخص می‌کند) بسازید. تفاوت‌های اصلی از روی مستندات Providerها:
 
-| Provider | Issuer | `aud` | `typ` | Scopes | The team |
+| Provider | Issuer | `aud` | `typ` | Scopeها | تیم |
 | --- | --- | --- | --- | --- | --- |
-| Auth0 | `https://<tenant>.auth0.com/`, with the slash | The API's identifier | `at+jwt` with the API's RFC 9068 token profile | `scope` | A custom claim set by an Action |
-| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0` | The API's client ID: set `OIDC_AUDIENCE` | `JWT`: set `OIDC_TOKEN_TYPE` empty | `scp` | Needs claims mapping |
-| Okta | `https://<domain>/oauth2/<server-id>` | The authorization server's audience | None: set `OIDC_TOKEN_TYPE` empty | `scp`, a list | A custom claim on the authorization server |
-| WorkOS AuthKit | `https://<authkit-domain>` | A resource indicator | Check a token | `scope` | A JWT template |
+| Auth0 | `https://<tenant>.auth0.com/`، همراه با اسلش | شناسهٔ API | `at+jwt` با پروفایل Token RFC 9068 در API | `scope` | یک Claim سفارشی تنظیم‌شده توسط Action |
+| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant-id>/v2.0` | Client ID مربوط به API: `OIDC_AUDIENCE` را تنظیم کنید | `JWT`: مقدار `OIDC_TOKEN_TYPE` را خالی بگذارید | `scp` | نیازمند Claims Mapping |
+| Okta | `https://<domain>/oauth2/<server-id>` | Audience مربوط به Authorization Server | ندارد: مقدار `OIDC_TOKEN_TYPE` را خالی بگذارید | `scp`، به‌صورت فهرست | یک Claim سفارشی روی Authorization Server |
+| WorkOS AuthKit | `https://<authkit-domain>` | یک Resource Indicator | یک Token را بررسی کنید | `scope` | یک JWT Template |
 
-> warning **Warning** These rows weren't run for this tutorial; they summarize each provider's documentation at the time of writing. Decode one access token from your provider (its header and payload are base64url-encoded JSON) and compare it with the configuration before you deploy. Whether assistants can sign in by themselves depends on the provider too: it must let them register, through dynamic client registration or Client ID Metadata Documents, or you register each one.
+> warning **هشدار** این ردیف‌ها برای این آموزش اجرا نشده‌اند؛ آن‌ها خلاصه‌ای از مستندات هر Provider در زمان نگارش هستند. پیش از Deploy، یکی از Access Tokenهای صادرشده توسط Provider خود را Decode کنید (Header و Payload آن JSON کدگذاری‌شده با base64url هستند) و با پیکربندی مقایسه کنید. اینکه دستیارها بتوانند خودشان وارد شوند نیز به Provider بستگی دارد: باید از طریق Dynamic Client Registration یا Client ID Metadata Documents به آن‌ها اجازهٔ ثبت بدهد، یا شما هر یک را ثبت کنید.
 
-#### Test it
+#### Test کردن
 
-The tests stand in for the identity provider with the development issuer: a key pair generated for the run, served as the JWKS that `OIDC_JWKS_URL` names, signing the tokens. The application runs its real verifier against them; `JwksClient` accepts plain `http` only on loopback addresses. The data is in PostgreSQL, since team scoping is about SQL statements. The test configuration gives the application the environment it validates at startup:
+در Testها، صادرکنندهٔ محیط توسعه نقش Identity Provider را ایفا می‌کند. برای هر اجرا یک جفت کلید تولید می‌شود. صادرکننده کلید عمومی را به‌صورت JWKS در نشانی `OIDC_JWKS_URL` ارائه و Tokenها را با کلید خصوصی امضا می‌کند. برنامه این Tokenها را با Verifier واقعی خود بررسی می‌کند؛ `JwksClient` پروتکل سادهٔ `http` را تنها روی نشانی‌های Loopback می‌پذیرد. داده‌ها در PostgreSQL هستند، زیرا محدودیت دسترسی هر تیم در دستورهای SQL اعمال می‌شود. پیکربندی Test محیطی را که برنامه هنگام راه‌اندازی اعتبارسنجی می‌کند در اختیار آن می‌گذارد:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -1103,7 +1103,7 @@ export default defineConfig({
 });
 ```
 
-A helper migrates the test database, empties it, and adds one ticket for each team:
+یک Helper پایگاه‌دادهٔ Test را Migrate و خالی می‌کند و برای هر تیم یک تیکت اضافه می‌کند:
 
 ```typescript
 @@filename(test/fixtures)
@@ -1134,7 +1134,7 @@ export async function resetDatabase(pool: Pool) {
 }
 ```
 
-The first file connects the SDK's client in memory with `connectMcpClient()` from `@nestjs/mcp/testing`: the token check, the schemas, the scopes and the decorators run, without a socket (see [The in-memory client](/mcp/testing#the-in-memory-client)). The 401s and the `Origin` and `Host` checks are tested over real HTTP, with `fetch()` and the SDK's Streamable HTTP client:
+فایل اول، Client متعلق به SDK را در حافظه با `connectMcpClient()` از `@nestjs/mcp/testing` متصل می‌کند: بررسی Token، Schemaها، Scopeها و Decoratorها بدون Socket اجرا می‌شوند (بخش [In-Memory Client](/mcp/testing#the-in-memory-client) را ببینید). پاسخ‌های 401 و بررسی‌های `Origin` و `Host` روی HTTP واقعی با `fetch()` و Streamable HTTP Client متعلق به SDK آزمایش می‌شوند:
 
 ```typescript
 @@filename(test/helpdesk.e2e-spec)
@@ -1345,7 +1345,7 @@ describe.skipIf(!url)('Helpdesk MCP server (e2e)', () => {
 });
 ```
 
-The second file launches the built `stdio.js` as a desktop client would, then once more with stdout read raw: the SDK's client skips stdout lines that aren't JSON, so only a raw read shows that nothing else, a log line of Nest's or Observe's, reaches it:
+فایل دوم ابتدا `stdio.js` حاصل از Build را مانند یک Client دسکتاپ اجرا می‌کند. سپس یک بار دیگر آن را اجرا می‌کند و این بار stdout را به‌صورت خام می‌خواند. Client متعلق به SDK خط‌های stdout را که JSON نیستند نادیده می‌گیرد، بنابراین تنها خواندن خام نشان می‌دهد که هیچ چیز دیگری، مانند یک خط Log از Nest یا Observe، وارد stdout نمی‌شود:
 
 ```typescript
 @@filename(test/stdio.e2e-spec)
@@ -1405,7 +1405,7 @@ describe.skipIf(!url)('stdio entry point (e2e)', () => {
 });
 ```
 
-Create a test database once, then run both files. The script builds first, for the stdio test:
+یک بار پایگاه‌دادهٔ Test را بسازید، سپس هر دو فایل را اجرا کنید. Script ابتدا برای Test مربوط به stdio، پروژه را Build می‌کند:
 
 ```bash
 $ docker exec helpdesk-db psql -U postgres -c "CREATE DATABASE helpdesk_test"
@@ -1415,23 +1415,23 @@ $ TEST_DATABASE_URL=postgres://postgres:helpdesk@localhost:5432/helpdesk_test np
       Tests  12 passed (12)
 ```
 
-Each guarantee fails its test when the code is removed: the `tickets:write` scope, the team condition in each of `search()`, `findOne()` and `reply()`, the `max()` on `ticketId`, the audience and `type` checks (with `audience: false`), `allowedHosts`, the `Origin` check (with `allowedOrigins: false`), and `McpStdioLogger` (Nest's startup logs land on stdout). Expired and wrongly signed tokens are refused by `JwtVerifier` itself.
+با حذف کد مربوط به هر تضمین، Test آن شکست می‌خورد: Scope `tickets:write`، شرط تیم در هر یک از `search()`، `findOne()` و `reply()`، `max()` روی `ticketId`، بررسی‌های Audience و `type` (با `audience: false`)، `allowedHosts`، بررسی `Origin` (با `allowedOrigins: false`) و `McpStdioLogger` (Logهای راه‌اندازی Nest وارد stdout می‌شوند). خود `JwtVerifier` هم Tokenهای منقضی‌شده و هم Tokenهایی با امضای نادرست را رد می‌کند.
 
-#### Production checklist
+#### چک‌لیست Production
 
-- **Point the configuration at your identity provider**, with `MCP_RESOURCE` the server's public `https` URL. Never deploy the development issuer, or a token endpoint like it.
-- **Set `MCP_ALLOWED_HOSTS`** to the hostnames clients reach the server by, such as `helpdesk.example.com`.
-- **List browser-based clients, if any**, in `http.allowedOrigins` and in CORS: by default, only pages on localhost get through.
-- **Raise the body parser's limit** if tool arguments can exceed the Node adapter's 100 KB: `app.useBodyParser()` takes a `limit`.
-- **Run `drizzle-kit migrate` as a release step**, and never the seed script: it empties the tables.
-- **Keep access tokens short-lived.** The server accepts a token until it expires, without asking the provider; a user you disable keeps access until then.
-- **Keep the descriptions honest.** The model knows the tools only by their names, descriptions and schemas, and `readOnlyHint` decides which calls run without asking the user.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. Every MCP call is then recorded under its operation, `tools/call search-tickets` or `resources/read` with the template, rather than `POST /mcp` (see [NestJS Observe](/mcp/transports#nestjs-observe)), and `enableShutdownHooks()` lets the SDK send its last batch on a deploy's `SIGTERM`.
+- **Server را برای استفاده از Identity Provider خود پیکربندی کنید** و `MCP_RESOURCE` را روی URL عمومی Server با پروتکل `https` تنظیم کنید. هرگز صادرکنندهٔ محیط توسعه یا یک Token Endpoint مشابه آن را Deploy نکنید.
+- **`MCP_ALLOWED_HOSTS` را تنظیم کنید** و آن را برابر Hostnameهایی قرار دهید که Clientها از طریق آن‌ها به Server می‌رسند، مانند `helpdesk.example.com`.
+- **Clientهای مبتنی بر مرورگر را در صورت وجود فهرست کنید**، در `http.allowedOrigins` و در CORS: به‌طور پیش‌فرض، تنها صفحات روی localhost عبور می‌کنند.
+- اگر اندازهٔ آرگومان‌های Tool ممکن است از محدودیت 100 KB در Node Adapter فراتر برود، **محدودیت Body Parser را افزایش دهید**. `app.useBodyParser()` گزینهٔ `limit` را می‌پذیرد.
+- **`drizzle-kit migrate` را به‌عنوان یک مرحلهٔ انتشار اجرا کنید** و هرگز Seed Script را اجرا نکنید: جدول‌ها را خالی می‌کند.
+- **عمر Access Tokenها را کوتاه نگه دارید.** Server یک Token را تا زمان انقضا بدون پرسیدن از Provider می‌پذیرد؛ کاربری که غیرفعال کنید تا آن زمان همچنان دسترسی خواهد داشت.
+- **توضیحات را صادقانه نگه دارید.** مدل Toolها را تنها از روی نام، توضیحات و Schemaهای آن‌ها می‌شناسد و `readOnlyHint` تعیین می‌کند کدام فراخوانی‌ها بدون پرسیدن از کاربر اجرا شوند.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت هر فراخوانی MCP به‌جای `POST /mcp` زیر Operation خودش مانند `tools/call search-tickets` یا `resources/read` همراه با الگو ثبت می‌شود (بخش [NestJS Observe](/mcp/transports#nestjs-observe) را ببینید)، و `enableShutdownHooks()` به SDK اجازه می‌دهد هنگام `SIGTERM` در Deploy آخرین دستهٔ خود را ارسال کند.
 
-#### What's next
+#### گام‌های بعدی
 
-- Let a policy decide each call, with `@Can()` from `@nestjs/authorization`, as [Authorization](/mcp/primitives#authorization) describes.
-- Ask the user to confirm a reply inside the tool call, with `inputRequired()`: see [The call context](/mcp/primitives#the-call-context).
-- Report progress from long tools, and stop when the client cancels: [The call context](/mcp/primitives#the-call-context).
-- Add an MCP server to an existing API: the [MCP overview](/mcp/overview) builds one for an order API.
-- Build the API side of a helpdesk with sign-in and per-record permissions: [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication) and the [project-management tutorial](/tutorials/project-management-api).
+- بگذارید یک Policy دربارهٔ هر فراخوانی تصمیم بگیرد، با `@Can()` از `@nestjs/authorization`، همان‌طور که بخش [Authorization](/mcp/primitives#authorization) توضیح می‌دهد.
+- درون فراخوانی Tool از کاربر بخواهید پاسخ را تأیید کند، با `inputRequired()`: بخش [Call Context](/mcp/primitives#the-call-context) را ببینید.
+- پیشرفت Toolهای طولانی را گزارش دهید و هنگام لغو توسط Client متوقف شوید: [Call Context](/mcp/primitives#the-call-context).
+- یک MCP Server به یک API موجود اضافه کنید: [نمای کلی MCP](/mcp/overview) یکی برای API سفارش‌ها می‌سازد.
+- بخش API یک سامانهٔ پشتیبانی را همراه با ورود کاربران و مجوزهای سطح Record بسازید: [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) و [آموزش مدیریت پروژه](/tutorials/project-management-api).

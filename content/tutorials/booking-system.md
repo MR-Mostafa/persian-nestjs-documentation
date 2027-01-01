@@ -1,34 +1,34 @@
-### Build a booking system in Node.js without double bookings
+### ساخت سامانهٔ رزرواسیون در Node.js بدون هم‌پوشانی رزروها
 
-Build a booking and reservation system in Node.js with NestJS and PostgreSQL that never double-books, with free slots, time zones and cancellations.
+یک سامانهٔ رزرواسیون در Node.js با NestJS و PostgreSQL بسازید که هرگز برای یک منبع رزروهای هم‌پوشان ثبت نمی‌کند، همراه با بازه‌های آزاد، منطقه‌های زمانی و لغو رزرو.
 
-The system has resources such as meeting rooms, which staff manage, a list of each day's free slots, and bookings that users make and cancel, with a guarantee that no two bookings of one resource ever overlap. The guarantee doesn't come from application code that looks for a conflict before it inserts, which two requests arriving together both pass. It comes from PostgreSQL: an exclusion constraint refuses the second of two overlapping bookings however they arrive, and the API turns that refusal into a `409 Conflict`.
+این سامانه منابعی مانند اتاق‌های جلسه (با مدیریت کارکنان)، فهرستی از بازه‌های آزاد هر روز و رزروهایی را در بر می‌گیرد که کاربران ثبت و لغو می‌کنند؛ با این تضمین که هیچ دو رزروی برای یک منبع هرگز هم‌پوشانی نداشته باشند. این تضمین ناشی از کد برنامه‌ای نیست که پیش از Insert به دنبال تداخل می‌گردد (و دو Request هم‌زمان هر دو از آن عبور می‌کنند)؛ بلکه از خود PostgreSQL می‌آید: یک Exclusion Constraint دومین مورد از دو رزرو هم‌پوشان را فارغ از نحوهٔ رسیدن آن‌ها رد می‌کند و API آن رد شدن را به `409 Conflict` تبدیل می‌کند.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Let anyone list the resources and their free slots for a day, and only staff create and edit resources, with [`@nestjs/authorization`](/security/authorization).
-- Accept times as ISO 8601 strings with an offset, store them as instants in UTC, and return them in UTC.
-- Refuse a booking that overlaps another one with a PostgreSQL exclusion constraint, which holds whatever the application does, and answer 409.
-- Let users cancel a booking up to 24 hours before it starts, with one conditional update.
-- Prove, in a test against PostgreSQL, that ten users racing for one slot get exactly one booking.
+- اجازه دادن به همه برای مشاهدهٔ فهرست منابع و بازه‌های آزاد یک روز، و محدود کردن ایجاد و ویرایش منابع به کارکنان با [`@nestjs/authorization`](/security/authorization).
+- پذیرش زمان‌ها به‌صورت رشته‌های ISO 8601 همراه با Offset، ذخیرهٔ آن‌ها به‌عنوان لحظه‌های زمانی در UTC و برگرداندن آن‌ها در UTC.
+- رد کردن رزروی که با رزرو دیگری هم‌پوشانی دارد از طریق یک Exclusion Constraint در PostgreSQL (که فارغ از عملکرد برنامه برقرار است) و برگرداندن پاسخ 409.
+- امکان لغو رزرو توسط کاربران تا 24 ساعت پیش از شروع آن با یک Update شرطی واحد.
+- اثبات این نکته در یک Test روی PostgreSQL که وقتی ده کاربر برای رزرو یک بازه رقابت می‌کنند، دقیقاً یک رزرو ثبت می‌شود.
 
-It starts from the API of [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication), which signs users in with access and refresh tokens, validates requests with Zod, and keeps its data in PostgreSQL through Drizzle. This tutorial doesn't explain those parts again.
+این آموزش از API ساخته‌شده در [ساخت یک REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) شروع می‌شود که ورود کاربران را با Access Token و Refresh Token انجام می‌دهد، Requestها را با Zod اعتبارسنجی می‌کند و داده‌ها را از طریق Drizzle در PostgreSQL نگه می‌دارد. این آموزش آن بخش‌ها را دوباره توضیح نمی‌دهد.
 
-These are the endpoints, and the section that adds each one:
+Endpointها و بخشی که هرکدام را اضافه می‌کند به این شرح است:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [Start from the JWT API](/tutorials/booking-system#start-from-the-jwt-api) |
-| `GET /resources`, `GET /resources/:id`, `POST /resources`, `PATCH /resources/:id` | [Let staff manage resources](/tutorials/booking-system#let-staff-manage-resources) |
-| `POST /bookings`, `GET /bookings`, `GET /bookings/:id` | [Book without double bookings](/tutorials/booking-system#book-without-double-bookings) |
-| `GET /resources/:id/availability` | [List the free slots of a day](/tutorials/booking-system#list-the-free-slots-of-a-day) |
-| `POST /bookings/:id/cancel` | [Cancel before the cutoff](/tutorials/booking-system#cancel-before-the-cutoff) |
+| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [شروع از JWT API](/tutorials/booking-system#شروع-از-jwt-api) |
+| `GET /resources`, `GET /resources/:id`, `POST /resources`, `PATCH /resources/:id` | [مدیریت منابع توسط کارکنان](/tutorials/booking-system#مدیریت-منابع-توسط-کارکنان) |
+| `POST /bookings`, `GET /bookings`, `GET /bookings/:id` | [ثبت رزرو بدون هم‌پوشانی](/tutorials/booking-system#ثبت-رزرو-بدون-همپوشانی) |
+| `GET /resources/:id/availability` | [فهرست بازه‌های آزاد یک روز](/tutorials/booking-system#فهرست-بازههای-آزاد-یک-روز) |
+| `POST /bookings/:id/cancel` | [لغو پیش از پایان مهلت مجاز](/tutorials/booking-system#لغو-پیش-از-پایان-مهلت-مجاز) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-booking-system](https://github.com/nestjs/example-booking-system), with its tests and a CI workflow.
+> info **نکته** برنامهٔ نهایی به همراه Testها و یک Workflow برای CI در GitHub با نام [nestjs/example-booking-system](https://github.com/nestjs/example-booking-system) قرار دارد.
 
-#### Start from the JWT API
+#### شروع از JWT API
 
-Create the project, and install everything this tutorial uses. These are the JWT tutorial's packages plus `@nestjs/authorization`:
+پروژه را بسازید و هر آنچه را در این آموزش استفاده می‌شود نصب کنید. این‌ها همان پکیج‌های آموزش JWT به‌علاوهٔ `@nestjs/authorization` هستند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -39,25 +39,25 @@ $ npm i --save @nestjs/platform-node zod @nestjs/config @nestjs/drizzle drizzle-
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-Then take these files from the [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts), as they are:
+سپس این فایل‌ها را بدون تغییر از [آموزش کامل JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) بردارید:
 
-- `src/config.ts`, `src/main.ts`, `drizzle.config.ts` and `vitest.config.e2e.ts`
-- everything under `src/auth/`, `src/users/` and `src/health/`
+- `src/config.ts`، `src/main.ts`، `drizzle.config.ts` و `vitest.config.e2e.ts`
+- همهٔ فایل‌های زیر `src/auth/`، `src/users/` و `src/health/`
 - `test/refresh-token.store.e2e-spec.ts`
 
-Leave out `src/notes/` and the JWT tutorial's `drizzle/` folder: this application's first migration comes from its own schema, in the next section. Rename the notes to the booking system where they're named: the `realm` in `JwtAuth` and the title of the OpenAPI document in `main.ts`. Add the test script to `package.json`:
+پوشهٔ `src/notes/` و پوشهٔ `drizzle/` آموزش JWT را کنار بگذارید: نخستین Migration این برنامه از روی Schema خودش در بخش بعدی ساخته می‌شود. هر جا نام سامانهٔ یادداشت‌ها آمده است، آن را به سامانهٔ رزرواسیون تغییر دهید: مقدار `realm` در `JwtAuth` و عنوان سند OpenAPI در `main.ts`. Script مربوط به Test را به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Finally, add the database's URL and a `JWT_SECRET` to `.env`, as in the JWT tutorial, with a database of the booking system's own:
+در نهایت، یک پایگاه‌دادهٔ اختصاصی برای سامانهٔ رزرواسیون در نظر بگیرید و مانند آموزش JWT، آدرس آن و یک `JWT_SECRET` را در `.env` قرار دهید:
 
 ```bash
 $ docker run -d --name booking-db -e POSTGRES_PASSWORD=booking -e POSTGRES_DB=booking -p 5432:5432 postgres:17
 ```
 
-Its URL goes in `.env`, next to the signing secret:
+URL آن کنار کلید امضا در `.env` قرار می‌گیرد:
 
 ```bash
 DATABASE_URL=postgres://postgres:booking@localhost:5432/booking
@@ -65,7 +65,7 @@ DATABASE_URL=postgres://postgres:booking@localhost:5432/booking
 JWT_SECRET=
 ```
 
-Staff and the people who book use the same sign-in, so a user now has a role:
+کارکنان و افرادی که رزرو انجام می‌دهند از یک فرایند ورود مشترک استفاده می‌کنند، بنابراین اکنون هر کاربر یک نقش دارد:
 
 ```typescript
 @@filename(src/users/user)
@@ -79,7 +79,7 @@ export interface User {
 }
 ```
 
-`UsersRepository` returns it with the other columns:
+`UsersRepository` آن را همراه با سایر ستون‌ها برمی‌گرداند:
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -87,11 +87,11 @@ export interface User {
 const columns = { id: users.id, email: users.email, role: users.role, createdAt: users.createdAt };
 ```
 
-The role isn't in the access token. `JwtAuth.validate()` loads the user on every request, so promoting a user to staff, or demoting them, takes effect on their next request.
+این نقش در Access Token قرار ندارد. `JwtAuth.validate()` کاربر را در هر Request بارگذاری می‌کند، بنابراین ارتقای یک کاربر به کارمند یا تنزل نقش او در Request بعدی‌اش اعمال می‌شود.
 
-#### Design the schema
+#### طراحی Schema
 
-The whole schema, in one file. The users and refresh tokens are the JWT tutorial's, with the role added:
+کل Schema در یک فایل قرار دارد. جدول‌های کاربران و Refresh Tokenها همان جدول‌های آموزش JWT با افزودن ستون نقش هستند:
 
 ```typescript
 @@filename(src/database/schema)
@@ -177,32 +177,32 @@ export type Resource = typeof resources.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;
 ```
 
-- **Times are `timestamptz` columns.** Despite its name, `timestamp with time zone` doesn't store a time zone: it stores an instant, in UTC, and converts whatever offset the client sent. A plain `timestamp` would store `10:00` without saying where, and two clients in different zones would mean different instants by it.
-- **A booking is the half-open range from `startsAt` to `endsAt`**: it includes its start and excludes its end. A booking from 10:00 to 11:00 and one from 11:00 to 12:00 don't overlap, which is what people mean by back to back.
-- **A resource keeps its opening hours as local times, with the time zone they're in.** A room in Warsaw opens at 09:00 Warsaw time all year, which is 08:00 UTC in winter and 07:00 UTC in summer. Storing `08:00 UTC` would be wrong for half the year.
-- **Cancelled bookings stay in the table**, with a status. The history remains, and the constraint in the next section ignores them.
-- **`ends_at` must be after `starts_at`.** PostgreSQL refuses a range whose end is before its start, and a booking of zero length would overlap nothing.
+- **زمان‌ها در ستون‌هایی از نوع `timestamptz` ذخیره می‌شوند.** با وجود نامش، `timestamp with time zone` منطقهٔ زمانی ذخیره نمی‌کند: زمان را با توجه به Offset ارسالی Client به UTC تبدیل و همان لحظه را ذخیره می‌کند. یک `timestamp` ساده مقدار `10:00` را بدون مشخص کردن منطقهٔ زمانی ذخیره می‌کند. دو Client در دو منطقهٔ زمانی متفاوت این مقدار را دو لحظهٔ متفاوت در نظر می‌گیرند.
+- **هر رزرو بازهٔ نیمه‌باز از `startsAt` تا `endsAt` است**: شروع خود را شامل می‌شود و پایان خود را شامل نمی‌شود. یک رزرو از 10:00 تا 11:00 و یک رزرو از 11:00 تا 12:00 هم‌پوشانی ندارند، یعنی همان چیزی که به آن رزرو پشت سر هم می‌گویند.
+- **هر منبع ساعت‌های کاری خود را به‌صورت زمان محلی همراه با منطقهٔ زمانی آن نگه می‌دارد.** اتاقی در ورشو در تمام سال ساعت 09:00 به وقت ورشو باز می‌شود، که در زمستان 08:00 UTC و در تابستان 07:00 UTC است. ذخیره کردن `08:00 UTC` در نیمی از سال اشتباه خواهد بود.
+- **رزروهای لغوشده در جدول باقی می‌مانند**، همراه با یک وضعیت. تاریخچه حفظ می‌شود و Constraint بخش بعدی آن‌ها را نادیده می‌گیرد.
+- **`ends_at` باید پس از `starts_at` باشد.** PostgreSQL بازه‌ای را که پایان آن پیش از شروعش باشد رد می‌کند و رزروی با طول صفر با هیچ چیز هم‌پوشانی ندارد.
 
-Generate the migration and apply it (see [Migrations](/data/drizzle#migrations)):
+Migration را تولید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=booking
 $ npx drizzle-kit migrate
 ```
 
-#### Make double bookings impossible
+#### جلوگیری قطعی از هم‌پوشانی رزروها
 
-The obvious way to prevent double bookings is in the service: look for a confirmed booking of the resource that overlaps the new one, and insert only if there's none. Two requests for the same slot that arrive together both look, both find nothing, and both insert. A test at the end of this tutorial runs ten such requests against PostgreSQL: that version accepted between five and ten bookings of the one slot, in each of five runs.
+اولین راهی که برای جلوگیری از هم‌پوشانی رزروها به ذهن می‌رسد، بررسی در Service است. برای آن منبع به دنبال رزرو تأییدشده‌ای بگردید که با رزرو جدید هم‌پوشانی داشته باشد و تنها در صورتی رزرو جدید را درج کنید که چنین موردی پیدا نشود. اگر دو Request برای یک بازه هم‌زمان برسند، هر دو بررسی را انجام می‌دهند، هیچ‌کدام تداخلی پیدا نمی‌کنند و هر دو رزرو را درج می‌کنند. یک Test در پایان این آموزش ده Request از این دست را روی PostgreSQL اجرا می‌کند: آن نسخه در هر یک از پنج اجرا، بین پنج تا ده رزرو برای همان یک بازه پذیرفت.
 
-PostgreSQL can enforce the rule itself, with an **exclusion constraint**. A unique constraint says that no two rows have equal values; an exclusion constraint generalizes it to any operator: no two rows of a resource may have overlapping time ranges. PostgreSQL checks it on every insert and update, whatever code sends them, including concurrent ones, and fails the statement that would break it.
+PostgreSQL خودش می‌تواند این قاعده را با یک **Exclusion Constraint** اعمال کند. یک Unique Constraint می‌گوید هیچ دو ردیفی مقادیر مساوی ندارند؛ یک Exclusion Constraint آن را به هر عملگری تعمیم می‌دهد: هیچ دو ردیفی از یک منبع نمی‌توانند بازه‌های زمانی هم‌پوشان داشته باشند. PostgreSQL آن را در هر Insert و Update، فارغ از کدی که آن‌ها را بفرستد (از جمله موارد هم‌زمان)، بررسی می‌کند و دستوری را که آن را نقض کند با خطا متوقف می‌کند.
 
-Drizzle's schema language has no exclusion constraints, so `drizzle-kit generate` can't produce this one. Write it by hand, in a custom migration. `--custom` creates an empty migration that runs in order with the generated ones:
+زبان Schema در Drizzle فاقد Exclusion Constraint است، بنابراین `drizzle-kit generate` نمی‌تواند آن را تولید کند. آن را به‌صورت دستی در یک Migration سفارشی بنویسید. گزینهٔ `--custom` یک Migration خالی می‌سازد که به ترتیب کنار Migrationهای تولیدشده اجرا می‌شود:
 
 ```bash
 $ npx drizzle-kit generate --custom --name=no_double_bookings
 ```
 
-Replace the contents of the new `drizzle/<timestamp>_no_double_bookings/migration.sql` with:
+محتوای فایل جدید `drizzle/<timestamp>_no_double_bookings/migration.sql` را با متن زیر جایگزین کنید:
 
 ```sql
 -- btree_gist lets a GiST index compare uuid columns with =.
@@ -215,13 +215,13 @@ ALTER TABLE bookings ADD CONSTRAINT bookings_no_overlap
   WHERE (status = 'confirmed');
 ```
 
-- **`resource_id WITH =, tstzrange(starts_at, ends_at) WITH &&`** reads: two rows conflict when their resources are equal and their time ranges overlap (`&&`). Bookings of different resources never conflict.
-- **`tstzrange(starts_at, ends_at)`** builds the range from the two columns, so the table and the code keep working with plain timestamps. Its default bounds are `[)`, the half-open range: back-to-back bookings are allowed.
-- **`WHERE (status = 'confirmed')`** limits the constraint to confirmed bookings. A cancelled booking no longer holds its slot, and a new booking may overlap it.
-- **`btree_gist`** is needed because the constraint is enforced by a GiST index, and GiST can't compare `uuid` values with `=` without it. The extension ships with PostgreSQL. The constraint's index also serves the availability query of a later section.
-- **The `statement-breakpoint` comment** separates the two statements, as in the migrations `drizzle-kit` generates.
+- **`resource_id WITH =, tstzrange(starts_at, ends_at) WITH &&`** به این معنا است: دو ردیف زمانی تداخل دارند که منابع آن‌ها برابر و بازه‌های زمانی آن‌ها هم‌پوشان (`&&`) باشند. رزروهای منابع مختلف هرگز تداخل ندارند.
+- **`tstzrange(starts_at, ends_at)`** بازه را از روی دو ستون می‌سازد تا جدول و کد همچنان با Timestampهای ساده کار کنند. کران‌های پیش‌فرض آن `[)`، یعنی بازهٔ نیمه‌باز است: رزروهای پشت سر هم مجاز هستند.
+- **`WHERE (status = 'confirmed')`** این Constraint را به رزروهای تأییدشده محدود می‌کند. رزرو لغوشده دیگر بازهٔ خود را اشغال نمی‌کند و رزرو جدید می‌تواند با آن هم‌پوشانی داشته باشد.
+- **`btree_gist`** لازم است زیرا این Constraint توسط یک GiST Index اعمال می‌شود و GiST بدون آن نمی‌تواند مقادیر `uuid` را با `=` مقایسه کند. این Extension همراه PostgreSQL عرضه می‌شود. Index این Constraint برای Query یافتن بازه‌های آزاد که در یکی از بخش‌های بعدی می‌آید نیز به کار می‌رود.
+- **Comment مربوط به `statement-breakpoint`** دو دستور را از هم جدا می‌کند، دقیقاً مانند Migrationهایی که `drizzle-kit` تولید می‌کند.
 
-Apply it. `drizzle-kit` doesn't read custom migrations, so it doesn't know about the constraint, and it won't generate a migration that drops it:
+آن را اعمال کنید. `drizzle-kit` Migrationهای سفارشی را نمی‌خواند، بنابراین از این Constraint بی‌خبر است و Migration جدیدی برای حذف آن تولید نخواهد کرد:
 
 ```bash
 $ npx drizzle-kit migrate
@@ -229,9 +229,9 @@ $ npx drizzle-kit generate
 No schema changes, nothing to migrate
 ```
 
-#### Let staff manage resources
+#### مدیریت منابع توسط کارکنان
 
-[`@nestjs/authorization`](/security/authorization) expresses permissions as **policies**, classes whose methods answer "may this user do this?". Register its module right after `AuthenticationModule`: both register a global guard, and authorization's needs the user that authentication sets. With the booking system's feature modules, the root module is:
+[`@nestjs/authorization`](/security/authorization) دسترسی‌ها را به‌صورت **Policyها** بیان می‌کند؛ کلاس‌هایی که متد‌های آن‌ها به پرسش «آیا این کاربر مجاز به انجام این کار است؟» پاسخ می‌دهند. Module آن را درست پس از `AuthenticationModule` ثبت کنید: هر دو یک Global Guard ثبت می‌کنند و Guard مربوط به Authorization به کاربری نیاز دارد که Authentication آن را مشخص می‌کند. با Feature Moduleهای سامانهٔ رزرواسیون، Root Module به این شکل است:
 
 ```typescript
 @@filename(src/app.module)
@@ -311,7 +311,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-The authorization guard **denies by default**: a route runs only if it declares who may call it, with `@Can()` for a policy check, `@Can.Anyone()` for any caller that authentication let through, or `@Public()`, which counts as `@Can.Anyone()`. The routes from the JWT tutorial under `/auth` and `/health` are `@Public()` already. `GET /me` is for any signed-in user:
+Guard مربوط به Authorization **به‌صورت پیش‌فرض دسترسی را رد می‌کند**: یک Route تنها زمانی اجرا می‌شود که اعلام کند چه کسی مجاز به فراخوانی آن است؛ با `@Can()` برای بررسی Policy، `@Can.Anyone()` برای هر فراخوانی‌کننده‌ای که از Authentication عبور کرده است، یا `@Public()` که معادل `@Can.Anyone()` محسوب می‌شود. Routeهای آموزش JWT زیر `/auth` و `/health` از پیش `@Public()` هستند. `GET /me` برای هر کاربر واردشده است:
 
 ```typescript
 @@filename(src/users/me.controller)
@@ -330,7 +330,7 @@ export class MeController {
 }
 ```
 
-The resources' policy has one ability, managing them. The user parameter accepts `null`, a guest, so the guard can call it on any route:
+Policy منابع یک توانایی دارد: مدیریت آن‌ها. Parameter مربوط به کاربر مقدار `null` (مهمان) را می‌پذیرد تا Guard بتواند آن را روی هر Route فراخوانی کند:
 
 ```typescript
 @@filename(src/resources/resource.policy)
@@ -346,7 +346,7 @@ export class ResourcePolicy {
 }
 ```
 
-The request schemas, including the query string of the availability route that a later section adds:
+Schemaهای Request، از جمله Query String مربوط به Route نمایش بازه‌های آزاد که در یکی از بخش‌های بعدی اضافه می‌شود:
 
 ```typescript
 @@filename(src/resources/resources.schemas)
@@ -389,7 +389,7 @@ function isTimeZone(value: string): boolean {
 }
 ```
 
-`isTimeZone()` asks the runtime's time zone database, which accepts IANA names, their aliases and `UTC`. `Intl.supportedValuesOf('timeZone')` looks like the obvious list to check against, but it holds only canonical names, and leaves out `UTC`. The runtime also accepts an offset such as `+01:00`, which PostgreSQL's `AT TIME ZONE` reads as a POSIX offset, east and west swapped: a room created with `+01:00` would open two hours off, without an error, so offsets are refused.
+`isTimeZone()` از پایگاه‌دادهٔ منطقهٔ زمانی Runtime استعلام می‌گیرد که نام‌های IANA، نام‌های مستعار آن‌ها و `UTC` را می‌پذیرد. `Intl.supportedValuesOf('timeZone')` فهرست بدیهی برای بررسی به نظر می‌رسد، اما تنها نام‌های Canonical را نگه می‌دارد و `UTC` را جا می‌اندازد. Runtime همچنین مقدارهای Offset مانند `+01:00` را می‌پذیرد که `AT TIME ZONE` در PostgreSQL آن‌ها را به‌عنوان یک POSIX Offset با شرق و غرب جابه‌جا می‌خواند: اتاقی که با `+01:00` ساخته شود بدون هیچ خطایی با دو ساعت اختلاف باز می‌شود، بنابراین Offsetها رد می‌شوند.
 
 ```typescript
 @@filename(src/resources/resources.service)
@@ -432,7 +432,7 @@ function notFound(): never {
 }
 ```
 
-Resources are deactivated rather than deleted, since bookings refer to them. The read routes are `@Public()`, and the write routes check the policy before the handler runs. A guest gets a 401, which asks them to sign in, and a signed-in user who isn't staff a 403, which says signing in won't help:
+منابع به‌جای حذف شدن، غیرفعال می‌شوند زیرا رزروها به آن‌ها ارجاع می‌دهند. Routeهای خواندن `@Public()` هستند و Routeهای نوشتن پیش از اجرای Handler، Policy را بررسی می‌کنند. یک مهمان 401 می‌گیرد (که از او می‌خواهد وارد شود) و کاربر واردشده‌ای که کارمند نیست 403 می‌گیرد (که می‌گوید ورود کمکی نمی‌کند):
 
 ```typescript
 @@filename(src/resources/resources.controller)
@@ -484,7 +484,7 @@ export class ResourcesController {
 }
 ```
 
-Register the policy as a provider of its module; the authorization module finds it there:
+Policy را به‌عنوان Provider در Module آن ثبت کنید؛ Authorization Module آن را آنجا پیدا می‌کند:
 
 ```typescript
 @@filename(src/resources/resources.module)
@@ -500,15 +500,15 @@ import { ResourcesService } from './resources.service.js';
 export class ResourcesModule {}
 ```
 
-Sign-up creates customers. Promote the first staff member in the database (from then on, an admin screen of your own can do it):
+فرایند ثبت‌نام، کاربرانی با نقش مشتری می‌سازد. برای تعیین نخستین کارمند، نقش کاربر مورد نظر را در پایگاه‌داده به کارمند تغییر دهید (از آن پس یک صفحهٔ مدیریتی اختصاصی می‌تواند این کار را انجام دهد):
 
 ```bash
 $ docker exec booking-db psql -U postgres -d booking -c "UPDATE users SET role = 'staff' WHERE email = 'sam@example.com'"
 ```
 
-#### Book without double bookings
+#### ثبت رزرو بدون هم‌پوشانی
 
-A booking request names the resource and two instants. Each instant must carry an offset, `Z` for UTC or one such as `+01:00`. A time without one, such as `2026-12-01T10:00:00`, means a different instant in every time zone, so it's a 400 rather than a guess:
+یک Request رزرو، منبع مورد نظر و دو لحظهٔ زمانی را مشخص می‌کند. هر لحظه باید یک Offset مانند `Z` برای UTC یا مقداری مانند `+01:00` داشته باشد. زمانی بدون Offset (مانند `2026-12-01T10:00:00`) در هر منطقهٔ زمانی به لحظهٔ متفاوتی اشاره دارد، بنابراین به‌جای حدس زدن، پاسخ 400 می‌گیرد:
 
 ```typescript
 @@filename(src/bookings/bookings.schemas)
@@ -524,9 +524,9 @@ export const createBookingSchema = z
 export type CreateBookingDto = z.infer<typeof createBookingSchema>;
 ```
 
-The handler receives `Date` objects, the schema's output. The OpenAPI document describes the input, strings in the `date-time` format.
+Handler اشیای `Date` (خروجی Schema) را دریافت می‌کند. سند OpenAPI ورودی یعنی رشته‌هایی با قالب `date-time` را توصیف می‌کند.
 
-When an insert breaks the constraint, PostgreSQL fails it with SQLSTATE `23P01`, `exclusion_violation`, and names the constraint. Drizzle wraps the driver's error in a `DrizzleQueryError`, whose message is the failed query, and keeps the driver's `DatabaseError` as its `cause`:
+وقتی یک Insert این Constraint را نقض کند، PostgreSQL آن را با خطای SQLSTATE `23P01` (`exclusion_violation`) متوقف و نام Constraint را اعلام می‌کند. Drizzle خطای Driver را در یک `DrizzleQueryError` (که پیام آن Query ناموفق است) Wrap می‌کند و `DatabaseError` مربوط به Driver را در `cause` آن نگه می‌دارد:
 
 ```typescript
 @@filename(src/database/errors)
@@ -542,7 +542,7 @@ export function isExclusionViolation(error: unknown, constraint: string): boolea
 }
 ```
 
-The service inserts the booking, and turns that one error into a 409:
+Service رزرو را درج می‌کند و تنها همین یک خطا را به 409 تبدیل می‌کند:
 
 ```typescript
 @@filename(src/bookings/bookings.service)
@@ -633,12 +633,12 @@ export class BookingsService {
 }
 ```
 
-- **There's no check for overlapping bookings in the code.** The insert either commits or fails on the constraint, and the `catch` turns that failure into a 409, which tells the client the slot was taken and that another one may still be free. Any other database error stays a 500.
-- **The insert is an `INSERT ... SELECT` from the resource's row.** It inserts a booking only when the resource is active and the booking starts in the future and fits the opening hours of one local day, so there's no read before the write. `AT TIME ZONE` converts each instant to the resource's local time with the offset valid on that date, so the hours mean the same in summer and winter.
-- **The `SELECT` locks the resource's row** (`FOR NO KEY UPDATE`), so the bookings of one resource take turns; bookings of different resources don't wait for each other. The constraint alone keeps the data correct, but two inserts in flight at once can each wait for the other one's check, which PostgreSQL resolves after its deadlock timeout, one second by default, by aborting one of them with `40P01`, `deadlock detected`. Without the lock, that happened in 4 of 100 runs of the ten-user test, as a 500. With it, a second booking waits for the first to commit, then fails on the constraint at once. The lock is held for one statement.
-- **No row inserted means 404 or 422.** `refuseBooking()` tells an unknown or inactive resource (404) from times that don't fit (422, a valid request the server can't carry out).
+- **در کد هیچ بررسی‌ای برای هم‌پوشانی رزروها وجود ندارد.** Insert یا Commit می‌شود یا روی Constraint شکست می‌خورد و `catch` آن شکست را به 409 تبدیل می‌کند که به Client می‌گوید این بازه گرفته شده و بازهٔ دیگری ممکن است همچنان آزاد باشد. هر خطای پایگاه‌دادهٔ دیگری 500 باقی می‌ماند.
+- **Insert یک دستور `INSERT ... SELECT` از ردیف منبع است.** تنها زمانی رزرو را درج می‌کند که منبع فعال باشد و رزرو در آینده شروع شود و در ساعت‌های کاری یک روز محلی جا بگیرد، بنابراین هیچ خواندنی پیش از نوشتن انجام نمی‌شود. `AT TIME ZONE` هر لحظه را با Offset معتبر همان تاریخ به زمان محلی منبع تبدیل می‌کند تا ساعت‌ها در تابستان و زمستان معنای یکسانی داشته باشند.
+- **دستور `SELECT` ردیف منبع را قفل می‌کند** (`FOR NO KEY UPDATE`) تا رزروهای یک منبع به‌نوبت انجام شوند؛ رزروهای منابع مختلف منتظر یکدیگر نمی‌مانند. Constraint به‌تنهایی داده‌ها را درست نگه می‌دارد، اما دو Insert هم‌زمان می‌توانند هرکدام منتظر بررسی دیگری بمانند که PostgreSQL پس از Timeout مربوط به Deadlock (به‌صورت پیش‌فرض یک ثانیه) با Abort کردن یکی از آن‌ها با خطای `40P01` (`deadlock detected`) آن را حل می‌کند. بدون این Lock، این اتفاق در 4 مورد از 100 اجرای Test ده‌کاربره به‌صورت 500 رخ داد. با آن، رزرو دوم منتظر Commit شدن اولی می‌ماند و سپس بلافاصله روی Constraint شکست می‌خورد. این Lock تنها برای یک دستور نگه داشته می‌شود.
+- **درج نشدن هیچ ردیفی به معنای 404 یا 422 است.** `refuseBooking()` منبع ناشناخته یا غیرفعال (404) را از زمان‌هایی که در بازه جا نمی‌گیرند (422، یک Request معتبر که Server نمی‌تواند آن را اجرا کند) تفکیک می‌کند.
 
-Every signed-in user can book, and sees only their own bookings:
+هر کاربر واردشده می‌تواند رزرو کند و تنها رزروهای خود را می‌بیند:
 
 ```typescript
 @@filename(src/bookings/bookings.controller)
@@ -674,7 +674,7 @@ export class BookingsController {
 }
 ```
 
-The bookings module registers the controller and the service:
+Controller و Service در Bookings Module ثبت می‌شوند:
 
 ```typescript
 @@filename(src/bookings/bookings.module)
@@ -689,9 +689,9 @@ import { BookingsService } from './bookings.service.js';
 export class BookingsModule {}
 ```
 
-#### List the free slots of a day
+#### فهرست بازه‌های آزاد یک روز
 
-Before booking, a user wants to see what's free. A resource's slots for a day are its opening hours cut into pieces of `slotMinutes`, and a slot is free when no confirmed booking overlaps it. PostgreSQL computes the whole list in one query: `generate_series()` produces the slots, and `NOT EXISTS` drops those that overlap a booking, with the same overlap test as the constraint. Add the method to `ResourcesService`:
+پیش از رزرو، کاربر می‌خواهد ببیند کدام بازه‌ها آزادند. برای تعیین بازه‌های روزانهٔ یک منبع، ساعت‌های کاری آن روز را به بازه‌های `slotMinutes` دقیقه‌ای تقسیم می‌کنیم. هر بازه در صورتی آزاد است که هیچ رزرو تأییدشده‌ای با آن هم‌پوشانی نداشته باشد. PostgreSQL کل فهرست را در یک Query محاسبه می‌کند: `generate_series()` بازه‌ها را تولید می‌کند و `NOT EXISTS` مواردی را که با یک رزرو هم‌پوشانی دارند با همان شرط هم‌پوشانی Constraint حذف می‌کند. این متد را به `ResourcesService` اضافه کنید:
 
 ```typescript
 @@filename(src/resources/resources.service)
@@ -741,12 +741,12 @@ export class ResourcesService {
 }
 ```
 
-- **The day is a day in the resource's time zone.** `2026-12-01` plus `09:00`, at `Europe/Warsaw`, is 08:00 UTC; in July, the same expression gives 07:00 UTC. On the day the clocks change, the series still runs from opening to closing time.
-- **`mapWith(bookings.startsAt)`** decodes the computed columns the way Drizzle decodes a `timestamptz` column, so the slots are `Date` objects, like every other time the API returns.
-- **The query can use the constraint's index.** It filters on the same resource, status and range expression as `bookings_no_overlap`, so PostgreSQL can look the bookings up in that index.
-- **A free slot is a hint, not a reservation.** Between listing and booking, someone else can take it, and the booking then gets a 409. That's the constraint doing its job; the client lists the slots again.
+- **مبنای تعیین روز، منطقهٔ زمانی منبع است.** `2026-12-01` به‌علاوهٔ `09:00` در `Europe/Warsaw` برابر 08:00 UTC است؛ در ماه ژوئیه نتیجهٔ همان عبارت 07:00 UTC است. در روزی که ساعت‌ها تغییر می‌کنند، این سری همچنان از زمان باز شدن تا بسته شدن اجرا می‌شود.
+- **`mapWith(bookings.startsAt)`** ستون‌های محاسبه‌شده را به همان شکلی Decode می‌کند که Drizzle یک ستون `timestamptz` را Decode می‌کند؛ بنابراین بازه‌ها اشیای `Date` هستند، مانند هر زمان دیگری که API برمی‌گرداند.
+- **Query می‌تواند از Index مربوط به Constraint استفاده کند.** بر اساس همان منبع، وضعیت و عبارت بازه در `bookings_no_overlap` فیلتر می‌کند، بنابراین PostgreSQL می‌تواند رزروها را در همان Index جست‌وجو کند.
+- **یک بازهٔ آزاد تنها یک راهنما است، نه رزرو قطعی.** میان مشاهدهٔ فهرست و ثبت رزرو، ممکن است فرد دیگری آن را رزرو کند و درخواست رزرو پاسخ 409 بگیرد. این Constraint است که کار خود را انجام می‌دهد؛ Client دوباره فهرست بازه‌ها را دریافت می‌کند.
 
-The route is public, like the rest of the catalog:
+این Route نیز مانند بقیهٔ کاتالوگ، عمومی است:
 
 ```typescript
 @@filename(src/resources/resources.controller)
@@ -773,9 +773,9 @@ import {
   }
 ```
 
-#### Cancel before the cutoff
+#### لغو پیش از پایان مهلت مجاز
 
-Users may cancel a booking up to 24 hours before it starts. Like every state change in this application, cancelling is one conditional `UPDATE`: it changes the booking only if it belongs to the user, is still confirmed, and starts more than 24 hours from now, measured by the database's clock. Add to `BookingsService`:
+کاربران می‌توانند یک رزرو را تا 24 ساعت پیش از شروع آن لغو کنند. مانند هر تغییر وضعیت دیگری در این برنامه، لغو رزرو هم با یک دستور `UPDATE` شرطی انجام می‌شود. این دستور فقط در صورتی رزرو را تغییر می‌دهد که متعلق به کاربر باشد، همچنان تأییدشده باشد و بیش از 24 ساعت پس از زمان فعلی (بر اساس ساعت پایگاه‌داده) شروع شود. به `BookingsService` اضافه کنید:
 
 ```typescript
 @@filename(src/bookings/bookings.service)
@@ -819,9 +819,9 @@ export class BookingsService {
 }
 ```
 
-A service that read the booking, checked its status and start in JavaScript, and then saved it would have a gap between the check and the write. Here the `WHERE` clause is the check. Once the status is `cancelled`, the constraint no longer counts the booking, so its slot is free for someone else in the same instant.
+اگر Service رزرو را بخواند، وضعیت و زمان شروع آن را در JavaScript بررسی کند و سپس ذخیره کند، میان بررسی و نوشتن یک شکاف وجود خواهد داشت. در اینجا بند `WHERE` همان بررسی است. به‌محض اینکه وضعیت `cancelled` شود، Constraint دیگر این رزرو را در نظر نمی‌گیرد، بنابراین بازهٔ آن در همان لحظه برای فرد دیگری آزاد می‌شود.
 
-Cancelling changes an existing booking, so it answers 200, not 201:
+عمل لغو، یک رزرو موجود را تغییر می‌دهد، بنابراین پاسخ 200 برمی‌گرداند نه 201:
 
 ```typescript
 @@filename(src/bookings/bookings.controller)
@@ -835,15 +835,15 @@ import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
   }
 ```
 
-#### Try it
+#### امتحان کنید
 
-Start the application:
+برنامه را راه‌اندازی کنید:
 
 ```bash
 $ npm run start:dev
 ```
 
-The dates below were in the future when this session was recorded; use dates ahead of today, and tomorrow's for the last example. Sign up a user and a staff member, and promote the staff member as shown above. Their tokens keep working after the promotion, since the role is read on every request (tokens and response bodies are shortened here and below):
+تاریخ‌های زیر هنگام ضبط این جلسه در آینده بوده‌اند؛ از تاریخ‌های پس از امروز و برای مثال آخر از فردا استفاده کنید. یک کاربر و یک کارمند ثبت‌نام کنید و کارمند را مطابق بالا ارتقا دهید. Tokenهای آن‌ها پس از ارتقا همچنان کار می‌کنند، زیرا نقش در هر Request خوانده می‌شود (Tokenها و بدنه‌های پاسخ اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -852,7 +852,7 @@ $ ADA="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 $ SAM="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 ```
 
-Only staff add resources. This room is in Warsaw, open from 09:00 to 17:00 local time, in one-hour slots:
+تنها کارکنان منبع اضافه می‌کنند. این اتاق در ورشو است، از ساعت 09:00 تا 17:00 به وقت محلی و در بازه‌های یک‌ساعته باز است:
 
 ```bash
 $ curl localhost:3000/resources -H "$ADA" --json '{"name":"Room A","timeZone":"Europe/Warsaw","opensAt":"09:00","closesAt":"17:00","slotMinutes":60}'
@@ -861,21 +861,21 @@ $ curl localhost:3000/resources -H "$SAM" --json '{"name":"Room A","timeZone":"E
 {"id":"8bc932f4-1aa4-4ba1-a16d-0dca819ef5c8","name":"Room A","timeZone":"Europe/Warsaw","opensAt":"09:00:00","closesAt":"17:00:00","slotMinutes":60,"active":true,"createdAt":"2026-11-19T22:06:06.275Z"}
 ```
 
-December 1 is a winter day in Warsaw, one hour ahead of UTC, so the room's eight slots run from 08:00 to 16:00 UTC:
+روز 1 دسامبر در ورشو زمستان است و ساعت محلی یک ساعت از UTC جلوتر است. بنابراین هشت بازهٔ اتاق از 08:00 تا 16:00 UTC را پوشش می‌دهند:
 
 ```bash
 $ curl "localhost:3000/resources/8bc932f4-1aa4-4ba1-a16d-0dca819ef5c8/availability?date=2026-12-01"
 {"date":"2026-12-01","slots":[{"startsAt":"2026-12-01T08:00:00.000Z","endsAt":"2026-12-01T09:00:00.000Z"},{"startsAt":"2026-12-01T09:00:00.000Z","endsAt":"2026-12-01T10:00:00.000Z"},...,{"startsAt":"2026-12-01T15:00:00.000Z","endsAt":"2026-12-01T16:00:00.000Z"}]}
 ```
 
-Ada books 10:00 to 11:00 Warsaw time, with the offset. The response has the same instant, in UTC:
+Ada ساعت 10:00 تا 11:00 به وقت ورشو را همراه با Offset رزرو می‌کند. پاسخ همان لحظه را در UTC برمی‌گرداند:
 
 ```bash
 $ curl localhost:3000/bookings -H "$ADA" --json '{"resourceId":"8bc932f4-1aa4-4ba1-a16d-0dca819ef5c8","startsAt":"2026-12-01T10:00:00+01:00","endsAt":"2026-12-01T11:00:00+01:00"}'
 {"id":"f30a70ac-eec9-4f60-920d-2bd86f603e31","resourceId":"8bc932f4-1aa4-4ba1-a16d-0dca819ef5c8","userId":"d0276247-b9ac-4830-a774-fdb5f452f03c","startsAt":"2026-12-01T09:00:00.000Z","endsAt":"2026-12-01T10:00:00.000Z","status":"confirmed","createdAt":"2026-11-19T22:06:46.343Z","cancelledAt":null}
 ```
 
-Sam can't book half an hour into it, but can book the next hour, which starts where Ada's ends. A time without an offset is a 400, and a booking that starts before the room opens a 422:
+Sam نمی‌تواند بازه‌ای را رزرو کند که نیم ساعت پس از شروع رزرو Ada آغاز می‌شود، اما می‌تواند ساعت بعدی را رزرو کند که دقیقاً از زمان پایان رزرو Ada شروع می‌شود. زمانی بدون Offset پاسخ 400 و رزروی که پیش از باز شدن اتاق شروع شود پاسخ 422 می‌گیرد:
 
 ```bash
 $ curl localhost:3000/bookings -H "$SAM" --json '{"resourceId":"8bc932f4-1aa4-4ba1-a16d-0dca819ef5c8","startsAt":"2026-12-01T09:30:00Z","endsAt":"2026-12-01T10:30:00Z"}'
@@ -888,7 +888,7 @@ $ curl localhost:3000/bookings -H "$SAM" --json '{"resourceId":"8bc932f4-1aa4-4b
 {"message":"A booking must start in the future, within the opening hours of one day","error":"Unprocessable Entity","statusCode":422}
 ```
 
-The two booked hours are gone from the free slots. On March 28, 2027, the day Poland moves its clocks forward, the same room opens at 07:00 UTC:
+دو ساعت رزروشده از بازه‌های آزاد حذف شده‌اند. در 28 مارس 2027، روزی که لهستان ساعت‌های خود را جلو می‌کشد، همان اتاق ساعت 07:00 UTC باز می‌شود:
 
 ```bash
 $ curl "localhost:3000/resources/8bc932f4-1aa4-4ba1-a16d-0dca819ef5c8/availability?date=2026-12-01"
@@ -897,7 +897,7 @@ $ curl "localhost:3000/resources/8bc932f4-1aa4-4ba1-a16d-0dca819ef5c8/availabili
 {"date":"2027-03-28","slots":[{"startsAt":"2027-03-28T07:00:00.000Z","endsAt":"2027-03-28T08:00:00.000Z"},...,{"startsAt":"2027-03-28T14:00:00.000Z","endsAt":"2027-03-28T15:00:00.000Z"}]}
 ```
 
-Ada cancels her booking. Sam gets a 404 for it, as for a booking that doesn't exist, and it can be cancelled only once. Its hour is free again at once:
+Ada رزرو خود را لغو می‌کند. Sam برای آن پاسخ 404 می‌گیرد (مانند رزروی که وجود ندارد) و این رزرو را فقط یک بار می‌توان لغو کرد. بازهٔ یک‌ساعتهٔ آن بلافاصله دوباره آزاد می‌شود:
 
 ```bash
 $ curl -X POST localhost:3000/bookings/f30a70ac-eec9-4f60-920d-2bd86f603e31/cancel -H "$SAM"
@@ -910,7 +910,7 @@ $ curl localhost:3000/bookings -H "$SAM" --json '{"resourceId":"8bc932f4-1aa4-4b
 {"id":"32d1c620-05b3-4239-82b5-e0b4cbf45b99",...,"startsAt":"2026-12-01T09:30:00.000Z","endsAt":"2026-12-01T10:00:00.000Z","status":"confirmed",...}
 ```
 
-A booking for tomorrow morning is past the cutoff as soon as it's made:
+رزرو برای فردا صبح به‌محض ثبت شدن از مهلت لغو گذشته است:
 
 ```bash
 $ curl localhost:3000/bookings -H "$ADA" --json '{"resourceId":"8bc932f4-1aa4-4ba1-a16d-0dca819ef5c8","startsAt":"2026-11-20T10:00:00+01:00","endsAt":"2026-11-20T11:00:00+01:00"}'
@@ -919,9 +919,9 @@ $ curl -X POST localhost:3000/bookings/dc96c803-b64d-4c17-acf2-385b4c860a9c/canc
 {"message":"Bookings can't be cancelled less than 24 hours before they start","error":"Conflict","statusCode":409}
 ```
 
-#### Test it
+#### Test کردن
 
-The guarantees that matter here are about concurrency, and an in-process database such as PGlite has a single connection, where requests never truly race. So these tests run against a real PostgreSQL server, through a connection pool, with `app.inject()` sending requests that run at the same time. The migrations, the custom one included, set up the database:
+تضمین‌های مهم در اینجا به Concurrency مربوط می‌شوند و یک پایگاه‌دادهٔ درون‌پردازشی مانند PGlite تنها یک اتصال دارد که در آن Requestها هرگز واقعاً رقابت نمی‌کنند. بنابراین این Testها روی یک PostgreSQL Server واقعی از طریق Connection Pool اجرا می‌شوند، درحالی‌که `app.inject()` Requestها را هم‌زمان ارسال می‌کند. Migrationها (از جمله Migration سفارشی) پایگاه‌داده را آماده می‌کنند:
 
 ```typescript
 @@filename(test/bookings.e2e-spec)
@@ -1073,12 +1073,12 @@ describe.skipIf(!url)('Booking API (e2e)', () => {
 });
 ```
 
-- **"books a slot exactly once"** sends ten bookings of the same hour at once, from ten users. One gets a 201 and nine a 409, and the table holds one booking.
-- **"back-to-back"** books 10:00 to 11:00, then 11:00 to 12:00 and 09:00 to 10:00, which touch it without overlapping, then a booking that overlaps by one minute. The free slots that remain are the ones the bookings left.
-- **"frees the slot"** checks that the constraint's `WHERE` clause works: once a booking is cancelled, an overlapping one succeeds.
-- **"within the cutoff"** inserts a booking that starts in an hour straight into the table, since whether the API accepts it would depend on the time of day the test runs, and fails to cancel it.
+- **«books a slot exactly once»** ده رزرو برای یک ساعت را هم‌زمان از ده کاربر ارسال می‌کند. یکی 201 و نه مورد دیگر 409 می‌گیرند و جدول یک رزرو نگه می‌دارد.
+- **«back-to-back»** ساعت 10:00 تا 11:00 و سپس 11:00 تا 12:00 و 09:00 تا 10:00 را رزرو می‌کند (که بدون هم‌پوشانی مماس هستند) و سپس رزروی با یک دقیقه هم‌پوشانی ارسال می‌کند. بازه‌های آزاد باقی‌مانده همان‌هایی هستند که رزروها خالی گذاشته‌اند.
+- **«frees the slot»** بررسی می‌کند که بند `WHERE` مربوط به Constraint کار می‌کند: پس از لغو یک رزرو، یک رزرو هم‌پوشان موفق می‌شود.
+- **«within the cutoff»** رزروی را که یک ساعت دیگر شروع می‌شود مستقیماً در جدول درج می‌کند (زیرا پذیرش آن توسط API به ساعت اجرای Test بستگی دارد) و سپس بررسی می‌کند که درخواست لغو این رزرو رد می‌شود.
 
-Create a database of their own, since the tests truncate the tables, and run them:
+یک پایگاه‌دادهٔ اختصاصی برای آن‌ها بسازید (زیرا Testها جدول‌ها را Truncate می‌کنند) و آن‌ها را اجرا کنید:
 
 ```bash
 $ docker exec booking-db psql -U postgres -c "CREATE DATABASE booking_test"
@@ -1088,24 +1088,24 @@ $ TEST_DATABASE_URL=postgres://postgres:booking@localhost:5432/booking_test npm 
       Tests  10 passed (10)
 ```
 
-The JWT tutorial's refresh-token store test runs too. Both test files truncate tables of the same database, so `--no-file-parallelism` runs them one after the other.
+Test مربوط به Refresh Token Store آموزش JWT نیز اجرا می‌شود. هر دو فایل Test جدول‌های همان پایگاه‌داده را Truncate می‌کنند، بنابراین `--no-file-parallelism` آن‌ها را یکی پس از دیگری اجرا می‌کند.
 
-Drop the constraint from the test database (`ALTER TABLE bookings DROP CONSTRAINT bookings_no_overlap`) and run the tests again: all ten racing users get a 201, and the back-to-back test's overlapping booking is accepted too.
+Constraint را از پایگاه‌دادهٔ Test حذف کنید (`ALTER TABLE bookings DROP CONSTRAINT bookings_no_overlap`) و Testها را دوباره اجرا کنید: هر ده کاربر رقیب 201 می‌گیرند و رزرو هم‌پوشان در Test رزروهای پشت سر هم نیز پذیرفته می‌شود.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies. For bookings in particular:
+تمام موارد موجود در [چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT اینجا نیز صدق می‌کند. به‌طور خاص برای رزرواسیون:
 
-- **Ship the custom migration like any other.** `drizzle-kit migrate` runs it in order, as a release step. Its first statement creates `btree_gist`; if the role that runs migrations may not create extensions on your database, have an administrator create it once.
-- **Clean up overlaps before adding the constraint to an existing table.** `ALTER TABLE ... ADD CONSTRAINT` fails, naming the two conflicting rows, if any confirmed bookings already overlap.
-- **Keep times in UTC end to end.** Store `timestamptz`, return ISO 8601 with `Z`, and convert to a local time only for display, in the client. Keep time zones as IANA names, never as fixed offsets such as `+01:00`, which are wrong for half the year.
-- **Map only your constraint's violation to a 409.** Every other database error is a defect and should stay a 500, so it's reported as one.
-- **Give production its own Observe key pair, and know what a 409 means there.** Create the pair on the project's **API Keys** page, and set it as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/error-monitoring) then lists every failed request in its Errors view, but an exception your code throws on purpose, such as this `ConflictException`, doesn't count as a new defect, and 4xx responses don't count against the error rate. A busy slot that many users try to book shows up as 409s, not as an alert. An unmapped `23P01`, or a `40P01` deadlock, is a 500, and does.
-- **Watch the lock under load.** Bookings of one popular resource wait for each other on its row, for the length of one `INSERT`. Observe records the average and p95 latency of every route, so `POST /bookings` slowing down under a rush is visible.
+- **Migration سفارشی را مانند سایر Migrationها منتشر کنید.** `drizzle-kit migrate` آن را به ترتیب در مرحلهٔ انتشار اجرا می‌کند. نخستین دستور آن `btree_gist` را ایجاد می‌کند؛ اگر نقشی که Migrationها را اجرا می‌کند مجاز به ایجاد Extension روی پایگاه‌دادهٔ شما نیست، از مدیر پایگاه‌داده بخواهید یک بار آن را ایجاد کند.
+- **پیش از افزودن Constraint به یک جدول موجود، هم‌پوشانی‌ها را پاک‌سازی کنید.** اگر از پیش رزروهای تأییدشدهٔ هم‌پوشان وجود داشته باشد، `ALTER TABLE ... ADD CONSTRAINT` با مشخص کردن دو ردیف متداخل شکست می‌خورد.
+- **زمان‌ها را سرتاسری در UTC نگه دارید.** `timestamptz` ذخیره کنید، ISO 8601 با `Z` برگردانید و تنها برای نمایش در Client به زمان محلی تبدیل کنید. منطقه‌های زمانی را با نام‌های IANA نگه دارید، هرگز به‌صورت Offsetهای ثابت مانند `+01:00` که در نیمی از سال اشتباه هستند.
+- **تنها نقض Constraint خودتان را به 409 نگاشت کنید.** هر خطای پایگاه‌دادهٔ دیگری یک نقص است و باید 500 باقی بماند تا به‌عنوان خطا گزارش شود.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید و بدانید پاسخ 409 در این محیط چه معنایی دارد.** جفت کلید را در صفحهٔ **API Keys** پروژه بسازید و به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` در محیط پلتفرم تنظیم کنید: `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/error-monitoring) تمام Requestهای ناموفق را در نمای Errors فهرست می‌کند، اما Exceptionهایی که کد شما به‌عمد پرتاب می‌کند (مانند این `ConflictException`) به‌عنوان نقص جدید شمرده نمی‌شوند و پاسخ‌های 4xx در نرخ خطا محاسبه نمی‌شوند. یک بازهٔ شلوغ که بسیاری از کاربران برای رزرو آن تلاش می‌کنند به‌صورت پاسخ‌های 409 دیده می‌شود، نه به‌عنوان هشدار؛ اما یک `23P01` نگاشت‌نشده یا یک Deadlock از نوع `40P01` برابر 500 است و هشدار ایجاد می‌کند.
+- **Lock را زیر بار پایش کنید.** رزروهای یک منبع پرطرفدار به اندازهٔ زمان یک `INSERT` روی ردیف آن منتظر یکدیگر می‌مانند. Observe میانگین و p95 مربوط به Latency هر Route را ثبت می‌کند، بنابراین کند شدن `POST /bookings` هنگام هجوم کاربران قابل مشاهده است.
 
-#### What's next
+#### گام‌های بعدی
 
-- Hold a slot while the user pays: a booking with a `held` status and an `expires_at`. The constraint's `WHERE` clause can't compare with `now()`, since an index predicate must give the same answer every time, so an expired hold blocks its slot until a statement releases it. Release expired holds of the same resource in the booking's own statement or transaction, or from a [scheduled job](/application/task-scheduling).
-- Send a confirmation and a reminder before each booking, outside the request: [Mail](/application/mail) and [Queues](/application/queues).
-- Give staff a view of every booking of a resource, and let them cancel any of them, with another [policy](/security/authorization).
-- See slow bookings and their SQL in production, request by request: [Observability](/observability/overview).
+- نگه داشتن یک بازه هنگام پرداخت کاربر: رزروی با وضعیت `held` و ستون `expires_at`. بند `WHERE` مربوط به Constraint نمی‌تواند با `now()` مقایسه کند (زیرا Predicate یک Index باید هر بار پاسخ یکسانی بدهد)، بنابراین یک رزرو موقت منقضی‌شده تا زمانی که دستوری آن را آزاد کند بازه‌اش را مسدود نگه می‌دارد. رزروهای موقت منقضی‌شدهٔ همان منبع را در دستور یا Transaction خود رزرو، یا از طریق یک [Job زمان‌بندی‌شده](/application/task-scheduling) آزاد کنید.
+- ارسال تأییدیه و یادآور پیش از هر رزرو، بیرون از Request: [ایمیل](/application/mail) و [Queueها](/application/queues).
+- نمایش تمام رزروهای یک منبع به کارکنان و امکان لغو هرکدام توسط آن‌ها با یک [Policy](/security/authorization) دیگر.
+- مشاهدهٔ رزروهای کند و SQL آن‌ها در Production، Request به Request: [Observability](/observability/overview).

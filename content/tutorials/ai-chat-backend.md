@@ -1,35 +1,35 @@
-### Build an AI chat backend in Node.js that streams answers
+### ساخت یک Backend چت هوش مصنوعی در Node.js با Streaming پاسخ‌ها
 
-Build an AI chatbot backend in Node.js with NestJS: tools that read only the user's own data, answers streamed to the browser, and saved conversations.
+یک Backend چت‌بات هوش مصنوعی در Node.js با NestJS بسازید: Toolهایی که تنها داده‌های خود کاربر را می‌خوانند، پاسخ‌هایی که به مرورگر Stream می‌شوند و مکالمات ذخیره‌شده.
 
-The assistant works over a notes API: a signed-in user asks about their notes, the model looks them up with tools that run as that user, and the answer streams to the browser as the model writes it. Calling a model takes a few lines. The work is in what surrounds the call: the model must never read another user's notes, a browser that closes mid-answer must stop the paid call, the history sent to the model must stay within a budget, and a double-clicked send must not start two answers. This tutorial spends its time on those parts.
+این دستیار با API یادداشت‌ها کار می‌کند: یک کاربر واردشده دربارهٔ یادداشت‌های خود سؤال می‌پرسد، Model آن‌ها را با Toolهایی جست‌وجو می‌کند که با هویت همان کاربر اجرا می‌شوند و پاسخ هم‌زمان با تولید آن توسط Model به مرورگر Stream می‌شود. فراخوانی یک Model تنها چند خط کد است. کار اصلی در بخش‌های پیرامون این فراخوانی است: Model هرگز نباید یادداشت‌های کاربر دیگری را بخواند، اگر مرورگر در میانهٔ پاسخ بسته شود، فراخوانی هزینه‌بر Model باید متوقف شود، تاریخچهٔ ارسالی به Model باید در محدودهٔ بودجه بماند و با دو بار کلیک روی دکمهٔ ارسال نباید تولید دو پاسخ هم‌زمان آغاز شود. تمرکز این آموزش بر همین بخش‌ها است.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Call a model configured once, from the environment, through [`@nestjs/ai`](/ai/overview): with timeouts, retries, a cap on the output tokens of each model call, and a token budget for each answer.
-- Give the model three tools over the notes, which run as the signed-in user and can't reach anyone else's notes.
-- Stream each answer as server-sent events, in the AI SDK's UI message stream protocol that `useChat()` reads, and abort the model call when the browser goes away.
-- Keep conversations in PostgreSQL, answer one message at a time per conversation, and send the model the latest history that fits a budget.
-- Limit how many messages each user sends per hour.
-- Run its end-to-end tests, and a development server, with a fake model instead of a provider, so neither needs an API key.
+- فراخوانی یک Model که یک بار از طریق Environment Variableها با [`@nestjs/ai`](/ai/overview) پیکربندی شده است: همراه با Timeout، تلاش مجدد، سقف Tokenهای خروجی برای هر فراخوانی Model و یک بودجهٔ Token برای هر پاسخ.
+- ارائهٔ سه Tool برای کار با یادداشت‌ها به Model؛ این Toolها با هویت کاربر واردشده اجرا می‌شوند و به یادداشت‌های هیچ‌کس دیگری دسترسی ندارند.
+- Stream کردن هر پاسخ به‌صورت Server-Sent Events با پروتکل UI Message Stream در AI SDK (که `useChat()` آن را می‌خواند) و Abort کردن فراخوانی Model هنگام قطع اتصال مرورگر.
+- نگهداری مکالمات در PostgreSQL، پاسخ‌گویی به یک پیام در هر لحظه به‌ازای هر مکالمه و ارسال جدیدترین تاریخچه‌ای که در بودجه جا بگیرد به Model.
+- محدود کردن تعداد پیام‌هایی که هر کاربر در هر ساعت ارسال می‌کند.
+- اجرای End-to-End Testها و یک Server توسعه با یک Fake Model به‌جای سرویس‌دهندهٔ واقعی، به‌طوری‌که هیچ‌کدام به API Key نیاز نداشته باشند.
 
-It starts from the API of [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication), which signs users in with access and refresh tokens, validates requests with Zod, and keeps notes in PostgreSQL through Drizzle. This tutorial doesn't explain those parts again.
+این آموزش از API ساخته‌شده در [ساخت یک REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) شروع می‌شود که کاربران را با Access Token و Refresh Token وارد می‌کند، Requestها را با Zod اعتبارسنجی می‌کند و یادداشت‌ها را از طریق Drizzle در PostgreSQL نگه می‌دارد. این آموزش آن بخش‌ها را دوباره توضیح نمی‌دهد.
 
-These are the endpoints, and the section that adds each one:
+Endpointها و بخشی که هر کدام را اضافه می‌کند به این شرح است:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /notes`, `GET /notes/:id`, `POST /notes`, `PATCH /notes/:id`, `DELETE /notes/:id`, `GET /health/live`, `GET /health/ready` | [Start from the JWT API](/tutorials/ai-chat-backend#start-from-the-jwt-api) |
-| `POST /conversations`, `GET /conversations`, `GET /conversations/:id`, `DELETE /conversations/:id` | [Store conversations](/tutorials/ai-chat-backend#store-conversations) |
-| `POST /conversations/:id/messages` | [Stream the answer](/tutorials/ai-chat-backend#stream-the-answer) |
+| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /notes`, `GET /notes/:id`, `POST /notes`, `PATCH /notes/:id`, `DELETE /notes/:id`, `GET /health/live`, `GET /health/ready` | [شروع از JWT API](/tutorials/ai-chat-backend#شروع-از-jwt-api) |
+| `POST /conversations`, `GET /conversations`, `GET /conversations/:id`, `DELETE /conversations/:id` | [ذخیرهٔ مکالمات](/tutorials/ai-chat-backend#ذخیرهٔ-مکالمات) |
+| `POST /conversations/:id/messages` | [Stream کردن پاسخ](/tutorials/ai-chat-backend#stream-کردن-پاسخ) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-ai-chat-backend](https://github.com/nestjs/example-ai-chat-backend), with its tests and a CI workflow.
+> info **نکته** برنامهٔ نهایی به همراه Testها و یک Workflow برای CI در GitHub با نام [nestjs/example-ai-chat-backend](https://github.com/nestjs/example-ai-chat-backend) قرار دارد.
 
-You need Node.js 22 or later and a PostgreSQL server. For real answers you also need an API key of a model provider; this tutorial uses Anthropic's, as the [AI chapter](/ai/overview) does. Every model answer on this page comes from `FakeModel`, the scripted model of `@nestjs/ai/testing`: a real model writes different text, and decides for itself which tools to call, but the tools, the stream, the history and the limits around them run the same code.
+به Node.js نسخهٔ 22 یا بالاتر و یک PostgreSQL Server نیاز دارید. برای پاسخ‌های واقعی به API Key یکی از سرویس‌دهندگان Model نیز نیاز است؛ این آموزش مانند [فصل AI](/ai/overview) از Anthropic استفاده می‌کند. تمام پاسخ‌های Model در این صفحه از `FakeModel`، یعنی Model ازپیش‌تنظیم‌شدهٔ `@nestjs/ai/testing` می‌آیند: یک Model واقعی متن متفاوتی می‌نویسد و خودش تصمیم می‌گیرد کدام Toolها را فراخوانی کند، اما Toolها، Stream، تاریخچه و محدودیت‌های پیرامون آن‌ها دقیقاً همان کد را اجرا می‌کنند.
 
-#### Start from the JWT API
+#### شروع از JWT API
 
-Create the project, and install everything this tutorial uses. These are the JWT tutorial's packages plus `@nestjs/ai`, `@nestjs/resilience`, whose policies model calls run on, the [AI SDK](https://ai-sdk.dev) (`ai`), and its Anthropic provider:
+پروژه را بسازید و هر آنچه را در این آموزش استفاده می‌شود نصب کنید. این‌ها همان پکیج‌های آموزش JWT به‌علاوهٔ `@nestjs/ai`، `@nestjs/resilience` (که فراخوانی‌های Model روی Policyهای آن اجرا می‌شوند)، [AI SDK](https://ai-sdk.dev) (`ai`) و Provider آن برای Anthropic هستند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -40,25 +40,25 @@ $ npm i --save @nestjs/platform-node zod @nestjs/config @nestjs/drizzle drizzle-
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-Then take these files from the [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts), as they are:
+سپس این فایل‌ها را بدون تغییر از [آموزش کامل JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) بردارید:
 
-- `src/main.ts`, `src/database/schema.ts` and `drizzle.config.ts`
-- everything under `src/auth/`, `src/users/`, `src/health/` and `src/notes/`
+- `src/main.ts`، `src/database/schema.ts` و `drizzle.config.ts`
+- همهٔ فایل‌های زیر `src/auth/`، `src/users/`، `src/health/` و `src/notes/`
 - `test/refresh-token.store.e2e-spec.ts`
 
-Leave out the JWT tutorial's `drizzle/` folder, since this application's first migration comes from its own schema, and `test/notes.e2e-spec.ts`, which runs on PGlite: this tutorial's tests need a PostgreSQL server. `src/config.ts`, `src/app.module.ts` and `vitest.config.e2e.ts` are shown in full below. Add the test script to `package.json`:
+پوشهٔ `drizzle/` آموزش JWT (زیرا نخستین Migration این برنامه از روی Schema خودش ساخته می‌شود) و همچنین `test/notes.e2e-spec.ts` را که روی PGlite اجرا می‌شود کنار بگذارید: Testهای این آموزش به یک PostgreSQL Server نیاز دارند. فایل‌های `src/config.ts`، `src/app.module.ts` و `vitest.config.e2e.ts` به‌طور کامل در پایین نشان داده شده‌اند. Script مربوط به Test را به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Start a database, and add its URL and a `JWT_SECRET` to `.env`, as in the JWT tutorial. Without an API key, set `AI_MODEL=fake`, described in the next section:
+یک پایگاه‌داده راه‌اندازی کنید و URL آن و یک `JWT_SECRET` را مانند آموزش JWT در `.env` بگذارید. بدون API Key، مقدار `AI_MODEL=fake` را تنظیم کنید که در بخش بعد توضیح داده می‌شود:
 
 ```bash
 $ docker run -d --name assistant-db -e POSTGRES_PASSWORD=assistant -e POSTGRES_DB=assistant -p 5432:5432 postgres:17
 ```
 
-Its URL goes in `.env`, with the signing secret and the model setting:
+URL آن همراه با کلید امضا و تنظیم Model در `.env` قرار می‌گیرد:
 
 ```bash
 DATABASE_URL=postgres://postgres:assistant@localhost:5432/assistant
@@ -70,9 +70,9 @@ JWT_SECRET=
 AI_MODEL=fake
 ```
 
-#### Configure the model
+#### پیکربندی Model
 
-`@nestjs/ai` registers models by name, and every call through `AiService` runs under the timeouts, retries and limits of its model and of the module (see [Models](/ai/models)). Configure the model once, from the environment. The configuration schema gains three variables:
+`@nestjs/ai` Modelها را بر اساس نام ثبت می‌کند و هر فراخوانی از طریق `AiService` تحت Timeoutها، تلاش‌های مجدد و محدودیت‌های Model خود و Module اجرا می‌شود (بخش [Modelها](/ai/models) را ببینید). Model را یک بار از طریق Environment Variableها پیکربندی کنید. سه متغیر به Schema پیکربندی اضافه می‌شود:
 
 ```typescript
 @@filename(src/config)
@@ -109,11 +109,11 @@ export const envSchema = z
 export type Env = z.infer<typeof envSchema>;
 ```
 
-- `AI_MODEL` is the model's id at Anthropic, `claude-opus-5-5` unless you set another. `fake` selects a scripted model, for development and tests, and the schema refuses it in production.
-- `ANTHROPIC_API_KEY` is required for any other model, so a missing key stops the application at startup rather than at the first question.
-- `AI_MAX_OUTPUT_TOKENS` caps the output of each model call. An answer makes at most five of them (`maxSteps` below), so it writes at most five times that.
+- `AI_MODEL` شناسهٔ Model در Anthropic است و به‌صورت پیش‌فرض روی `claude-opus-5-5` تنظیم می‌شود، مگر اینکه مقدار دیگری تعیین کنید. مقدار `fake` یک Model ازپیش‌تنظیم‌شده را برای توسعه و Test انتخاب می‌کند و Schema آن را در محیط Production رد می‌کند.
+- `ANTHROPIC_API_KEY` برای هر Model دیگر الزامی است، بنابراین نبود کلید، برنامه را به‌جای زمان نخستین پرسش، همان هنگام راه‌اندازی متوقف می‌کند.
+- `AI_MAX_OUTPUT_TOKENS` خروجی هر فراخوانی Model را محدود می‌کند. هر پاسخ حداکثر پنج فراخوانی انجام می‌دهد (`maxSteps` در پایین)، بنابراین حداکثر پنج برابر این مقدار می‌نویسد.
 
-The root module builds the model in a factory, from `ConfigService`, as [Async configuration](/ai/overview#async-configuration) describes. With the modules this tutorial adds, it is:
+Root Module این Model را در یک Factory از روی `ConfigService` می‌سازد، همان‌طور که در [پیکربندی Async](/ai/overview#async-configuration) توضیح داده شده است. با افزودن Moduleهای این آموزش، ساختار آن به این شکل است:
 
 ```typescript
 @@filename(src/app.module)
@@ -225,13 +225,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- `isGlobal: true` lets the chat module inject `AiService`.
-- `maxOutputTokens` in the `default` model's definition is sent with every model call to it. A model call that reaches it stops there, with the finish reason `'length'`.
-- `defaults` apply to every call. An attempt may take 30 seconds, which for a streamed answer is the time until its first chunk. What the provider marks retryable, 408, 409, 429 and 5xx responses and failed connections, gets three attempts, with backoff (see [Retries, timeouts and fallback](/ai/models#retries-timeouts-and-fallback)). `maxSteps` caps the model calls of one answer: each round of tool results the model reads takes one more. `budget` stops an answer before its next model call once its model calls have used 60,000 tokens, input and output. It's checked before each model call, so the last one can take an answer a little over (see [Usage, cost and budgets](/ai/models#usage-cost-and-budgets)).
-- The fake model is imported only when `AI_MODEL` is `fake`, so a production process never loads `@nestjs/ai/testing`.
-- The throttler's `chat` definition is explained in [Limit each user](/tutorials/ai-chat-backend#limit-each-user), and `ChatModule` in the sections before it.
+- `isGlobal: true` به Chat Module اجازه می‌دهد `AiService` را تزریق کند.
+- `maxOutputTokens` در تعریف Model `default` همراه با هر فراخوانی به آن ارسال می‌شود. هر فراخوانی Model که به این سقف برسد همان‌جا با دلیل پایان `'length'` متوقف می‌شود.
+- `defaults` روی همهٔ فراخوانی‌ها اعمال می‌شود. هر تلاش حداکثر 30 ثانیه فرصت دارد. برای پاسخ‌های Stream شده، این مهلت تا دریافت نخستین Chunk است. در مواردی که سرویس‌دهنده اجازهٔ تلاش مجدد می‌دهد (پاسخ‌های 408، 409، 429 و 5xx و اتصال‌های ناموفق)، در مجموع حداکثر سه بار تلاش می‌شود و فاصلهٔ بین تلاش‌ها را Backoff تعیین می‌کند (بخش [تلاش مجدد، Timeout و Fallback](/ai/models#retries-timeouts-and-fallback) را ببینید). `maxSteps` تعداد فراخوانی‌های Model در یک پاسخ را محدود می‌کند: هر دور خواندن نتایج Tool توسط Model یک فراخوانی دیگر مصرف می‌کند. `budget` هنگامی که فراخوانی‌های Model یک پاسخ در مجموع 60,000 Token ورودی و خروجی مصرف کرده باشند، پاسخ را پیش از فراخوانی بعدی متوقف می‌کند. این بودجه پیش از هر فراخوانی بررسی می‌شود، بنابراین آخرین فراخوانی ممکن است مجموع مصرف پاسخ را کمی از آن فراتر ببرد (بخش [مصرف، هزینه و بودجه‌ها](/ai/models#usage-cost-and-budgets) را ببینید).
+- Fake Model تنها زمانی Import می‌شود که `AI_MODEL` برابر `fake` باشد، بنابراین یک Process در Production هرگز `@nestjs/ai/testing` را بارگذاری نمی‌کند.
+- تعریف `chat` در Throttler در بخش [محدود کردن هر کاربر](/tutorials/ai-chat-backend#محدود-کردن-هر-کاربر) و `ChatModule` در بخش‌های پیش از آن توضیح داده شده‌اند.
 
-A configuration that can't work stops the application before it serves a request:
+پیکربندی نامعتبر برنامه را پیش از پاسخ‌دهی به هر Request متوقف می‌کند:
 
 ```bash
 $ NODE_ENV=production AI_MODEL=fake npm run start
@@ -240,9 +240,9 @@ $ AI_MODEL=claude-opus-5-5 npm run start
 ERROR [ExceptionHandler] Error: Config validation error: ANTHROPIC_API_KEY: Required for the model claude-opus-5-5
 ```
 
-##### Develop without an API key
+##### توسعه بدون API Key
 
-`FakeModel` answers each call with what you script, and records the calls it receives (see [The fake model](/ai/testing#the-fake-model)). It's a real language model to the AI SDK, so with it the application runs as it does with a provider: the model's tool calls run the real tools, as the signed-in user, and its answer streams in word-sized chunks. This one searches the notes for the last word of the question, then names the notes it found:
+`FakeModel` به هر فراخوانی با آنچه شما تعریف کرده‌اید پاسخ می‌دهد و فراخوانی‌های دریافتی را ثبت می‌کند (بخش [Fake Model](/ai/testing#the-fake-model) را ببینید). این شیء برای AI SDK یک Language Model واقعی است، بنابراین برنامه با آن دقیقاً مانند یک سرویس‌دهندهٔ واقعی اجرا می‌شود: Tool Callهای Model، Toolهای واقعی را با هویت کاربر واردشده اجرا می‌کنند و پاسخ در Chunkهایی به اندازهٔ کلمه Stream می‌شود. این نمونه آخرین کلمهٔ پرسش را در یادداشت‌ها جست‌وجو می‌کند و سپس نام یادداشت‌های یافت‌شده را اعلام می‌کند:
 
 ```typescript
 @@filename(src/chat/fake-model)
@@ -269,13 +269,13 @@ export function createFakeModel() {
 }
 ```
 
-The development server, the frontend and the tests then need no API key, and cost nothing.
+در نتیجه Server توسعه، Frontend و Testها به هیچ API Key نیاز ندارند و هزینه‌ای ایجاد نمی‌کنند.
 
-#### Store conversations
+#### ذخیرهٔ مکالمات
 
-The browser could send the whole conversation with each message, as the AI chapter's [chat route](/ai/agents#streaming-to-the-browser) does. The client would then decide what the model reads, tool results included, and could make them up. Here the server keeps each conversation, and the client sends only its new message.
+مرورگر می‌توانست کل مکالمه را همراه با هر پیام بفرستد، همان‌طور که [Route چت](/ai/agents#streaming-to-the-browser) در فصل AI این کار را انجام می‌دهد. اما در آن صورت Client تصمیم می‌گرفت Model چه چیزی (از جمله نتایج Toolها) را بخواند و می‌توانست آن‌ها را جعل کند. در اینجا Server هر مکالمه را نگه می‌دارد و Client تنها پیام جدید خود را ارسال می‌کند.
 
-Two tables join the JWT tutorial's schema, which needs `bigint` and `integer` in its imports:
+دو جدول به Schema آموزش JWT اضافه می‌شوند که به `bigint` و `integer` در Importهای خود نیاز دارد:
 
 ```typescript
 @@filename(src/database/schema)
@@ -322,19 +322,19 @@ export type Note = typeof notes.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 ```
 
-- **A message is stored as the model reads it**: an AI SDK `ModelMessage`, in `jsonb`. That's the user's question, the model's answers and tool calls, and the tools' results, so sending the history is reading the rows back.
-- **The `id` is an identity column.** The messages of a turn are inserted by one statement, so they share their `created_at`; their ids keep them in order.
-- **`tokens` is an estimate of each message's size**, about four characters per token, which the history's budget adds up. The exact count is the provider's, and differs by model; the budget leaves room for the difference.
-- **`answering_until` is set while an answer is written**, so that a conversation answers one message at a time.
+- **هر پیام به همان شکلی ذخیره می‌شود که Model آن را می‌خواند**: یک `ModelMessage` از AI SDK در ستون `jsonb`. پرسش کاربر، پاسخ‌ها و Tool Callهای Model و نتایج Toolها همگی به همین شکل ذخیره می‌شوند. بنابراین برای ارسال تاریخچه کافی است این ردیف‌ها را دوباره بخوانید.
+- **ستون `id` یک Identity Column است.** پیام‌های یک نوبت با یک دستور درج می‌شوند، بنابراین `created_at` یکسانی دارند؛ شناسه‌های آن‌ها ترتیب را حفظ می‌کنند.
+- **`tokens` برآوردی از اندازهٔ هر پیام است** که بر مبنای حدود چهار نویسه به‌ازای هر Token محاسبه می‌شود. برای محاسبهٔ بودجهٔ تاریخچه، این برآوردها با هم جمع می‌شوند. شمارش دقیق بر عهدهٔ سرویس‌دهنده است و بسته به Model تفاوت دارد؛ بودجه حاشیه‌ای برای این اختلاف در نظر می‌گیرد.
+- **`answering_until` هنگام نوشته شدن پاسخ تنظیم می‌شود** تا هر مکالمه در هر لحظه تنها به یک پیام پاسخ دهد.
 
-Generate the migration and apply it (see [Migrations](/data/drizzle#migrations)):
+Migration را تولید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=chat
 $ npx drizzle-kit migrate
 ```
 
-The request bodies:
+ساختار بدنهٔ Requestها:
 
 ```typescript
 @@filename(src/chat/chat.schemas)
@@ -351,7 +351,7 @@ export const sendMessageSchema = z.object({
 export type SendMessageDto = z.infer<typeof sendMessageSchema>;
 ```
 
-`ConversationsService` reads and writes conversations, always with their owner in the statement, as `NotesService` does for notes:
+`ConversationsService` هنگام خواندن و نوشتن مکالمات، همیشه شناسهٔ مالک را در دستور می‌گنجاند، درست همان‌طور که `NotesService` برای یادداشت‌ها عمل می‌کند:
 
 ```typescript
 @@filename(src/chat/conversations.service)
@@ -489,13 +489,13 @@ function notFound(): never {
 }
 ```
 
-- **`claim()` is one conditional `UPDATE`.** A double-clicked send, or a second tab, posts two messages to one conversation at the same moment. Both would read the same history, both would start a paid model call, and the second answer wouldn't know about the first. PostgreSQL locks the row while it updates it, so of two claims at the same moment, the second waits for the first, then finds `answering_until` set, changes nothing, and answers 409. An answer is aborted after `ANSWER_TIMEOUT_MS`, as the next section shows, and a claim lasts 30 seconds longer, so one past its time was left by a process that died mid-answer, and is taken over. A [test](/tutorials/ai-chat-backend#test-it) sends ten messages at once; a claim that reads the row, checks it in JavaScript and then writes it let five or six of them through in every run.
-- **`history()` walks back from the newest message** until the budget is spent, then drops messages from the oldest end until the history starts with a question. A history that started with a tool's result, whose tool call the budget cut off, is refused by providers.
-- **`saveTurn()` inserts the whole turn with one statement**, and frees the conversation in the same transaction. A turn is saved complete or not at all, so the history never holds a question without its answer, or a tool call without its result.
+- **`claim()` یک دستور `UPDATE` شرطی واحد است.** با دو بار کلیک روی دکمهٔ ارسال یا ارسال هم‌زمان از تب دوم، دو پیام در یک لحظه به یک مکالمه می‌رسند. بدون این سازوکار، هر دو Request تاریخچهٔ یکسانی را می‌خواندند و هر کدام یک فراخوانی هزینه‌بر Model را آغاز می‌کردند، بی‌آنکه پاسخ دوم از پاسخ اول خبر داشته باشد. PostgreSQL هنگام به‌روزرسانی ردیف آن را قفل می‌کند، بنابراین از میان دو Claim هم‌زمان، دومی منتظر اولی می‌ماند، سپس می‌بیند `answering_until` تنظیم شده است، هیچ تغییری نمی‌دهد و پاسخ 409 می‌دهد. هر پاسخ پس از `ANSWER_TIMEOUT_MS` (همان‌طور که بخش بعد نشان می‌دهد) Abort می‌شود و هر Claim 30 ثانیه بیشتر دوام می‌آورد؛ بنابراین اگر Claim منقضی شده باشد، یعنی یک Process در میانهٔ پاسخ از کار افتاده است و اکنون می‌توان Claim را در اختیار گرفت. یک [Test](/tutorials/ai-chat-backend#test-it) ده پیام را هم‌زمان ارسال می‌کند؛ در نسخه‌ای که برای Claim کردن ابتدا ردیف خوانده، سپس در JavaScript بررسی و در پایان نوشته می‌شد، در هر اجرای Test پنج یا شش پیام از این مرحله عبور کردند.
+- **`history()` از جدیدترین پیام به عقب حرکت می‌کند** تا بودجه تمام شود، سپس پیام‌ها را از سمت قدیمی‌ترین پیام‌ها حذف می‌کند تا تاریخچه با یک پرسش شروع شود. تاریخچه‌ای که با نتیجهٔ یک Tool شروع شود (درحالی‌که Tool Call آن به‌دلیل سقف بودجه حذف شده باشد) توسط سرویس‌دهندگان رد می‌شود.
+- **`saveTurn()` کل نوبت را با یک دستور درج می‌کند** و مکالمه را در همان Transaction آزاد می‌کند. هر نوبت یا به‌طور کامل ذخیره می‌شود یا اصلاً ذخیره نمی‌شود، بنابراین تاریخچه هرگز پرسشی بدون پاسخ یا یک Tool Call بدون نتیجه ندارد.
 
-#### Give the model tools
+#### دادن Toolها به Model
 
-An agent function is a method of one of your providers that the model may call, with arguments it fills in (see [Tools](/ai/tools)). The assistant gets three, over `NotesService`, which needs a search for the first:
+Agent Function متدی از یکی از Providerهای شماست که Model می‌تواند آرگومان‌هایش را تعیین و آن را فراخوانی کند (بخش [Toolها](/ai/tools) را ببینید). دستیار سه Tool روی `NotesService` در اختیار دارد که برای اولی به قابلیت جست‌وجو نیاز دارد:
 
 ```typescript
 @@filename(src/notes/notes.service)
@@ -526,7 +526,7 @@ export class NotesService {
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 ```
 
-The model picks a tool by its name and description, and fills in the arguments from their `.describe()` texts:
+Model یک Tool را بر اساس نام و توضیح آن انتخاب می‌کند و آرگومان‌ها را از روی متن‌های `.describe()` آن‌ها پر می‌کند:
 
 ```typescript
 @@filename(src/notes/notes.tools)
@@ -582,7 +582,7 @@ export class NotesTools {
 }
 ```
 
-Register the tools in the notes module, next to the service they call:
+Toolها را در Notes Module در کنار همان Service که فراخوانی می‌کنند ثبت کنید:
 
 ```typescript
 @@filename(src/notes/notes.module)
@@ -598,16 +598,16 @@ import { NotesTools } from './notes.tools.js';
 export class NotesModule {}
 ```
 
-- **The owner never comes from the model.** No input schema has a user id. `@CurrentUser('id')` reads the user that the authentication guard loaded for the request the call runs in (see [With @nestjs/authentication and @nestjs/authorization](/ai/tools#with-nestjsauthentication-and-nestjsauthorization)), and `NotesService` puts it in the `WHERE` clause of each statement, as for the routes. Whatever id the model passes, it reaches only the user's own notes: someone else's note is `Note not found`, which the model reads as the tool's error. A note whose text tells the model to do something can make it call a tool, but still only as the same user.
-- **Global guards run on agent function calls too.** That's how authentication reaches them, and it's also why the class skips all three throttler definitions: the global `ThrottlerGuard` reads an HTTP request that a tool call doesn't have, and counts every tool call of every user as one client. Without it, after 100 tool calls in a minute, across all users, every tool fails with `ThrottlerException: Too Many Requests`. The chat route is limited per user instead.
-- **The model reads what the methods return**, as JSON. `view()` leaves out the owner's id, which the model has no use for.
-- **`create-note` reuses the route's schema.** Arguments it refuses never reach the method: the model is told what's wrong, and can try again.
+- **مالک هرگز از Model نمی‌آید.** هیچ‌یک از Input Schemaها شناسهٔ کاربر ندارند. `@CurrentUser('id')` کاربری را می‌خواند که Authentication Guard برای Request جاری بارگذاری کرده است (بخش [همراه با @nestjs/authentication و @nestjs/authorization](/ai/tools#with-nestjsauthentication-and-nestjsauthorization) را ببینید) و `NotesService` آن را مانند Routeها در بند `WHERE` هر دستور قرار می‌دهد. هر شناسه‌ای که Model ارسال کند، تنها به یادداشت‌های خود کاربر می‌رسد: درخواست یادداشت فرد دیگری به خطای `Note not found` منجر می‌شود که Model آن را به‌عنوان خطای Tool می‌خواند. یادداشتی که متنش به Model دستور انجام کاری بدهد ممکن است آن را به فراخوانی یک Tool وادارد، اما همچنان تنها با هویت همان کاربر.
+- **Global Guardها روی فراخوانی‌های Agent Function نیز اجرا می‌شوند.** Authentication به همین ترتیب روی این فراخوانی‌ها اعمال می‌شود. به همین دلیل این کلاس هر سه تعریف Throttler را نادیده می‌گیرد. `ThrottlerGuard` سراسری به‌دنبال HTTP Request می‌گردد که در Tool Call وجود ندارد و تمام Tool Callهای همهٔ کاربران را به حساب یک Client می‌گذارد. اگر کلاس این تعریف‌ها را نادیده نگیرد، پس از مجموعاً 100 Tool Call در یک دقیقه از سوی همهٔ کاربران، هر Tool با `ThrottlerException: Too Many Requests` شکست می‌خورد. در عوض Route چت به‌ازای هر کاربر محدود می‌شود.
+- **Model خروجی متد‌ها را به‌صورت JSON می‌خواند.** `view()` شناسهٔ مالک را حذف می‌کند، زیرا Model نیازی به آن ندارد.
+- **`create-note` از Schema خود Route استفادهٔ مجدد می‌کند.** آرگومان‌هایی که Schema رد کند هرگز به متد نمی‌رسند: به Model گفته می‌شود چه چیزی نادرست است و می‌تواند دوباره تلاش کند.
 
-`AiModule` finds the agent functions of every module of the application, so registering `NotesTools` as a provider of `NotesModule` is all it takes.
+`AiModule` Agent Functionهای تمام Moduleهای برنامه را پیدا می‌کند، بنابراین ثبت `NotesTools` به‌عنوان Provider در `NotesModule` کافی است.
 
-#### Stream the answer
+#### Stream کردن پاسخ
 
-`ChatService` claims the conversation, sends the model the history and the new question, and returns the answer as a stream:
+`ChatService` مکالمه را Claim می‌کند، تاریخچه و پرسش جدید را به Model می‌فرستد و پاسخ را به‌صورت یک Stream برمی‌گرداند:
 
 ```typescript
 @@filename(src/chat/chat.service)
@@ -674,17 +674,17 @@ export class ChatService {
 }
 ```
 
-- **`streamText()` starts the call and returns at once.** `tools` offers the model every agent function of `NotesTools`, and `caller` passes the request, which is how the agent functions know the user.
-- **`abortSignal` ends an answer that runs longer than `ANSWER_TIMEOUT_MS`**, tools included. That's what makes a claim older than it safe to take over.
-- **`toUIMessageStreamResponse()` returns the answer as a web-standard `Response`** of server-sent events, in the AI SDK's UI message stream protocol, with the header `x-accel-buffering: no`, which tells nginx not to buffer it. After 15 seconds without a chunk, as while a tool works, it sends a `: keep-alive` comment, so that proxies don't close the connection as idle.
-- **When the call ends, the turn is saved**, from `responseMessages`. When it fails, or is cancelled, the conversation is freed, and nothing of the turn is kept: the browser still shows the question, and can send it again.
-- **The stream ends once that's done.** The `TransformStream`'s `flush()` holds the end of the stream until the turn is saved. Without it, the stream ends as soon as the model finishes, a moment before the save, and a client that sends its next message right away can get a 409, or a history without the last turn.
+- **`streamText()` فراخوانی را شروع می‌کند و بلافاصله برمی‌گردد.** `tools` تمام Agent Functionهای `NotesTools` را در اختیار Model می‌گذارد و `caller` شیء Request را ارسال می‌کند تا Agent Functionها کاربر را بشناسند.
+- **`abortSignal` پاسخی را که بیش از `ANSWER_TIMEOUT_MS` (با احتساب Toolها) طول بکشد متوقف می‌کند.** همین باعث می‌شود تصاحب یک Claim قدیمی‌تر از آن ایمن باشد.
+- **`toUIMessageStreamResponse()` پاسخ را به‌صورت یک `Response` استاندارد وب** از نوع Server-Sent Events با پروتکل UI Message Stream در AI SDK و همراه با Header `x-accel-buffering: no` (که به nginx می‌گوید آن را Buffer نکند) برمی‌گرداند. پس از 15 ثانیه بدون Chunk (مانند زمانی که یک Tool در حال کار است)، یک Comment به شکل `: keep-alive` می‌فرستد تا Proxyها اتصال را به‌عنوان اتصال Idle نبندند.
+- **هنگام پایان فراخوانی، نوبت از روی `responseMessages` ذخیره می‌شود.** هنگام شکست یا لغو، مکالمه آزاد می‌شود و هیچ بخشی از نوبت نگه داشته نمی‌شود: مرورگر همچنان پرسش را نمایش می‌دهد و می‌تواند دوباره آن را بفرستد.
+- **Stream پس از انجام این کار پایان می‌یابد.** متد `flush()` در `TransformStream` پایان Stream را تا ذخیره شدن نوبت به تعویق می‌اندازد. بدون آن، Stream به‌محض پایان کار Model، لحظه‌ای پیش از ذخیره، تمام می‌شود و اگر Client بلافاصله پیام بعدی را بفرستد ممکن است 409 یا تاریخچه‌ای بدون آخرین نوبت دریافت کند.
 
-The handler returns the `Response`, and Nest sends it as the model writes it (see [Streaming responses](/http/streaming-responses)). When the browser goes away, Nest cancels the response's body. The cancellation travels through `pipeThrough()` to the stream of `streamText()`, and cancelling that aborts the model call and the `signal` of any agent function running, so no one pays for an answer nobody reads (see [Client disconnection](/http/streaming-responses#client-disconnection)).
+Handler شیء `Response` را برمی‌گرداند و Nest پاسخ را هم‌زمان با تولید آن توسط Model ارسال می‌کند (بخش [پاسخ‌های Streaming](/http/streaming-responses) را ببینید). وقتی مرورگر ارتباط را قطع کند، Nest بدنهٔ پاسخ را لغو می‌کند. این لغو از طریق `pipeThrough()` به Stream مربوط به `streamText()` می‌رسد و لغو آن، فراخوانی Model و `signal` هر Agent Function در حال اجرا را Abort می‌کند تا کسی بابت پاسخی که هیچ‌کس نمی‌خواند هزینه نپردازد (بخش [قطع اتصال Client](/http/streaming-responses#قطع-اتصال-client) را ببینید).
 
-The response's status, 200, goes out when the stream starts, so a model call that fails reaches the browser in the stream: an `error` chunk, with the text `errorText` gives it. An `AiModelError` means every attempt failed, because the provider is down, stays overloaded past the retries, or refuses the API key, so the user is asked to try again. Any other error, such as an answer that has spent its budget, gets a message that says nothing about the server. The AI chapter's `pipeUIMessageStreamToResponse()` waits for the first chunk instead, so that exception filters can answer an early failure with an error status, but it ends the response itself, which leaves no place to save the turn before the end.
+وضعیت پاسخ یعنی 200 هنگام شروع Stream ارسال می‌شود، بنابراین اگر فراخوانی Model شکست بخورد، خطا از طریق همان Stream به مرورگر می‌رسد: یک Chunk از نوع `error` با متنی که `errorText` به آن می‌دهد. `AiModelError` به معنای شکست همهٔ تلاش‌ها است (زیرا سرویس‌دهنده از دسترس خارج است، حتی پس از پایان تلاش‌های مجدد همچنان زیر بار سنگین است یا API Key را رد می‌کند)، بنابراین از کاربر خواسته می‌شود دوباره تلاش کند. هر خطای دیگری (مانند پاسخی که بودجه‌اش تمام شده) پیامی می‌گیرد که هیچ اطلاعاتی دربارهٔ Server فاش نمی‌کند. متد `pipeUIMessageStreamToResponse()` در فصل AI به‌جای این کار منتظر نخستین Chunk می‌ماند تا Exception Filterها بتوانند به یک شکست زودهنگام با کد خطا پاسخ دهند، اما خودش پاسخ را می‌بندد و جایی برای ذخیرهٔ نوبت پیش از پایان باقی نمی‌گذارد.
 
-The controller:
+Controller به این شکل است:
 
 ```typescript
 @@filename(src/chat/chat.controller)
@@ -746,7 +746,7 @@ export class ChatController {
 }
 ```
 
-The chat module registers the controller, and the services that keep conversations and run the agent:
+Chat Module این Controller و Serviceهایی را ثبت می‌کند که مکالمات را نگه می‌دارند و Agent را اجرا می‌کنند:
 
 ```typescript
 @@filename(src/chat/chat.module)
@@ -762,11 +762,11 @@ import { ConversationsService } from './conversations.service.js';
 export class ChatModule {}
 ```
 
-> info **Hint** Returning a `Response` from a handler needs `@nestjs/core` 12.4.0 or later. Its status is always the `Response`'s own, so the `POST` route answers 200 rather than 201, and `@HttpCode()` has no effect on it.
+> info **نکته** برگرداندن یک `Response` از یک Handler به `@nestjs/core` نسخهٔ 12.4.0 یا بالاتر نیاز دارد. کد وضعیت آن همیشه کد وضعیت خود `Response` است، بنابراین Route از نوع `POST` به‌جای 201 پاسخ 200 می‌دهد و `@HttpCode()` هیچ اثری روی آن ندارد.
 
-##### In the browser
+##### در مرورگر
 
-`useChat()` from `@ai-sdk/react` reads this stream as it reads the AI chapter's (see [Streaming to the browser](/ai/agents#streaming-to-the-browser)). By default it posts the whole conversation. This server keeps the conversation, so give `useChat()` a transport that sends the new message's text alone:
+`useChat()` از `@ai-sdk/react` این Stream را همان‌طور می‌خواند که Stream فصل AI را می‌خواند (بخش [Streaming به مرورگر](/ai/agents#streaming-to-the-browser) را ببینید). به‌صورت پیش‌فرض کل مکالمه را ارسال می‌کند. این Server مکالمه را نگه می‌دارد، بنابراین به `useChat()` یک Transport بدهید که تنها متن پیام جدید را ارسال کند:
 
 ```typescript
 import { DefaultChatTransport } from 'ai';
@@ -787,13 +787,13 @@ const transport = new DefaultChatTransport({
 });
 ```
 
-The answer arrives as one message, whose `parts` hold its text, and its tool calls as `tool-search-notes` parts, with their `input` and `output`. To show a past conversation, read it from `GET /conversations/:id`.
+پاسخ به‌صورت یک پیام می‌رسد که `parts` آن شامل متن پاسخ و Tool Callهای آن به‌صورت بخش‌های `tool-search-notes` همراه با `input` و `output` آن‌ها است. برای نمایش یک مکالمهٔ گذشته، آن را از `GET /conversations/:id` بخوانید.
 
-#### Limit each user
+#### محدود کردن هر کاربر
 
-Every message costs model calls, so limit how many each user sends. A limit per IP address, like the one on the sign-in routes, would share one allowance among everyone behind an office's address, and let a single user spend it. The `chat` [throttler definition](/security/rate-limiting#multiple-throttler-definitions) in `AppModule` counts per user, 30 messages an hour, with the user's id as its tracker.
+هر پیام هزینهٔ فراخوانی Model دارد، بنابراین تعداد پیام‌های ارسالی هر کاربر را محدود کنید. محدودیت بر اساس نشانی IP (مانند Routeهای ورود) یک سهمیه را میان تمام افراد پشت نشانی IP یک دفتر به اشتراک می‌گذارد و به یک کاربر اجازه می‌دهد همهٔ آن را مصرف کند. [تعریف Throttler](/security/rate-limiting#multiple-throttler-definitions) به نام `chat` در `AppModule` به‌ازای هر کاربر، 30 پیام در ساعت را با شناسهٔ کاربر به‌عنوان Tracker می‌شمارد.
 
-The global `ThrottlerGuard` runs before the authentication guard, which is what lets it count requests with guessed tokens, but it means the user isn't known yet when it runs. So it skips `chat`, whose `skipIf` finds no user, and a guard bound to the chat route counts it, after authentication:
+`ThrottlerGuard` سراسری پیش از Authentication Guard اجرا می‌شود. به همین دلیل می‌تواند Requestهای دارای Token حدسی را هم بشمارد، اما هنگام اجرای آن هنوز کاربر مشخص نیست. بنابراین از `chat` (که `skipIf` آن هیچ کاربری پیدا نمی‌کند) صرف‌نظر می‌کند و یک Guard متصل به Route چت آن را پس از Authentication می‌شمارد:
 
 ```typescript
 @@filename(src/chat/chat-throttler.guard)
@@ -813,21 +813,21 @@ export class ChatThrottlerGuard extends ThrottlerGuard {
 }
 ```
 
-`@UseGuards(ChatThrottlerGuard)` on the route runs after the global guards. The guard counts only `chat`, since the global guard has counted the other definitions already. The 31st message within an hour gets a 429, whose `Retry-After-chat` header is the number of seconds until the user may send again, and other users aren't affected.
+`@UseGuards(ChatThrottlerGuard)` روی Route پس از Global Guardها اجرا می‌شود. این Guard تنها `chat` را می‌شمارد، زیرا Global Guard تعاریف دیگر را از پیش شمرده است. پیام شمارهٔ 31 در یک ساعت پاسخ 429 دریافت می‌کند که Header `Retry-After-chat` آن تعداد ثانیه‌های باقی‌مانده تا اجازهٔ ارسال مجدد کاربر را نشان می‌دهد و سایر کاربران تحت تأثیر قرار نمی‌گیرند.
 
-With the cap and the budget, this bounds what one user can spend in an hour: 30 answers, each of at most five model calls of at most 1,000 output tokens, and none starting a model call once it has used 60,000 tokens.
+همراه با سقف خروجی و بودجه، این محدودیت سقف هزینهٔ یک کاربر در یک ساعت را مشخص می‌کند: 30 پاسخ، هرکدام با حداکثر پنج فراخوانی Model با حداکثر 1,000 Token خروجی، و هیچ پاسخی پس از مصرف 60,000 Token فراخوانی Model جدیدی شروع نمی‌کند.
 
-> info **Hint** The throttler counts in memory by default, so each instance of the API allows 30 messages an hour of its own. With more than one instance, use shared [storage](/security/rate-limiting#storages).
+> info **نکته** Throttler به‌صورت پیش‌فرض در حافظه می‌شمارد، بنابراین هر Instance از API به‌تنهایی اجازهٔ ارسال 30 پیام در ساعت را می‌دهد. با بیش از یک Instance، از [ذخیره‌سازی](/security/rate-limiting#storages) مشترک استفاده کنید.
 
-#### Try it
+#### امتحان کنید
 
-Start the application, with `AI_MODEL=fake` in `.env`. The answers below are the fake model's, and the tool calls are the ones it scripts; everything else is the application's:
+برنامه را با `AI_MODEL=fake` در `.env` راه‌اندازی کنید. پاسخ‌های زیر متعلق به Fake Model و Tool Callها همان مواردی هستند که از پیش تعیین شده‌اند؛ بقیهٔ موارد متعلق به خود برنامه است:
 
 ```bash
 $ npm run start
 ```
 
-Sign up, and write a few notes (tokens and response bodies are shortened here and below):
+ثبت‌نام کنید و چند یادداشت بنویسید (Tokenها و بدنه‌های پاسخ اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -838,7 +838,7 @@ $ curl localhost:3000/notes -H "$ADA" --json '{"title":"Dentist on Tuesday","bod
 $ curl localhost:3000/notes -H "$ADA" --json '{"title":"Book club","body":"Finish chapter 3"}'
 ```
 
-Start a conversation, and ask. `-N` turns off curl's buffering, so the events appear as the server sends them: the tool call, what the tool returned, then the answer, a word at a time:
+یک مکالمه شروع کنید و سؤالی بپرسید. گزینهٔ `-N` قابلیت Buffering در curl را خاموش می‌کند تا رویدادها هم‌زمان با ارسال توسط Server نمایش داده شوند: Tool Call، خروجی Tool و سپس پاسخ، کلمه‌به‌کلمه:
 
 ```bash
 $ curl localhost:3000/conversations -H "$ADA" --json '{"title":"Errands"}'
@@ -884,21 +884,21 @@ data: {"type":"finish","finishReason":"stop"}
 data: [DONE]
 ```
 
-The search found the two notes that mention milk, in a title or a body, and left the third out. Two messages sent to one conversation at the same moment, here from two curl commands started together, get one answer and one 409:
+جست‌وجو دو یادداشتی را پیدا کرد که در عنوان یا متن به milk اشاره داشتند و سومی را کنار گذاشت. دو پیامی که هم‌زمان به یک مکالمه فرستاده شوند (در اینجا از دو دستور curl هم‌زمان)، یک پاسخ و یک 409 دریافت می‌کنند:
 
 ```bash
 $ curl localhost:3000/conversations/a399d467-1c20-4927-9361-365e90dee98a/messages -H "$ADA" --json '{"text":"And the book club?"}'
 {"message":"The assistant is still answering in this conversation","error":"Conflict","statusCode":409}
 ```
 
-Each answered message is saved as a turn: the question, the tool call, the tool's result and the answer, in order:
+هر پیام پاسخ‌داده‌شده به‌صورت یک نوبت ذخیره می‌شود: پرسش، Tool Call، نتیجهٔ Tool و پاسخ، به‌ترتیب:
 
 ```bash
 $ curl localhost:3000/conversations/a399d467-1c20-4927-9361-365e90dee98a -H "$ADA"
 {"id":"a399d467-...","title":"Errands","answeringUntil":null,...,"messages":[{"role":"user","content":"What did I write about milk?","createdAt":"2026-11-19T22:14:16.753Z"},{"role":"assistant","content":[{"type":"tool-call","input":{"query":"milk"},"toolName":"search-notes","toolCallId":"call-1"}],...},{"role":"tool","content":[{"type":"tool-result","output":{"type":"json","value":[...]},"toolName":"search-notes","toolCallId":"call-1"}],...},{"role":"assistant","content":[{"text":"Your notes mention it in \"Dentist on Tuesday\", \"Buy milk\".","type":"text"}],...},{"role":"user","content":"And the book club?",...},...]}
 ```
 
-Another user gets a 404 for Ada's conversation, for reading it and for sending to it:
+کاربر دیگری برای مکالمهٔ Ada (هم برای خواندن آن و هم برای ارسال پیام به آن) پاسخ 404 می‌گیرد:
 
 ```bash
 $ BOB="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
@@ -906,7 +906,7 @@ $ curl localhost:3000/conversations/a399d467-1c20-4927-9361-365e90dee98a/message
 {"message":"Conversation not found","error":"Not Found","statusCode":404}
 ```
 
-After 30 messages in an hour, Ada's next one gets a 429. Deleting the conversation deletes its messages:
+پس از 30 پیام در یک ساعت، پیام بعدی Ada پاسخ 429 دریافت می‌کند. حذف مکالمه، پیام‌های آن را نیز حذف می‌کند:
 
 ```bash
 $ curl -i localhost:3000/conversations/a399d467-1c20-4927-9361-365e90dee98a/messages -H "$ADA" --json '{"text":"One more about milk?"}'
@@ -918,11 +918,11 @@ $ curl localhost:3000/conversations/a399d467-1c20-4927-9361-365e90dee98a -H "$AD
 {"message":"Conversation not found","error":"Not Found","statusCode":404}
 ```
 
-#### Test it
+#### Test کردن
 
-The end-to-end tests boot the real `AppModule`, with a `FakeModel` in place of the configured model. `overrideModels()` from `@nestjs/ai/testing` replaces it by name, and keeps the rest of its definition: `maxOutputTokens`, timeouts and retries (see [Overriding models in end-to-end tests](/ai/testing#overriding-models-in-end-to-end-tests)). The agent functions run for real, with their guards, on a real PostgreSQL server through a connection pool, where two claims of a conversation really race. And the application listens on a port, because the tests read answers as they stream, and hang up mid-answer, which `app.inject()`, which hands back the whole response at once, can't do.
+End-to-End Testها Module واقعی `AppModule` را همراه با یک `FakeModel` به‌جای Model پیکربندی‌شده بالا می‌آورند. `overrideModels()` از `@nestjs/ai/testing` آن را بر اساس نام جایگزین می‌کند و بقیهٔ تعریف آن یعنی `maxOutputTokens`، Timeoutها و تلاش‌های مجدد را حفظ می‌کند (بخش [بازنویسی Modelها در End-to-End Testها](/ai/testing#overriding-models-in-end-to-end-tests) را ببینید). Agent Functionها به‌صورت واقعی با Guardهای خود، روی یک PostgreSQL Server واقعی از طریق Connection Pool اجرا می‌شوند، جایی که دو Claim روی یک مکالمه واقعاً با هم رقابت می‌کنند. همچنین برنامه روی یک پورت گوش می‌دهد، زیرا Testها پاسخ‌ها را هنگام Stream شدن می‌خوانند و در میانهٔ پاسخ اتصال را قطع می‌کنند، کاری که `app.inject()` (که کل پاسخ را یک‌جا برمی‌گرداند) نمی‌تواند انجام دهد.
 
-The test configuration sets `AI_MODEL` to `fake`, so the tests need no API key either:
+پیکربندی Test مقدار `AI_MODEL` را روی `fake` می‌گذارد، بنابراین Testها نیز به هیچ API Key نیاز ندارند:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -943,7 +943,7 @@ export default defineConfig({
 });
 ```
 
-The tests sign users up, script the fake model's answers, and check the tools, the stream, the abort, the history budget and the limits:
+Testها کاربران را ثبت‌نام می‌کنند، پاسخ‌های Fake Model را از پیش تعیین می‌کنند و Toolها، Stream، Abort، بودجهٔ تاریخچه و محدودیت‌ها را بررسی می‌کنند:
 
 ```typescript
 @@filename(test/chat.e2e-spec)
@@ -1238,12 +1238,12 @@ describe.skipIf(!url)('Chat API (e2e)', () => {
 });
 ```
 
-- **One `FakeModel` serves every test**, which queues the answers each test needs with `reply()`. A test that leaves an answer unused hands it to the next test, so the race test queues one answer: only one of its ten messages reaches the model.
-- **The race test opens the pool's connections first.** Otherwise the first request gets the connection the pool has open, while the others wait for new ones, and it claims the conversation before they arrive. It then backdates the claim, as a process that died would leave it, and the next message takes it over.
-- **`model.lastCall` is what the model was sent**: `options.prompt` is the history and the question, as the provider would get them, and `options.maxOutputTokens` the cap. A tool's failure is in the next call's `toolResults`, as the model reads it.
-- **`providerError()` is the error a provider package throws** for an HTTP status (see [Retries, timeouts and fallback](/ai/testing#retries-timeouts-and-fallback)). The 401 isn't retried, and the 529 is, after a backoff of up to a second, so the test waits that long.
+- **یک `FakeModel` به تمام Testها سرویس می‌دهد** و هر Test پاسخ‌های مورد نیاز خود را با `reply()` در صف می‌گذارد. اگر یک Test پاسخی را مصرف‌نشده بگذارد آن را به Test بعدی تحویل می‌دهد، بنابراین Test رقابت یک پاسخ در صف می‌گذارد: تنها یکی از ده پیام آن به Model می‌رسد.
+- **Test رقابت ابتدا اتصال‌های Pool را باز می‌کند.** در غیر این صورت نخستین Request اتصال باز موجود در Pool را می‌گیرد درحالی‌که بقیه منتظر اتصال‌های جدید می‌مانند و پیش از رسیدن آن‌ها مکالمه را Claim می‌کند. سپس زمان Claim را به عقب می‌برد (همان‌طور که یک Process ازکارافتاده آن را رها می‌کرد) و پیام بعدی آن را تصاحب می‌کند.
+- **`model.lastCall` همان چیزی است که به Model ارسال شده است**: `options.prompt` تاریخچه و پرسش است (دقیقاً همان‌طور که سرویس‌دهنده دریافت می‌کرد) و `options.maxOutputTokens` سقف خروجی است. شکست یک Tool در `toolResults` فراخوانی بعدی قرار می‌گیرد، همان‌طور که Model آن را می‌خواند.
+- **`providerError()` خطایی است که پکیج سرویس‌دهنده برای یک کد وضعیت HTTP پرتاب می‌کند** (بخش [تلاش مجدد، Timeout و Fallback](/ai/testing#retries-timeouts-and-fallback) را ببینید). برای خطای 401 تلاش مجدد انجام نمی‌شود و برای خطای 529 پس از یک Backoff تا حداکثر یک ثانیه تلاش مجدد صورت می‌گیرد، بنابراین Test به همین اندازه صبر می‌کند.
 
-Run them against a database of their own, one file after the other, since both truncate tables:
+آن‌ها را روی یک پایگاه‌دادهٔ اختصاصی، هر فایل را پس از دیگری، اجرا کنید، زیرا هر دو فایل جدول‌ها را Truncate می‌کنند:
 
 ```bash
 $ docker exec assistant-db psql -U postgres -c "CREATE DATABASE assistant_test"
@@ -1253,24 +1253,24 @@ $ TEST_DATABASE_URL=postgres://postgres:assistant@localhost:5432/assistant_test 
       Tests  13 passed (13)
 ```
 
-Replace the conditional `UPDATE` in `claim()` with a read, a check in JavaScript and a write, and "answers one message at a time per conversation" fails: five or six of the ten messages get past the claim. Pass `preventCancel: true` to `pipeThrough()`, so the cancellation stops at the wrapper, and "aborts the model call when the client goes away" fails: the model call is never aborted.
+`UPDATE` شرطی در `claim()` را با خواندن، بررسی در JavaScript و نوشتن جایگزین کنید تا ببینید مورد «answers one message at a time per conversation» شکست می‌خورد: پنج یا شش پیام از ده پیام از Claim عبور می‌کنند. `preventCancel: true` را به `pipeThrough()` بدهید تا لغو در Wrapper متوقف شود و ببینید مورد «aborts the model call when the client goes away» شکست می‌خورد: فراخوانی Model هرگز Abort نمی‌شود.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies. For the assistant in particular:
+تمام موارد موجود در [چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT اینجا نیز صدق می‌کند. به‌طور خاص برای این دستیار:
 
-- **Keep `ANTHROPIC_API_KEY` in your platform's secret store**, injected at runtime, and set `NODE_ENV` to `production`, which refuses the fake model.
-- **Let the stream through.** A proxy or load balancer in front of the API must pass `text/event-stream` responses on as they come, and keep a connection open for as long as an answer takes. The `x-accel-buffering` header covers nginx, and the keep-alive comments cover idle timeouts of 15 seconds or more. Don't put the [compression](/http/compression) middleware on the chat route: it buffers.
-- **Share the throttler's storage** once you run more than one instance, or each one allows every user 30 messages an hour.
-- **Meter what each user spends.** Give the model its `pricing`, and record the usage events of each call per user, with the call's `onUsage` (see [Usage, cost and budgets](/ai/models#usage-cost-and-budgets)).
-- **Decide how long conversations live.** A turn keeps what its tools returned, so a deleted note stays in the conversations that read it, until they're deleted too. Delete conversations past a retention period, and when a user asks.
-- **Keep the tools to what the user may do anyway.** Text in a note, written by the user or pasted from anywhere, reaches the model and can steer it. The tools run as the user, so the worst it can do is what the user could do. Leave out tools that destroy data, or make them wait for a person's approval, as [Durable agent runs](/ai/agents#durable-agent-runs) do.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/overview) then records every call to a model provider on its outbound span in the request's trace, with the model, the input, output and cached tokens, and for a stream the time to its first event; prompts and answers are never sent to Observe (see [Model calls](/observability/sdk#model-calls)). A [production rule](/observability/production-rules) can bound how many model calls a request makes.
+- **`ANTHROPIC_API_KEY` را در Secret Store پلتفرم خود نگه دارید** تا در زمان اجرا تزریق شود و `NODE_ENV` را روی `production` بگذارید که Fake Model را رد می‌کند.
+- **اجازه دهید Stream عبور کند.** هر Proxy یا Load Balancer پیش از API باید پاسخ‌های `text/event-stream` را به‌محض رسیدن عبور دهد و اتصال را تا پایان پاسخ باز نگه دارد. Header `x-accel-buffering` مشکل nginx را حل می‌کند و Commentهای Keep-Alive، Idle Timeoutهای 15 ثانیه و بیشتر را پوشش می‌دهند. Middleware مربوط به [فشرده‌سازی](/http/compression) را روی Route چت نگذارید، زیرا پاسخ را Buffer می‌کند.
+- **به‌محض اجرای بیش از یک Instance، ذخیره‌سازی Throttler را مشترک کنید**، وگرنه هر Instance به هر کاربر اجازهٔ ارسال 30 پیام در ساعت را می‌دهد.
+- **مصرف هر کاربر را اندازه‌گیری کنید.** به Model مقدار `pricing` بدهید و رویدادهای مصرف هر فراخوانی را به‌ازای هر کاربر با `onUsage` آن فراخوانی ثبت کنید (بخش [مصرف، هزینه و بودجه‌ها](/ai/models#usage-cost-and-budgets) را ببینید).
+- **تعیین کنید مکالمات چه مدت نگهداری شوند.** هر نوبت خروجی Toolهای خود را نگه می‌دارد، بنابراین یک یادداشت حذف‌شده تا زمانی که مکالماتی که آن را خوانده‌اند نیز حذف نشوند در آن‌ها باقی می‌ماند. مکالمات را پس از دورهٔ نگهداری و همچنین هنگام درخواست کاربر حذف کنید.
+- **Toolها را به کارهایی محدود کنید که کاربر در هر حال مجاز به انجام آن‌ها است.** متنی که کاربر در یک یادداشت نوشته یا از جایی Paste کرده به Model می‌رسد و می‌تواند آن را هدایت کند. Toolها با هویت کاربر اجرا می‌شوند، بنابراین بدترین کاری که می‌تواند انجام دهد همان کاری است که خود کاربر می‌توانست انجام دهد. Toolهایی را که داده‌ها را حذف یا تخریب می‌کنند کنار بگذارید یا اجرای آن‌ها را منوط به تأیید انسانی کنید، همان‌طور که [اجراهای پایدار Agent](/ai/agents#durable-agent-runs) انجام می‌دهند.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/overview) هر فراخوانی به سرویس‌دهندهٔ Model را روی Outbound Span آن در Trace مربوط به Request، همراه با نام Model، Tokenهای ورودی، خروجی و Cache شده و برای Stream، زمان رسیدن به نخستین رویداد را ثبت می‌کند؛ Promptها و پاسخ‌ها هرگز به Observe ارسال نمی‌شوند (بخش [فراخوانی‌های Model](/observability/sdk#فراخوانیهای-model) را ببینید). یک [قاعدهٔ Production](/observability/production-rules) می‌تواند تعداد فراخوانی‌های Model را که یک Request انجام می‌دهد محدود کند.
 
-#### What's next
+#### گام‌های بعدی
 
-- Find notes by what they mean, not only by their words: [Embeddings](/ai/embeddings).
-- Serve the same tools to MCP clients, such as a desktop assistant: [Serving MCP clients too](/ai/tools#serving-mcp-clients-too).
-- Let an agent wait for a person's approval, across restarts: [Durable agent runs](/ai/agents#durable-agent-runs).
-- Test agent functions on their own, and structured output: [Testing](/ai/testing).
-- See the model calls of each request in production: [Observability](/observability/overview).
+- یافتن یادداشت‌ها بر اساس معنا و نه تنها واژگان آن‌ها: [Embeddingها](/ai/embeddings).
+- ارائهٔ همان Toolها به MCP Clientها مانند یک دستیار دسکتاپ: [سرویس‌دهی هم‌زمان به MCP Clientها](/ai/tools#serving-mcp-clients-too).
+- منتظر ماندن یک Agent برای تأیید انسانی در طول راه‌اندازی‌های مجدد: [اجراهای پایدار Agent](/ai/agents#durable-agent-runs).
+- Test کردن مستقل Agent Functionها و خروجی ساختاریافته: [Test کردن](/ai/testing).
+- مشاهدهٔ فراخوانی‌های Model هر Request در Production: [Observability](/observability/overview).

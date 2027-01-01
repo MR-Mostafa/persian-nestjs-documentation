@@ -1,35 +1,35 @@
-### Build a file upload service in Node.js
+### ساخت سرویس آپلود فایل در Node.js
 
-Build a file upload service in Node.js with NestJS: streamed uploads with type and size checks, S3 storage, per-user quotas and expiring download links.
+یک سرویس آپلود فایل در Node.js با NestJS بسازید: آپلود فایل‌ها به‌صورت Stream همراه با بررسی نوع و اندازه، ذخیره‌سازی S3، سهمیهٔ ذخیره‌سازی به ازای هر کاربر و لینک‌های دانلود دارای انقضا.
 
-Users upload images and PDF documents, download them through the API or through links that expire after five minutes, and delete them, each user within a storage quota of their own. Uploading a file looks like one line of code, and most of what goes wrong happens around it: a file that claims to be a PNG and is an HTML page, a 2 GB upload held in memory, two uploads that both fit in the last free megabyte, and bytes left on the disk that nothing points to. This tutorial handles each of these, with the same code on a laptop folder and on S3.
+کاربران می‌توانند تصاویر و اسناد PDF را آپلود کنند، از طریق API یا لینک‌هایی که پس از پنج دقیقه منقضی می‌شوند آن‌ها را دانلود کنند و فایل‌ها را حذف کنند. هر کاربر سهمیهٔ ذخیره‌سازی خودش را دارد. آپلود یک فایل در ظاهر یک خط کد است، اما بیشتر مشکلات پیرامون آن رخ می‌دهد: فایلی که ادعا می‌کند PNG است اما یک صفحهٔ HTML است، نگه داشتن یک فایل 2 GB در حافظه هنگام آپلود، دو آپلود که هر یک به‌تنهایی در آخرین مگابایت آزاد جا می‌شود، و بایت‌هایی که روی Disk باقی می‌مانند بدون اینکه چیزی به آن‌ها اشاره کند. این آموزش هر یک از این موارد را با همان کد، هم روی یک پوشه در لپ‌تاپ و هم روی S3، مدیریت می‌کند.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Stream each upload straight onto storage with [`@nestjs/storage`](/application/file-storage), after checking its type from its first bytes and while counting its size, so nothing is buffered in memory or written to a temporary file.
-- Keep the files in a local folder in development and in S3, R2 or MinIO in production, with configuration alone.
-- Record each file in PostgreSQL, where only its owner can see it.
-- Hold every user to a storage quota with one conditional `UPDATE`, so uploads that run at the same time can't exceed it.
-- Stream downloads with the right `Content-Type` and `Content-Disposition`, and hand out signed links that expire after five minutes.
-- Delete a file's row before its bytes, so a row never points at a missing file.
+- هر آپلود را پس از بررسی نوع آن از روی نخستین بایت‌ها و هم‌زمان با محاسبهٔ اندازهٔ آن، مستقیماً با [`@nestjs/storage`](/application/file-storage) روی فضای ذخیره‌سازی Stream می‌کند؛ به‌طوری‌که هیچ داده‌ای در حافظه Buffer نمی‌شود و چیزی در فایل موقت نوشته نمی‌شود.
+- فایل‌ها را تنها از طریق پیکربندی، در محیط توسعه در یک پوشهٔ محلی و در محیط Production در S3، R2 یا MinIO نگه می‌دارد.
+- هر فایل را در PostgreSQL ثبت می‌کند، به‌طوری‌که فقط مالک آن بتواند فایل را ببیند.
+- هر کاربر را با یک `UPDATE` شرطی در محدودهٔ سهمیهٔ ذخیره‌سازی نگه می‌دارد، به‌طوری‌که آپلودهای هم‌زمان نتوانند از آن فراتر روند.
+- دانلودها را با `Content-Type` و `Content-Disposition` درست Stream می‌کند و لینک‌های امضاشده‌ای صادر می‌کند که پس از پنج دقیقه منقضی می‌شوند.
+- ردیف فایل را پیش از بایت‌های آن حذف می‌کند، تا هیچ ردیفی هرگز به فایلی اشاره نکند که دیگر وجود ندارد.
 
-It starts from the API of [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication), which signs users in with access and refresh tokens, validates requests with Zod, and keeps its data in PostgreSQL through Drizzle. This tutorial doesn't explain those parts again.
+این آموزش از API بخش [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) شروع می‌شود که ورود کاربران را با Access Token و Refresh Token انجام می‌دهد، Requestها را با Zod اعتبارسنجی می‌کند و داده‌های خود را از طریق Drizzle در PostgreSQL نگه می‌دارد. این آموزش آن بخش‌ها را دوباره توضیح نمی‌دهد.
 
-These are the endpoints, and the section that adds each one:
+در ادامه، Endpointها و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [Start from the JWT API](/tutorials/file-uploads#start-from-the-jwt-api) |
-| `POST /files`, `GET /files`, `GET /files/:id` | [Accept uploads](/tutorials/file-uploads#accept-uploads) |
-| `GET /me/storage` | [Stay within the quota](/tutorials/file-uploads#stay-within-the-quota) |
-| `GET /files/:id/content`, `GET /files/:id/link`, `GET /downloads` | [Download files](/tutorials/file-uploads#download-files) |
-| `DELETE /files/:id` | [Delete files](/tutorials/file-uploads#delete-files) |
+| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [شروع از JWT API](/tutorials/file-uploads#شروع-از-jwt-api) |
+| `POST /files`, `GET /files`, `GET /files/:id` | [پذیرش آپلودها](/tutorials/file-uploads#پذیرش-آپلودها) |
+| `GET /me/storage` | [باقی ماندن در محدودهٔ سهمیه](/tutorials/file-uploads#باقی-ماندن-در-محدودهٔ-سهمیه) |
+| `GET /files/:id/content`, `GET /files/:id/link`, `GET /downloads` | [دانلود فایل‌ها](/tutorials/file-uploads#دانلود-فایلها) |
+| `DELETE /files/:id` | [حذف فایل‌ها](/tutorials/file-uploads#حذف-فایلها) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-file-uploads](https://github.com/nestjs/example-file-uploads), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-file-uploads](https://github.com/nestjs/example-file-uploads) قرار دارد.
 
-#### Start from the JWT API
+#### شروع از JWT API
 
-Create the project, and install everything this tutorial uses. These are the JWT tutorial's packages plus `@nestjs/storage`:
+پروژه را ایجاد کنید و هر آنچه در این آموزش استفاده می‌شود نصب کنید. این‌ها پکیج‌های آموزش JWT به‌علاوهٔ `@nestjs/storage` هستند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -40,25 +40,25 @@ $ npm i --save @nestjs/platform-node zod @nestjs/config @nestjs/drizzle drizzle-
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-Then take these files from the [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts), as they are:
+سپس این فایل‌ها را عیناً از [آموزش تکمیل‌شدهٔ JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) بردارید:
 
-- `src/main.ts` and `drizzle.config.ts`
-- everything under `src/auth/`, `src/users/` and `src/health/`
+- `src/main.ts` و `drizzle.config.ts`
+- همهٔ فایل‌های زیر `src/auth/`، `src/users/` و `src/health/`
 - `test/refresh-token.store.e2e-spec.ts`
 
-Leave out `src/notes/` and the JWT tutorial's `drizzle/` folder: this application's first migration comes from its own schema, in the next section. Rename the notes to the files where they're named: the `realm` in `JwtAuth` (`'files'`) and the title of the OpenAPI document in `main.ts`. `src/config.ts`, `src/app.module.ts` and `vitest.config.e2e.ts` change in this tutorial, and are shown in full below. Add the test script to `package.json`:
+`src/notes/` و پوشهٔ `drizzle/` مربوط به آموزش JWT را کنار بگذارید: نخستین Migration این برنامه از Schema اختصاصی خودش در بخش بعدی ساخته می‌شود. هر جا نام notes آمده است آن را به files تغییر دهید: مقدار `realm` در `JwtAuth` (`'files'`) و عنوان سند OpenAPI در `main.ts`. فایل‌های `src/config.ts`، `src/app.module.ts` و `vitest.config.e2e.ts` در این آموزش تغییر می‌کنند و در ادامه به‌طور کامل نمایش داده شده‌اند. Script مربوط به Test را به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Finally, add the database's URL and a `JWT_SECRET` to `.env`, as in the JWT tutorial, with a database of the application's own:
+در پایان، مانند آموزش JWT، آدرس پایگاه‌داده و یک `JWT_SECRET` را به `.env` اضافه کنید و برای این برنامه یک پایگاه‌دادهٔ اختصاصی بسازید:
 
 ```bash
 $ docker run -d --name files-db -e POSTGRES_PASSWORD=files -e POSTGRES_DB=files -p 5432:5432 postgres:17
 ```
 
-Its URL goes in `.env`, next to the signing secret:
+آدرس آن کنار Signing Secret در `.env` قرار می‌گیرد:
 
 ```bash
 DATABASE_URL=postgres://postgres:files@localhost:5432/files
@@ -66,11 +66,11 @@ DATABASE_URL=postgres://postgres:files@localhost:5432/files
 JWT_SECRET=
 ```
 
-The application uses multer through the upload interceptors of `@nestjs/platform-node`, which depends on it, so there's nothing else to install. It doesn't need `@types/multer` either: the uploaded file's type comes from `@nestjs/storage`.
+این برنامه از طریق Interceptorهای آپلود در `@nestjs/platform-node` از multer استفاده می‌کند. ازآنجاکه multer از وابستگی‌های این پکیج است، نیازی نیست چیز دیگری نصب کنید. به `@types/multer` هم نیازی نیست: Type فایل آپلودشده از `@nestjs/storage` می‌آید.
 
-#### Design the schema
+#### طراحی Schema
 
-The whole schema, in one file. The refresh tokens are the JWT tutorial's. The users gain two columns, and a table records the files:
+کل Schema در یک فایل قرار دارد. جدول Refresh Tokenها همان نسخهٔ آموزش JWT است. به جدول کاربران دو ستون اضافه می‌شود و یک جدول هم فایل‌ها را ثبت می‌کند:
 
 ```typescript
 @@filename(src/database/schema)
@@ -141,24 +141,24 @@ export const refreshTokens = pgTable(
 export type StoredFile = typeof files.$inferSelect;
 ```
 
-- **The bytes live on the disk; the row says whose they are.** `key` is where the file is on the disk, and nothing reaches it without going through a row with the right `owner_id`. Clients never see the key.
-- **Byte counts are `bigint`.** A PostgreSQL `integer` stops at 2 GiB, which one user's files pass easily. `mode: 'number'` returns them as JavaScript numbers, exact up to 8 PiB.
-- **The quota is a column, not a constant.** A user on a bigger plan gets a bigger number, and the tests set a small one.
-- **`storage_used` can't go below zero.** The service never tries, but if a future change subtracts a file twice, PostgreSQL refuses the write instead of storing a negative usage.
-- **`content_type` is what the bytes are**, detected on upload. The client's claim isn't stored at all.
+- **بایت‌ها روی Disk ذخیره می‌شوند؛ ردیف جدول مشخص می‌کند متعلق به چه کسی هستند.** `key` محل قرارگیری فایل روی Disk است و هیچ درخواستی بدون عبور از ردیفی با `owner_id` درست به آن نمی‌رسد. Clientها هرگز این کلید را نمی‌بینند.
+- **شمارنده‌های بایت از نوع `bigint` هستند.** نوع `integer` در PostgreSQL تا 2 GiB ظرفیت دارد که فایل‌های یک کاربر به‌راحتی از آن عبور می‌کنند. گزینهٔ `mode: 'number'` آن‌ها را به‌صورت عدد JavaScript برمی‌گرداند که تا 8 PiB دقیق است.
+- **سهمیه یک ستون است، نه یک مقدار ثابت.** کاربری با Plan بزرگ‌تر عدد بزرگ‌تری دریافت می‌کند و Testها هم مقدار کوچکی برای آن تنظیم می‌کنند.
+- **`storage_used` نمی‌تواند زیر صفر برود.** Service هرگز چنین تلاشی نمی‌کند، اما اگر تغییری در آینده حجم یک فایل را دو بار کم کند، PostgreSQL به‌جای ذخیرهٔ مقدار منفی، نوشتن را رد می‌کند.
+- **`content_type` بیانگر نوع واقعی بایت‌هاست** که هنگام آپلود تشخیص داده می‌شود. ادعای Client اصلاً ذخیره نمی‌شود.
 
-Generate the migration and apply it (see [Migrations](/data/drizzle#migrations)):
+Migration را بسازید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=files
 $ npx drizzle-kit migrate
 ```
 
-#### Configure the storage
+#### پیکربندی فضای ذخیره‌سازی
 
-[`@nestjs/storage`](/application/file-storage) keeps files on named **disks**, with one API for all of them: `put()`, `get()`, `delete()`, `signedUrl()` and the rest. This application has one disk, `files`. In development it's a folder; in production it's a bucket, because containers lose their file system on every deploy, and the instances of an API don't share one.
+[`@nestjs/storage`](/application/file-storage) فایل‌ها را روی **Disk**های نام‌گذاری‌شده نگه می‌دارد و برای همهٔ آن‌ها یک API واحد دارد: `put()`، `get()`، `delete()`، `signedUrl()` و بقیه. این برنامه یک Disk به نام `files` دارد. در محیط توسعه یک پوشه است؛ در محیط Production یک Bucket است، زیرا Containerها در هر Deploy فایل‌سیستم خود را از دست می‌دهند و Instanceهای یک API فایل‌سیستم مشترک ندارند.
 
-The configuration says which, and validates what each needs. A local disk signs its own download links, so it needs a signing key; an S3 disk needs a bucket:
+پیکربندی مشخص می‌کند کدام‌یک استفاده شود و نیازمندی‌های هر کدام را اعتبارسنجی می‌کند. Disk محلی لینک‌های دانلود خودش را امضا می‌کند، بنابراین به یک کلید امضا نیاز دارد؛ S3 Disk هم به یک Bucket نیاز دارد:
 
 ```typescript
 @@filename(src/config)
@@ -202,14 +202,14 @@ export const envSchema = z
 export type Env = z.infer<typeof envSchema>;
 ```
 
-Add the key to `.env`:
+کلید را به `.env` اضافه کنید:
 
 ```bash
 # Generate with: openssl rand -hex 32
 STORAGE_SIGNING_KEY=
 ```
 
-A factory builds the disk from the configuration:
+یک Factory از روی پیکربندی، Disk را می‌سازد:
 
 ```typescript
 @@filename(src/storage/storage.config)
@@ -247,11 +247,11 @@ export function createStorageOptions(config: ConfigService<Env, true>): StorageM
 }
 ```
 
-- **The local disk keeps files under `STORAGE_ROOT`**, `storage/` in the project's directory, and creates it at startup. Add it to `.gitignore`.
-- **A folder can't presign URLs the way S3 does**, so with `signedUrls`, the local disk signs its own links with HMAC-SHA256, under `baseUrl`. The application serves them at `/downloads`, in [Download files](/tutorials/file-uploads#download-files).
-- **The S3 disk is the same class for AWS S3, Cloudflare R2 and MinIO.** [Use S3 in production](/tutorials/file-uploads#use-s3-in-production) sets it up.
+- **Disk محلی فایل‌ها را زیر `STORAGE_ROOT` نگه می‌دارد** که پوشهٔ `storage/` در مسیر پروژه است و هنگام راه‌اندازی آن را می‌سازد. آن را به `.gitignore` اضافه کنید.
+- **یک پوشه نمی‌تواند مانند S3 آدرس‌ها را Presign کند**، بنابراین با `signedUrls`، Disk محلی لینک‌های خودش را با HMAC-SHA256 و زیر `baseUrl` امضا می‌کند. برنامه آن‌ها را در مسیر `/downloads` در بخش [دانلود فایل‌ها](/tutorials/file-uploads#دانلود-فایلها) ارائه می‌دهد.
+- **کلاس S3 Disk برای AWS S3، Cloudflare R2 و MinIO یکسان است.** بخش [استفاده از S3 در Production](/tutorials/file-uploads#استفاده-از-s3-در-production) راه‌اندازی آن را نشان می‌دهد.
 
-Register `StorageModule` in the root module, with the factory. It's global, so any provider can inject the disk. With the files module of the next sections, the root module is:
+`StorageModule` را همراه با Factory در Root Module ثبت کنید. این Module سراسری است، بنابراین هر Provider می‌تواند Disk را تزریق کند. همراه با Module فایل‌ها در بخش‌های بعدی، Root Module به شکل زیر خواهد بود:
 
 ```typescript
 @@filename(src/app.module)
@@ -332,9 +332,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-#### Accept uploads
+#### پذیرش آپلودها
 
-Users may upload JPEG, PNG, WebP and GIF images and PDF documents, of up to 10 MiB each:
+کاربران می‌توانند تصاویر JPEG، PNG، WebP و GIF و اسناد PDF را تا حداکثر 10 MiB برای هر فایل آپلود کنند:
 
 ```typescript
 @@filename(src/files/file-rules)
@@ -343,7 +343,7 @@ export const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif',
 export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MiB
 ```
 
-The upload route uses `FileInterceptor()`, as any upload in Nest does. On the Node adapter, it comes from `@nestjs/platform-node` (see [Other packages](/http/performance#other-packages)). What's particular is its `storage` option: `uploadToDisk()` is a multer storage engine that streams the file onto the disk as it arrives, instead of into memory (multer's default) or a temporary folder. The controller has every route of this tutorial; the next sections explain the ones after `findOne()`:
+Route آپلود، مانند هر آپلود دیگری در Nest، از `FileInterceptor()` استفاده می‌کند. در Node Adapter، این Interceptor را `@nestjs/platform-node` ارائه می‌دهد (بخش [سایر پکیج‌ها](/http/performance#سایر-پکیجها) را ببینید). نکتهٔ خاص، گزینهٔ `storage` آن است: `uploadToDisk()` یک Storage Engine برای multer است که فایل را به‌جای ذخیره در حافظه (رفتار پیش‌فرض multer) یا یک پوشهٔ موقت، هم‌زمان با دریافت روی Disk Stream می‌کند. این Controller همهٔ Routeهای این آموزش را دارد؛ بخش‌های بعدی Routeهای پس از `findOne()` را توضیح می‌دهند:
 
 ```typescript
 @@filename(src/files/files.controller)
@@ -434,22 +434,22 @@ export class FilesController {
 }
 ```
 
-By the time `upload()` runs, the file is on the disk, and these checks have passed:
+وقتی نوبت به اجرای `upload()` می‌رسد، فایل روی Disk قرار گرفته و این بررسی‌ها با موفقیت انجام شده‌اند:
 
-- **The guards ran first.** A request without a valid token gets a 401 before a byte of the body is read, so `req.user` is set when `key()` builds the key, which starts with the owner's id.
-- **The type is what the bytes are, not what the client says.** A browser sends the type it guesses from the file name, and a script sends anything. `uploadToDisk()` reads the file's first bytes, detects its type from their signature, and refuses anything not in `FILE_TYPES` with a `415 Unsupported Media Type` before writing a byte. So a text file sent as `image/png` is refused, and a PDF renamed to `.png` is stored as a PDF.
-- **The size is counted as the file streams.** multer stops reading at `limits.fileSize`, and `uploadToDisk()` refuses to keep what it received: the client gets a `413 Payload Too Large`, as [File size limit](/http/file-upload#file-size-limit) describes, and nothing is stored. `files: 1` refuses a second file in the same request with a `400 Too many files`, and the first one isn't kept either.
-- **The key is the server's.** The owner's id, a random UUID, and the extension of the detected type. The client's file name never becomes part of a path.
+- **Guardها پیش از هر چیز اجرا شده‌اند.** یک Request بدون Token معتبر، پیش از خوانده شدن حتی یک بایت از بدنه، پاسخ 401 می‌گیرد؛ بنابراین هنگام ساخت کلید توسط `key()`، مقدار `req.user` تنظیم شده است و کلید با شناسهٔ مالک شروع می‌شود.
+- **نوع فایل همان چیزی است که بایت‌ها نشان می‌دهند، نه آنچه Client ادعا می‌کند.** مرورگر نوعی را می‌فرستد که از نام فایل حدس می‌زند و یک Script می‌تواند هر چیزی بفرستد. `uploadToDisk()` نخستین بایت‌های فایل را می‌خواند، نوع آن را از Signature آن‌ها تشخیص می‌دهد و هر چیزی را که در `FILE_TYPES` نباشد پیش از نوشتن حتی یک بایت، با `415 Unsupported Media Type` رد می‌کند. بنابراین یک فایل متنی که با عنوان `image/png` ارسال شده رد می‌شود و یک سند PDF با نام تغییریافته به `.png` به‌عنوان PDF ذخیره می‌شود.
+- **اندازهٔ فایل هم‌زمان با Stream شدن آن محاسبه می‌شود.** multer خواندن را در `limits.fileSize` متوقف می‌کند و `uploadToDisk()` از نگهداری آنچه دریافت کرده خودداری می‌کند: Client پاسخ `413 Payload Too Large` می‌گیرد، همان‌طور که در [محدودیت اندازهٔ فایل](/http/file-upload#file-size-limit) توضیح داده شده است، و چیزی ذخیره نمی‌شود. گزینهٔ `files: 1` فایل دوم در همان Request را با `400 Too many files` رد می‌کند و فایل اول هم نگه داشته نمی‌شود.
+- **Server کلید را می‌سازد.** این کلید از شناسهٔ مالک، یک UUID تصادفی و پسوند متناظر با نوع تشخیص‌داده‌شده تشکیل می‌شود. نام فایل ارسال‌شده از سوی Client هرگز بخشی از مسیر نمی‌شود.
 
-`ParseFilePipe` and its validators, which the [file upload chapter](/http/file-upload#file-validation) describes, run after the interceptor, when a streamed file is already stored, and `FileTypeValidator` needs the file in memory. With `uploadToDisk()`, the engine does both checks. `@UploadedFile()` then returns a `StoredUpload`: `key`, `size` and `contentType`, the detected type, with multer's `originalname` and `mimetype`, the client's claims.
+`ParseFilePipe` و Validatorهای آن که در [فصل آپلود فایل](/http/file-upload#file-validation) توضیح داده شده‌اند، پس از Interceptor و زمانی اجرا می‌شوند که فایل از طریق Stream روی Disk ذخیره شده است؛ علاوه بر این، `FileTypeValidator` به وجود فایل در حافظه نیاز دارد. با `uploadToDisk()`، خود Engine هر دو بررسی را انجام می‌دهد. سپس `@UploadedFile()` یک `StoredUpload` برمی‌گرداند: `key`، `size` و `contentType` که نوع تشخیص‌داده‌شده است، همراه با `originalname` و `mimetype` از multer، که ادعاهای Client هستند.
 
-`defParamCharset: 'utf8'` matters for names that aren't plain ASCII, such as a German invoice name with an umlaut. Browsers and curl send file names in UTF-8, and multer decodes them as Latin-1 by default, so each non-ASCII character would be stored as two wrong ones.
+گزینهٔ `defParamCharset: 'utf8'` برای نام‌هایی اهمیت دارد که ASCII ساده نیستند، مانند نام یک فاکتور آلمانی دارای umlaut. مرورگرها و curl نام فایل‌ها را با UTF-8 می‌فرستند و multer به‌طور پیش‌فرض آن‌ها را به‌صورت Latin-1 Decode می‌کند؛ بنابراین هر نویسهٔ غیر ASCII به‌صورت دو نویسهٔ اشتباه ذخیره می‌شود.
 
-#### Stay within the quota
+#### باقی ماندن در محدودهٔ سهمیه
 
-The file is stored; recording it is the service's job, and so is the quota. The obvious version reads the user's usage, checks that the new file fits, and writes the new usage. Two uploads that arrive together both read the same usage, both pass the check, and both are recorded. A test at the end of this tutorial sends five 3,000-byte uploads at once against a quota of 10,000 bytes: that version accepted all five in every run.
+فایل ذخیره شده است؛ ثبت آن وظیفهٔ Service است و مدیریت سهمیه نیز همین‌طور. نسخهٔ سرراست میزان مصرف کاربر را می‌خواند، بررسی می‌کند که فایل جدید جا می‌شود یا نه، و مصرف جدید را می‌نویسد. دو آپلودی که هم‌زمان می‌رسند هر دو همان میزان مصرف را می‌خوانند، هر دو از بررسی عبور می‌کنند و هر دو ثبت می‌شوند. یک Test در پایان این آموزش پنج آپلود 3,000 بایتی را هم‌زمان در برابر سهمیهٔ 10,000 بایتی ارسال می‌کند: آن نسخه در هر بار اجرا هر پنج مورد را می‌پذیرفت.
 
-The service below checks and takes the quota in one statement:
+Service زیر بررسی و کسر سهمیه را در یک دستور واحد انجام می‌دهد:
 
 ```typescript
 @@filename(src/files/files.service)
@@ -552,13 +552,13 @@ function displayName(originalname: string): string {
 }
 ```
 
-- **The `UPDATE` adds the file's size only where the sum stays within the quota.** PostgreSQL locks the user's row while it updates it, so a second upload's `UPDATE` waits for the first transaction to finish, then sees the usage it left. When the file doesn't fit, the statement changes no row and returns nothing, and the service throws.
-- **The row and the usage change together.** The insert runs in the same [transaction](/data/drizzle#drizzle-transactions), through `tx`, so a failed insert gives the quota back.
-- **A refused upload's bytes are deleted.** `uploadToDisk()` stored them before the handler ran. Whatever goes wrong afterwards, a quota or a database error, the `catch` removes them, so a refused upload doesn't use space that no quota counts.
-- **The quota answer is a 409, not a 413.** A `413` tells the client that this file is too large to be accepted, ever. A `409 Conflict` tells it that the request is fine but the account's state refuses it: delete some files, and the same upload succeeds.
-- **The size and type come from the upload**, as stored: `upload.size` is the bytes written, and `upload.contentType` the detected type.
+- **دستور `UPDATE` اندازهٔ فایل را تنها جایی اضافه می‌کند که مجموع در محدودهٔ سهمیه باقی بماند.** PostgreSQL هنگام به‌روزرسانی، ردیف کاربر را قفل می‌کند؛ بنابراین `UPDATE` مربوط به آپلود دوم منتظر پایان Transaction اول می‌ماند و سپس میزان مصرف ثبت‌شده توسط آن را می‌بیند. وقتی فایل جا نمی‌شود، دستور هیچ ردیفی را تغییر نمی‌دهد و چیزی برنمی‌گرداند و Service خطا پرتاب می‌کند.
+- **ردیف فایل و میزان مصرف با هم تغییر می‌کنند.** درج در همان [Transaction](/data/drizzle#drizzle-transactions) و از طریق `tx` اجرا می‌شود، بنابراین اگر درج با خطا مواجه شود، سهمیه برگردانده می‌شود.
+- **بایت‌های یک آپلود ردشده حذف می‌شوند.** `uploadToDisk()` پیش از اجرای Handler آن‌ها را ذخیره کرده است. هر خطایی پس از آن رخ دهد، چه به‌دلیل کمبود سهمیه و چه به‌دلیل خطای پایگاه‌داده، بلوک `catch` آن‌ها را حذف می‌کند تا یک آپلود ردشده فضایی را اشغال نکند که در هیچ سهمیه‌ای شمرده نمی‌شود.
+- **پاسخ سهمیه 409 است، نه 413.** کد `413` به Client می‌گوید که این فایل در هر شرایطی برای پذیرفته شدن بیش از حد بزرگ است. کد `409 Conflict` به آن می‌گوید که Request درست است اما وضعیت حساب آن را رد می‌کند: چند فایل را حذف کنید تا همان آپلود موفق شود.
+- **اندازه و نوع از خود آپلود می‌آیند**، همان‌گونه که ذخیره شده است: `upload.size` تعداد بایت‌های نوشته‌شده و `upload.contentType` نوع تشخیص‌داده‌شده است.
 
-The list takes a page size and an offset, as the notes did in the JWT tutorial:
+فهرست فایل‌ها مانند یادداشت‌ها در آموزش JWT یک اندازهٔ صفحه و یک Offset دریافت می‌کند:
 
 ```typescript
 @@filename(src/files/files.schemas)
@@ -571,7 +571,7 @@ export const listFilesQuerySchema = z.object({
 export type ListFilesQuery = z.infer<typeof listFilesQuerySchema>;
 ```
 
-A client that knows the usage can warn before an upload is refused:
+اگر Client میزان مصرف را بداند، می‌تواند پیش از رد شدن آپلود هشدار دهد:
 
 ```typescript
 @@filename(src/files/storage-usage.controller)
@@ -591,9 +591,9 @@ export class StorageUsageController {
 }
 ```
 
-#### Download files
+#### دانلود فایل‌ها
 
-Downloads go through the service, which finds the file by its id and its owner, so someone else's file is a 404, the same answer as a file that doesn't exist. There are two ways to hand the file over:
+دانلودها از طریق Service انجام می‌شوند که فایل را با شناسه و مالکش پیدا می‌کند؛ بنابراین اگر فایل متعلق به شخص دیگری باشد، API همان پاسخ 404 را برمی‌گرداند که برای فایل ناموجود می‌دهد. دو راه برای تحویل فایل وجود دارد:
 
 ```typescript
 @@filename(src/files/files.service)
@@ -626,11 +626,11 @@ import { serveFile, StorageDisk, type StoredUpload } from '@nestjs/storage';
 }
 ```
 
-- **`content()` streams the file through the API.** `serveFile()` returns a `StreamableFile` of the disk's stream, so the file never sits in memory whole, with `Content-Type` (the detected type), `Content-Length`, `Content-Disposition: attachment` with the file's original name, `ETag`, `Cache-Control: private`, so no shared cache keeps one user's file, and `X-Content-Type-Options: nosniff`, so the browser never second-guesses the type. It answers `Range` requests with `206`, which lets a download resume. See [File storage](/application/file-storage#upload-product-photos) for the details, and [Response headers](/http/file-upload#response-headers) for `StreamableFile` itself.
-- **`link()` returns a signed URL**, which downloads the file without a token for the next five minutes. A web page can put it in a link or an `<img>` tag, which can't send an `Authorization` header, and with S3 the download doesn't pass through the API at all. Anyone who holds the link can use it until it expires, and it can't be revoked, so keep it short-lived. The owner is checked when the link is issued; the link itself needs no check.
-- **The original name is the client's**, stored as it came, without control characters. It's only ever sent back as the download's name: `serveFile()` puts it in `Content-Disposition` with an ASCII fallback, and `filename*` for the rest.
+- **`content()` فایل را از طریق API Stream می‌کند.** `serveFile()` یک `StreamableFile` از Stream روی Disk برمی‌گرداند، بنابراین کل فایل هرگز یکجا در حافظه قرار نمی‌گیرد. Headerهای Response عبارت‌اند از `Content-Type` (نوع تشخیص‌داده‌شده)، `Content-Length`، `Content-Disposition: attachment` با نام اصلی فایل، `ETag`، `Cache-Control: private` تا هیچ Cache مشترکی فایل یک کاربر را نگه ندارد، و `X-Content-Type-Options: nosniff` تا مرورگر هرگز نوع فایل را حدس نزند. این متد به Requestهای `Range` با کد `206` پاسخ می‌دهد که امکان ادامه دادن دانلود را فراهم می‌کند. برای جزئیات بخش [ذخیره‌سازی فایل](/application/file-storage#ذخیرهسازی-فایل) و برای خود `StreamableFile` بخش [Headerهای Response](/http/file-upload#headerهای-response) را ببینید.
+- **`link()` یک Signed URL برمی‌گرداند** که تا پنج دقیقه می‌توان با آن فایل را بدون Token دانلود کرد. یک صفحهٔ وب می‌تواند آن را در یک لینک یا تگ `<img>` قرار دهد که نمی‌تواند Header `Authorization` ارسال کند، و با S3 دانلود اصلاً از API عبور نمی‌کند. هر کسی که لینک را در اختیار داشته باشد تا زمان انقضا می‌تواند از آن استفاده کند. چون نمی‌توان لینک را لغو کرد، عمر آن را کوتاه نگه دارید. مالکیت فایل هنگام صدور لینک بررسی می‌شود و هنگام استفاده از لینک نیازی به بررسی دوبارهٔ مالکیت نیست.
+- **نام اصلی را Client می‌فرستد** و همان‌گونه که رسیده، بدون نویسه‌های کنترلی، ذخیره می‌شود. این نام فقط به‌عنوان نام دانلود برگردانده می‌شود: `serveFile()` آن را همراه با یک جایگزین ASCII و `filename*` برای نمایش کامل نام در `Content-Disposition` قرار می‌دهد.
 
-With S3, the signed links point at the bucket, which verifies them itself. With the local disk, they point at the application, which needs a route that verifies them and serves the file:
+با S3، لینک‌های امضاشده به Bucket اشاره می‌کنند و خود Bucket آن‌ها را اعتبارسنجی می‌کند. با Disk محلی، این لینک‌ها به برنامه اشاره می‌کنند و برنامه به یک Route نیاز دارد که آن‌ها را اعتبارسنجی کند و فایل را تحویل دهد:
 
 ```typescript
 @@filename(src/files/downloads.controller)
@@ -657,7 +657,7 @@ export class DownloadsController {
 }
 ```
 
-The route is `@Public()`: the authentication guard would otherwise ask for a token, and the link's signature is the permission. `serveSignedUrl()` checks the signature and the expiry, and answers `403` for a link that was changed or has expired.
+این Route با `@Public()` علامت‌گذاری شده است: در غیر این صورت Authentication Guard درخواست Token می‌کرد، در حالی که امضای لینک همان مجوز دسترسی است. `serveSignedUrl()` امضا و زمان انقضا را بررسی می‌کند و برای لینکی که تغییر کرده یا منقضی شده باشد پاسخ `403` می‌دهد.
 
 ```typescript
 @@filename(src/files/files.module)
@@ -674,14 +674,14 @@ import { StorageUsageController } from './storage-usage.controller.js';
 export class FilesModule {}
 ```
 
-#### Delete files
+#### حذف فایل‌ها
 
-A file is a row and some bytes, in two systems that can't share a transaction. One of them goes first, and whichever it is, a crash between the two leaves something behind:
+یک فایل از یک ردیف و مقداری بایت تشکیل شده که در دو سیستم جداگانه قرار دارند و نمی‌توانند یک Transaction مشترک داشته باشند. یکی از آن‌ها اول حذف می‌شود و هر کدام که باشد، از کار افتادن برنامه بین این دو مرحله چیزی را باقی می‌گذارد:
 
-- **Bytes first, then the row:** a crash leaves a row whose bytes are gone. The user sees the file in their list, and its download fails.
-- **The row first, then the bytes:** a crash leaves bytes that no row points to, an **orphan**. The user sees nothing wrong; the cost is storage.
+- **ابتدا بایت‌ها، سپس ردیف:** از کار افتادن برنامه ردیفی باقی می‌گذارد که بایت‌هایش از بین رفته‌اند. کاربر فایل را در فهرست خود می‌بیند و دانلود آن با خطا مواجه می‌شود.
+- **ابتدا ردیف، سپس بایت‌ها:** از کار افتادن برنامه بایت‌هایی باقی می‌گذارد که هیچ ردیفی به آن‌ها اشاره نمی‌کند، یعنی یک فایل **Orphan**. کاربر هیچ مشکلی نمی‌بیند؛ هزینهٔ آن فقط فضای ذخیره‌سازی است.
 
-So the row goes first:
+بنابراین ابتدا ردیف حذف می‌شود:
 
 ```typescript
 @@filename(src/files/files.service)
@@ -722,13 +722,13 @@ export class FilesService {
 }
 ```
 
-The row and the usage change in one transaction, and the bytes are deleted once it has committed. Two `DELETE` requests for the same file don't free its space twice: the second one's `DELETE` waits for the first transaction's lock on the row, then finds nothing, and answers 404. If deleting the bytes fails, the request still succeeds, since the file is gone for the user, and the bytes become an orphan.
+ردیف و میزان مصرف در یک Transaction تغییر می‌کنند و پس از Commit شدن آن، بایت‌ها حذف می‌شوند. دو Request از نوع `DELETE` برای یک فایل واحد فضای آن را دو بار آزاد نمی‌کنند: دستور `DELETE` مربوط به Request دوم منتظر می‌ماند تا Transaction اول قفل ردیف را آزاد کند. سپس ردیفی پیدا نمی‌کند و در نتیجه API پاسخ 404 می‌دهد. اگر حذف بایت‌ها با خطا مواجه شود، Request همچنان موفق است، زیرا فایل برای کاربر حذف شده است و بایت‌ها به فایل Orphan تبدیل می‌شوند.
 
-Orphans come from three places: a process that stops between storing an upload and recording it, a failed delete of the bytes, and a deleted user, whose rows the foreign key's `ON DELETE CASCADE` removes but whose bytes it can't. A cleanup job removes them. Once a day, it lists the disk with `listAll()`, which returns each file's `key` and `lastModified`, looks the keys up in the `files` table in batches, and deletes the files that have no row and are more than an hour old. The age keeps it away from uploads that are stored but not recorded yet. Run it with [`@nestjs/schedule`](/application/task-scheduling), on one instance at a time with [`@nestjs/locks`](/reliability/locks#run-each-job-on-one-instance). When a user deletes their account, the keys start with their id, so `listAll()` with that `prefix` finds their files right away.
+فایل‌های Orphan به سه دلیل به وجود می‌آیند: فرایندی که بین ذخیره کردن یک آپلود و ثبت آن متوقف می‌شود، حذف ناموفق بایت‌ها، و کاربری که حسابش حذف شده و `ON DELETE CASCADE` مربوط به Foreign Key ردیف‌های او را پاک می‌کند اما نمی‌تواند بایت‌هایش را حذف کند. یک Job پاک‌سازی، آن‌ها را حذف می‌کند. روزی یک بار، فهرست Disk را با `listAll()` می‌گیرد که `key` و `lastModified` هر فایل را برمی‌گرداند، کلیدها را به‌صورت دسته‌ای در جدول `files` جست‌وجو می‌کند و فایل‌هایی را که ردیفی ندارند و بیش از یک ساعت از عمرشان گذشته حذف می‌کند. این شرط سنی مانع از حذف آپلودهایی می‌شود که ذخیره شده‌اند اما هنوز ثبت نشده‌اند. این کار را با [`@nestjs/schedule`](/application/task-scheduling) و در هر زمان فقط روی یک Instance با [`@nestjs/locks`](/reliability/locks#run-each-job-on-one-instance) اجرا کنید. وقتی کاربری حسابش را حذف می‌کند، کلیدها با شناسهٔ او شروع می‌شوند؛ بنابراین `listAll()` با آن `prefix` فایل‌های او را بلافاصله پیدا می‌کند.
 
-#### Use S3 in production
+#### استفاده از S3 در Production
 
-In production, the disk is a bucket. Only the environment changes: every service, controller and signed link keeps working. `S3Disk` reads its credentials from the standard `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` variables. For AWS S3:
+در محیط Production، Disk یک Bucket است. فقط تنظیمات محیطی تغییر می‌کنند: همهٔ Serviceها، Controllerها و لینک‌های امضاشده همچنان کار می‌کنند. `S3Disk` اعتبارنامه‌های خود را از متغیرهای استاندارد `AWS_ACCESS_KEY_ID` و `AWS_SECRET_ACCESS_KEY` می‌خواند. برای AWS S3:
 
 ```bash
 STORAGE_DRIVER=s3
@@ -738,7 +738,7 @@ AWS_ACCESS_KEY_ID=
 AWS_SECRET_ACCESS_KEY=
 ```
 
-For an S3-compatible store, add `S3_ENDPOINT`: `https://<account id>.r2.cloudflarestorage.com` with `S3_REGION=auto` for Cloudflare R2, or a MinIO server's URL with `S3_FORCE_PATH_STYLE=true`. A missing setting stops the application at startup, before it accepts an upload:
+برای یک فضای ذخیره‌سازی سازگار با S3، متغیر `S3_ENDPOINT` را اضافه کنید: مقدار `https://<account id>.r2.cloudflarestorage.com` همراه با `S3_REGION=auto` برای Cloudflare R2، یا آدرس Server مربوط به MinIO همراه با `S3_FORCE_PATH_STYLE=true`. نبود یک تنظیم، برنامه را هنگام راه‌اندازی متوقف می‌کند، پیش از آنکه هیچ آپلودی را بپذیرد:
 
 ```bash
 $ STORAGE_DRIVER=s3 npm run start
@@ -747,25 +747,25 @@ $ STORAGE_DRIVER=s3 S3_BUCKET=files-api-production npm run start
 ERROR [ExceptionHandler] TypeError: S3Disk needs credentials: pass `credentials: { accessKeyId, secretAccessKey }` (or a function returning them), or set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
 ```
 
-With the S3 disk, `GET /files/:id/link` returns a presigned URL to the bucket, which expires after 300 seconds and carries the download's name, and the application's `/downloads` route answers 404 (here for a store at `localhost:9000`, bucket `files-dev`, path-style):
+با S3 Disk، مسیر `GET /files/:id/link` یک Presigned URL به سمت Bucket برمی‌گرداند که پس از 300 ثانیه منقضی می‌شود و نام دانلود را در خود دارد، و Route `/downloads` برنامه پاسخ 404 می‌دهد (اینجا برای یک فضای ذخیره‌سازی در `localhost:9000`، Bucket `files-dev` و به شکل path-style):
 
 ```json
 {"url":"http://localhost:9000/files-dev/d4614e84-dc0c-4539-a0af-3c7131b2a11a/dae1b7a8-0e79-429e-9c69-e572cdf20174.png?response-content-disposition=attachment%3B%20filename%3D%22avatar2.png%22&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=...&X-Amz-Date=20261119T224101Z&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=0323f9039100...","expiresIn":300}
 ```
 
-When the bucket can't be reached, an upload fails with a 500, and nothing is recorded.
+وقتی Bucket در دسترس نباشد، آپلود با خطای 500 شکست می‌خورد و چیزی ثبت نمی‌شود.
 
-Uploads stream to S3 as they do to the folder: a file up to 8 MiB goes up in one request, and a longer one, or a stream whose length isn't known up front, as a multipart upload, which is aborted if anything fails, so a failed upload never becomes a file. `S3Disk` talks to S3 over `fetch`, with Signature Version 4 from `node:crypto`, so there's no AWS SDK to install. See [Use S3 or R2 in production](/application/file-storage#use-s3-or-r2-in-production) for retries, timeouts and the other services.
+آپلودها همان‌طور که به پوشه Stream می‌شوند، به S3 نیز Stream می‌شوند: فایلی تا 8 MiB در یک Request ارسال می‌شود و فایل بزرگ‌تر، یا یک Stream با طول نامشخص در ابتدا، به‌صورت Multipart Upload ارسال می‌شود که در صورت بروز هر خطایی لغو می‌شود، بنابراین یک آپلود ناموفق هرگز به فایل تبدیل نمی‌شود. `S3Disk` با S3 از طریق `fetch` و با Signature Version 4 از `node:crypto` ارتباط برقرار می‌کند، بنابراین نیازی به نصب هیچ AWS SDK نیست. برای Retryها، Timeoutها و سایر سرویس‌ها بخش [استفاده از S3 یا R2 در Production](/application/file-storage#استفاده-از-s3-یا-r2-در-production) را ببینید.
 
-#### Try it
+#### امتحان کنید
 
-Start the application:
+برنامه را اجرا کنید:
 
 ```bash
 $ npm run start
 ```
 
-Sign up, and keep the access token (tokens and long values are shortened here and below):
+ثبت‌نام کنید و Access Token را نگه دارید (Tokenها و مقادیر طولانی اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -773,7 +773,7 @@ $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password"
 $ ADA="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 ```
 
-Upload an image, from a directory with an `avatar.png` (and a copy, `avatar2.png`), a small PDF named `Rechnung März "Q1".pdf`, a `notes.txt` and an 11 MiB `video.png`. The text file declared as an image is refused, and so is the file over 10 MiB, and neither is stored:
+یک تصویر را از پوشه‌ای شامل `avatar.png` (و یک نسخهٔ دوم به نام `avatar2.png`)، یک PDF کوچک با نام `Rechnung März "Q1".pdf`، یک فایل `notes.txt` و یک فایل 11 MiB با نام `video.png` آپلود کنید. فایل متنی که به‌عنوان تصویر اعلام شده رد می‌شود و فایل بزرگ‌تر از 10 MiB نیز همین‌طور، و هیچ‌یک ذخیره نمی‌شوند:
 
 ```bash
 $ curl localhost:3000/files -H "$ADA" -F file=@avatar.png
@@ -784,7 +784,7 @@ $ curl localhost:3000/files -H "$ADA" -F file=@video.png
 {"message":"File too large","error":"Payload Too Large","statusCode":413}
 ```
 
-Upload a PDF with a name that isn't plain ASCII, and list the files, newest first:
+یک PDF با نامی که ASCII ساده نیست آپلود کنید و فهرست فایل‌ها را به ترتیب از جدیدترین به قدیمی‌ترین بگیرید:
 
 ```bash
 $ curl localhost:3000/files -H "$ADA" -F 'file=@Rechnung März "Q1".pdf'
@@ -793,7 +793,7 @@ $ curl localhost:3000/files -H "$ADA"
 [{"id":"c45d329d-3130-47b6-bf1e-07b5a5d4cb50","name":"Rechnung März \"Q1\".pdf",...},{"id":"e48f0fb4-2033-43e3-82d7-0070d56aac80","name":"avatar.png",...}]
 ```
 
-Download the image through the API, and look at the headers. The PDF's name gets an ASCII fallback, and the exact name in `filename*`. A range request gets a `206`:
+تصویر را از طریق API دانلود کنید و به Headerها نگاه کنید. برای نام فایل PDF یک جایگزین ASCII در نظر گرفته می‌شود و نام دقیق فایل در `filename*` می‌آید. یک Range Request پاسخ `206` دریافت می‌کند:
 
 ```bash
 $ curl -sD - -o avatar-copy.png localhost:3000/files/e48f0fb4-2033-43e3-82d7-0070d56aac80/content -H "$ADA" | grep -iE '^(HTTP|content-|cache-control|x-content|etag)'
@@ -810,7 +810,7 @@ $ curl -s -o /dev/null -w '%{http_code}\n' -r 0-7 localhost:3000/files/e48f0fb4-
 206
 ```
 
-Get a signed link, and download the file with it, without a token. A changed link is refused:
+یک لینک امضاشده بگیرید و فایل را بدون Token با آن دانلود کنید. یک لینک دست‌کاری‌شده رد می‌شود:
 
 ```bash
 $ curl localhost:3000/files/e48f0fb4-2033-43e3-82d7-0070d56aac80/link -H "$ADA"
@@ -825,14 +825,14 @@ $ curl "${LINK/avatar/secret}"
 {"message":"Invalid signed URL","error":"Forbidden","statusCode":403}
 ```
 
-A second user who signs up, with their token in `BOB`, gets a 404 for Ada's file, whether they ask for it, its content or a link:
+کاربر دومی که ثبت‌نام می‌کند و Token او در `BOB` قرار دارد، برای فایل Ada پاسخ 404 می‌گیرد، چه خود فایل را بخواهد، چه محتوای آن را و چه لینکی برای آن:
 
 ```bash
 $ curl localhost:3000/files/e48f0fb4-2033-43e3-82d7-0070d56aac80/link -H "$BOB"
 {"message":"File not found","error":"Not Found","statusCode":404}
 ```
 
-Give Ada a quota of 200 bytes, and fill it. Deleting a file gives its space back, but not enough for another 80 bytes:
+به Ada سهمیه‌ای برابر 200 بایت بدهید و آن را پر کنید. حذف یک فایل فضای آن را برمی‌گرداند، اما نه به اندازهٔ 80 بایت دیگر:
 
 ```bash
 $ docker exec files-db psql -U postgres -d files -c "UPDATE users SET storage_quota = 200 WHERE email = 'ada@example.com'"
@@ -848,7 +848,7 @@ $ curl localhost:3000/files -H "$ADA" -F file=@avatar2.png
 {"message":"Storage quota exceeded","error":"Conflict","statusCode":409}
 ```
 
-The files are in `storage/`, one folder per user, under the keys the server chose. The refused uploads left nothing behind:
+فایل‌ها در `storage/` قرار دارند، یک پوشه برای هر کاربر، زیر کلیدهایی که Server انتخاب کرده است. آپلودهای ردشده هیچ اثری باقی نگذاشته‌اند:
 
 ```bash
 $ find storage -type f
@@ -856,9 +856,9 @@ storage/d4614e84-dc0c-4539-a0af-3c7131b2a11a/dae1b7a8-0e79-429e-9c69-e572cdf2017
 storage/d4614e84-dc0c-4539-a0af-3c7131b2a11a/8758a3d5-f18a-4cc2-a65c-970825c0de30.png
 ```
 
-#### Test it
+#### Test کردن
 
-The guarantees that matter here are about concurrency, and an in-process database such as PGlite has a single connection, where requests never truly race. So the tests run against a real PostgreSQL server, through a connection pool, as in the [e-commerce tutorial](/tutorials/ecommerce-backend#test-it). The files go to an `InMemoryDisk`, which behaves like the other disks and lets the test see what's stored, with `keys()`. Overriding `STORAGE_MODULE_OPTIONS` replaces what the factory would have returned (see [Testing](/application/file-storage#testing)). The configuration still needs a signing key, so add one to the test environment:
+تضمین‌هایی که اینجا اهمیت دارند مربوط به هم‌زمانی هستند و یک پایگاه‌دادهٔ درون‌فرایندی مانند PGlite تنها یک اتصال دارد که در آن Requestها هرگز واقعاً با هم رقابت نمی‌کنند. بنابراین Testها روی یک Server واقعی PostgreSQL و از طریق یک Connection Pool اجرا می‌شوند، همانند [آموزش فروشگاه اینترنتی](/tutorials/ecommerce-backend#test-it). فایل‌ها به یک `InMemoryDisk` می‌روند که مانند سایر Diskها رفتار می‌کند و به Test اجازه می‌دهد با `keys()` ببیند چه چیزهایی ذخیره شده است. با Override کردن `STORAGE_MODULE_OPTIONS`، مقدار دلخواهتان را جایگزین خروجی Factory می‌کنید (بخش [Test کردن](/application/file-storage#testing) را ببینید). پیکربندی همچنان به یک کلید امضا نیاز دارد، بنابراین یکی به محیط Test اضافه کنید:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -878,7 +878,7 @@ export default defineConfig({
 });
 ```
 
-`app.inject()` sends a request body as it is given, so the test builds its multipart bodies with the platform's `FormData`, through a `Request`, which encodes it and picks the boundary:
+`app.inject()` بدنهٔ Request را همان‌گونه که داده شده ارسال می‌کند، بنابراین Test بدنه‌های Multipart خود را با `FormData` مربوط به پلتفرم و از طریق یک `Request` می‌سازد که آن را کدگذاری می‌کند و Boundary را انتخاب می‌کند:
 
 ```typescript
 @@filename(test/files.e2e-spec)
@@ -1044,7 +1044,7 @@ describe.skipIf(!url)('Files API (e2e)', () => {
 });
 ```
 
-Create a database for the tests, since they truncate the tables, and run both test files one after the other:
+یک پایگاه‌داده برای Testها بسازید، زیرا آن‌ها جدول‌ها را خالی می‌کنند، و هر دو فایل Test را یکی پس از دیگری اجرا کنید:
 
 ```bash
 $ docker exec files-db psql -U postgres -c "CREATE DATABASE files_test"
@@ -1054,28 +1054,28 @@ $ TEST_DATABASE_URL=postgres://postgres:files@localhost:5432/files_test npm run 
       Tests  11 passed (11)
 ```
 
-The second file is the JWT tutorial's [refresh-token store test](/tutorials/rest-api-jwt-authentication#test-it), unchanged. Both truncate tables of the same database, hence `--no-file-parallelism`.
+فایل دوم همان [Test مربوط به Refresh Token Store](/tutorials/rest-api-jwt-authentication#test-it) از آموزش JWT بدون تغییر است. هر دو فایل جدول‌های یک پایگاه‌دادهٔ واحد را خالی می‌کنند، ازاین‌رو گزینهٔ `--no-file-parallelism` لازم است.
 
-Replace the quota `UPDATE` in `create()` with a read, a check in JavaScript and a write, and "never lets concurrent uploads exceed the quota" fails: all five uploads get a 201.
+دستور `UPDATE` سهمیه در `create()` را با یک خواندن، یک بررسی در JavaScript و یک نوشتن جایگزین کنید؛ خواهید دید Test «never lets concurrent uploads exceed the quota» شکست می‌خورد: هر پنج آپلود پاسخ 201 می‌گیرند.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies. For the files in particular:
+همهٔ موارد موجود در [چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT اینجا هم صدق می‌کند. به‌طور خاص برای فایل‌ها:
 
-- **Set `STORAGE_DRIVER` to `s3`.** Files on a container's disk are gone at the next deploy, and the other instances can't read them. The storage module logs a warning at startup when it finds a local disk with `NODE_ENV=production`.
-- **Keep the bucket private.** Every download goes through the API or a signed link, so the bucket needs no public access at all. Grant the application `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:ListBucket` on it, and nothing else. Without `s3:ListBucket`, S3 answers a request for a missing file with `403` instead of `404`.
-- **Abort incomplete multipart uploads.** A lifecycle rule on the bucket that aborts them after a day removes the parts a crashed upload left behind. The cleanup job removes the orphans that are complete files.
-- **Raise the request timeout for large files.** The Node adapter keeps Node's default `requestTimeout` of 300 seconds (see [Server timeouts](/http/performance#server-timeouts)): a 10 MiB upload on a slow mobile connection fits, a 1 GB one may not. A proxy in front of the API usually has a body size limit of its own, too.
-- **Never serve uploads from your API's origin inline.** `serveFile()` sends `attachment` unless you ask for `inline`, and then only for types that can't run script, with `nosniff`. Keep it that way: an uploaded HTML or SVG file, shown inline, runs with your site's cookies.
-- **Keep links short-lived.** Five minutes is plenty for a link that a page uses right away. For the local disk in development and CI, keep the signing key in a secret, and rotate it by putting the new key first in `keys`.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/overview) then records outbound `fetch` calls as spans, nested under the method that made them, next to the SQL statements (see [Database queries and outbound HTTP](/observability/sdk#database-queries-and-outbound-http)). `S3Disk` uses `fetch`, so a slow upload shows whether it waited on S3 or on PostgreSQL.
+- **مقدار `STORAGE_DRIVER` را روی `s3` تنظیم کنید.** فایل‌های روی Disk یک Container در Deploy بعدی از بین می‌روند و سایر Instanceها نمی‌توانند آن‌ها را بخوانند. Storage Module هنگام راه‌اندازی، وقتی با `NODE_ENV=production` به یک Disk محلی برمی‌خورد، یک هشدار Log می‌کند.
+- **Bucket را خصوصی نگه دارید.** هر دانلود از طریق API یا یک لینک امضاشده انجام می‌شود، بنابراین Bucket اصلاً نیازی به دسترسی عمومی ندارد. به برنامه مجوزهای `s3:GetObject`، `s3:PutObject`، `s3:DeleteObject` و `s3:ListBucket` را روی آن بدهید و نه چیز دیگری. بدون `s3:ListBucket`، S3 به Request برای یک فایل ناموجود به‌جای `404` پاسخ `403` می‌دهد.
+- **Multipart Uploadهای ناتمام را لغو کنید.** یک Lifecycle Rule روی Bucket برای لغو آن‌ها پس از یک روز، بخش‌هایی را که یک آپلود متوقف‌شده باقی گذاشته حذف می‌کند. Job پاک‌سازی، فایل‌های Orphan کامل را حذف می‌کند.
+- **Request Timeout را برای فایل‌های بزرگ افزایش دهید.** Node Adapter مقدار پیش‌فرض `requestTimeout` در Node یعنی 300 ثانیه را حفظ می‌کند (بخش [Timeoutهای Server](/http/performance#timeoutهای-server) را ببینید): یک آپلود 10 MiB روی اتصال موبایل کند در این بازه تکمیل می‌شود، اما یک فایل 1 GB ممکن است تکمیل نشود. یک Proxy پیش از API معمولاً خودش نیز محدودیت اندازهٔ بدنه دارد.
+- **هرگز فایل‌های آپلودشده را از Origin خود API به‌صورت Inline ارائه نکنید.** `serveFile()` مقدار `attachment` را می‌فرستد مگر اینکه `inline` بخواهید، و آن هم فقط برای نوع‌هایی که نمی‌توانند Script اجرا کنند، همراه با `nosniff`. همین رویه را حفظ کنید: یک فایل HTML یا SVG آپلودشده که به‌صورت Inline نمایش داده شود، با Cookieهای سایت شما اجرا می‌شود.
+- **عمر لینک‌ها را کوتاه نگه دارید.** پنج دقیقه برای لینکی که یک صفحه بلافاصله از آن استفاده می‌کند کاملاً کافی است. برای Disk محلی در محیط توسعه و CI، کلید امضا را در یک Secret نگه دارید و با قرار دادن کلید جدید در ابتدای `keys` آن را Rotate کنید.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/overview) فراخوانی‌های خروجی `fetch` را به‌صورت Span و تودرتو زیر متد فراخوانی‌کننده، در کنار دستورهای SQL ثبت می‌کند (بخش [Queryهای پایگاه‌داده و HTTP خروجی](/observability/sdk#queryهای-پایگاهداده-و-http-خروجی) را ببینید). `S3Disk` از `fetch` استفاده می‌کند، بنابراین یک آپلود کند نشان می‌دهد که منتظر S3 بوده یا منتظر PostgreSQL.
 
-The [file storage chapter's checklist](/application/file-storage#production-checklist) covers public files behind a CDN, encryption with your own KMS key, and CORS for uploads from a browser.
+[چک‌لیست فصل ذخیره‌سازی فایل](/application/file-storage#production-checklist) فایل‌های عمومی پشت CDN، رمزنگاری با کلید KMS اختصاصی شما و CORS برای آپلود از مرورگر را پوشش می‌دهد.
 
-#### What's next
+#### گام‌های بعدی
 
-- Let clients upload large files straight to the bucket, with a signed upload URL, and record them afterwards: [Upload straight to storage from the mobile app](/application/file-storage#upload-straight-to-storage-from-the-mobile-app).
-- Accept CSV files and other formats without a signature: [Accept CSV and other text formats](/application/file-storage#accept-csv-and-other-text-formats).
-- Run the orphan cleanup on a schedule, on one instance: [Task scheduling](/application/task-scheduling) and [Distributed locks](/reliability/locks).
-- Share files between users, with permissions checked per file: [Authorization](/security/authorization).
-- See slow uploads in production, request by request: [Observability](/observability/overview).
+- به Clientها اجازه دهید فایل‌های بزرگ را با یک Signed Upload URL مستقیماً در Bucket آپلود کنند و سپس آن‌ها را ثبت کنند: [آپلود مستقیم به فضای ذخیره‌سازی از اپلیکیشن موبایل](/application/file-storage#آپلود-مستقیم-به-فضای-ذخیرهسازی-از-اپلیکیشن-موبایل).
+- فایل‌های CSV و سایر قالب‌های بدون Signature را بپذیرید: [پذیرش CSV و سایر قالب‌های متنی](/application/file-storage#accept-csv-and-other-text-formats).
+- پاک‌سازی فایل‌های Orphan را زمان‌بندی کنید و فقط روی یک Instance اجرا کنید: [زمان‌بندی وظایف](/application/task-scheduling) و [قفل‌های توزیع‌شده](/reliability/locks).
+- فایل‌ها را میان کاربران به اشتراک بگذارید، با بررسی مجوز به ازای هر فایل: [Authorization](/security/authorization).
+- آپلودهای کند را در محیط Production، Request به Request ببینید: [Observability](/observability/overview).

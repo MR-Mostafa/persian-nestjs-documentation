@@ -1,36 +1,36 @@
-### Build a GraphQL API in Node.js
+### ساخت یک GraphQL API در Node.js
 
-Build a GraphQL API in Node.js and TypeScript with NestJS, Apollo and PostgreSQL: batched resolvers, sign-in, error codes and subscriptions.
+یک GraphQL API در Node.js و TypeScript با NestJS، Apollo و PostgreSQL بسازید: Resolverهای دسته‌ای، ورود کاربران، کدهای خطا و Subscriptionها.
 
-The API serves a blog: users write posts, keep them as drafts until they publish them, and comment on each other's posts. A GraphQL server for that takes minutes to start, and most examples stop there. This tutorial spends its time on what they leave out: the N+1 queries that nested fields cause, a draft that leaks through a field nobody thought of, errors a client can't tell apart, and a WebSocket that skips the checks every HTTP request gets.
+این API برای یک وبلاگ طراحی شده است: کاربران پست می‌نویسند، آن‌ها را تا زمان انتشار به‌صورت پیش‌نویس نگه می‌دارند و روی پست‌های یکدیگر نظر می‌گذارند. راه‌اندازی یک GraphQL Server برای چنین کاری چند دقیقه بیشتر طول نمی‌کشد و بیشتر مثال‌ها در همین نقطه متوقف می‌شوند. این آموزش به مواردی می‌پردازد که در آن مثال‌ها نادیده گرفته می‌شوند: Queryهای N+1 ناشی از Fieldهای تودرتو، پیش‌نویسی که از طریق یک Field پیش‌بینی‌نشده نشت می‌کند، خطاهایی که Client نمی‌تواند آن‌ها را از هم تفکیک کند، و اتصال WebSocket بدون عبور از بررسی‌های اعمال‌شده روی هر HTTP Request.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Generate its schema from TypeScript classes ([code first](/graphql/quick-start#code-first)), served by Apollo Server on the Node adapter.
-- Keep users, posts and comments in PostgreSQL through [Drizzle](/data/drizzle), and page through posts with a cursor.
-- Load nested fields in batches, so the number of SQL queries doesn't grow with a list.
-- Sign users in with mutations and [`@nestjs/authentication`](/security/authentication): access tokens, and refresh tokens that rotate.
-- Show a draft to its author only, through every path, and an email address to its owner only.
-- Answer with codes a client can act on (`UNAUTHENTICATED`, `FORBIDDEN`, `BAD_USER_INPUT`, `NOT_FOUND`), and hide unexpected errors in production.
-- Push new comments to signed-in subscribers over `graphql-ws`.
-- Prove it in tests against PostgreSQL, over HTTP and a real WebSocket.
+- Schema خود را از کلاس‌های TypeScript می‌سازد ([Code First](/graphql/quick-start#code-first)) و آن را از طریق Apollo Server روی Node Adapter ارائه می‌دهد.
+- کاربران، پست‌ها و نظرها را از طریق [Drizzle](/data/drizzle) در PostgreSQL نگه می‌دارد و پست‌ها را با Cursor صفحه‌بندی می‌کند.
+- Fieldهای تودرتو را به‌صورت دسته‌ای بارگذاری می‌کند تا تعداد SQL Queryها با بزرگ شدن فهرست افزایش نیابد.
+- ورود کاربران را با Mutationها و [`@nestjs/authentication`](/security/authentication) انجام می‌دهد: Access Tokenها، و Refresh Tokenهایی که Rotate می‌شوند.
+- هر پیش‌نویس را از تمام مسیرها فقط به نویسندهٔ آن و هر نشانی ایمیل را فقط به مالکش نمایش می‌دهد.
+- با کدهایی پاسخ می‌دهد که Client می‌تواند بر اساس آن‌ها اقدام کند (`UNAUTHENTICATED`، `FORBIDDEN`، `BAD_USER_INPUT`، `NOT_FOUND`) و خطاهای غیرمنتظره را در محیط Production پنهان می‌کند.
+- نظرهای جدید را از طریق `graphql-ws` برای Subscriberهای واردشده ارسال می‌کند.
+- همهٔ این موارد را در Testها روی PostgreSQL، از طریق HTTP و یک WebSocket واقعی اثبات می‌کند.
 
-These are the operations, and the section that adds each one:
+در ادامه، Operationها و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Operation | Section |
+| Operation | بخش |
 | --- | --- |
-| `posts`, `post`, `createPost`, `updatePost`, `publishPost`, `addComment` | [Read and write posts](/tutorials/graphql-api#read-and-write-posts) |
-| `Post.author`, `Post.comments`, `User.posts`, `User.email`, `me` | [Batch nested fields with DataLoader](/tutorials/graphql-api#batch-nested-fields-with-dataloader) |
-| `signUp`, `signIn`, `refreshToken` | [Sign users in with mutations](/tutorials/graphql-api#sign-users-in-with-mutations) |
-| `commentAdded` | [Push new comments with subscriptions](/tutorials/graphql-api#push-new-comments-with-subscriptions) |
+| `posts`, `post`, `createPost`, `updatePost`, `publishPost`, `addComment` | [خواندن و نوشتن پست‌ها](/tutorials/graphql-api#خواندن-و-نوشتن-پستها) |
+| `Post.author`, `Post.comments`, `User.posts`, `User.email`, `me` | [بارگذاری دسته‌ای Fieldهای تودرتو با DataLoader](/tutorials/graphql-api#بارگذاری-دستهای-fieldهای-تودرتو-با-dataloader) |
+| `signUp`, `signIn`, `refreshToken` | [ورود کاربران با Mutationها](/tutorials/graphql-api#ورود-کاربران-با-mutationها) |
+| `commentAdded` | [ارسال نظرهای جدید با Subscriptionها](/tutorials/graphql-api#ارسال-نظرهای-جدید-با-subscriptionها) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-graphql-api](https://github.com/nestjs/example-graphql-api), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-graphql-api](https://github.com/nestjs/example-graphql-api) قرار دارد.
 
-You need Node.js 22.18 or later, which runs the subscription script's TypeScript directly and has a WebSocket client built in, and Docker to run PostgreSQL locally.
+به Node.js نسخهٔ 22.18 یا بالاتر که کد TypeScript در Script مربوط به Subscription را مستقیماً اجرا می‌کند و یک WebSocket Client داخلی دارد، و همچنین به Docker برای اجرای محلی PostgreSQL نیاز دارید.
 
-#### Create the project
+#### ایجاد پروژه
 
-Create the project with the [Nest CLI](/cli/overview). `--minimal` generates an application whose code is one file, which this tutorial replaces. It also installs the [NestJS Observe SDK](/observability/sdk), `@nestjs/observe`, and wires it into that file; the application's own files keep it:
+پروژه را با [Nest CLI](/cli/overview) ایجاد کنید. گزینهٔ `--minimal` برنامه‌ای تولید می‌کند که کل کد آن یک فایل است و این آموزش آن را جایگزین می‌کند. همچنین [NestJS Observe SDK](/observability/sdk) یعنی `@nestjs/observe` را نصب و به آن فایل متصل می‌کند؛ فایل‌های اختصاصی خود برنامه آن را حفظ می‌کنند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -38,7 +38,7 @@ $ nest new blog-api --minimal
 $ cd blog-api
 ```
 
-Install the [Node adapter](/http/performance#node-adapter) in place of Express, the GraphQL packages, DataLoader, class-validator, and the packages for configuration, the database, sign-in and rate limiting:
+[Node Adapter](/http/performance#node-adapter) را به‌جای Express، همراه با پکیج‌های GraphQL، DataLoader، class-validator و پکیج‌های مربوط به پیکربندی، پایگاه‌داده، ورود کاربران و Rate Limiting نصب کنید:
 
 ```bash
 $ npm uninstall @nestjs/platform-express @types/express
@@ -46,15 +46,15 @@ $ npm i --save @nestjs/platform-node @nestjs/graphql @nestjs/apollo @apollo/serv
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-The Apollo driver serves GraphQL through Apollo Server's Express integration on the Node adapter too, whose requests and responses have the Express API: without `@as-integrations/express5`, the application stops at startup with `The "@as-integrations/express5" package is missing`. `@nestjs/graphql` depends on `graphql-ws` already; the tests and a script import its client.
+Apollo Driver روی Node Adapter هم از قابلیت یکپارچه‌سازی Apollo Server با Express برای ارائهٔ GraphQL استفاده می‌کند، چون Requestها و Responseهای Node Adapter از API مربوط به Express پشتیبانی می‌کنند: بدون `@as-integrations/express5`، برنامه هنگام راه‌اندازی با خطای `The "@as-integrations/express5" package is missing` متوقف می‌شود. `@nestjs/graphql` از قبل به `graphql-ws` وابسته است؛ Testها و یک Script، Client آن را Import می‌کنند.
 
-Delete `src/main.ts`: [Assemble the application](/tutorials/graphql-api#assemble-the-application) writes a new one. Start PostgreSQL in a container:
+فایل `src/main.ts` را حذف کنید: بخش [یکپارچه‌سازی اجزای برنامه](/tutorials/graphql-api#یکپارچهسازی-اجزای-برنامه) نسخهٔ جدیدی می‌نویسد. PostgreSQL را در یک Container اجرا کنید:
 
 ```bash
 $ docker run -d --name blog-db -e POSTGRES_PASSWORD=blog -e POSTGRES_DB=blog -p 5432:5432 postgres:17
 ```
 
-Create a `.env` file in the project's root directory, which `ConfigModule` and `drizzle-kit` read:
+یک فایل `.env` در پوشهٔ ریشهٔ پروژه بسازید تا `ConfigModule` و `drizzle-kit` آن را بخوانند:
 
 ```bash
 DATABASE_URL=postgres://postgres:blog@localhost:5432/blog
@@ -62,7 +62,7 @@ DATABASE_URL=postgres://postgres:blog@localhost:5432/blog
 JWT_SECRET=
 ```
 
-The configuration is a Zod schema, which `ConfigModule` validates at startup, as in the [other tutorials](/tutorials/rest-api-jwt-authentication#store-notes-in-postgresql). The application refuses to start when a variable is missing or malformed:
+پیکربندی یک Zod Schema است که `ConfigModule` هنگام راه‌اندازی آن را اعتبارسنجی می‌کند، همانند [سایر آموزش‌ها](/tutorials/rest-api-jwt-authentication#store-notes-in-postgresql). وقتی متغیری وجود نداشته باشد یا قالب نادرستی داشته باشد، برنامه از راه‌اندازی خودداری می‌کند:
 
 ```typescript
 @@filename(src/config)
@@ -85,9 +85,9 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-#### Store the blog in PostgreSQL
+#### ذخیرهٔ وبلاگ در PostgreSQL
 
-The tables, in Drizzle's schema language. `refresh_tokens` is what `@nestjs/authentication` keeps for refresh tokens, as in [tutorial 1](/tutorials/rest-api-jwt-authentication#store-the-refresh-tokens):
+جدول‌ها به زبان Schema در Drizzle نوشته شده‌اند. `refresh_tokens` همان جدولی است که `@nestjs/authentication` برای Refresh Tokenها نگه می‌دارد، مانند [آموزش 1](/tutorials/rest-api-jwt-authentication#store-the-refresh-tokens):
 
 ```typescript
 @@filename(src/database/schema)
@@ -168,7 +168,7 @@ export type PostRow = typeof posts.$inferSelect;
 export type CommentRow = typeof comments.$inferSelect;
 ```
 
-A draft is a post without `publishedAt`. PostgreSQL keeps microseconds by default, and a JavaScript `Date` milliseconds, so the timestamps have a precision of 3: a cursor then holds exactly the value it's compared with. Add a `drizzle.config.ts` to the project's root directory:
+پیش‌نویس، پستی بدون `publishedAt` است. PostgreSQL به‌طور پیش‌فرض زمان را با دقت میکروثانیه ذخیره می‌کند و `Date` در JavaScript با دقت میلی‌ثانیه. به همین دلیل دقت Timestampها را روی 3 تنظیم می‌کنیم تا Cursor دقیقاً همان مقداری را نگه دارد که با آن مقایسه می‌شود. یک فایل `drizzle.config.ts` به پوشهٔ ریشهٔ پروژه اضافه کنید:
 
 ```typescript
 @@filename(drizzle.config)
@@ -184,16 +184,16 @@ export default defineConfig({
 });
 ```
 
-Generate the first migration from the schema, and apply it (see [Migrations](/data/drizzle#migrations)):
+نخستین Migration را از روی Schema بسازید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=init
 $ npx drizzle-kit migrate
 ```
 
-#### Define the schema in TypeScript
+#### تعریف Schema در TypeScript
 
-In the code first approach, Nest generates the GraphQL schema from classes and their decorators (see [Object types](/graphql/resolvers#object-types)). A user:
+در رویکرد Code First، Nest، Schema مربوط به GraphQL را از کلاس‌ها و Decoratorهای آن‌ها می‌سازد (بخش [Object Typeها](/graphql/resolvers#object-types) را ببینید). یک کاربر:
 
 ```typescript
 @@filename(src/users/user.model)
@@ -215,7 +215,7 @@ export class User {
 }
 ```
 
-`email` is a property, but not a field: only a field resolver that checks who is asking [puts it in the schema](/tutorials/graphql-api#batch-nested-fields-with-dataloader). A post, and the connection that a list of posts comes in, the shape Relay and most clients page with:
+`email` یک Property است، اما Field نیست: تنها Field Resolver مسئول بررسی درخواست‌کننده، [آن را در Schema قرار می‌دهد](/tutorials/graphql-api#batch-nested-fields-with-dataloader). یک پست، و Connection مورد استفاده برای فهرست پست‌ها، همان ساختاری که Relay و بیشتر Clientها با آن صفحه‌بندی می‌کنند:
 
 ```typescript
 @@filename(src/posts/post.model)
@@ -273,7 +273,7 @@ export class PostConnection {
 }
 ```
 
-A comment:
+یک نظر:
 
 ```typescript
 @@filename(src/posts/comment.model)
@@ -296,11 +296,11 @@ export class Comment {
 }
 ```
 
-A post's author and comments aren't properties of these classes: they're fields with resolvers of their own, which load them in batches.
+نویسنده و نظرهای یک پست جزو Propertyهای این کلاس‌ها نیستند: آن‌ها Fieldهایی با Resolverهای اختصاصی خودشان هستند که آن‌ها را به‌صورت دسته‌ای بارگذاری می‌کنند.
 
-##### Validate arguments with class-validator
+##### اعتبارسنجی آرگومان‌ها با class-validator
 
-The arguments are `@ArgsType()` and `@InputType()` classes with class-validator rules, which the global `ValidationPipe` checks before a resolver runs (see [Validation](/application/validation)). One class defines both the GraphQL type and its rules, so the two can't drift apart. GraphQL refuses a value of the wrong type; the rules check the rest, such as a UUID's format or a title's length:
+آرگومان‌ها کلاس‌های `@ArgsType()` و `@InputType()` همراه با قواعد class-validator هستند که `ValidationPipe` سراسری پیش از اجرای Resolver آن‌ها را بررسی می‌کند (بخش [اعتبارسنجی](/application/validation) را ببینید). یک کلاس هم GraphQL Type و هم قواعد آن را تعریف می‌کند، بنابراین این دو نمی‌توانند از هم فاصله بگیرند. GraphQL مقداری با Type نادرست را رد می‌کند؛ قواعد هم بقیهٔ موارد، مانند قالب یک UUID یا طول یک عنوان را بررسی می‌کنند:
 
 ```typescript
 @@filename(src/posts/posts.inputs)
@@ -383,12 +383,12 @@ export class CommentAddedArgs {
 }
 ```
 
-- **Optional, never null.** A client may send `null` for any nullable argument. `@IsOptional()` skips the rules for `null` too, so `title: null` would reach the `NOT NULL` column and fail there, as an internal error. `ifSent` skips them only when the field is missing.
-- **Every list has a maximum**, and ids must be UUIDs: PostgreSQL would refuse any other string with an error of its own.
+- **ارسال مقدار اختیاری است، اما null مجاز نیست.** Client می‌تواند برای هر آرگومان Nullable مقدار `null` ارسال کند. `@IsOptional()` قواعد را برای `null` نیز نادیده می‌گیرد، بنابراین در صورت استفاده از آن، `title: null` به ستون `NOT NULL` می‌رسید و آنجا خطای داخلی ایجاد می‌کرد. `ifSent` آن‌ها را فقط زمانی نادیده می‌گیرد که Field اصلاً ارسال نشده باشد.
+- **تعداد اعضای هر فهرست سقف مشخصی دارد** و شناسه‌ها باید UUID باشند: PostgreSQL هر رشتهٔ دیگری را با خطای اختصاصی خودش رد می‌کند.
 
-#### Read and write posts
+#### خواندن و نوشتن پست‌ها
 
-Every query that reads posts adds one condition, so whether a draft is visible is decided in one place:
+هر Query برای خواندن پست‌ها یک شرط اضافه می‌کند تا منطق تعیین دسترسی به پیش‌نویس‌ها در یک جا باشد:
 
 ```typescript
 @@filename(src/posts/visibility)
@@ -402,7 +402,7 @@ export function visibleTo(viewerId: string | null): SQL {
 }
 ```
 
-Nest's GraphQL driver turns an `HttpException` into an error with a code: 400 becomes `BAD_REQUEST`, 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 422 `BAD_USER_INPUT`, and every other status, 404 and 409 among them, `INTERNAL_SERVER_ERROR`, which tells a client nothing. The other answers are `GraphQLError`s with a code of their own:
+GraphQL Driver در Nest، یک `HttpException` را به خطایی دارای کد تبدیل می‌کند: 400 به `BAD_REQUEST`، 401 به `UNAUTHENTICATED`، 403 به `FORBIDDEN`، 422 به `BAD_USER_INPUT` و هر وضعیت دیگری، از جمله 404 و 409، به `INTERNAL_SERVER_ERROR` تبدیل می‌شود که هیچ اطلاعاتی به Client نمی‌دهد. سایر پاسخ‌ها از نوع `GraphQLError` با کد اختصاصی خودشان هستند:
 
 ```typescript
 @@filename(src/graphql/errors)
@@ -431,10 +431,10 @@ export class GraphQLErrorFilter implements GqlExceptionFilter {
 }
 ```
 
-- **`badUserInput()`** replaces the `ValidationPipe`'s default exception, a 400, which the driver reports as `BAD_REQUEST`, with the messages in `extensions.originalError`.
-- **`GraphQLErrorFilter`** is an [exception filter](/graphql/other-features#exception-filters). Nest logs every error that isn't an `HttpException` as unexpected, with its stack trace: without the filter, every `NOT_FOUND` would be one.
+- **`badUserInput()`** جایگزین Exception پیش‌فرض `ValidationPipe` یعنی 400 می‌شود که Driver آن را به‌صورت `BAD_REQUEST` همراه با پیام‌ها در `extensions.originalError` گزارش می‌دهد.
+- **`GraphQLErrorFilter`** یک [Exception Filter](/graphql/other-features#exception-filters) است. Nest هر خطایی را که `HttpException` نباشد به‌عنوان خطای غیرمنتظره همراه با Stack Trace آن Log می‌کند: بدون این Filter، هر `NOT_FOUND` نیز چنین خطایی محسوب می‌شد.
 
-The service reads and writes posts and comments:
+Service پست‌ها و نظرها را می‌خواند و می‌نویسد:
 
 ```typescript
 @@filename(src/posts/posts.service)
@@ -556,10 +556,10 @@ function decodeCursor(cursor: string): { publishedAt: Date; id: string } {
 }
 ```
 
-- **The list pages with a cursor**: the last post's publication time and id, with the id as the tiebreaker in the order, the index and the condition. Unlike an offset, a cursor doesn't shift when a post is published while someone reads page 1. It's client input all the same, checked before it reaches a query.
-- **Writes are one statement, with the author in the `WHERE` clause.** When it matches nothing, `refuse()` finds out why: a post the user may see, but someone else's, is `FORBIDDEN`. Anything else, another user's draft included, is `NOT_FOUND`, the same as an id that doesn't exist.
+- **فهرست با Cursor صفحه‌بندی می‌شود**: Cursor شامل زمان انتشار و شناسهٔ آخرین پست است. اگر زمان انتشار یکسان باشد، شناسه در مرتب‌سازی، Index و شرط، ترتیب را تعیین می‌کند. برخلاف Offset، وقتی کسی در حال خواندن صفحهٔ 1 است و پست جدیدی منتشر می‌شود، Cursor جابه‌جا نمی‌شود. با این حال، Cursor همچنان ورودی Client است و پیش از رسیدن به Query بررسی می‌شود.
+- **هر عملیات نوشتن با یک دستور انجام می‌شود که شرط مربوط به نویسنده را در بند `WHERE` دارد.** وقتی هیچ ردیفی تطابق نداشته باشد، `refuse()` دلیل آن را پیدا می‌کند: پستی که کاربر می‌تواند ببیند اما متعلق به فرد دیگری است، `FORBIDDEN` است. هر چیز دیگری، از جمله پیش‌نویس کاربر دیگر، `NOT_FOUND` است؛ دقیقاً مانند شناسه‌ای که وجود ندارد.
 
-The resolver maps the queries, mutations and fields of `Post` to the service (see [Resolvers](/graphql/resolvers) and [Mutations](/graphql/mutations)):
+Resolver، Queryها، Mutationها و Fieldهای `Post` را به Service نگاشت می‌کند (بخش‌های [Resolverها](/graphql/resolvers) و [Mutationها](/graphql/mutations) را ببینید):
 
 ```typescript
 @@filename(src/posts/posts.resolver)
@@ -623,13 +623,13 @@ export class PostsResolver {
 }
 ```
 
-- **Reads are open to everyone.** `@nestjs/authentication`'s global guard requires a user on every operation, unless it says otherwise. With `optional`, anonymous readers get through, and `@CurrentUser()` still gets the user when the request has a valid token, so authors see their drafts. A `@Public()` operation runs no authentication, and `@CurrentUser()` is always `null` there.
-- **Mutations require a user again**, with `optional` set to `false`: method options are merged over the class's.
-- **`author` and `comments` go through `UsersLoader` and `CommentsLoader`**, which the next section writes.
+- **عملیات خواندن برای همه باز هستند.** Global Guard متعلق به `@nestjs/authentication` در هر Operation وجود کاربر را الزامی می‌داند، مگر اینکه خلاف آن مشخص شده باشد. با `optional`، خوانندگان ناشناس عبور می‌کنند و وقتی Request دارای Token معتبر باشد، `@CurrentUser()` همچنان کاربر را دریافت می‌کند تا نویسندگان پیش‌نویس‌های خود را ببینند. یک Operation با `@Public()` هیچ Authentication انجام نمی‌دهد و `@CurrentUser()` در آنجا همیشه `null` است.
+- با تنظیم `optional` روی `false`، **ورود کاربر برای اجرای Mutationها دوباره الزامی می‌شود**. هنگام ادغام گزینه‌های متد و کلاس، گزینه‌های متد اولویت دارند.
+- **`author` و `comments` به‌ترتیب از طریق `UsersLoader` و `CommentsLoader` بارگذاری می‌شوند** که در بخش بعدی آن‌ها را پیاده‌سازی می‌کنیم.
 
-#### Batch nested fields with DataLoader
+#### بارگذاری دسته‌ای Fieldهای تودرتو با DataLoader
 
-A query for 50 posts with their authors runs the `author` resolver 50 times, and if each one sent its own query, the request would send 51: the N+1 problem. [DataLoader](https://github.com/graphql/dataloader), a small library from the GraphQL project that this documentation doesn't otherwise cover, collects the keys resolvers ask for in one tick, and loads them with one call of a batch function. Each table has its own loader, in its feature's folder: a new field adds a method to the loader of the table it reads, not to a shared class. Users by id:
+یک Query برای 50 پست همراه با نویسندگانشان، Resolver مربوط به `author` را 50 بار اجرا می‌کند و اگر هر کدام Query اختصاصی خودش را بفرستد، Request در مجموع 51 Query ارسال می‌کند: مشکل N+1. [DataLoader](https://github.com/graphql/dataloader)، کتابخانهٔ کوچکی از پروژهٔ GraphQL، که این مستندات در جای دیگری آن را پوشش نمی‌دهد، کلیدهایی را که Resolverها در یک Tick درخواست می‌کنند جمع‌آوری می‌کند و آن‌ها را با یک بار فراخوانی یک Batch Function بارگذاری می‌کند. هر جدول Loader اختصاصی خودش را در پوشهٔ Feature مربوط به خود دارد: برای هر Field جدید، به‌جای افزودن متد به یک کلاس مشترک، آن را به Loader جدولی اضافه می‌کنید که داده‌های Field از آن خوانده می‌شود. کاربران بر اساس شناسه:
 
 ```typescript
 @@filename(src/users/users.loader)
@@ -664,10 +664,10 @@ export class UsersLoader {
 }
 ```
 
-- **Request-scoped.** Nest creates a new instance for every request (see [Injection scopes](/fundamentals/injection-scopes)), so a request's batches never mix with another viewer's, and nothing it loaded outlives it. The scope bubbles up: the resolvers that inject a loader are request-scoped too. In GraphQL, a request is one operation, and a subscription is one request for as long as it runs, whatever else its socket carries.
-- **No cache.** With DataLoader's cache on, the subscription's later events would be served the rows its first event loaded: a comment that arrives after its author publishes a post would still list the author's posts as they were.
+- **Request-Scoped.** Nest برای هر Request یک Instance جدید می‌سازد (بخش [Injection Scopeها](/fundamentals/injection-scopes) را ببینید)، بنابراین دسته‌های یک Request هرگز با دسته‌های مربوط به بیننده‌ای دیگر مخلوط نمی‌شوند و داده‌های بارگذاری‌شده پس از پایان Request باقی نمی‌مانند. این Scope به بالا سرایت می‌کند: Resolverهایی که یک Loader را تزریق می‌کنند نیز Request-Scoped هستند. در GraphQL، یک Request برابر یک Operation است و یک Subscription تا زمانی که در حال اجراست، یک Request محسوب می‌شود، صرف‌نظر از اینکه Socket آن چه چیزهای دیگری را جابه‌جا می‌کند.
+- **بدون Cache.** با فعال بودن Cache در DataLoader، رویدادهای بعدی Subscription همان ردیف‌هایی را دریافت می‌کردند که رویداد اول بارگذاری کرده بود: نظری که پس از انتشار یک پست جدید توسط نویسنده می‌رسید، همچنان پست‌های نویسنده را مانند قبل فهرست می‌کرد.
 
-The first comments of each post: `row_number()` numbers each post's comments separately, where a `LIMIT` would count all of them together, and each `first` gets its own DataLoader, since it changes the query:
+نخستین نظرهای هر پست: `row_number()` نظرهای هر پست را جداگانه شماره‌گذاری می‌کند، در حالی که `LIMIT` همهٔ آن‌ها را با هم می‌شمرد، و هر مقدار `first`، DataLoader اختصاصی خودش را می‌گیرد، زیرا Query را تغییر می‌دهد:
 
 ```typescript
 @@filename(src/posts/comments.loader)
@@ -711,7 +711,7 @@ export class CommentsLoader {
 }
 ```
 
-The latest posts of each author that the viewer may see. A request has one viewer, so the key leaves it out; a singleton would keep the first viewer it saw:
+جدیدترین پست‌های هر نویسنده که بیننده مجاز به دیدن آن‌هاست. هر Request یک بیننده دارد، بنابراین کلید شامل آن نمی‌شود؛ یک Singleton نخستین بیننده‌ای را که دیده نگه می‌داشت:
 
 ```typescript
 @@filename(src/posts/posts.loader)
@@ -756,7 +756,7 @@ export class PostsLoader {
 }
 ```
 
-`User.posts` reads posts, so its resolver lives in the posts folder: `PostsModule` imports `UsersModule` for `UsersLoader`, and never the reverse, so the modules don't import each other:
+`User.posts` پست‌ها را می‌خواند، بنابراین Resolver آن در پوشهٔ پست‌ها قرار دارد: `PostsModule` برای `UsersLoader`، `UsersModule` را Import می‌کند و عکس این اتفاق نمی‌افتد. به این ترتیب، دو Module یکدیگر را به‌صورت متقابل Import نمی‌کنند:
 
 ```typescript
 @@filename(src/posts/user-posts.resolver)
@@ -780,7 +780,7 @@ export class UserPostsResolver {
 }
 ```
 
-The user resolver has `me` and `email`:
+User Resolver دارای `me` و `email` است:
 
 ```typescript
 @@filename(src/users/users.resolver)
@@ -805,11 +805,11 @@ export class UsersResolver {
 }
 ```
 
-`email` is a field resolver, not a [field middleware](/graphql/field-middleware): middleware only has the context, whose `req.user` over `graphql-ws` is the socket's last authenticated operation's (see [GraphQL and WebSockets](/security/authentication#graphql-and-websockets)), and `@CurrentUser()` is this operation's.
+`email` یک Field Resolver است، نه یک [Field Middleware](/graphql/field-middleware): Middleware فقط Context را دارد که `req.user` آن در `graphql-ws` متعلق به آخرین Operation احراز هویت‌شدهٔ Socket است (بخش [GraphQL و WebSocketها](/security/authentication#graphql-و-websocketها) را ببینید)، اما `@CurrentUser()` متعلق به همین Operation است.
 
-#### Sign users in with mutations
+#### ورود کاربران با Mutationها
 
-Sign-up, sign-in and refresh work as in [tutorial 1](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts): an access token that lives 15 minutes, and a refresh token that rotates on every use. Here they're mutations, and three files differ from tutorial 1's: users have a name, the user type is the GraphQL model, and the realm is the blog's. The users repository is the only code that sees password hashes:
+ثبت‌نام، ورود و تازه‌سازی Token مانند [آموزش 1](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) کار می‌کنند: یک Access Token با عمر 15 دقیقه و یک Refresh Token که با هر بار استفاده Rotate می‌شود. در اینجا آن‌ها Mutation هستند و سه فایل با آموزش 1 تفاوت دارند: کاربران نام دارند، User Type همان GraphQL Model است و Realm متعلق به وبلاگ است. Users Repository تنها کدی است که Hashهای رمز عبور را می‌بیند:
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -857,7 +857,7 @@ export class UsersRepository {
 export const normalize = (email: string) => email.trim().normalize('NFC').toLowerCase();
 ```
 
-The users module provides it to the authentication code, and `UsersLoader` to the posts feature:
+Users Module آن را در اختیار کد Authentication و `UsersLoader` را در اختیار بخش پست‌ها قرار می‌دهد:
 
 ```typescript
 @@filename(src/users/users.module)
@@ -873,7 +873,7 @@ import { UsersResolver } from './users.resolver.js';
 export class UsersModule {}
 ```
 
-`PasswordHasher` hashes passwords with scrypt. `verify()` checks a dummy hash when there's no such account, so the response time doesn't reveal which emails are registered:
+`PasswordHasher` رمزهای عبور را با scrypt، Hash می‌کند. وقتی چنین حسابی وجود نداشته باشد، `verify()` یک Hash ساختگی را بررسی می‌کند تا زمان پاسخ آشکار نکند کدام ایمیل‌ها ثبت شده‌اند:
 
 ```typescript
 @@filename(src/auth/credentials.service)
@@ -909,7 +909,7 @@ export class CredentialsService {
 }
 ```
 
-`JwtBearerProvider` reads the `Authorization` header, checks the token's signature, expiry, issuer and audience, and passes its claims to `validate()`:
+`JwtBearerProvider` Header `Authorization` را می‌خواند، امضا، انقضا، Issuer و Audience را در Token بررسی می‌کند و Claimهای آن را به `validate()` ارسال می‌کند:
 
 ```typescript
 @@filename(src/auth/jwt-auth.provider)
@@ -937,9 +937,9 @@ export class JwtAuth extends JwtBearerProvider<User> {
 }
 ```
 
-Two files are tutorial 1's. Copy `src/auth/drizzle-refresh-token.store.ts` from [Store the refresh tokens](/tutorials/rest-api-jwt-authentication#store-the-refresh-tokens) as it is: it keeps the refresh tokens in PostgreSQL, and its conditional `UPDATE` lets exactly one of two refreshes with the same token win. Copy `src/auth/auth-types.ts` from [Users](/tutorials/rest-api-jwt-authentication#users), with `User` imported from `../users/user.model.js` instead of `../users/user.js`, so `@CurrentUser('id')` accepts only keys of `User`.
+دو فایل از آموزش 1 گرفته شده‌اند. `src/auth/drizzle-refresh-token.store.ts` را عیناً از [ذخیرهٔ Refresh Tokenها](/tutorials/rest-api-jwt-authentication#ذخیرهٔ-refresh-tokenها) بردارید: این فایل Refresh Tokenها را در PostgreSQL نگه می‌دارد و `UPDATE` شرطی آن باعث می‌شود از میان دو درخواست تازه‌سازی با یک Token یکسان، دقیقاً یکی برنده شود. `src/auth/auth-types.ts` را از [کاربران](/tutorials/rest-api-jwt-authentication#کاربران) بردارید، با این تفاوت که `User` به‌جای `../users/user.js` از `../users/user.model.js` Import شود تا `@CurrentUser('id')` تنها کلیدهای `User` را بپذیرد.
 
-The mutations' inputs, and what they return:
+ورودی‌های Mutationها و آنچه برمی‌گردانند:
 
 ```typescript
 @@filename(src/auth/auth.inputs)
@@ -993,7 +993,7 @@ export class AuthPayload {
 }
 ```
 
-The resolver issues the tokens with `TokenService`. A reused refresh token means two parties hold it, so `TokenService` revokes its family, and throws an `AuthenticationError`, which the client gets as `UNAUTHENTICATED` (see [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app)):
+Resolver، Tokenها را با `TokenService` صادر می‌کند. استفادهٔ مجدد از یک Refresh Token به معنای آن است که دو طرف آن را در اختیار دارند، بنابراین `TokenService` خانوادهٔ آن را لغو می‌کند و یک `AuthenticationError` پرتاب می‌کند که Client آن را به‌صورت `UNAUTHENTICATED` دریافت می‌کند (بخش [صدور Token برای اپلیکیشن موبایل](/security/authentication#صدور-token-برای-اپلیکیشن-موبایل) را ببینید):
 
 ```typescript
 @@filename(src/auth/auth.resolver)
@@ -1046,7 +1046,7 @@ export class AuthResolver {
 }
 ```
 
-The auth module:
+Auth Module:
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -1064,9 +1064,9 @@ import { JwtAuth } from './jwt-auth.provider.js';
 export class AuthModule {}
 ```
 
-##### Rate-limit sign-in
+##### اعمال Rate Limit برای ورود
 
-The limits are [tutorial 1's](/tutorials/rest-api-jwt-authentication#rate-limit-sign-in). `GqlThrottlerGuard`, in `src/auth/gql-throttler.guard.ts`, is the guard from [GraphQL](/security/rate-limiting#graphql), applied to `AuthResolver` only, since with `fieldResolverEnhancers` a global guard would count every field resolved. It also overrides `throwThrottlingException()` to throw a `GraphQLError` with the code `TOO_MANY_REQUESTS` and `retryAfter`, the seconds until the block lifts (`timeToBlockExpire`): a 429 would reach the client as `INTERNAL_SERVER_ERROR`. What's this app's own is the `account` tracker, which `AppModule` configures, and which reads the email from the mutation's arguments rather than a request body, normalized with the users repository's `normalize()`. The same file exports it:
+محدودیت‌ها همان محدودیت‌های [آموزش 1](/tutorials/rest-api-jwt-authentication#rate-limit-sign-in) هستند. `GqlThrottlerGuard` در `src/auth/gql-throttler.guard.ts` همان Guard بخش [GraphQL](/security/rate-limiting#graphql) است که تنها روی `AuthResolver` اعمال می‌شود، زیرا با `fieldResolverEnhancers` یک Global Guard هر بار Resolve شدن یک Field را شمارش می‌کرد. این Guard همچنین `throwThrottlingException()` را بازنویسی می‌کند تا یک `GraphQLError` با کد `TOO_MANY_REQUESTS` و `retryAfter` یعنی ثانیه‌های باقی‌مانده تا رفع مسدودیت (`timeToBlockExpire`) پرتاب کند: یک 429 به‌صورت `INTERNAL_SERVER_ERROR` به Client می‌رسید. بخش اختصاصی این برنامه، Tracker `account` است که `AppModule` آن را پیکربندی می‌کند و ایمیل را به‌جای بدنهٔ Request از آرگومان‌های Mutation می‌خواند و با `normalize()` در Users Repository یکسان‌سازی می‌کند. همین فایل آن را Export می‌کند:
 
 ```typescript
 @@filename(src/auth/gql-throttler.guard)
@@ -1079,9 +1079,9 @@ export function accountEmail(context: ExecutionContext): string {
 }
 ```
 
-#### Configure the GraphQL module
+#### پیکربندی GraphQL Module
 
-The GraphQL module's options come from a class, which Nest creates with its dependencies (see [Async configuration](/graphql/quick-start#async-configuration)):
+گزینه‌های GraphQL Module از یک کلاس می‌آیند که Nest آن را با وابستگی‌هایش می‌سازد (بخش [پیکربندی Async](/graphql/quick-start#async-configuration) را ببینید):
 
 ```typescript
 @@filename(src/graphql/graphql.config)
@@ -1155,15 +1155,15 @@ export class GraphqlConfig implements GqlOptionsFactory<ApolloDriverConfig> {
 }
 ```
 
-- **`context` is a function**, as [GraphQL and WebSockets](/security/authentication#graphql-and-websockets) requires: the guard reads the headers of the context's `req`.
-- **`fieldResolverEnhancers`** makes Nest run guards, interceptors and filters on field resolvers too (see [Execute enhancers at the field resolver level](/graphql/other-features#execute-enhancers-at-the-field-resolver-level)). The guard gives them `@CurrentUser()`. The filters log what they throw: without them, an error in `Post.author` reaches the client without a line in the logs.
-- **`formatError` hides unexpected errors in production.** Apollo Server leaves out the stack trace there, but keeps the message, such as a database error naming a host.
-- **The socket is authenticated once, when it opens.** A browser can't set headers on a WebSocket, so clients send the token in `connectionParams`. `authenticateSocket()` copies it to the upgrade request, and checks it with `WsAuthenticator`, which runs the guard's providers. `false` closes the socket with 4403 before any operation.
-- **The socket serves subscriptions only.** `graphql-ws` executes what it receives itself, outside Apollo Server, so Apollo Server's plugins never see it, and it runs a query or a mutation as readily as a subscription. The Apollo driver applies the `introspection` setting to the socket since `@nestjs/apollo` 14.2.2; before that, an introspection query got the schema over the socket even in production. `checkSocketOperation()` refuses everything but subscriptions, so the only way to send a query or a mutation is HTTP, with Apollo Server's checks.
+- **`context` یک Function است**، همان‌طور که بخش [GraphQL و WebSocketها](/security/authentication#graphql-و-websocketها) ایجاب می‌کند: Guard، Headerهای `req` موجود در Context را می‌خواند.
+- **`fieldResolverEnhancers`** باعث می‌شود Nest، Guardها، Interceptorها و Filterها را روی Field Resolverها نیز اجرا کند (بخش [اجرای Enhancerها در سطح Field Resolver](/graphql/other-features#execute-enhancers-at-the-field-resolver-level) را ببینید). Guard، `@CurrentUser()` را به آن‌ها می‌دهد. Filterها خطاهایی را که این Resolverها پرتاب می‌کنند Log می‌کنند: بدون آن‌ها، یک خطا در `Post.author` بدون حتی یک خط در Logها به Client می‌رسد.
+- **`formatError` خطاهای غیرمنتظره را در محیط Production پنهان می‌کند.** Apollo Server در آنجا Stack Trace را حذف می‌کند، اما پیام را نگه می‌دارد، مانند یک خطای پایگاه‌داده که نام Host را ذکر می‌کند.
+- **Socket یک بار، هنگام باز شدن، احراز هویت می‌شود.** مرورگر نمی‌تواند روی WebSocket، Header تنظیم کند، بنابراین Clientها Token را در `connectionParams` می‌فرستند. `authenticateSocket()` آن را در Upgrade Request قرار می‌دهد و با `WsAuthenticator` بررسی می‌کند که Providerهای Guard را اجرا می‌کند. مقدار `false`، Socket را پیش از هر Operation با کد 4403 می‌بندد.
+- **Socket فقط Subscriptionها را ارائه می‌دهد.** `graphql-ws` آنچه را دریافت می‌کند خودش و خارج از Apollo Server اجرا می‌کند، بنابراین Pluginهای Apollo Server هرگز آن را نمی‌بینند. اجرای Query یا Mutation هم برای این کتابخانه به‌اندازهٔ اجرای Subscription ساده است. Apollo Driver از `@nestjs/apollo` نسخهٔ 14.2.2 به بعد تنظیم `introspection` را روی Socket نیز اعمال می‌کند؛ پیش از آن، یک Introspection Query حتی در محیط Production از طریق Socket، Schema را دریافت می‌کرد. `checkSocketOperation()` هر چیزی جز Subscriptionها را رد می‌کند، بنابراین تنها راه ارسال یک Query یا Mutation، HTTP همراه با بررسی‌های Apollo Server است.
 
-#### Push new comments with subscriptions
+#### ارسال نظرهای جدید با Subscriptionها
 
-Two resolvers serve comments: one for the `author` field, which injects `UsersLoader`, and one for the `addComment` mutation and the `commentAdded` subscription (see [Subscriptions](/graphql/subscriptions)). Nest requires a resolver with a `@Subscription()` to be a singleton, so it can't inject a request-scoped provider:
+دو Resolver نظرها را مدیریت می‌کنند: یکی برای Field `author`، که `UsersLoader` را تزریق می‌کند، و یکی برای Mutation `addComment` و Subscription `commentAdded` (بخش [Subscriptionها](/graphql/subscriptions) را ببینید). Nest ایجاب می‌کند Resolver دارای `@Subscription()` یک Singleton باشد، بنابراین نمی‌تواند یک Provider از نوع Request-Scoped را تزریق کند:
 
 ```typescript
 @@filename(src/posts/comments.resolver)
@@ -1215,11 +1215,11 @@ export class CommentsResolver {
 }
 ```
 
-- **Authenticated per operation.** The guard runs for the subscription, with the token the socket opened with.
-- **Someone else's draft is `NOT_FOUND`.** Drafts take no comments, but any other answer would tell the client the draft exists.
-- **One topic per post**, rather than one topic and a [`filter`](/graphql/subscriptions#filtering-subscriptions), which would run for every subscriber of every post on every comment.
+- **Authentication در سطح هر Operation.** Guard برای Subscription با همان Token زمان باز شدن Socket اجرا می‌شود.
+- **پیش‌نویس فرد دیگر `NOT_FOUND` است.** پیش‌نویس‌ها نظری نمی‌پذیرند، اما هر پاسخ دیگری به Client می‌گوید که آن پیش‌نویس وجود دارد.
+- **یک Topic به ازای هر پست**، به‌جای یک Topic واحد و گزینهٔ [`filter`](/graphql/subscriptions#filtering-subscriptions) که با هر نظر برای همهٔ Subscriberهای همهٔ پست‌ها اجرا می‌شد.
 
-The posts module provides the four resolvers, the service, the two loaders and the `PubSub`:
+Posts Module چهار Resolver، Service، دو Loader و `PubSub` را فراهم می‌کند:
 
 ```typescript
 @@filename(src/posts/posts.module)
@@ -1252,9 +1252,9 @@ import { UserPostsResolver } from './user-posts.resolver.js';
 export class PostsModule {}
 ```
 
-#### Assemble the application
+#### یکپارچه‌سازی اجزای برنامه
 
-The root module registers the configuration, the database, authentication, GraphQL and the rate limits, and the pipe and filter that apply to every operation:
+Root Module پیکربندی، پایگاه‌داده، Authentication، GraphQL و Rate Limitها را ثبت می‌کند. Pipe و Filter را هم که روی هر Operation اعمال می‌شوند ثبت می‌کند:
 
 ```typescript
 @@filename(src/app.module)
@@ -1335,11 +1335,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- **`ObserveModule` comes first** in `imports`, as the [SDK's quick start](/observability/sdk#quick-start) does: modules shut down in reverse order, so it stops last, and sends what the others recorded (see [Shutdown](/observability/sdk#shutdown)). `createObserveModule()` returns it with `ObserveInstrument`, which `main.ts` passes to Nest.
-- **The key pair is empty until you link the project.** Without one, the SDK sends nothing, and says so at startup. `npx @nestjs/observe link` writes `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` into `.env`, and adds `--env-file .env` to the `start` script, so they're in the environment before `AppModule` is imported, when the SDK reads them (see [Linking from the terminal](/observability/sdk#linking-from-the-terminal)).
-- **`transform: true`** makes the arguments instances of their classes, which class-validator needs. The pipe and the filter are providers of `AppModule`, so the tests get them too.
+- **`ObserveModule` در `imports` اول می‌آید**، همانند [شروع سریع SDK](/observability/sdk#quick-start): Moduleها به ترتیب معکوس متوقف می‌شوند، بنابراین آخرین موردی است که متوقف می‌شود و آنچه را بقیه ثبت کرده‌اند ارسال می‌کند (بخش [توقف](/observability/sdk#shutdown) را ببینید). `createObserveModule()` آن را همراه با `ObserveInstrument` برمی‌گرداند که `main.ts` به Nest ارسال می‌کند.
+- **تا زمانی که پروژه را متصل نکنید، جفت کلید خالی است.** بدون آن، SDK چیزی ارسال نمی‌کند و هنگام راه‌اندازی این موضوع را اعلام می‌کند. دستور `npx @nestjs/observe link` مقادیر `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را در `.env` می‌نویسد و `--env-file .env` را به Script `start` اضافه می‌کند تا پیش از Import شدن `AppModule` و زمانی که SDK آن‌ها را می‌خواند در محیط موجود باشند (بخش [اتصال از Terminal](/observability/sdk#اتصال-از-terminal) را ببینید).
+- **`transform: true`** هر آرگومان را به یک Instance از کلاس مربوط به آن تبدیل می‌کند. این کار برای class-validator ضروری است. Pipe و Filter جزو Providerهای `AppModule` هستند، بنابراین Testها نیز آن‌ها را دریافت می‌کنند.
 
-`main.ts` creates the application on the Node adapter, with the options, `instrument` among them, as the third argument:
+`main.ts` برنامه را روی Node Adapter می‌سازد و گزینه‌ها را که شامل `instrument` هم می‌شوند، به‌عنوان آرگومان سوم می‌فرستد:
 
 ```typescript
 @@filename(src/main)
@@ -1374,11 +1374,11 @@ app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }) });
 await app.listen(config.get('PORT', { infer: true }));
 ```
 
-The logs are JSON in production, with passwords and tokens masked (see [JSON logging](/application/logger#json-logging)). The security policy is relaxed outside production for GraphiQL, which loads its scripts from `unpkg.com` (see [Swagger UI and GraphQL IDEs](/security/helmet#swagger-ui-and-graphql-ides)). CORS allows only `CORS_ORIGINS` (see [Default allowed origins](/security/cors#default-allowed-origins)).
+Logها در محیط Production به‌صورت JSON هستند و رمزهای عبور و Tokenها پوشانده می‌شوند (بخش [ثبت Log با قالب JSON](/application/logger#json-logging) را ببینید). سیاست امنیتی خارج از محیط Production برای GraphiQL، که Scriptهای خود را از `unpkg.com` بارگذاری می‌کند، آسان‌گیرانه‌تر تنظیم شده است (بخش [Swagger UI و GraphQL IDEها](/security/helmet#swagger-ui-and-graphql-ides) را ببینید). CORS تنها `CORS_ORIGINS` را مجاز می‌داند (بخش [Originهای مجاز پیش‌فرض](/security/cors#originهای-مجاز-پیشفرض) را ببینید).
 
-#### Seed the database
+#### Seed کردن پایگاه‌داده
 
-A script gives the blog two users, twelve published posts, a draft each, and comments:
+یک Script دو کاربر، دوازده پست منتشرشده، یک پیش‌نویس برای هر کاربر و چند نظر در وبلاگ ایجاد می‌کند:
 
 ```typescript
 @@filename(src/database/seed)
@@ -1428,13 +1428,13 @@ console.log(`Seeded 2 users, ${published.length} published posts and 2 drafts`);
 await db.$client.end();
 ```
 
-Add a script to `package.json`:
+یک Script به `package.json` اضافه کنید:
 
 ```json
 "db:seed": "node --env-file-if-exists=.env dist/database/seed.js"
 ```
 
-Build the application, and seed it:
+برنامه را Build و Seed کنید:
 
 ```bash
 $ npm run build
@@ -1443,15 +1443,15 @@ $ npm run db:seed
 Seeded 2 users, 12 published posts and 2 drafts
 ```
 
-#### Try it
+#### امتحان کنید
 
-Start the application:
+برنامه را اجرا کنید:
 
 ```bash
 $ npm run start
 ```
 
-In development, GraphiQL is at `http://localhost:3000/graphql`, the API's own URL: add an `Authorization` header in its headers editor to run operations as a user. With curl, sign in as Ada and Bob, and keep their access tokens:
+در محیط توسعه، GraphiQL در `http://localhost:3000/graphql` یعنی همان URL خود API در دسترس است: برای اجرای Operationها به‌عنوان یک کاربر، یک Header `Authorization` در ویرایشگر Headerهای آن اضافه کنید. با curl به‌عنوان Ada و Bob وارد شوید و Access Tokenهای آن‌ها را نگه دارید:
 
 ```bash
 $ curl localhost:3000/graphql --json '{"query":"mutation ($input: SignInInput!) { signIn(input: $input) { accessToken refreshToken expiresIn } }","variables":{"input":{"email":"ada@example.com","password":"correct horse battery"}}}'
@@ -1460,7 +1460,7 @@ $ ADA=eyJhbGciOiJIUzI1NiIs...
 $ BOB=eyJhbGciOiJIUzI1NiIs... # the same, with bob@example.com
 ```
 
-The first page of published posts, then the next one, which starts after `endCursor`:
+صفحهٔ اول پست‌های منتشرشده، سپس صفحهٔ بعدی که پس از `endCursor` شروع می‌شود:
 
 ```bash
 $ curl localhost:3000/graphql --json '{"query":"{ posts(first: 2) { edges { node { title author { name email } comments(first: 1) { body } } } pageInfo { hasNextPage endCursor } } }"}'
@@ -1469,7 +1469,7 @@ $ curl localhost:3000/graphql --json '{"query":"query ($after: String) { posts(f
 {"data":{"posts":{"edges":[{"node":{"title":"Post 10"}},{"node":{"title":"Post 9"}}]}}}
 ```
 
-Ada's own list starts with her draft. Bob gets `null` for it, as for an id that doesn't exist:
+فهرست خود Ada با پیش‌نویس او شروع می‌شود. Bob برای آن `null` می‌گیرد، همانند شناسه‌ای که وجود ندارد:
 
 ```bash
 $ curl localhost:3000/graphql -H "Authorization: Bearer $ADA" --json '{"query":"{ me { posts(first: 2) { id title publishedAt } } }"}'
@@ -1478,7 +1478,7 @@ $ curl localhost:3000/graphql -H "Authorization: Bearer $BOB" --json '{"query":"
 {"data":{"post":null}}
 ```
 
-Errors carry a code: Bob can't change Ada's post, and a title can't be `null`. In development, `extensions` also has a stack trace:
+خطاها دارای کد هستند: Bob نمی‌تواند پست Ada را تغییر دهد و عنوان نمی‌تواند `null` باشد. در محیط توسعه، `extensions` دارای Stack Trace نیز هست:
 
 ```bash
 $ curl localhost:3000/graphql -H "Authorization: Bearer $BOB" --json '{"query":"mutation ($id: ID!) { updatePost(input: { id: $id, title: \"Mine now\" }) { title } }","variables":{"id":"75603db4-1f2e-4506-95c7-07372f467b37"}}'
@@ -1487,7 +1487,7 @@ $ curl localhost:3000/graphql -H "Authorization: Bearer $ADA" --json '{"query":"
 {"errors":[{"message":"title must be longer than or equal to 1 characters; title must be a string",...,"extensions":{"code":"BAD_USER_INPUT","fields":{"title":[...]},...}}],"data":null}
 ```
 
-A short script watches the comments of a post, with the token you give it:
+یک Script کوتاه با Token ورودی شما، نظرهای یک پست را رصد می‌کند:
 
 ```typescript
 @@filename(scripts/watch-comments)
@@ -1517,7 +1517,7 @@ try {
 }
 ```
 
-Run it in a second terminal, with the id of Ada's `Post 11` and Bob's token, and add a comment as Ada in the first. The script prints it, and with a wrong token the server closes the socket before any subscription:
+آن را در یک Terminal دوم با شناسهٔ `Post 11` متعلق به Ada و Token مربوط به Bob اجرا کنید و در Terminal اول به‌عنوان Ada یک نظر اضافه کنید. Script آن را چاپ می‌کند و با یک Token نادرست، Server پیش از هر Subscription، Socket را می‌بندد:
 
 ```bash
 $ node scripts/watch-comments.ts 75603db4-1f2e-4506-95c7-07372f467b37 $BOB
@@ -1526,16 +1526,16 @@ $ node scripts/watch-comments.ts 75603db4-1f2e-4506-95c7-07372f467b37 not-a-toke
 Closed: 4403 Forbidden
 ```
 
-The comment, added as Ada from the first terminal:
+نظر اضافه‌شده به‌عنوان Ada از Terminal اول:
 
 ```bash
 $ curl localhost:3000/graphql -H "Authorization: Bearer $ADA" --json '{"query":"mutation ($input: AddCommentInput!) { addComment(input: $input) { id } }","variables":{"input":{"postId":"75603db4-1f2e-4506-95c7-07372f467b37","body":"Thanks for reading!"}}}'
 {"data":{"addComment":{"id":"c7ca2df6-811b-4292-9b9b-067281eab611"}}}
 ```
 
-#### Test it
+#### Test کردن
 
-The tests boot the real `AppModule` on a PostgreSQL test database, with a connection that counts the SQL statements it sends, and a cheaper scrypt cost. Most send operations with `app.inject()`, which the Node adapter provides; the WebSocket tests listen on a port:
+Testها `AppModule` واقعی را روی یک پایگاه‌دادهٔ Test از نوع PostgreSQL راه‌اندازی می‌کنند. در Testها، اتصال به پایگاه‌داده تعداد دستورهای SQL ارسالی را می‌شمارد و هزینهٔ محاسباتی scrypt هم کمتر تنظیم می‌شود. بیشتر آن‌ها Operationها را با `app.inject()` که Node Adapter فراهم می‌کند ارسال می‌کنند؛ Testهای WebSocket روی یک Port گوش می‌دهند:
 
 ```typescript
 @@filename(test/test-app)
@@ -1627,7 +1627,7 @@ export async function createPost(app: NestNodeApplication, token: string, title:
 }
 ```
 
-The test configuration gives the application its environment, and runs the files one after another, since they share the database:
+پیکربندی Test محیط برنامه را تأمین می‌کند و فایل‌ها را یکی پس از دیگری اجرا می‌کند، زیرا پایگاه‌دادهٔ مشترک دارند:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -1654,7 +1654,7 @@ export default defineConfig({
 });
 ```
 
-Vite resolves `graphql` to its ES module build, while Node.js gives `@nestjs/graphql` and Apollo Server the CommonJS build: two copies, and `graphql-ws` fails with "Cannot use GraphQLSchema ... from another module or realm". The alias gives the tests' code the CommonJS build too. Three tests in full: a draft hidden on every path, an SQL count that stays flat as the posts grow, and a WebSocket refused without a valid token:
+Vite، پکیج `graphql` را به نسخهٔ ES Module آن Resolve می‌کند، در حالی که Node.js نسخهٔ CommonJS را در اختیار `@nestjs/graphql` و Apollo Server قرار می‌دهد: دو نسخهٔ مجزا، و `graphql-ws` با خطای «Cannot use GraphQLSchema ... from another module or realm» شکست می‌خورد. Alias نسخهٔ CommonJS را در اختیار کد Testها نیز قرار می‌دهد. سه Test به‌طور کامل: پیش‌نویسی که در تمام مسیرها پنهان است، ثابت ماندن تعداد دستورهای SQL با افزایش تعداد پست‌ها، و رد شدن WebSocket بدون Token معتبر:
 
 ```typescript
 @@filename(test/blog.e2e-spec)
@@ -1746,19 +1746,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Blog API (e2e)', () => {
 });
 ```
 
-Three more files, in the [example repository](https://github.com/nestjs/example-graphql-api) with the rest of the application, prove the other guarantees:
+سه فایل دیگر که همراه با بقیهٔ برنامه در [مخزن مثال](https://github.com/nestjs/example-graphql-api) قرار دارند، سایر تضمین‌ها را اثبات می‌کنند:
 
-- `test/errors.e2e-spec.ts`: an anonymous mutation is `UNAUTHENTICATED` and a non-author's update `FORBIDDEN`, an email reaches its owner only, invalid arguments are `BAD_USER_INPUT` with readable messages, and a reused refresh token is refused, with its successor.
-- `test/subscriptions.e2e-spec.ts`: a subscriber gets its post's comments and no other's, another user's draft is `NOT_FOUND`, and the socket refuses introspection and mutations.
-- `test/production.e2e-spec.ts`: with `NODE_ENV` set to `production` before `AppModule` is imported, an unexpected error is masked, and one thrown on purpose keeps its message without a stack trace.
+- `test/errors.e2e-spec.ts`: اجرای Mutation توسط کاربر ناشناس خطای `UNAUTHENTICATED` و به‌روزرسانی پست توسط کسی غیر از نویسنده خطای `FORBIDDEN` می‌دهد. ایمیل فقط به مالک آن نمایش داده می‌شود. آرگومان‌های نامعتبر خطای `BAD_USER_INPUT` با پیام‌های خوانا ایجاد می‌کنند. اگر یک Refresh Token دوباره استفاده شود، هم آن Token و هم جانشینش رد می‌شوند.
+- `test/subscriptions.e2e-spec.ts`: هر Subscriber فقط نظرهای پستی را دریافت می‌کند که مشترک آن شده است، پیش‌نویس کاربر دیگر `NOT_FOUND` است و Socket، Introspection و Mutationها را رد می‌کند.
+- `test/production.e2e-spec.ts`: با تنظیم `NODE_ENV` روی `production` پیش از Import شدن `AppModule`، یک خطای غیرمنتظره پوشانده می‌شود و خطایی که به‌عمد پرتاب شده پیام خود را بدون Stack Trace حفظ می‌کند.
 
-Add a script to `package.json`:
+یک Script به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Create the test database once, then run the files against it:
+یک بار پایگاه‌دادهٔ Test را بسازید، سپس فایل‌ها را روی آن اجرا کنید:
 
 ```bash
 $ docker exec blog-db psql -U postgres -c "CREATE DATABASE blog_test"
@@ -1768,24 +1768,24 @@ $ TEST_DATABASE_URL=postgres://postgres:blog@localhost:5432/blog_test npm run te
       Tests  12 passed (12)
 ```
 
-Each test fails without the code it protects. Without the DataLoader in any of the three loaders, the SQL count grows with the posts. Without `onConnect`, a socket without a token opens. Without `onSubscribe`, an introspection query and a mutation run over the socket.
+هر Test بدون کدی که از آن محافظت می‌کند شکست می‌خورد. بدون DataLoader در هر یک از سه Loader، تعداد SQLها با تعداد پست‌ها رشد می‌کند. بدون `onConnect`، یک Socket بدون Token باز می‌شود. بدون `onSubscribe`، یک Introspection Query و یک Mutation روی Socket اجرا می‌شوند.
 
-#### Production checklist
+#### چک‌لیست Production
 
-- **Set `NODE_ENV` to `production`.** The authentication module then refuses to start without a store for its refresh tokens, and:
-  - Introspection is refused, with `GRAPHQL_VALIDATION_FAILED`, over HTTP by Apollo Server, and over the socket, which serves subscriptions only.
-  - `/graphql` serves no GraphiQL, and Apollo Server's CSRF prevention answers 400 to a request a page on another site could send without a preflight, such as a `text/plain` post.
-  - Errors carry no stack trace, and `formatError` replaces an unexpected error's message with `Internal server error`.
-- **Keep `JWT_SECRET` in your platform's secret store**, injected at runtime, and run `drizzle-kit migrate` as a release step, before the new version starts.
-- **Replace the in-memory `PubSub` before you run a second instance**: a comment added on one instance never reaches a subscriber connected to another. Use one backed by Redis or another broker (see the [`PubSub` implementations](https://github.com/apollographql/graphql-subscriptions#pubsub-implementations)), give the throttler shared [storage](/security/rate-limiting#storages), and make sure the load balancer forwards WebSocket upgrades on `/graphql`.
-- **Behind a load balancer, pass `trustProxy` to `NodeAdapter`** (see [Node adapter options](/http/performance#node-adapter-options)), so the throttler sees the client's address.
-- **Set `CORS_ORIGINS` to your web app's origins**, or leave it empty if no browser calls the API.
-- **Collect the JSON logs from stdout** with your platform's log driver.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/overview) then shows GraphQL requests broken down by operation (see [Telemetry views](/observability/dashboard#telemetry-views)), records each resolver, and captures the errors that propagate out of one (see [Error monitoring](/observability/error-monitoring)). It needs `@nestjs/graphql` 13.4.4 or later, and its `graphql` options tag, ignore or name the user of operations (see [Shaping what is recorded](/observability/sdk#shaping-what-is-recorded)).
+- **مقدار `NODE_ENV` را روی `production` تنظیم کنید.** در این حالت Authentication Module بدون یک Store برای Refresh Tokenهای خود از راه‌اندازی خودداری می‌کند، و:
+  - Introspection با کد `GRAPHQL_VALIDATION_FAILED` روی HTTP توسط Apollo Server و روی Socket، که فقط Subscriptionها را ارائه می‌دهد، رد می‌شود.
+  - در مسیر `/graphql`، GraphiQL در دسترس نیست. سازوکار پیشگیری از CSRF در Apollo Server به Requestهایی که صفحه‌ای در سایتی دیگر بتواند بدون Preflight بفرستد، مانند یک Request از نوع POST با `text/plain`، پاسخ 400 می‌دهد.
+  - خطاها هیچ Stack Trace ندارند و `formatError` پیام خطای غیرمنتظره را با `Internal server error` جایگزین می‌کند.
+- **`JWT_SECRET` را در Secret Store پلتفرم خود نگه دارید** تا در زمان اجرا تزریق شود، و `drizzle-kit migrate` را به‌عنوان یک مرحلهٔ انتشار، پیش از شروع نسخهٔ جدید، اجرا کنید.
+- **پیش از اجرای Instance دوم، `PubSub` درون‌حافظه‌ای را جایگزین کنید**: نظری که روی یک Instance اضافه می‌شود هرگز به Subscriber متصل به Instance دیگر نمی‌رسد. از نسخه‌ای با پشتوانهٔ Redis یا یک Broker دیگر استفاده کنید ([پیاده‌سازی‌های `PubSub`](https://github.com/apollographql/graphql-subscriptions#pubsub-implementations) را ببینید)، به Throttler یک [فضای ذخیره‌سازی](/security/rate-limiting#storages) مشترک بدهید و مطمئن شوید Load Balancer درخواست‌های WebSocket Upgrade را روی `/graphql` Forward می‌کند.
+- **پشت یک Load Balancer، گزینهٔ `trustProxy` را به `NodeAdapter` ارسال کنید** (بخش [گزینه‌های Node Adapter](/http/performance#node-adapter-options) را ببینید) تا Throttler نشانی Client را ببیند.
+- **`CORS_ORIGINS` را روی Originهای وب‌اپلیکیشن خود تنظیم کنید** یا اگر هیچ مرورگری API را فراخوانی نمی‌کند آن را خالی بگذارید.
+- با Log Driver پلتفرم خود، **Logهای JSON را از stdout جمع‌آوری کنید**.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/overview)، Requestهای GraphQL را به تفکیک Operation نمایش می‌دهد (بخش [نماهای Telemetry](/observability/dashboard#نماهای-telemetry) را ببینید)، هر Resolver را ثبت می‌کند و خطاهایی را که از هر Resolver به بیرون منتشر می‌شوند ضبط می‌کند (بخش [پایش خطا](/observability/error-monitoring) را ببینید). این قابلیت به `@nestjs/graphql` نسخهٔ 13.4.4 یا بالاتر نیاز دارد و گزینه‌های `graphql` آن Operationها را برچسب‌گذاری یا نادیده می‌گیرند، یا کاربر آن‌ها را نام‌گذاری می‌کنند (بخش [شکل‌دهی آنچه ثبت می‌شود](/observability/sdk#shaping-what-is-recorded) را ببینید).
 
-#### What's next
+#### گام‌های بعدی
 
-- Decide what each user may do with permissions rather than ownership: [Authorization](/security/authorization).
-- Split the schema across services: [Federation](/graphql/federation).
-- Let the build add the `@Field()` metadata from the TypeScript types: [CLI plugin](/graphql/cli-plugin).
-- Build the same kind of API over REST: [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication).
+- تعیین کنید هر کاربر بر اساس مجوزها و نه صرفاً مالکیت چه کاری می‌تواند انجام دهد: [Authorization](/security/authorization).
+- Schema را میان Serviceها تقسیم کنید: [Federation](/graphql/federation).
+- بگذارید فرایند Build فرادادهٔ `@Field()` را از Typeهای TypeScript اضافه کند: [CLI Plugin](/graphql/cli-plugin).
+- همین نوع API را روی REST بسازید: [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication).

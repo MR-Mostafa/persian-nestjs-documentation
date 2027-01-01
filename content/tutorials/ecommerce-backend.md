@@ -1,34 +1,34 @@
-### Build an e-commerce backend in Node.js
+### ساخت یک Backend فروشگاه اینترنتی در Node.js
 
-Build an e-commerce backend in Node.js with NestJS and PostgreSQL: a product catalog, shopping carts, and a checkout that never oversells stock.
+یک Backend فروشگاه اینترنتی در Node.js با NestJS و PostgreSQL بسازید: کاتالوگ محصولات، سبدهای خرید و فرایند تسویه‌ای که هرگز بیش از موجودی انبار نمی‌فروشد.
 
-The shop has a product catalog that staff manage, a cart for every customer, and a checkout that turns the cart into an order without ever selling more than is in stock. Most of an e-commerce backend is ordinary CRUD. The parts that aren't are where money and stock change hands, so this tutorial spends its time there: prices in integer cents, prices frozen into each order, stock taken in the same statement that checks it, and checkouts that are safe when a customer double-clicks or a thousand customers want the last item.
+این فروشگاه دارای یک کاتالوگ محصولات با مدیریت کارکنان، یک سبد خرید برای هر مشتری و یک فرایند تسویه است که سبد خرید را بدون فروش بیشتر از موجودی به سفارش تبدیل می‌کند. بخش عمدهٔ Backend فروشگاه اینترنتی به عملیات معمول CRUD اختصاص دارد. آنچه فراتر از CRUD است به جابه‌جایی پول و موجودی مربوط می‌شود و تمرکز این آموزش هم بر همین بخش‌هاست: قیمت‌ها به‌صورت عدد صحیح برحسب سنت، تثبیت قیمت در هر سفارش، کسر موجودی در همان دستوری که آن را بررسی می‌کند و تسویه‌هایی که هنگام دو بار کلیک کردن مشتری یا هجوم هزار مشتری برای آخرین کالا همچنان ایمن می‌مانند.
 
-By the end, the API will:
+در پایان، این API قابلیت‌های زیر را خواهد داشت:
 
-- Let anyone browse and search the catalog, and only staff create and edit products, with [`@nestjs/authorization`](/security/authorization), which denies any route that doesn't declare who may call it.
-- Keep a cart per customer, priced at today's prices, and show which lines can't be bought right now.
-- Check out in one database transaction: take the cart, take the stock, record the prices, or change nothing at all.
-- Let customers cancel orders that haven't shipped, which puts the stock back, and let staff ship them.
-- Prove, in a test against PostgreSQL, that ten customers racing for the last unit produce exactly one order.
+- اجازه دادن به همه برای مرور و جست‌وجوی کاتالوگ، و محدود کردن ایجاد و ویرایش محصولات به کارکنان با [`@nestjs/authorization`](/security/authorization)، که هر Route را در صورت مشخص نکردن افراد مجاز به فراخوانی آن رد می‌کند.
+- نگهداری یک سبد خرید به‌ازای هر مشتری با قیمت‌های روز و نمایش اقلامی که در حال حاضر قابل خرید نیستند.
+- انجام تسویه در یک Transaction پایگاه‌داده: یا اقلام سبد خرید برداشته، موجودی کسر و قیمت‌ها ثبت می‌شوند، یا هیچ تغییری اعمال نمی‌شود.
+- امکان لغو سفارش‌های ارسال‌نشده توسط مشتریان (که موجودی را برمی‌گرداند) و امکان ارسال آن‌ها توسط کارکنان.
+- اثبات این نکته در یک Test روی PostgreSQL که وقتی ده مشتری برای خرید آخرین واحد کالا رقابت می‌کنند، دقیقاً یک سفارش ثبت می‌شود.
 
-It starts from the API of [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication), which signs users in with access and refresh tokens, validates requests with Zod, and keeps its data in PostgreSQL through Drizzle. This tutorial doesn't explain those parts again.
+این آموزش از API ساخته‌شده در [ساخت یک REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) شروع می‌شود که امکان ورود کاربران را با Access Token و Refresh Token فراهم می‌کند، Requestها را با Zod اعتبارسنجی می‌کند و داده‌ها را از طریق Drizzle در PostgreSQL نگه می‌دارد. این آموزش آن بخش‌ها را دوباره توضیح نمی‌دهد.
 
-These are the endpoints, and the section that adds each one:
+Endpointها و بخشی که هرکدام را اضافه می‌کند به این شرح است:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [Start from the JWT API](/tutorials/ecommerce-backend#start-from-the-jwt-api) |
-| `GET /products`, `GET /products/:id`, `POST /products`, `PATCH /products/:id` | [Let staff manage the catalog](/tutorials/ecommerce-backend#let-staff-manage-the-catalog) |
-| `GET /cart`, `PUT /cart/items/:productId`, `DELETE /cart/items/:productId` | [Keep a cart](/tutorials/ecommerce-backend#keep-a-cart) |
-| `POST /orders`, `GET /orders`, `GET /orders/:id` | [Check out without overselling](/tutorials/ecommerce-backend#check-out-without-overselling) |
-| `POST /orders/:id/cancel`, `POST /orders/:id/ship` | [Cancel and ship orders](/tutorials/ecommerce-backend#cancel-and-ship-orders) |
+| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [شروع از JWT API](/tutorials/ecommerce-backend#شروع-از-jwt-api) |
+| `GET /products`, `GET /products/:id`, `POST /products`, `PATCH /products/:id` | [مدیریت کاتالوگ توسط کارکنان](/tutorials/ecommerce-backend#مدیریت-کاتالوگ-توسط-کارکنان) |
+| `GET /cart`, `PUT /cart/items/:productId`, `DELETE /cart/items/:productId` | [نگهداری سبد خرید](/tutorials/ecommerce-backend#نگهداری-سبد-خرید) |
+| `POST /orders`, `GET /orders`, `GET /orders/:id` | [تسویه بدون فروش بیش از موجودی](/tutorials/ecommerce-backend#تسویه-بدون-فروش-بیش-از-موجودی) |
+| `POST /orders/:id/cancel`, `POST /orders/:id/ship` | [لغو و ارسال سفارش‌ها](/tutorials/ecommerce-backend#لغو-و-ارسال-سفارشها) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-ecommerce-backend](https://github.com/nestjs/example-ecommerce-backend), with its tests and a CI workflow.
+> info **نکته** برنامهٔ نهایی به همراه Testها و یک Workflow برای CI در GitHub با نام [nestjs/example-ecommerce-backend](https://github.com/nestjs/example-ecommerce-backend) قرار دارد.
 
-#### Start from the JWT API
+#### شروع از JWT API
 
-Create the project, and install everything this tutorial uses. These are the JWT tutorial's packages plus `@nestjs/authorization`. `nest new` also installs the [NestJS Observe SDK](/observability/sdk), `@nestjs/observe`, and wires it in; the application's own files keep it:
+پروژه را بسازید و هر آنچه را در این آموزش استفاده می‌شود نصب کنید. این‌ها همان پکیج‌های آموزش JWT به‌علاوهٔ `@nestjs/authorization` هستند. دستور `nest new` همچنین [NestJS Observe SDK](/observability/sdk) یعنی `@nestjs/observe` را نصب و متصل می‌کند؛ فایل‌های خود برنامه آن را حفظ می‌کنند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -39,25 +39,25 @@ $ npm i --save @nestjs/platform-node zod @nestjs/config @nestjs/drizzle drizzle-
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-Then take these files from the [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts), as they are:
+سپس این فایل‌ها را بدون تغییر از [آموزش کامل JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) بردارید:
 
-- `src/config.ts`, `src/main.ts`, `drizzle.config.ts` and `vitest.config.e2e.ts`
-- everything under `src/auth/`, `src/users/` and `src/health/`
+- `src/config.ts`، `src/main.ts`، `drizzle.config.ts` و `vitest.config.e2e.ts`
+- همهٔ فایل‌های زیر `src/auth/`، `src/users/` و `src/health/`
 - `test/refresh-token.store.e2e-spec.ts`
 
-Leave out `src/notes/` and the JWT tutorial's `drizzle/` folder: this application's first migration comes from its own schema, in the next section. Rename the notes to the shop where they're named: the `realm` in `JwtAuth` and the title of the OpenAPI document in `main.ts`. Add the test script to `package.json`:
+پوشهٔ `src/notes/` و پوشهٔ `drizzle/` آموزش JWT را کنار بگذارید: نخستین Migration این برنامه از روی Schema خودش در بخش بعدی ساخته می‌شود. هر جا نام سامانهٔ یادداشت‌ها آمده است، آن را به فروشگاه تغییر دهید: مقدار `realm` در `JwtAuth` و عنوان سند OpenAPI در `main.ts`. Script مربوط به Test را به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Finally, add the database's URL and a `JWT_SECRET` to `.env`, as in the JWT tutorial, with a database of the shop's own:
+در نهایت، یک پایگاه‌دادهٔ اختصاصی برای فروشگاه در نظر بگیرید و مانند آموزش JWT، آدرس آن و یک `JWT_SECRET` را در `.env` قرار دهید:
 
 ```bash
 $ docker run -d --name shop-db -e POSTGRES_PASSWORD=shop -e POSTGRES_DB=shop -p 5432:5432 postgres:17
 ```
 
-Its URL goes in `.env`, next to the signing secret:
+URL آن کنار کلید امضا در `.env` قرار می‌گیرد:
 
 ```bash
 DATABASE_URL=postgres://postgres:shop@localhost:5432/shop
@@ -65,7 +65,7 @@ DATABASE_URL=postgres://postgres:shop@localhost:5432/shop
 JWT_SECRET=
 ```
 
-Customers and staff use the same sign-in, so a user now has a role:
+مشتریان و کارکنان از یک فرایند ورود مشترک استفاده می‌کنند، بنابراین اکنون هر کاربر یک نقش دارد:
 
 ```typescript
 @@filename(src/users/user)
@@ -79,7 +79,7 @@ export interface User {
 }
 ```
 
-`UsersRepository` returns it with the other columns:
+`UsersRepository` آن را همراه با سایر ستون‌ها برمی‌گرداند:
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -87,11 +87,11 @@ export interface User {
 const columns = { id: users.id, email: users.email, role: users.role, createdAt: users.createdAt };
 ```
 
-The role isn't in the access token. `JwtAuth.validate()` loads the user on every request, so promoting a user to staff, or demoting them, takes effect on their next request, not when their token expires.
+این نقش در Access Token قرار ندارد. `JwtAuth.validate()` کاربر را در هر Request بارگذاری می‌کند، بنابراین ارتقای یک کاربر به کارمند یا تنزل نقش او در Request بعدی‌اش اعمال می‌شود، نه هنگام انقضای Token.
 
-#### Design the schema
+#### طراحی Schema
 
-The whole schema, in one file. The users and refresh tokens are the JWT tutorial's, with the role added:
+کل Schema در یک فایل قرار دارد. جدول‌های کاربران و Refresh Tokenها همان جدول‌های آموزش JWT با افزودن ستون نقش هستند:
 
 ```typescript
 @@filename(src/database/schema)
@@ -199,22 +199,22 @@ export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 ```
 
-- **Prices are integers, in cents.** `19.99` can't be stored exactly as a floating-point number, and a total of many of them drifts. `1999` can.
-- **An order item copies the product's name and price.** When staff change a price or rename a product, past orders keep what the customer paid for.
-- **The cart is a table, keyed by user and product.** Setting a line's quantity is one upsert, and the same product can't appear twice.
-- **Products are deactivated, not deleted.** Order items keep referring to them.
-- **`stock` can't go below zero.** The checkout never tries, but if a future change gets it wrong, PostgreSQL refuses the write instead of storing a negative stock.
+- **قیمت‌ها عدد صحیح و برحسب سنت هستند.** عدد `19.99` را نمی‌توان به‌طور دقیق به‌صورت عدد ممیز شناور ذخیره کرد و در جمع تعداد زیادی از این اعداد، خطا روی هم انباشته می‌شود، اما `1999` دقیق ذخیره می‌شود.
+- **در هر قلم سفارش، یک کپی از نام و قیمت محصول ذخیره می‌شود.** وقتی کارکنان قیمت را تغییر دهند یا نام محصولی را عوض کنند، سفارش‌های گذشته همان چیزی را حفظ می‌کنند که مشتری بابتش پرداخت کرده است.
+- **سبد خرید جدولی است که کلید آن ترکیب شناسهٔ کاربر و شناسهٔ محصول است.** تنظیم تعداد هر ردیف، یک Upsert واحد است و یک محصول نمی‌تواند دو بار ظاهر شود.
+- **محصولات به‌جای حذف شدن، غیرفعال می‌شوند.** اقلام سفارش همچنان به آن‌ها ارجاع می‌دهند.
+- **`stock` نمی‌تواند به زیر صفر برود.** فرایند تسویه هرگز چنین تلاشی نمی‌کند، اما اگر تغییری در آینده دچار خطا شود، PostgreSQL به‌جای ذخیرهٔ موجودی منفی، نوشتن را رد می‌کند.
 
-Generate the migration and apply it (see [Migrations](/data/drizzle#migrations)):
+Migration را تولید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=shop
 $ npx drizzle-kit migrate
 ```
 
-#### Let staff manage the catalog
+#### مدیریت کاتالوگ توسط کارکنان
 
-[`@nestjs/authorization`](/security/authorization) expresses permissions as **policies**, classes whose methods answer "may this user do this?". Register its module right after `AuthenticationModule`: both register a global guard, and authorization's needs the user that authentication sets. With the shop's feature modules, the root module is:
+[`@nestjs/authorization`](/security/authorization) دسترسی‌ها را به‌صورت **Policyها** بیان می‌کند؛ کلاس‌هایی که متد‌های آن‌ها به پرسش «آیا این کاربر مجاز به انجام این کار است؟» پاسخ می‌دهند. Module آن را درست پس از `AuthenticationModule` ثبت کنید: هر دو یک Global Guard ثبت می‌کنند و Guard مربوط به Authorization به کاربری نیاز دارد که Authentication آن را مشخص می‌کند. با Feature Moduleهای فروشگاه، Root Module به این شکل است:
 
 ```typescript
 @@filename(src/app.module)
@@ -296,10 +296,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- **`ObserveModule` comes first** in `imports`, as the [SDK's quick start](/observability/sdk#quick-start) does: modules shut down in reverse order, so it stops last, and sends what the others recorded (see [Shutdown](/observability/sdk#shutdown)). `main.ts`, from the JWT tutorial, passes `ObserveInstrument` to Nest.
-- **The key pair is empty until you link the project.** Without one, the SDK sends nothing, and says so at startup. `npx @nestjs/observe link` writes `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` into `.env`, and adds `--env-file .env` to the `start` scripts, so they're in the environment before `AppModule` is imported, when the SDK reads them (see [Linking from the terminal](/observability/sdk#linking-from-the-terminal)).
+- **`ObserveModule` در ابتدای `imports` می‌آید**، همان‌طور که در [شروع سریع SDK](/observability/sdk#quick-start) آمده است: Moduleها به ترتیب معکوس خاموش می‌شوند، بنابراین این Module آخر از همه متوقف می‌شود و آنچه را بقیه ثبت کرده‌اند ارسال می‌کند (بخش [خاموش شدن](/observability/sdk#خاموش-شدن) را ببینید). فایل `main.ts` از آموزش JWT، `ObserveInstrument` را به Nest ارسال می‌کند.
+- **جفت کلید تا زمان متصل کردن پروژه خالی است.** بدون آن، SDK هیچ چیزی ارسال نمی‌کند و هنگام راه‌اندازی همین را اعلام می‌کند. دستور `npx @nestjs/observe link` مقادیر `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را در `.env` می‌نویسد و `--env-file .env` را به Scriptهای `start` اضافه می‌کند تا پیش از Import شدن `AppModule` (زمانی که SDK آن‌ها را می‌خواند) در محیط موجود باشند (بخش [اتصال از طریق Terminal](/observability/sdk#linking-from-the-terminal) را ببینید).
 
-The authorization guard **denies by default**: a route runs only if it declares who may call it, with `@Can()` for a policy check, `@Can.Anyone()` for any caller that authentication let through, or `@Public()`, which counts as `@Can.Anyone()`. A route whose declaration was forgotten is closed, not open, and the module logs every such route at startup. The routes from the JWT tutorial under `/auth` and `/health` are `@Public()` already. `GET /me` is for any signed-in user:
+Guard مربوط به Authorization **به‌صورت پیش‌فرض دسترسی را رد می‌کند**: یک Route تنها زمانی اجرا می‌شود که اعلام کند چه کسی مجاز به فراخوانی آن است؛ با `@Can()` برای بررسی Policy، `@Can.Anyone()` برای هر فراخوانی‌کننده‌ای که از Authentication عبور کرده است، یا `@Public()`، که معادل `@Can.Anyone()` محسوب می‌شود. Routeهایی که اعلام دسترسی آن‌ها فراموش شده باشد بسته هستند، نه باز؛ و Module هنگام راه‌اندازی تمام این Routeها را Log می‌کند. Routeهای آموزش JWT زیر `/auth` و `/health` از پیش `@Public()` هستند. `GET /me` برای هر کاربر واردشده است:
 
 ```typescript
 @@filename(src/users/me.controller)
@@ -318,7 +318,7 @@ export class MeController {
 }
 ```
 
-The catalog's policy has one ability: managing products. The user parameter accepts `null`, a guest, so the guard can call it on any route:
+Policy کاتالوگ یک توانایی دارد: مدیریت محصولات. Parameter مربوط به کاربر مقدار `null` (مهمان) را می‌پذیرد تا Guard بتواند آن را روی هر Route فراخوانی کند:
 
 ```typescript
 @@filename(src/products/product.policy)
@@ -334,7 +334,7 @@ export class ProductPolicy {
 }
 ```
 
-The request schemas. Prices are validated as whole numbers of cents, so `19.99` is a 400 rather than a rounding question:
+Schemaهای Request. قیمت‌ها به‌صورت اعداد صحیح برحسب سنت اعتبارسنجی می‌شوند، بنابراین اگر `19.99` بفرستید، به‌جای اینکه برنامه این عدد را گرد کند، پاسخ 400 می‌گیرید:
 
 ```typescript
 @@filename(src/products/products.schemas)
@@ -360,7 +360,7 @@ export const listProductsQuerySchema = z.object({
 export type ListProductsQuery = z.infer<typeof listProductsQuerySchema>;
 ```
 
-As in the JWT tutorial, the update schema isn't derived from the create schema with `partial()`, which would keep the `description` default and clear the description on every update.
+مانند آموزش JWT، Schema به‌روزرسانی با `partial()` از Schema مربوط به ایجاد ساخته نمی‌شود، زیرا این کار پیش‌فرض `description` را نگه می‌دارد و در هر به‌روزرسانی توضیح را پاک می‌کند.
 
 ```typescript
 @@filename(src/products/products.service)
@@ -412,9 +412,9 @@ function notFound(): never {
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 ```
 
-The search goes through Drizzle's `ilike()`, which sends the pattern as a parameter, so it can't inject SQL. Escaping `%` and `_` keeps a search for `100%` from matching everything.
+جست‌وجو از طریق `ilike()` در Drizzle انجام می‌شود، که الگو را به‌عنوان Parameter ارسال می‌کند، بنابراین امکان تزریق SQL وجود ندارد. Escape کردن `%` و `_` مانع می‌شود جست‌وجو برای `100%` با همه چیز تطبیق یابد.
 
-The read routes are `@Public()`, and the write routes check the policy before the handler runs. A guest gets a 401, which asks them to sign in, and a signed-in customer a 403, which says signing in won't help:
+Routeهای خواندن `@Public()` هستند و Routeهای نوشتن پیش از اجرای Handler، Policy را بررسی می‌کنند. یک مهمان پاسخ 401 می‌گیرد (که از او می‌خواهد وارد شود) و یک مشتری واردشده پاسخ 403 می‌گیرد (که نشان می‌دهد ورود کمکی نمی‌کند):
 
 ```typescript
 @@filename(src/products/products.controller)
@@ -468,7 +468,7 @@ export class ProductsController {
 }
 ```
 
-`@Can()` is type-checked against the policy, so a misspelled ability doesn't compile. Register the policy as a provider of its module; the authorization module finds it there:
+`@Can()` نسبت به Policy از نظر Type بررسی می‌شود، بنابراین اگر نام یک توانایی اشتباه نوشته شود، کد Compile نمی‌شود. Policy را به‌عنوان Provider در Module آن ثبت کنید؛ Authorization Module آن را آنجا پیدا می‌کند:
 
 ```typescript
 @@filename(src/products/products.module)
@@ -484,15 +484,15 @@ import { ProductsService } from './products.service.js';
 export class ProductsModule {}
 ```
 
-Sign-up creates customers. Promote the first staff member in the database (from then on, an admin screen of your own can do it):
+فرایند ثبت‌نام، کاربرانی با نقش مشتری می‌سازد. برای تعیین نخستین کارمند، نقش کاربر مورد نظر را در پایگاه‌داده به کارمند تغییر دهید (از آن پس یک صفحهٔ مدیریتی اختصاصی می‌تواند این کار را انجام دهد):
 
 ```bash
 $ docker exec shop-db psql -U postgres -d shop -c "UPDATE users SET role = 'staff' WHERE email = 'sam@example.com'"
 ```
 
-#### Keep a cart
+#### نگهداری سبد خرید
 
-A cart line is a product and a quantity. Setting a quantity is an upsert on the table's primary key, so a repeated request leaves the same cart:
+هر ردیف سبد خرید، محصول و تعداد آن را مشخص می‌کند. تنظیم تعداد، یک Upsert روی Primary Key جدول است، بنابراین تکرار یک Request همان سبد خرید را بدون تغییر نگه می‌دارد:
 
 ```typescript
 @@filename(src/cart/cart.schemas)
@@ -504,7 +504,7 @@ export const setQuantitySchema = z.object({
 export type SetQuantityDto = z.infer<typeof setQuantitySchema>;
 ```
 
-The service reads the cart at today's prices, and sets a line with that upsert:
+این Service سبد خرید را با قیمت‌های روز می‌خواند و یک ردیف را با همان Upsert تنظیم می‌کند:
 
 ```typescript
 @@filename(src/cart/cart.service)
@@ -575,9 +575,9 @@ export class CartService {
 }
 ```
 
-The cart doesn't reserve stock. Reserving it when a customer adds an item would let abandoned carts hold the whole inventory; the cart shows `available: false` for a line that can't be bought right now, and the checkout is where the stock is actually taken. The cart is priced at today's prices, and the order at the prices of the moment of checkout.
+سبد خرید موجودی را رزرو نمی‌کند. رزرو کردن هنگام افزودن کالا توسط مشتری باعث می‌شد سبدهای رهاشده کل موجودی انبار را مسدود کنند؛ سبد خرید برای ردیفی که در حال حاضر قابل خرید نباشد `available: false` نشان می‌دهد و کسر واقعی موجودی در مرحلهٔ تسویه انجام می‌شود. سبد خرید با قیمت‌های روز و سفارش با قیمت‌های لحظهٔ تسویه محاسبه می‌شود.
 
-Every signed-in user has a cart, so the controller declares `@Can.Anyone()`, and each query is scoped to the user from the token:
+هر کاربر واردشده یک سبد خرید دارد، بنابراین Controller از `@Can.Anyone()` استفاده می‌کند و هر Query به کاربر موجود در Token محدود می‌شود:
 
 ```typescript
 @@filename(src/cart/cart.controller)
@@ -617,7 +617,7 @@ export class CartController {
 }
 ```
 
-The cart module registers the controller and the service:
+Controller و Service در Cart Module ثبت می‌شوند:
 
 ```typescript
 @@filename(src/cart/cart.module)
@@ -632,11 +632,11 @@ import { CartService } from './cart.service.js';
 export class CartModule {}
 ```
 
-#### Check out without overselling
+#### تسویه بدون فروش بیش از موجودی
 
-Checkout is where an e-commerce backend usually goes wrong. The obvious version reads the product, checks that `stock` is high enough, and writes the new stock. Two customers who check out at the same moment both read a stock of 1, both pass the check, and both get an order for the last unit. A test at the end of this tutorial runs ten such customers against PostgreSQL: that version accepted several orders for the single unit in every run.
+تسویه جایی است که یک Backend فروشگاه اینترنتی معمولاً دچار خطا می‌شود. در ساده‌ترین پیاده‌سازی، برنامه اطلاعات محصول را می‌خواند، بررسی می‌کند که `stock` کافی باشد و موجودی جدید را می‌نویسد. دو مشتری که هم‌زمان تسویه کنند هر دو موجودی 1 را می‌خوانند، هر دو از بررسی عبور می‌کنند و هر دو برای آخرین واحد کالا سفارش ثبت می‌کنند. در پایان این آموزش، یک Test همین وضعیت را برای ده مشتری روی PostgreSQL شبیه‌سازی می‌کند: آن نسخه در هر اجرا چند سفارش برای همان یک واحد پذیرفت.
 
-The checkout below takes everything it needs with conditional statements, inside one transaction:
+در پیاده‌سازی زیر، فرایند تسویه هر آنچه را نیاز دارد با دستورهای شرطی درون یک Transaction دریافت می‌کند:
 
 ```typescript
 @@filename(src/orders/orders.service)
@@ -690,16 +690,16 @@ export class OrdersService {
 }
 ```
 
-- **The stock is checked and taken by one `UPDATE`**, whose `WHERE` clause requires enough stock. PostgreSQL locks the row while it updates it, so a second checkout's `UPDATE` waits for the first transaction, then sees the stock it left. When there isn't enough, the statement changes no row and returns nothing, and the checkout throws.
-- **Throwing rolls everything back.** `transaction()` from [Drizzle](/data/drizzle#drizzle-transactions) rolls back when its callback throws, so a checkout that fails on its third product leaves the first two products' stock and the whole cart as they were. Nest turns the `ConflictException` into a 409.
-- **The cart is taken first, with `DELETE ... RETURNING`.** That's what makes a double-clicked checkout safe: the second request's `DELETE` waits for the first transaction's lock on the same rows, and once the first commits, it finds the cart empty and answers 409. One click, one order, with no idempotency key to manage.
-- **Products are locked in the same order by every checkout.** Two carts with the same two products, taken in opposite orders, would each hold one row and wait for the other's, and PostgreSQL would abort one of them as a deadlock. Sorting by product id rules that out. `cancel()`, in the next section, puts the stock back in the same order.
-- **The prices come from the `UPDATE`'s `RETURNING`**, so the order records the price at the moment the stock was taken, not the price the cart showed earlier.
-- **Every query goes through `tx`.** A query on the injected database instead would run on another connection of the pool, outside the transaction.
+- **موجودی با یک `UPDATE` واحد بررسی و کسر می‌شود** که بند `WHERE` آن کافی بودن موجودی را بررسی می‌کند. PostgreSQL هنگام به‌روزرسانی ردیف آن را قفل می‌کند، بنابراین `UPDATE` تسویهٔ دوم منتظر Transaction اول می‌ماند و سپس موجودی باقی‌ماندهٔ آن را می‌بیند. وقتی موجودی کافی نباشد، دستور هیچ ردیفی را تغییر نمی‌دهد و چیزی برنمی‌گرداند، و تسویه خطا پرتاب می‌کند.
+- **پرتاب خطا همه چیز را Rollback می‌کند.** `transaction()` در [Drizzle](/data/drizzle#drizzle) وقتی Callback آن خطا پرتاب کند، Transaction را Rollback می‌کند؛ بنابراین تسویه‌ای که روی محصول سوم شکست بخورد، موجودی دو محصول اول و کل سبد خرید را به حالت قبل برمی‌گرداند. Nest خطای `ConflictException` را به 409 تبدیل می‌کند.
+- **ابتدا `DELETE ... RETURNING` ردیف‌های سبد خرید را حذف و محتوای آن‌ها را برمی‌گرداند.** همین ویژگی فرایند تسویه را در برابر دو بار کلیک کردن ایمن می‌کند: `DELETE` در Request دوم منتظر آزاد شدن Lock روی همان ردیف‌ها از سوی Transaction اول می‌ماند و پس از Commit شدن اولی، سبد خرید را خالی می‌بیند و پاسخ 409 می‌دهد. یک کلیک، یک سفارش، بدون نیاز به مدیریت Idempotency Key.
+- **محصولات در هر تسویه با ترتیب یکسانی قفل می‌شوند.** اگر دو سبد خرید حاوی دو محصول یکسان باشند و دو فرایند تسویه محصولات را به ترتیب معکوس یکدیگر قفل کنند، هر Transaction یک ردیف را قفل می‌کند و منتظر آزاد شدن ردیف دیگر می‌ماند. در این صورت PostgreSQL یکی از آن‌ها را به‌دلیل Deadlock متوقف می‌کند. مرتب‌سازی بر اساس شناسهٔ محصول این احتمال را از بین می‌برد. متد `cancel()` در بخش بعد موجودی را به همان ترتیب برمی‌گرداند.
+- **قیمت‌ها از `RETURNING` دستور `UPDATE` می‌آیند** تا سفارش قیمت لحظهٔ کسر موجودی را ثبت کند، نه قیمتی را که سبد خرید پیش‌تر نمایش داده بود.
+- **هر Query از طریق `tx` اجرا می‌شود.** اگر به‌جای آن، Query روی پایگاه‌دادهٔ تزریق‌شده اجرا شود، از اتصال دیگری در Pool و بیرون از Transaction استفاده می‌کند.
 
-#### Cancel and ship orders
+#### لغو و ارسال سفارش‌ها
 
-An order moves from `placed` to either `cancelled`, by its customer, or `shipped`, by staff. Both are conditional updates on the current status, so when a customer cancels at the moment a staff member ships, exactly one of them wins, and the other gets a 409. Cancelling also puts the stock back, in the same transaction. The rest of `OrdersService`:
+یک سفارش از `placed` یا توسط مشتری به `cancelled` و یا توسط کارکنان به `shipped` منتقل می‌شود. هر دو به‌روزرسانی شرطی روی وضعیت فعلی هستند، بنابراین اگر مشتری دقیقاً در لحظه‌ای که کارمند سفارش را ارسال می‌کند آن را لغو کند، دقیقاً یکی از آن‌ها موفق می‌شود و دیگری 409 می‌گیرد. لغو سفارش همچنین موجودی را در همان Transaction برمی‌گرداند. ادامهٔ `OrdersService`:
 
 ```typescript
 @@filename(src/orders/orders.service)
@@ -778,7 +778,7 @@ An order moves from `placed` to either `cancelled`, by its customer, or `shipped
 }
 ```
 
-Another customer's order is a 404, like an order that doesn't exist. Shipping needs a second policy:
+سفارش مشتری دیگر پاسخ 404 می‌گیرد، مانند سفارشی که وجود ندارد. ارسال سفارش به یک Policy دوم نیاز دارد:
 
 ```typescript
 @@filename(src/orders/order.policy)
@@ -793,7 +793,7 @@ export class OrderPolicy {
 }
 ```
 
-The controller checks that policy on the ship route. The other routes are for any signed-in customer, whose queries are scoped to them:
+Controller آن Policy را روی Route ارسال بررسی می‌کند. سایر Routeها برای هر مشتری واردشده هستند و Queryهای آن‌ها به خود او محدود می‌شوند:
 
 ```typescript
 @@filename(src/orders/orders.controller)
@@ -845,7 +845,7 @@ export class OrdersController {
 }
 ```
 
-`POST /orders` creates an order and answers 201. Cancelling and shipping change an existing one, so they answer 200.
+`POST /orders` یک سفارش ایجاد می‌کند و پاسخ 201 می‌دهد. لغو و ارسال، یک سفارش موجود را تغییر می‌دهند، بنابراین پاسخ 200 برمی‌گردانند.
 
 ```typescript
 @@filename(src/orders/orders.module)
@@ -861,15 +861,15 @@ import { OrdersService } from './orders.service.js';
 export class OrdersModule {}
 ```
 
-#### Try it
+#### امتحان کنید
 
-Start the application:
+برنامه را راه‌اندازی کنید:
 
 ```bash
 $ npm run start:dev
 ```
 
-Sign up a customer and a staff member, and promote the staff member as shown above. Their tokens keep working after the promotion, since the role is read on every request (tokens and response bodies are shortened here and below):
+یک مشتری و یک کارمند ثبت‌نام کنید و کارمند را مطابق بالا ارتقا دهید. Tokenهای آن‌ها پس از ارتقا همچنان کار می‌کنند، زیرا نقش در هر Request خوانده می‌شود (Tokenها و بدنه‌های Response اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -878,7 +878,7 @@ $ ADA="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 $ SAM="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 ```
 
-Only staff add products:
+تنها کارکنان محصول اضافه می‌کنند:
 
 ```bash
 $ curl localhost:3000/products -H "$ADA" --json '{"name":"Mechanical keyboard","price":12900,"stock":5}'
@@ -889,7 +889,7 @@ $ curl localhost:3000/products -H "$SAM" --json '{"name":"Wrist rest","price":19
 {"message":["price: Invalid input: expected int, received number"],"error":"Bad Request","statusCode":400}
 ```
 
-Fill the cart and check out (with a wrist rest added the same way, at 1999 cents):
+سبد خرید را پر و تسویه کنید (همراه با یک تکیه‌گاه مچ دست که به همین روش با قیمت 1999 سنت اضافه شده است):
 
 ```bash
 $ curl -X PUT localhost:3000/cart/items/afffc03b-9142-4761-be96-84e6da07f8d4 -H "$ADA" --json '{"quantity":2}'
@@ -900,7 +900,7 @@ $ curl -X POST localhost:3000/orders -H "$ADA"
 {"message":"Your cart is empty","error":"Conflict","statusCode":409}
 ```
 
-Three keyboards are left. A cart that asks for four can't be checked out, and keeps its line:
+سه کیبورد باقی مانده است. سبد خریدی که چهار عدد بخواهد قابل تسویه نیست و ردیف خود را نگه می‌دارد:
 
 ```bash
 $ curl -X PUT localhost:3000/cart/items/afffc03b-9142-4761-be96-84e6da07f8d4 -H "$ADA" --json '{"quantity":4}'
@@ -910,7 +910,7 @@ $ curl localhost:3000/cart -H "$ADA"
 {"items":[{"productId":"afffc03b-9142-4761-be96-84e6da07f8d4","name":"Mechanical keyboard","unitPrice":12900,"quantity":4,"available":false}],"total":51600}
 ```
 
-Staff raise the price. The order keeps the price it was placed at. Cancelling it puts its stock back, and it can be cancelled only once:
+کارکنان قیمت را افزایش می‌دهند. سفارش همان قیمتی را که هنگام ثبت داشته حفظ می‌کند. لغو آن موجودی‌اش را برمی‌گرداند و تنها یک بار قابل لغو است:
 
 ```bash
 $ curl -X PATCH localhost:3000/products/afffc03b-9142-4761-be96-84e6da07f8d4 -H "$SAM" --json '{"price":14900}'
@@ -922,11 +922,11 @@ $ curl -X POST localhost:3000/orders/02ebc117-957f-4566-a2bb-e343afb01854/cancel
 {"message":"Order is already cancelled","error":"Conflict","statusCode":409}
 ```
 
-A customer can't ship an order (403), staff can't ship a cancelled one (409), and another customer gets a 404 for it.
+یک مشتری نمی‌تواند سفارشی را ارسال کند (403)، کارکنان نمی‌توانند سفارش لغوشده را ارسال کنند (409) و مشتری دیگر برای آن پاسخ 404 می‌گیرد.
 
-#### Test it
+#### Test کردن
 
-The guarantees that matter here are about concurrency, and an in-process database such as PGlite has a single connection, where requests never truly race. So these tests run against a real PostgreSQL server, through a connection pool, with `app.inject()` sending requests that run at the same time. Create a database of their own, since the tests truncate the tables:
+تضمین‌های مهم در اینجا به Concurrency مربوط می‌شوند و یک پایگاه‌دادهٔ درون‌پردازشی مانند PGlite تنها یک اتصال دارد که در آن Requestها هرگز واقعاً رقابت نمی‌کنند. بنابراین این Testها روی یک PostgreSQL Server واقعی از طریق Connection Pool اجرا می‌شوند، درحالی‌که `app.inject()` Requestها را هم‌زمان ارسال می‌کند. یک پایگاه‌دادهٔ اختصاصی برای آن‌ها بسازید، زیرا Testها جدول‌ها را Truncate می‌کنند:
 
 ```typescript
 @@filename(test/checkout.e2e-spec)
@@ -1041,7 +1041,7 @@ describe.skipIf(!url)('Shop API (e2e)', () => {
 });
 ```
 
-Create the test database once, then run the suite:
+پایگاه‌دادهٔ Test را یک بار بسازید و سپس مجموعهٔ Test را اجرا کنید:
 
 ```bash
 $ docker exec shop-db psql -U postgres -c "CREATE DATABASE shop_test"
@@ -1051,24 +1051,24 @@ $ TEST_DATABASE_URL=postgres://postgres:shop@localhost:5432/shop_test npm run te
       Tests  4 passed (4)
 ```
 
-Replace the stock `UPDATE` in `checkout()` with a read, a check in JavaScript and a write, and "sells the last unit exactly once" fails: several of the ten customers get an order.
+`UPDATE` موجودی در `checkout()` را با خواندن، بررسی در JavaScript و نوشتن جایگزین کنید تا ببینید مورد «sells the last unit exactly once» شکست می‌خورد: برای چند نفر از ده مشتری سفارش ثبت می‌شود.
 
-The JWT tutorial's [refresh-token store test](/tutorials/rest-api-jwt-authentication#test-it) applies here unchanged. Both test files truncate tables of the same database, so run them one after the other, with `npm run test:e2e -- --no-file-parallelism`.
+[Test مربوط به Refresh Token Store](/tutorials/rest-api-jwt-authentication#test-it) در آموزش JWT، اینجا بدون تغییر قابل استفاده است. هر دو فایل Test جدول‌های همان پایگاه‌داده را Truncate می‌کنند، بنابراین آن‌ها را یکی پس از دیگری با `npm run test:e2e -- --no-file-parallelism` اجرا کنید.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies. For the shop in particular:
+تمام موارد موجود در [چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT اینجا نیز صدق می‌کند. به‌طور خاص برای فروشگاه:
 
-- **Size the connection pool for checkout.** Each checkout holds a connection for the length of its transaction, and checkouts of a popular product queue on its row lock. Keep transactions short: nothing in `checkout()` waits on anything but the database, and it should stay that way. Call a payment provider before or after the transaction, never inside it.
-- **Take payment with an idempotency key.** A checkout is safe to retry because the cart is gone after the first one. A payment isn't: a retried charge charges twice. The provider's API takes a key; send the order's id. To make your own payment endpoint safe to retry, see [Idempotency keys](/reliability/idempotency).
-- **Never trust a price from the client.** The order's prices come from the `products` table at the moment of checkout. A client that sends a price or a total is ignored by construction here; keep it that way when you add discounts.
-- **Keep deactivating products instead of deleting them.** Order items refer to them.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. Then watch checkout: lock waits on a popular product show up as slow checkouts, not as errors. [NestJS Observe](/observability/overview) records every request with a trace of its spans, SQL statements included, and p95 latency per route, so a checkout that slows down under a sale is visible before customers complain.
-- **Give staff accounts a second factor.** A staff token can rewrite the catalog's prices. See [Add two-factor authentication](/security/authentication#add-two-factor-authentication), and require it on staff routes with `@Authenticate()`.
+- **اندازهٔ Connection Pool را برای تسویه تنظیم کنید.** هر تسویه در طول Transaction خود یک اتصال نگه می‌دارد و تسویه‌های یک محصول پرطرفدار روی Row Lock آن صف می‌کشند. Transactionها را کوتاه نگه دارید: در `checkout()` تنها انتظار برای پاسخ پایگاه‌داده است و بهتر است همین‌طور بماند. سرویس‌دهندهٔ پرداخت را پیش از Transaction یا پس از آن فراخوانی کنید و هرگز این کار را درون Transaction انجام ندهید.
+- **پرداخت را با یک Idempotency Key انجام دهید.** تکرار یک تسویه ایمن است زیرا سبد خرید پس از بار اول خالی شده است. اما تکرار درخواست پرداخت باعث می‌شود مبلغ دو بار از حساب مشتری کسر شود. API سرویس‌دهنده یک کلید می‌پذیرد؛ شناسهٔ سفارش را ارسال کنید. برای ایمن کردن Endpoint پرداخت خودتان در برابر تلاش مجدد، بخش [Idempotency Keyها](/reliability/idempotency) را ببینید.
+- **هرگز به قیمتی که از Client می‌آید اعتماد نکنید.** قیمت‌های سفارش در لحظهٔ تسویه از جدول `products` می‌آیند. این پیاده‌سازی طوری طراحی شده است که اگر Client قیمت یا جمع کل را بفرستد، آن را نادیده بگیرد؛ هنگام افزودن تخفیف‌ها نیز همین رویکرد را حفظ کنید.
+- **همچنان به‌جای حذف محصولات، آن‌ها را غیرفعال کنید.** اقلام سفارش به آن‌ها ارجاع می‌دهند.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. سپس تسویه را زیر نظر بگیرید: انتظارهای Lock روی یک محصول پرطرفدار به‌صورت تسویه‌های کند دیده می‌شوند نه خطا. [NestJS Observe](/observability/overview) هر Request را با Trace مربوط به Spanهای آن (از جمله دستورهای SQL) و p95 Latency به‌ازای هر Route ثبت می‌کند، بنابراین کند شدن تسویه در زمان فروش ویژه پیش از شکایت مشتریان قابل مشاهده است.
+- **برای حساب‌های کارکنان Two-Factor Authentication فعال کنید.** Token یک کارمند می‌تواند قیمت‌های کاتالوگ را بازنویسی کند. بخش [افزودن Two-Factor Authentication](/security/authentication#افزودن-two-factor-authentication) را ببینید و آن را با `@Authenticate()` روی Routeهای کارکنان الزامی کنید.
 
-#### What's next
+#### گام‌های بعدی
 
-- Take payments, and mark orders paid from the provider's webhook: [Accept payments with webhooks](/tutorials/payments-webhooks).
-- Send order confirmations, outside the request: [Mail](/application/mail) and [Queues](/application/queues). To send an event only once the order's transaction has committed, use the [transactional outbox](/reliability/outbox).
-- Let customers see per-order permissions, or give staff finer roles: [Authorization](/security/authorization).
-- See slow checkouts and lock waits in production, request by request: [Observability](/observability/overview).
+- دریافت پرداخت‌ها و علامت‌گذاری سفارش‌ها به‌عنوان پرداخت‌شده از طریق Webhook سرویس‌دهنده: [پذیرش پرداخت‌ها با Webhookها](/tutorials/payments-webhooks).
+- ارسال تأییدیهٔ سفارش‌ها بیرون از Request: [ایمیل](/application/mail) و [Queueها](/application/queues). برای ارسال یک رویداد تنها پس از Commit شدن Transaction سفارش، از [Transactional Outbox](/reliability/outbox) استفاده کنید.
+- امکان مشاهدهٔ دسترسی‌های هر سفارش توسط مشتریان یا دادن نقش‌های دقیق‌تر به کارکنان: [Authorization](/security/authorization).
+- مشاهدهٔ تسویه‌های کند و انتظارهای Lock در Production، Request به Request: [Observability](/observability/overview).

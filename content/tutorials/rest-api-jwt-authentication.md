@@ -1,38 +1,38 @@
-### Build a REST API with JWT authentication in Node.js
+### ساخت REST API با Authentication مبتنی بر JWT در Node.js
 
-Build a production-ready REST API with JWT authentication in Node.js and TypeScript with NestJS and PostgreSQL, from one file to a deployable app.
+یک REST API آمادهٔ Production با Authentication مبتنی بر JWT در Node.js و TypeScript با NestJS و PostgreSQL بسازید؛ از یک فایل تا برنامه‌ای قابل Deploy.
 
-The API stores personal notes. Users sign up with an email and a password, get a short-lived JWT access token and a rotating refresh token, and read and write only their own notes. Each building block has its own chapter in this documentation; this tutorial puts them together in the order a real project needs them, and links to the chapter whenever you want the details.
+این API یادداشت‌های شخصی را ذخیره می‌کند. کاربران با ایمیل و رمز عبور ثبت‌نام می‌کنند، یک JWT Access Token کوتاه‌عمر و یک Refresh Token چرخشی دریافت می‌کنند و تنها یادداشت‌های خودشان را می‌خوانند و می‌نویسند. هر جزء سازنده فصل اختصاصی خود را در این مستندات دارد؛ این آموزش آن‌ها را به ترتیبی کنار هم می‌گذارد که یک پروژهٔ واقعی به آن‌ها نیاز دارد و هر جا به جزئیات نیاز داشتید به فصل مربوط لینک می‌دهد.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Validate every request body, query string and route parameter with [Zod](https://zod.dev/) schemas, which also type the handlers.
-- Sign users in with [`@nestjs/authentication`](/security/authentication): passwords hashed with scrypt, HS256 access tokens, and refresh tokens that rotate on every use and revoke their whole family when one is reused.
-- Keep users, notes and refresh tokens in PostgreSQL, through [Drizzle](/data/drizzle).
-- Refuse to start when its configuration is missing or malformed.
-- Limit how fast anyone can guess passwords.
-- Send security headers with every response, and accept browser requests only from the origins you list.
-- Describe itself in an OpenAPI document, with Swagger UI.
-- Answer liveness and readiness checks, and shut down cleanly on `SIGTERM`.
-- Write its logs as JSON in production, with passwords and tokens masked.
-- Run end-to-end tests without a database server.
+- هر بدنهٔ Request، Query String و Route Parameter را با Schemaهای [Zod](https://zod.dev/) اعتبارسنجی می‌کند که در عین حال Type مربوط به Handlerها را نیز تعیین می‌کنند.
+- ورود کاربران را با [`@nestjs/authentication`](/security/authentication) انجام می‌دهد: رمزهای عبور Hash شده با scrypt، Access Tokenهای HS256 و Refresh Tokenهایی که در هر بار استفاده Rotate می‌شوند و در صورت استفادهٔ مجدد، کل خانوادهٔ خود را لغو می‌کنند.
+- کاربران، یادداشت‌ها و Refresh Tokenها را از طریق [Drizzle](/data/drizzle) در PostgreSQL نگه می‌دارد.
+- وقتی پیکربندی آن ناقص یا دارای قالب نادرست باشد از راه‌اندازی خودداری می‌کند.
+- سرعت حدس زدن رمزهای عبور را محدود می‌کند.
+- با هر Response، Headerهای امنیتی ارسال می‌کند و Requestهای مرورگر را تنها از Originهای فهرست‌شده می‌پذیرد.
+- خود را در یک سند OpenAPI همراه با Swagger UI توصیف می‌کند.
+- به بررسی‌های Liveness و Readiness پاسخ می‌دهد و با دریافت `SIGTERM` به‌درستی متوقف می‌شود.
+- Logهای خود را در محیط Production به‌صورت JSON و با پوشاندن رمزهای عبور و Tokenها می‌نویسد.
+- End-to-End Testها را بدون نیاز به Server پایگاه‌داده اجرا می‌کند.
 
-These are the endpoints, and the section that adds each one:
+در ادامه، Endpointها و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `GET /notes`, `GET /notes/:id`, `POST /notes`, `PATCH /notes/:id`, `DELETE /notes/:id` | [Start with one file](/tutorials/rest-api-jwt-authentication#start-with-one-file) |
-| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me` | [Sign users in with JWTs](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) |
-| `GET /docs` | [Describe the API with OpenAPI](/tutorials/rest-api-jwt-authentication#describe-the-api-with-openapi) |
-| `GET /health/live`, `GET /health/ready` | [Add health checks](/tutorials/rest-api-jwt-authentication#add-health-checks) |
+| `GET /notes`, `GET /notes/:id`, `POST /notes`, `PATCH /notes/:id`, `DELETE /notes/:id` | [شروع با یک فایل](/tutorials/rest-api-jwt-authentication#شروع-با-یک-فایل) |
+| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me` | [ورود کاربران با JWTها](/tutorials/rest-api-jwt-authentication#ورود-کاربران-با-jwtها) |
+| `GET /docs` | [توصیف API با OpenAPI](/tutorials/rest-api-jwt-authentication#توصیف-api-با-openapi) |
+| `GET /health/live`, `GET /health/ready` | [افزودن Health Checkها](/tutorials/rest-api-jwt-authentication#افزودن-health-checkها) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-rest-api-jwt-authentication](https://github.com/nestjs/example-rest-api-jwt-authentication), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-rest-api-jwt-authentication](https://github.com/nestjs/example-rest-api-jwt-authentication) قرار دارد.
 
-You need Node.js 22 or later, and a PostgreSQL server for the second section onwards.
+به Node.js نسخهٔ 22 یا بالاتر و از بخش دوم به بعد به یک PostgreSQL Server نیاز دارید.
 
-#### Start with one file
+#### شروع با یک فایل
 
-Create the project with the [Nest CLI](/cli/overview). `--minimal` generates an application whose code is a single file, `src/main.ts` (see [One-file projects](/cli/usages#one-file-projects)). It also installs the [NestJS Observe SDK](/observability/sdk), `@nestjs/observe`, and wires it into that file; the application's own files keep it:
+پروژه را با [Nest CLI](/cli/overview) ایجاد کنید. گزینهٔ `--minimal` برنامه‌ای تولید می‌کند که کل کد آن یک فایل یعنی `src/main.ts` است (بخش [پروژه‌های تک‌فایلی](/cli/usages#one-file-projects) را ببینید). همچنین [NestJS Observe SDK](/observability/sdk) یعنی `@nestjs/observe` را نصب و به آن فایل متصل می‌کند؛ در فایل‌های خود برنامه هم این تنظیمات را حفظ می‌کنیم:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -40,14 +40,14 @@ $ nest new notes-api --minimal
 $ cd notes-api
 ```
 
-Install the [Node adapter](/http/performance#node-adapter), which runs Nest directly on `node:http` and is the fastest of the three, and Zod. The Express adapter that the CLI installed is no longer needed:
+[Node Adapter](/http/performance#node-adapter) و Zod را نصب کنید؛ Node Adapter، Nest را مستقیماً روی `node:http` اجرا می‌کند و سریع‌ترین در میان هر سه Adapter است. دیگر به Express Adapter نصب‌شده توسط CLI نیازی نیست:
 
 ```bash
 $ npm i --save @nestjs/platform-node zod
 $ npm uninstall @nestjs/platform-express @types/express
 ```
 
-Replace `src/main.ts` with the first version of the API. It keeps notes in memory for now:
+فایل `src/main.ts` را با نخستین نسخهٔ API جایگزین کنید. این نسخه فعلاً یادداشت‌ها را در حافظه نگه می‌دارد:
 
 ```typescript
 @@filename(src/main)
@@ -179,18 +179,18 @@ app.useGlobalPipes(new StandardSchemaValidationPipe());
 await app.listen(process.env.PORT ?? 3000);
 ```
 
-- There's no module class: `NestFactory.create()` takes the root module's metadata directly (see [Root module from metadata](/modules#root-module-from-metadata)). The class comes back in the next section, when the application has modules of its own to import. With an adapter, the application options, `instrument` among them, are the third argument.
-- `StandardSchemaValidationPipe` validates every parameter that declares a `schema`, with Zod or any other [Standard Schema](https://standardschema.dev/) library, and passes the schema's output to the handler, so `body` defaults to an empty string and `title` arrives trimmed. Each schema's inferred type is the parameter's type, so there are no DTO classes to keep in sync. See [Schema-based validation](/application/validation#schema-based-validation).
-- `updateNoteSchema` is built from the same field schemas, not with `createNoteSchema.partial()`. Zod still applies a default inside `partial()`, so a `PATCH` that only renames a note would reset its body to the empty string.
-- Optional fields aren't nullable. A `PATCH` with a `null` title gets a 400, rather than reaching the database's `NOT NULL` constraint as a 500.
+- برای Module کلاسی تعریف نشده است: `NestFactory.create()` فرادادهٔ Root Module را مستقیماً می‌گیرد (بخش [ساخت Root Module از فراداده](/modules#root-module-from-metadata) را ببینید). در بخش بعدی، وقتی لازم است برنامه Moduleهای خودش را Import کند، دوباره این کلاس را تعریف می‌کنیم. هنگام استفاده از Adapter، گزینه‌های برنامه، از جمله `instrument`، آرگومان سوم هستند.
+- `StandardSchemaValidationPipe` هر Parameter دارای `schema` را با Zod یا سایر کتابخانه‌های [Standard Schema](https://standardschema.dev/) اعتبارسنجی می‌کند و خروجی Schema را به Handler تحویل می‌دهد، بنابراین `body` به‌طور پیش‌فرض رشتهٔ خالی و `title` بدون فاصلهٔ اضافی به Handler می‌رسد. Type استنتاج‌شدهٔ هر Schema همان Type مربوط به Parameter است، بنابراین نیازی به هماهنگ نگه داشتن کلاس‌های DTO نیست. بخش [اعتبارسنجی مبتنی بر Schema](/application/validation#اعتبارسنجی-مبتنی-بر-schema) را ببینید.
+- `updateNoteSchema` از همان Schemaهای Field ساخته شده است، نه با `createNoteSchema.partial()`. Zod همچنان مقدار پیش‌فرض را درون `partial()` اعمال می‌کند، بنابراین اگر از این روش استفاده می‌کردیم، یک `PATCH` که فقط عنوان یادداشت را تغییر می‌دهد، بدنهٔ آن را هم به رشتهٔ خالی بازمی‌گرداند.
+- Fieldهای اختیاری Nullable نیستند. یک `PATCH` با عنوان `null` به‌جای برخورد با قید `NOT NULL` پایگاه‌داده و دریافت 500، پاسخ 400 می‌گیرد.
 
-Start the application, and try it from another terminal (`--json`, curl 7.82 or later, sends a `POST` with a JSON body):
+برنامه را اجرا کنید و از Terminal دیگری آن را امتحان کنید (`--json` در curl نسخهٔ 7.82 و بالاتر یک `POST` با بدنهٔ JSON ارسال می‌کند):
 
 ```bash
 $ npm run start:dev
 ```
 
-Create a note, then try a few requests that fail validation:
+یک یادداشت ایجاد کنید، سپس چند Request را امتحان کنید که در اعتبارسنجی رد می‌شوند:
 
 ```bash
 $ curl localhost:3000/notes --json '{"title":"Buy milk"}'
@@ -203,28 +203,28 @@ $ curl localhost:3000/notes/not-a-uuid
 {"message":["Invalid UUID"],"error":"Bad Request","statusCode":400}
 ```
 
-#### Store notes in PostgreSQL
+#### ذخیرهٔ یادداشت‌ها در PostgreSQL
 
-The notes are lost on every restart. Move them to PostgreSQL, through [`@nestjs/drizzle`](/data/drizzle), and read the database's URL from the environment with [`@nestjs/config`](/application/configuration):
+یادداشت‌ها در هر راه‌اندازی مجدد از بین می‌روند. آن‌ها را از طریق [`@nestjs/drizzle`](/data/drizzle) به PostgreSQL منتقل کنید و URL پایگاه‌داده را با [`@nestjs/config`](/application/configuration) از محیط بخوانید:
 
 ```bash
 $ npm i --save @nestjs/config @nestjs/drizzle drizzle-orm@rc pg
 $ npm i --save-dev drizzle-kit@rc @types/pg
 ```
 
-For a local database, a container is enough:
+برای پایگاه‌دادهٔ محلی، یک Container کافی است:
 
 ```bash
 $ docker run -d --name notes-db -e POSTGRES_PASSWORD=notes -e POSTGRES_DB=notes -p 5432:5432 postgres:17
 ```
 
-Add its URL to a `.env` file in the project's root directory. `ConfigModule` loads the file at startup, and `drizzle-kit` reads it too:
+URL آن را به یک فایل `.env` در پوشهٔ ریشهٔ پروژه اضافه کنید. `ConfigModule` هنگام راه‌اندازی فایل را بارگذاری می‌کند و `drizzle-kit` نیز آن را می‌خواند:
 
 ```bash
 DATABASE_URL=postgres://postgres:notes@localhost:5432/notes
 ```
 
-The file is getting long, so this is a good moment to give it some structure. Each part moves to a file of its own under `src/`, and the root module becomes a class again, because it now imports other modules:
+این فایل در حال طولانی شدن است، بنابراین زمان مناسبی برای ساختاردهی به آن است. هر بخش به یک فایل اختصاصی زیر `src/` منتقل می‌شود و Root Module دوباره به یک کلاس تبدیل می‌شود، زیرا اکنون Moduleهای دیگر را Import می‌کند:
 
 <div class="file-tree">
   <div class="item">src</div>
@@ -246,7 +246,7 @@ The file is getting long, so this is a good moment to give it some structure. Ea
   </div>
 </div>
 
-The configuration is a Zod schema too. `ConfigModule` validates the environment against it at startup, and serves the values the schema returns, so `PORT` is a number:
+پیکربندی نیز یک Zod Schema است. `ConfigModule` هنگام راه‌اندازی، محیط را بر اساس آن اعتبارسنجی می‌کند و مقادیر برگردانده‌شده از Schema را ارائه می‌دهد، بنابراین `PORT` یک عدد است:
 
 ```typescript
 @@filename(src/config)
@@ -261,7 +261,7 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-The table, in Drizzle's schema language:
+جدول به زبان Schema در Drizzle:
 
 ```typescript
 @@filename(src/database/schema)
@@ -280,7 +280,7 @@ export const notes = pgTable('notes', {
 export type Note = typeof notes.$inferSelect;
 ```
 
-The schemas move to their own file. The list now takes a page size and an offset, with a cap, so no request reads the whole table:
+Schemaها به فایل اختصاصی خود منتقل می‌شوند. اکنون هنگام دریافت فهرست، اندازهٔ صفحه و Offset را مشخص می‌کنید. برای اندازهٔ صفحه سقفی تعیین شده است تا نتوان با یک Request کل جدول را خواند:
 
 ```typescript
 @@filename(src/notes/notes.schemas)
@@ -304,7 +304,7 @@ export const listNotesQuerySchema = z.object({
 export type ListNotesQuery = z.infer<typeof listNotesQuerySchema>;
 ```
 
-The service queries the database, which `@InjectDrizzle()` injects:
+Service روی پایگاه‌داده‌ای که `@InjectDrizzle()` تزریق می‌کند Query می‌زند:
 
 ```typescript
 @@filename(src/notes/notes.service)
@@ -361,7 +361,7 @@ function notFound(): never {
 }
 ```
 
-`update()` and `remove()` find out whether the note exists from what the statement changed. A service that reads the row first and then saves it has a gap between the two, where another request can delete the note; the save would then write it back.
+متد‌های `update()` و `remove()` از روی نتیجهٔ اجرای دستور تشخیص می‌دهند که یادداشت وجود دارد یا خیر. اگر Service ابتدا ردیف را بخواند و سپس ذخیره کند، میان این دو مرحله شکافی وجود دارد که در آن Request دیگری می‌تواند یادداشت را حذف کند و سپس عملیات ذخیره دوباره آن را در پایگاه‌داده می‌نویسد.
 
 ```typescript
 @@filename(src/notes/notes.controller)
@@ -411,7 +411,7 @@ export class NotesController {
 }
 ```
 
-The notes module registers the controller and the service:
+Notes Module وظیفهٔ ثبت Controller و Service را دارد:
 
 ```typescript
 @@filename(src/notes/notes.module)
@@ -426,7 +426,7 @@ import { NotesService } from './notes.service.js';
 export class NotesModule {}
 ```
 
-The root module registers the configuration, the database and the validation pipe. `DrizzleModule.forRootAsync()` reads the URL from `ConfigService`, opens a `pg` pool, and closes it when the application shuts down:
+Root Module پیکربندی، پایگاه‌داده و Validation Pipe را ثبت می‌کند. `DrizzleModule.forRootAsync()`، URL را از `ConfigService` می‌خواند، یک Pool از `pg` باز می‌کند و هنگام توقف برنامه آن را می‌بندد:
 
 ```typescript
 @@filename(src/app.module)
@@ -465,10 +465,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- **`ObserveModule` comes first** in `imports`, as the [SDK's quick start](/observability/sdk#quick-start) does: modules shut down in reverse order, so it stops last, and sends what the others recorded (see [Shutdown](/observability/sdk#shutdown)). `createObserveModule()` returns it with `ObserveInstrument`, which `main.ts` passes to Nest.
-- **The key pair is empty until you link the project.** Without one, the SDK sends nothing, and says so at startup. `npx @nestjs/observe link` writes `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` into `.env`, and adds `--env-file .env` to the `start` scripts, so they're in the environment before `AppModule` is imported, when the SDK reads them: `ConfigModule` loads the file too late for that (see [Linking from the terminal](/observability/sdk#linking-from-the-terminal)). An empty value falls back to the environment, as the placeholders `nest new` writes do (see [Reading the key pair from the environment](/observability/sdk#reading-the-key-pair-from-the-environment)).
+- در `imports`، **`ObserveModule` اول می‌آید**، همانند [شروع سریع SDK](/observability/sdk#quick-start): Moduleها به ترتیب معکوس متوقف می‌شوند، بنابراین آخرین موردی است که متوقف می‌شود و آنچه را بقیه ثبت کرده‌اند ارسال می‌کند (بخش [توقف](/observability/sdk#shutdown) را ببینید). `createObserveModule()` آن را همراه با `ObserveInstrument` برمی‌گرداند که `main.ts` به Nest ارسال می‌کند.
+- **تا زمانی که پروژه را متصل نکنید، جفت کلید خالی است.** بدون آن، SDK چیزی ارسال نمی‌کند و هنگام راه‌اندازی این موضوع را اعلام می‌کند. دستور `npx @nestjs/observe link` مقادیر `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را در `.env` می‌نویسد و `--env-file .env` را به Scriptهای `start` اضافه می‌کند تا پیش از Import شدن `AppModule` و زمانی که SDK آن‌ها را می‌خواند در محیط موجود باشند: `ConfigModule` فایل را دیرتر از این زمان بارگذاری می‌کند (بخش [اتصال از Terminal](/observability/sdk#اتصال-از-terminal) را ببینید). با مقدار خالی نیز، همانند Placeholderهایی که `nest new` می‌نویسد، مقدار از محیط خوانده می‌شود (بخش [خواندن جفت کلید از محیط](/observability/sdk#خواندن-جفت-کلید-از-محیط) را ببینید).
 
-The pipe moved from `main.ts` to an `APP_PIPE` provider. It still applies to every route, and it's now part of `AppModule`, so the end-to-end tests at the end of this tutorial get it too, without repeating the `main.ts` setup. `main.ts` imports `ObserveInstrument` from the root module, and passes it in the application options:
+Pipe از `main.ts` به یک Provider از نوع `APP_PIPE` منتقل شد. همچنان روی همهٔ Routeها اعمال می‌شود و اکنون بخشی از `AppModule` است، بنابراین End-to-End Testهای پایان این آموزش نیز بدون تکرار تنظیمات `main.ts` آن را دریافت می‌کنند. `main.ts`، `ObserveInstrument` را از Root Module Import می‌کند و آن را در گزینه‌های برنامه ارسال می‌کند:
 
 ```typescript
 @@filename(src/main)
@@ -487,9 +487,9 @@ const config = app.get<ConfigService<Env, true>>(ConfigService);
 await app.listen(config.get('PORT', { infer: true }));
 ```
 
-`enableShutdownHooks()` makes the application close on `SIGTERM`, which is what a container platform sends on every deploy: the HTTP server stops accepting connections and the pool is closed. Without it, the process just ends.
+`enableShutdownHooks()` باعث می‌شود برنامه با دریافت `SIGTERM`، که یک پلتفرم Container در هر Deploy ارسال می‌کند، بسته شود: HTTP Server پذیرش اتصال‌های جدید را متوقف می‌کند و Pool بسته می‌شود. بدون آن، فرایند صرفاً خاتمه می‌یابد.
 
-Add a `drizzle.config.ts` to the project's root directory:
+یک فایل `drizzle.config.ts` به پوشهٔ ریشهٔ پروژه اضافه کنید:
 
 ```typescript
 @@filename(drizzle.config)
@@ -505,36 +505,36 @@ export default defineConfig({
 });
 ```
 
-Generate the first migration from the schema, and apply it (see [Migrations](/data/drizzle#migrations)):
+نخستین Migration را از روی Schema بسازید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=notes
 $ npx drizzle-kit migrate
 ```
 
-Restart the application. Notes now survive a restart, and a configuration error stops the application before it serves a request:
+برنامه را دوباره راه‌اندازی کنید. یادداشت‌ها اکنون پس از راه‌اندازی مجدد باقی می‌مانند و در صورت وجود خطا در پیکربندی، برنامه پیش از پاسخ‌گویی به اولین Request متوقف می‌شود:
 
 ```bash
 $ DATABASE_URL=not-a-url npm run start
 ERROR [ExceptionHandler] Error: Config validation error: DATABASE_URL: Invalid URL
 ```
 
-#### Sign users in with JWTs
+#### ورود کاربران با JWTها
 
-Anyone can read and change every note. Next, users sign up, sign in for tokens, and see only their own notes. [`@nestjs/authentication`](/security/authentication) does the security-sensitive parts: hashing passwords, signing and verifying tokens, and rotating refresh tokens. It also registers a global guard, so every route requires a signed-in user unless you mark it public:
+هر کسی می‌تواند همهٔ یادداشت‌ها را بخواند و تغییر دهد. در گام بعد، کاربران ثبت‌نام می‌کنند، برای دریافت Token وارد می‌شوند و تنها یادداشت‌های خودشان را می‌بینند. [`@nestjs/authentication`](/security/authentication) بخش‌های حساس امنیتی را انجام می‌دهد: Hash کردن رمزهای عبور، امضا و اعتبارسنجی Tokenها و Rotate کردن Refresh Tokenها. همچنین یک Global Guard ثبت می‌کند، بنابراین هر Route به یک کاربر واردشده نیاز دارد مگر اینکه آن را عمومی علامت‌گذاری کنید:
 
 ```bash
 $ npm i --save @nestjs/authentication
 ```
 
-Add a signing secret to `.env`. It must be at least 32 bytes:
+یک Signing Secret به `.env` اضافه کنید. باید دست‌کم 32 بایت باشد:
 
 ```bash
 # Generate with: openssl rand -base64 32
 JWT_SECRET=
 ```
 
-The configuration schema requires it:
+Schema پیکربندی وجود آن را الزامی می‌کند:
 
 ```typescript
 @@filename(src/config)
@@ -551,7 +551,7 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-Three tables join the schema: the users, a `refresh_tokens` table for the package's refresh tokens, and an owner on every note:
+سه جدول را در Schema تعریف می‌کنیم: جدول کاربران، جدول `refresh_tokens` برای Refresh Tokenهای این پکیج و جدول یادداشت‌ها که اکنون برای هر یادداشت یک مالک دارد:
 
 ```typescript
 @@filename(src/database/schema)
@@ -606,7 +606,7 @@ export const refreshTokens = pgTable(
 export type Note = typeof notes.$inferSelect;
 ```
 
-Generate the migration and apply it. `owner_id` is required, and the notes you created in the previous section have no owner, so empty the table first (in development):
+Migration را بسازید و اعمال کنید. ستون `owner_id` الزامی است و یادداشت‌هایی که در بخش قبلی ساختید مالکی ندارند، بنابراین ابتدا جدول را خالی کنید (در محیط توسعه):
 
 ```bash
 $ docker exec notes-db psql -U postgres -d notes -c "TRUNCATE notes"
@@ -614,9 +614,9 @@ $ npx drizzle-kit generate --name=users
 $ npx drizzle-kit migrate
 ```
 
-##### Users
+##### کاربران
 
-The package never reads your users table. It asks your code for a user, and your code decides what a user is:
+این پکیج هرگز جدول کاربران شما را نمی‌خواند. برای دریافت اطلاعات کاربر به کد شما رجوع می‌کند و تعریف کاربر هم بر عهدهٔ کد شماست:
 
 ```typescript
 @@filename(src/users/user)
@@ -627,7 +627,7 @@ export interface User {
 }
 ```
 
-The repository is the only code that sees password hashes. Everything it returns is a `User` without one, so a user can be returned from a route or logged without leaking the hash:
+Repository تنها کدی است که Hashهای رمز عبور را می‌بیند. هر آنچه برمی‌گرداند یک `User` بدون Hash است، بنابراین یک کاربر می‌تواند از یک Route برگردانده شود یا Log شود بدون اینکه Hash نشت کند:
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -679,7 +679,7 @@ export class UsersRepository {
 const normalize = (email: string) => email.trim().normalize('NFC').toLowerCase();
 ```
 
-`GET /me` returns the signed-in user. `@CurrentUser()` injects the user that the authentication guard loaded for the request:
+مسیر `GET /me` کاربر واردشده را برمی‌گرداند. `@CurrentUser()` کاربری را تزریق می‌کند که Authentication Guard برای Request بارگذاری کرده است:
 
 ```typescript
 @@filename(src/users/me.controller)
@@ -696,7 +696,7 @@ export class MeController {
 }
 ```
 
-The users module registers the controller and the repository, and exports the repository for the authentication code:
+Users Module وظیفهٔ ثبت Controller و Repository را دارد و Repository را برای کد Authentication Export می‌کند:
 
 ```typescript
 @@filename(src/users/users.module)
@@ -712,7 +712,7 @@ import { UsersRepository } from './users.repository.js';
 export class UsersModule {}
 ```
 
-Tell the package your user type once, and `@CurrentUser('id')` accepts only keys of `User`:
+یک بار User Type خود را به پکیج معرفی کنید تا `@CurrentUser('id')` تنها کلیدهای `User` را بپذیرد:
 
 ```typescript
 @@filename(src/auth/auth-types)
@@ -725,9 +725,9 @@ declare module '@nestjs/authentication' {
 }
 ```
 
-##### Passwords and tokens
+##### رمزهای عبور و Tokenها
 
-`PasswordHasher` hashes passwords with scrypt from `node:crypto`, at the parameters OWASP recommends, on the libuv thread pool. A service wraps the two things the controller needs:
+`PasswordHasher` رمزهای عبور را با scrypt از `node:crypto` با Parameterهای پیشنهادی OWASP و روی Thread Pool متعلق به libuv Hash می‌کند. یک Service دو کاری را که Controller نیاز دارد Wrap می‌کند:
 
 ```typescript
 @@filename(src/auth/credentials.service)
@@ -768,9 +768,9 @@ export class CredentialsService {
 }
 ```
 
-`verify()` always calls `passwordHasher.verify()`, even when there's no such user. Returning early for an unknown email would answer it in a few milliseconds, against a few hundred for a wrong password, and anyone could tell from the response time which emails have accounts.
+`verify()` همیشه `passwordHasher.verify()` را فراخوانی می‌کند، حتی وقتی چنین کاربری وجود نداشته باشد. اگر برای ایمیل ناشناس بلافاصله از متد خارج می‌شدیم، پاسخ ظرف چند میلی‌ثانیه آماده می‌شد، در حالی که بررسی رمز عبور اشتباه چند صد میلی‌ثانیه طول می‌کشد. در این صورت هر کسی می‌توانست از روی زمان پاسخ تشخیص دهد کدام ایمیل‌ها حساب کاربری دارند.
 
-A **credential provider** turns a request into a user. `JwtBearerProvider` reads the `Authorization` header, checks the token's signature, `exp`, `iss` and `aud`, and passes the verified claims to your `validate()`, which loads the user:
+یک **Credential Provider** یک Request را به یک کاربر تبدیل می‌کند. `JwtBearerProvider`، Header `Authorization` را می‌خواند، امضا، `exp`، `iss` و `aud` مربوط به Token را بررسی می‌کند و Claimهای اعتبارسنجی‌شده را به `validate()` شما می‌دهد تا کاربر را بارگذاری کند:
 
 ```typescript
 @@filename(src/auth/jwt-auth.provider)
@@ -798,7 +798,7 @@ export class JwtAuth extends JwtBearerProvider<User> {
 }
 ```
 
-The request bodies of the sign-in routes:
+بدنه‌های Request مربوط به Routeهای ورود:
 
 ```typescript
 @@filename(src/auth/auth.schemas)
@@ -823,7 +823,7 @@ export const refreshTokenSchema = z.object({
 export type RefreshTokenDto = z.infer<typeof refreshTokenSchema>;
 ```
 
-The controller issues tokens with `TokenService`:
+Controller، Tokenها را با `TokenService` صادر می‌کند:
 
 ```typescript
 @@filename(src/auth/auth.controller)
@@ -879,13 +879,13 @@ export class AuthController {
 }
 ```
 
-- `@Public()` on the class skips authentication for these four routes. Every other route of the application requires a valid access token.
-- `POST` routes answer `201 Created` by default. Issuing tokens for an existing account creates nothing, so `token` and `refresh` set `@HttpCode(200)`.
-- `issue()` returns an access token, signed with the `accessToken` options of the next step, a refresh token, and `expiresIn`, the access token's lifetime in seconds. `refresh()` spends a refresh token and returns its successor with a new access token. If a spent refresh token comes back, two parties hold it, a thief and the client, so the package revokes the whole family and both have to sign in again. See [Issue tokens to the mobile app](/security/authentication#issue-tokens-to-the-mobile-app).
+- قرار دادن `@Public()` روی کلاس، Authentication را برای این چهار Route کنار می‌گذارد. هر Route دیگری در برنامه به یک Access Token معتبر نیاز دارد.
+- Routeهای `POST` به‌طور پیش‌فرض `201 Created` پاسخ می‌دهند. صدور Token برای یک حساب موجود چیزی ایجاد نمی‌کند، بنابراین `token` و `refresh` مقدار `@HttpCode(200)` را تنظیم می‌کنند.
+- `issue()` یک Access Token امضاشده با گزینه‌های `accessToken` در گام بعدی، یک Refresh Token و `expiresIn` یعنی طول عمر Access Token بر حسب ثانیه را برمی‌گرداند. `refresh()` یک Refresh Token را مصرف می‌کند و جانشین آن را همراه با یک Access Token جدید برمی‌گرداند. اگر یک Refresh Token مصرف‌شده دوباره برگردد، دو طرف آن را در اختیار دارند، یعنی یک سارق و Client، بنابراین پکیج کل خانواده را لغو می‌کند و هر دو باید دوباره وارد شوند. بخش [صدور Token برای برنامهٔ موبایل](/security/authentication#issue-tokens-to-the-mobile-app) را ببینید.
 
-##### Store the refresh tokens
+##### ذخیرهٔ Refresh Tokenها
 
-Refresh tokens are state, and the package keeps state through stores that you register. Without one, it keeps them in memory, which loses them on restart and doesn't share them between instances, and with `NODE_ENV` set to `production` it refuses to start that way. The store implements `RefreshTokenStore` with Drizzle, and registers itself from its constructor:
+Refresh Tokenها بخشی از State برنامه‌اند و این پکیج State را در Storeهایی نگه می‌دارد که شما ثبت می‌کنید. اگر Store ثبت نکنید، Tokenها در حافظه نگهداری می‌شوند، با راه‌اندازی مجدد از بین می‌روند و بین Instanceها به اشتراک گذاشته نمی‌شوند. اگر `NODE_ENV` روی `production` تنظیم شده باشد، پکیج بدون Store راه‌اندازی نمی‌شود. این Store، `RefreshTokenStore` را با Drizzle پیاده‌سازی می‌کند و خودش را در Constructor ثبت می‌کند:
 
 ```typescript
 @@filename(src/auth/drizzle-refresh-token.store)
@@ -968,7 +968,7 @@ export class DrizzleRefreshTokenStore implements RefreshTokenStore {
 }
 ```
 
-`markRefreshTokenUsed()` is the method that matters most. It's one conditional `UPDATE`, so when a thief and the client refresh with the same token at the same moment, exactly one of them wins, and the other one's attempt revokes the family. A store that read the row, checked `usedAt` and then wrote it would let both through. [The store contract](/security/authentication#the-store-contract) lists the rule for every method, and the [tests](/tutorials/rest-api-jwt-authentication#test-it) at the end of this tutorial check them.
+`markRefreshTokenUsed()` مهم‌ترین متد است. این متد یک `UPDATE` شرطی واحد است، بنابراین وقتی یک سارق و Client هم‌زمان با یک Token واحد تازه‌سازی انجام دهند، دقیقاً یکی برنده می‌شود و تلاش دیگری خانواده را لغو می‌کند. اگر یک Store ابتدا ردیف را بخواند، `usedAt` را بررسی کند و سپس بنویسد، به هر دو اجازهٔ عبور می‌دهد. بخش [قرارداد Store](/security/authentication#قرارداد-store) قاعدهٔ هر متد را فهرست می‌کند و [Testهای](/tutorials/rest-api-jwt-authentication#test-it) پایان این آموزش آن‌ها را بررسی می‌کنند.
 
 ```typescript
 @@filename(src/auth/auth.module)
@@ -987,9 +987,9 @@ import { JwtAuth } from './jwt-auth.provider.js';
 export class AuthModule {}
 ```
 
-##### Register the module
+##### ثبت Module
 
-Register `AuthenticationModule` in the root module, with the access tokens' key, issuer, audience and lifetime, and the refresh tokens' lifetimes:
+`AuthenticationModule` را با کلید، Issuer، Audience و طول عمر Access Tokenها و طول عمرهای Refresh Tokenها در Root Module ثبت کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -1028,11 +1028,11 @@ import { UsersModule } from './users/users.module.js';
 export class AppModule {}
 ```
 
-With a secret as the key, tokens are signed with HS256. An access token lives 15 minutes, a refresh token 30 days, and a family of refresh tokens at most 90 days, however often it rotates. Lifetimes are milliseconds or strings such as `'15m'`; unlike `@nestjs/jwt`, a plain number isn't seconds.
+با یک Secret به‌عنوان کلید، Tokenها با HS256 امضا می‌شوند. عمر یک Access Token برابر 15 دقیقه، یک Refresh Token برابر 30 روز و یک خانواده از Refresh Tokenها حداکثر 90 روز است، صرف‌نظر از اینکه چند بار Rotate شود. طول عمرها بر حسب میلی‌ثانیه یا رشته‌هایی مانند `'15m'` هستند؛ برخلاف `@nestjs/jwt`، یک عدد ساده به معنای ثانیه نیست.
 
-##### Notes belong to their owner
+##### یادداشت‌ها متعلق به مالک خود هستند
 
-Every note query now includes the owner. The service takes the user's id as its first argument:
+اکنون هر Query یادداشت شامل مالک است. Service شناسهٔ کاربر را به‌عنوان نخستین آرگومان می‌گیرد:
 
 ```typescript
 @@filename(src/notes/notes.service)
@@ -1090,9 +1090,9 @@ export class NotesService {
 }
 ```
 
-The owner is part of each statement's `WHERE` clause rather than checked after a read, so there's nothing to forget and no window between a check and a write. Someone else's note gets a 404, the same answer as a note that doesn't exist, which doesn't tell anyone which ids are in use.
+مالکیت یادداشت در بند `WHERE` هر دستور بررسی می‌شود. به این ترتیب، بررسی جداگانه‌ای پس از خواندن وجود ندارد که فراموش شود و بین بررسی و نوشتن هم فاصله‌ای نمی‌افتد. برای یادداشت کاربری دیگر همان پاسخ 404 برگردانده می‌شود که برای یادداشت ناموجود برمی‌گردد. در نتیجه مشخص نمی‌شود کدام شناسه‌ها در حال استفاده‌اند.
 
-The controller passes the signed-in user's id, with `@CurrentUser('id')`:
+Controller شناسهٔ کاربر واردشده را با `@CurrentUser('id')` ارسال می‌کند:
 
 ```typescript
 @@filename(src/notes/notes.controller)
@@ -1135,14 +1135,14 @@ export class NotesController {
 }
 ```
 
-Restart the application. At startup, the module logs the provider chain and where the refresh tokens live:
+برنامه را دوباره راه‌اندازی کنید. هنگام راه‌اندازی، Module زنجیرهٔ Providerها و محل نگهداری Refresh Tokenها را Log می‌کند:
 
 ```bash
 LOG [AuthenticationModule] AuthenticationRegistry: providers JwtAuth
 LOG [AuthenticationModule] AuthenticationStorage: DrizzleRefreshTokenStore (refreshTokens)
 ```
 
-Requests without a token get a 401 that says what the API accepts:
+Requestهای بدون Token پاسخ 401 می‌گیرند که مشخص می‌کند API چه چیزی می‌پذیرد:
 
 ```bash
 $ curl -i localhost:3000/notes
@@ -1151,14 +1151,14 @@ WWW-Authenticate: Bearer realm="notes"
 {"message":"Unauthorized","statusCode":401,"errorCode":"missing_credentials"}
 ```
 
-Sign up. The response carries the tokens (shortened here and below):
+ثبت‌نام کنید. Response حاوی Tokenها است (اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
 {"accessToken":"eyJhbGciOiJIUzI1NiIs...","refreshToken":"6fUCXRhy1e5O-3wb...","expiresIn":900}
 ```
 
-Use the access token for the notes:
+از Access Token برای یادداشت‌ها استفاده کنید:
 
 ```bash
 $ TOKEN=eyJhbGciOiJIUzI1NiIs...
@@ -1168,7 +1168,7 @@ $ curl localhost:3000/me -H "Authorization: Bearer $TOKEN"
 {"id":"43bec047-ad99-4c34-b3e7-3f415127213d","email":"ada@example.com","createdAt":"2026-11-19T19:57:21.095Z"}
 ```
 
-A second user who signs up gets a 404 for Ada's note, and an empty list. When the access token expires, the client trades the refresh token for new ones. Using the same refresh token twice revokes its family, so even the successor stops working:
+کاربر دومی که ثبت‌نام می‌کند، هنگام درخواست یادداشت Ada پاسخ 404 می‌گیرد و هنگام دریافت فهرست یادداشت‌ها، فهرستی خالی می‌بیند. وقتی Access Token منقضی شود، Client، Refresh Token را با Tokenهای جدید مبادله می‌کند. دو بار استفاده از یک Refresh Token خانوادهٔ آن را لغو می‌کند، بنابراین حتی جانشین آن نیز از کار می‌افتد:
 
 ```bash
 $ curl localhost:3000/auth/token/refresh --json '{"refreshToken":"6fUCXRhy1e5O-3wb..."}'
@@ -1179,21 +1179,21 @@ $ curl localhost:3000/auth/token/refresh --json '{"refreshToken":"6CnPc_hiBJUwDu
 {"message":"Refresh token invalid","error":"Unauthorized","statusCode":401}
 ```
 
-A tampered or expired access token gets a 401 that tells the client why, as RFC 6750 describes:
+یک Access Token دست‌کاری‌شده یا منقضی‌شده پاسخ 401 می‌گیرد که دلیل آن را، مطابق RFC 6750، به Client می‌گوید:
 
 ```bash
 WWW-Authenticate: Bearer realm="notes", error="invalid_token", error_description="invalid signature"
 ```
 
-#### Rate-limit sign-in
+#### اعمال Rate Limit برای ورود
 
-Nothing stops a script from trying passwords as fast as the server answers. [`@nestjs/throttler`](/security/rate-limiting) limits request rates:
+در حال حاضر یک Script می‌تواند با همان سرعتی که Server پاسخ می‌دهد، رمزهای عبور مختلف را امتحان کند. [`@nestjs/throttler`](/security/rate-limiting) نرخ Requestها را محدود می‌کند:
 
 ```bash
 $ npm i --save @nestjs/throttler
 ```
 
-A limit per IP address alone is too coarse for sign-in: users behind one office or carrier address share it. Use two [throttler definitions](/security/rate-limiting#multiple-throttler-definitions), as the [authentication chapter](/security/authentication#rate-limit-sign-in) does. `default` counts per IP address on every route, and `account` counts per email and IP address wherever the request body names an account:
+محدودیت صرفاً بر اساس نشانی IP برای ورود بیش از حد کلی است: کاربرانی که از طریق یک نشانی IP مشترک در محل کار یا شبکهٔ اپراتور متصل می‌شوند، همگی مشمول یک محدودیت‌اند. از دو [تعریف Throttler](/security/rate-limiting#multiple-throttler-definitions) استفاده کنید، همان‌طور که در [فصل Authentication](/security/authentication#rate-limit-sign-in) انجام شده است. `default` به ازای هر نشانی IP روی همهٔ Routeها شمارش می‌کند و `account` در هر Request که حساب کاربری در بدنهٔ آن مشخص شده باشد، به ازای هر ترکیب ایمیل و نشانی IP شمارش می‌کند:
 
 ```typescript
 @@filename(src/auth/account-email)
@@ -1204,7 +1204,7 @@ export function accountEmail(req: { body?: { email?: unknown } }): string {
 }
 ```
 
-Register both definitions in the root module, with `ThrottlerGuard` as a global guard:
+هر دو تعریف را همراه با `ThrottlerGuard` به‌عنوان یک Global Guard در Root Module ثبت کنید:
 
 ```typescript
 @@filename(src/app.module)
@@ -1240,7 +1240,7 @@ import { accountEmail } from './auth/account-email.js';
 export class AppModule {}
 ```
 
-The throttler's guard is registered in the root module, so it runs before the authentication guard, and requests with guessed tokens count against the limit too. Tighten the sign-in routes:
+Guard مربوط به Throttler در Root Module ثبت شده است، بنابراین پیش از Authentication Guard اجرا می‌شود و Requestهای دارای Tokenهای حدس‌زده‌شده نیز در محدودیت شمرده می‌شوند. Routeهای ورود را سخت‌گیرانه‌تر کنید:
 
 ```typescript
 @@filename(src/auth/auth.controller)
@@ -1260,7 +1260,7 @@ import { SkipThrottle, Throttle, hours, minutes } from '@nestjs/throttler';
 // ...
 ```
 
-Sign-up names a new address each time, so it skips the `account` limit and is limited per IP address instead. After five wrong passwords for one account, the sixth attempt gets a 429, while other accounts can still sign in from the same address:
+در هر ثبت‌نام یک نشانی ایمیل جدید وارد می‌شود، بنابراین محدودیت `account` برای ثبت‌نام اعمال نمی‌شود و محدودیت بر اساس نشانی IP است. پس از پنج رمز عبور اشتباه برای یک حساب، ششمین تلاش پاسخ 429 می‌گیرد، در حالی که سایر حساب‌ها همچنان می‌توانند از همان نشانی وارد شوند:
 
 ```bash
 $ curl -i localhost:3000/auth/token --json '{"email":"dave@example.com","password":"guess 6"}'
@@ -1269,13 +1269,13 @@ Retry-After-account: 900
 {"statusCode":429,"message":"ThrottlerException: Too Many Requests"}
 ```
 
-> info **Hint** The throttler counts in memory by default, so every instance counts on its own. With more than one instance, use shared [storage](/security/rate-limiting#storages) such as Redis. Behind a load balancer, pass the `trustProxy` option to `NodeAdapter` (see [Node adapter options](/http/performance#node-adapter-options)), so the tracker sees the client's address rather than the proxy's.
+> info **نکته** Throttler به‌طور پیش‌فرض در حافظه شمارش می‌کند، بنابراین هر Instance جداگانه شمارش می‌کند. با بیش از یک Instance، از یک [فضای ذخیره‌سازی](/security/rate-limiting#storages) مشترک مانند Redis استفاده کنید. پشت یک Load Balancer، گزینهٔ `trustProxy` را به `NodeAdapter` ارسال کنید (بخش [گزینه‌های Node Adapter](/http/performance#node-adapter-options) را ببینید) تا Tracker نشانی Client را ببیند نه نشانی Proxy را.
 
-#### Set security headers and CORS
+#### تنظیم Headerهای امنیتی و CORS
 
-Two more settings belong at the edge of any API that browsers call. Security headers tell browsers to turn on protections such as refusing to frame the page, or to guess a response's content type. CORS decides which websites' scripts may call the API from a visitor's browser and read the answers.
+هر API که مرورگرها آن را فراخوانی می‌کنند، در نقطهٔ ارتباط با مرورگر به دو تنظیم دیگر نیاز دارد. Headerهای امنیتی به مرورگرها می‌گویند چه تمهیداتی را برای محافظت از کاربر فعال کنند، مثلاً اجازه ندهند صفحه در یک Frame نمایش داده شود یا از حدس زدن Content Type یک Response خودداری کنند. CORS تصمیم می‌گیرد Scriptهای کدام وب‌سایت‌ها می‌توانند از مرورگر بازدیدکننده API را فراخوانی کنند و پاسخ‌ها را بخوانند.
 
-`app.useSecurityHeaders()`, built into Nest since v12.1, sends the headers [Helmet](https://helmetjs.github.io/) would, with its defaults, and needs no package (see [Security headers](/security/helmet)). Call it right after creating the application, so its headers are on every response, errors included. CORS takes the origins from the configuration:
+`app.useSecurityHeaders()`، که از Nest نسخهٔ 12.1 به‌صورت داخلی وجود دارد، همان Headerهایی را که [Helmet](https://helmetjs.github.io/) با پیش‌فرض‌های خود ارسال می‌کند بدون نیاز به پکیج جداگانه می‌فرستد (بخش [Headerهای امنیتی](/security/helmet) را ببینید). آن را بلافاصله پس از ایجاد برنامه فراخوانی کنید تا Headerهای آن روی هر Response، از جمله خطاها، قرار گیرند. CORS، Originها را از پیکربندی می‌گیرد:
 
 ```typescript
 @@filename(src/main)
@@ -1293,7 +1293,7 @@ app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }) });
 await app.listen(config.get('PORT', { infer: true }));
 ```
 
-The origins are a comma-separated variable, which the configuration schema turns into a list of URLs, and rejects at startup if one isn't a URL:
+Originها را در یک متغیر با ویرگول از هم جدا می‌کنید. Schema پیکربندی هنگام راه‌اندازی مقدار این متغیر را به فهرستی از URLها تبدیل می‌کند و اگر یکی از مقادیر URL نباشد، پیکربندی را رد می‌کند:
 
 ```typescript
 @@filename(src/config)
@@ -1316,17 +1316,17 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-List your web app's origins in `.env`:
+Originهای برنامهٔ وب خود را در `.env` فهرست کنید:
 
 ```bash
 CORS_ORIGINS=https://app.example.com
 ```
 
-- **No origin is allowed by default.** Called without an `origin`, `enableCors()` answers every website with `Access-Control-Allow-Origin: *`, so any page a signed-in user visits could call the API from their browser and read the answers (see [Default allowed origins](/security/cors#default-allowed-origins)). With an empty list, no website can; `curl`, mobile apps and other servers aren't affected, since CORS is enforced by browsers.
-- **No `credentials` option.** The API authenticates with a bearer token, which the web app sends in the `Authorization` header itself. Cookies, and the `credentials: true` that goes with them, aren't involved.
-- **Swagger UI keeps working.** It loads its scripts and stylesheets from the application, which the default `Content-Security-Policy` allows. Served over plain HTTP from anywhere but `localhost`, though, its assets are upgraded to HTTPS and fail to load; see [Swagger UI and GraphQL IDEs](/security/helmet#swagger-ui-and-graphql-ides).
+- **در پیکربندی پیش‌فرض این برنامه، فهرست Originهای مجاز خالی است.** فراخوانی `enableCors()` بدون `origin` به هر وب‌سایتی با `Access-Control-Allow-Origin: *` پاسخ می‌دهد، بنابراین هر صفحه‌ای که یک کاربر واردشده از آن بازدید کند می‌تواند از مرورگر او API را فراخوانی کند و پاسخ‌ها را بخواند (بخش [Originهای مجاز پیش‌فرض](/security/cors#originهای-مجاز-پیشفرض) را ببینید). با فهرست خالی، هیچ وب‌سایتی چنین دسترسی‌ای ندارد. `curl`، برنامه‌های موبایل و سایر Serverها تحت تأثیر قرار نمی‌گیرند، زیرا CORS توسط مرورگرها اعمال می‌شود.
+- **بدون گزینهٔ `credentials`.** این API با یک Bearer Token احراز هویت می‌کند که برنامهٔ وب خودش آن را در Header `Authorization` ارسال می‌کند. Cookieها و گزینهٔ `credentials: true` همراه آن‌ها در میان نیستند.
+- **Swagger UI همچنان کار می‌کند.** Scriptها و Stylesheetهای خود را از خود برنامه بارگذاری می‌کند که `Content-Security-Policy` پیش‌فرض اجازهٔ آن را می‌دهد. با این حال، اگر از هر جایی جز `localhost` روی HTTP ساده ارائه شود، Assetهای آن به HTTPS ارتقا می‌یابند و بارگذاری نمی‌شوند؛ بخش [Swagger UI و GraphQL IDEها](/security/helmet#swagger-ui-and-graphql-ides) را ببینید.
 
-Every response now carries the headers (some omitted here):
+اکنون هر Response این Headerها را همراه دارد (برخی اینجا حذف شده‌اند):
 
 ```bash
 $ curl -i localhost:3000/health/live
@@ -1341,7 +1341,7 @@ X-Frame-Options: SAMEORIGIN
 ...
 ```
 
-A browser asks before a cross-origin `PATCH` with an `Authorization` header. The listed origin gets its answer:
+مرورگر پیش از ارسال یک `PATCH` از نوع Cross-Origin همراه با Header `Authorization` از Server اجازه می‌گیرد. اگر Origin در فهرست باشد، پاسخ مثبت می‌گیرد:
 
 ```bash
 $ curl -i -X OPTIONS localhost:3000/notes -H "Origin: https://app.example.com" -H "Access-Control-Request-Method: PATCH" -H "Access-Control-Request-Headers: authorization,content-type"
@@ -1352,7 +1352,7 @@ Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE
 Access-Control-Allow-Headers: authorization,content-type
 ```
 
-Any other origin gets no `Access-Control-Allow-Origin` header, so its browser refuses to send the request:
+هر Origin دیگری Header `Access-Control-Allow-Origin` را دریافت نمی‌کند، بنابراین مرورگر آن از ارسال Request خودداری می‌کند:
 
 ```bash
 $ curl -i -X OPTIONS localhost:3000/notes -H "Origin: https://evil.example" -H "Access-Control-Request-Method: PATCH" -H "Access-Control-Request-Headers: authorization"
@@ -1362,15 +1362,15 @@ Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE
 Access-Control-Allow-Headers: authorization
 ```
 
-#### Describe the API with OpenAPI
+#### توصیف API با OpenAPI
 
-[`@nestjs/swagger`](/openapi/introduction) generates an OpenAPI document from the controllers. Zod 4.2 and later exposes JSON Schema itself, so the request bodies and query parameters come from the same schemas that validate them, with nothing to configure (see [Standard Schema](/openapi/introduction#standard-schema-zod-valibot)):
+[`@nestjs/swagger`](/openapi/introduction) از روی Controllerها یک سند OpenAPI تولید می‌کند. Zod نسخهٔ 4.2 و بالاتر خودش JSON Schema ارائه می‌دهد، بنابراین بدنه‌های Request و Query Parameterها بدون نیاز به پیکربندی اضافی از همان Schemaهایی می‌آیند که آن‌ها را اعتبارسنجی می‌کنند (بخش [Standard Schema](/openapi/introduction#standard-schema-zod-valibot) را ببینید):
 
 ```bash
 $ npm i --save @nestjs/swagger
 ```
 
-Build the document and serve Swagger UI from `main.ts`. `addSecurityRequirements('bearer')` declares that every operation needs the bearer token, which is how the API behaves: the authentication guard is global, and only the routes marked `@Public()` skip it:
+سند را بسازید و Swagger UI را از `main.ts` ارائه دهید. `addSecurityRequirements('bearer')` اعلام می‌کند هر Operation به Bearer Token نیاز دارد که دقیقاً رفتار API است: Authentication Guard سراسری است و تنها Routeهای دارای `@Public()` از آن صرف‌نظر می‌کنند:
 
 ```typescript
 @@filename(src/main)
@@ -1392,7 +1392,7 @@ const document = new DocumentBuilder()
 SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, document));
 ```
 
-Swagger doesn't know about `@Public()`, so mark the public routes for it too. `@ApiSecurity()` with an empty requirement tells OpenAPI that an operation needs no authentication, and Swagger UI shows no lock next to it:
+Swagger از `@Public()` اطلاعی ندارد، بنابراین Routeهای عمومی را برای آن نیز علامت‌گذاری کنید. `@ApiSecurity()` با یک الزام خالی به OpenAPI می‌گوید آن Operation نیازی به Authentication ندارد و Swagger UI قفلی کنار آن نشان نمی‌دهد:
 
 ```typescript
 @@filename(src/auth/auth.controller)
@@ -1407,7 +1407,7 @@ export class AuthController {
 }
 ```
 
-Swagger UI is at `http://localhost:3000/docs`, and the document at `http://localhost:3000/docs-json`. Enter a token under **Authorize**, and Swagger UI sends it with every request that needs one. The `POST /notes` body there is the Zod schema, converted:
+Swagger UI در `http://localhost:3000/docs` و سند در `http://localhost:3000/docs-json` قرار دارند. یک Token زیر **Authorize** وارد کنید تا Swagger UI آن را با هر Request نیازمند Token ارسال کند. بدنهٔ `POST /notes` در آنجا همان Zod Schema تبدیل‌شده است:
 
 ```json
 {
@@ -1420,15 +1420,15 @@ Swagger UI is at `http://localhost:3000/docs`, and the document at `http://local
 }
 ```
 
-#### Add health checks
+#### افزودن Health Checkها
 
-A container platform asks two questions: is the process alive, and can it serve requests right now. [`@nestjs/terminus`](/reliability/terminus) answers both:
+یک پلتفرم Container دو پرسش مطرح می‌کند: آیا فرایند زنده است و آیا هم‌اکنون می‌تواند به Requestها پاسخ دهد؟ [`@nestjs/terminus`](/reliability/terminus) به هر دو پاسخ می‌دهد:
 
 ```bash
 $ npm i --save @nestjs/terminus
 ```
 
-Terminus has no indicator for Drizzle, so the readiness check runs a query through a [custom indicator](/reliability/terminus#custom-health-indicator):
+Terminus فاقد Indicator برای Drizzle است، بنابراین بررسی Readiness از طریق یک [Indicator سفارشی](/reliability/terminus#custom-health-indicator) یک Query اجرا می‌کند:
 
 ```typescript
 @@filename(src/health/database.health)
@@ -1456,7 +1456,7 @@ export class DatabaseHealthIndicator {
 }
 ```
 
-The controller exposes the two checks, public and outside the rate limit:
+Controller هر دو بررسی را به‌صورت عمومی و خارج از Rate Limit ارائه می‌دهد:
 
 ```typescript
 @@filename(src/health/health.controller)
@@ -1491,7 +1491,7 @@ export class HealthController {
 }
 ```
 
-The health module imports Terminus and provides the indicator:
+Health Module، Terminus را Import می‌کند و Indicator را فراهم می‌کند:
 
 ```typescript
 @@filename(src/health/health.module)
@@ -1508,7 +1508,7 @@ import { HealthController } from './health.controller.js';
 export class HealthModule {}
 ```
 
-Add `HealthModule` to the imports of `AppModule`. The checks are public, and skip the rate limit, since the platform calls them every few seconds. The liveness check doesn't look at the database: a restart wouldn't repair it. When the database stops answering, the readiness check fails within its one-second timeout, and the platform stops sending traffic to the instance until it passes again:
+`HealthModule` را به بخش imports در `AppModule` اضافه کنید. این بررسی‌ها عمومی هستند و از Rate Limit صرف‌نظر می‌کنند، زیرا پلتفرم هر چند ثانیه یک بار آن‌ها را فراخوانی می‌کند. وضعیت پایگاه‌داده در بررسی Liveness نقشی ندارد، زیرا راه‌اندازی مجدد برنامه مشکل پایگاه‌داده را برطرف نمی‌کند. وقتی پایگاه‌داده دیگر پاسخ ندهد، بررسی Readiness ظرف Timeout یک‌ثانیه‌ای خود شکست می‌خورد و پلتفرم تا زمانی که دوباره موفق شود ارسال ترافیک به این Instance را متوقف می‌کند:
 
 ```bash
 $ curl localhost:3000/health/ready
@@ -1520,9 +1520,9 @@ HTTP/1.1 503 Service Unavailable
 $ docker unpause notes-db
 ```
 
-#### Log in JSON
+#### ثبت Log در قالب JSON
 
-In development, Nest's logger writes readable lines. In production, the platform collects what the process writes to stdout, and a log search is far more useful when every line is a JSON object it can filter by level, context or any field. Nest's `ConsoleLogger` writes JSON itself (see [JSON logging](/application/logger#json-logging)):
+در محیط توسعه، Logger متعلق به Nest خط‌های خوانا می‌نویسد. در محیط Production، پلتفرم آنچه را فرایند روی stdout می‌نویسد جمع‌آوری می‌کند و جست‌وجو در Logها وقتی هر خط یک JSON Object قابل فیلتر بر اساس سطح، Context یا هر Field باشد بسیار کارآمدتر است. `ConsoleLogger` در Nest خودش JSON می‌نویسد (بخش [ثبت Log در قالب JSON](/application/logger#ثبت-log-در-قالب-json) را ببینید):
 
 ```typescript
 @@filename(src/main)
@@ -1543,10 +1543,10 @@ app.useSecurityHeaders();
 // ...
 ```
 
-- **The logger is created before `ConfigModule` reads `.env`**, so it reads `NODE_ENV` from the process environment, which is where your platform sets it in production.
-- **`redact` is a safety net.** Wherever a property with one of these names appears in a logged object, at any depth and in any letter case, its value is written as `"[REDACTED]"`. The day someone logs a whole request body or the headers while debugging, the password and the tokens stay out of the logs. It covers objects, not strings: the message itself is printed as it is, so never interpolate a secret into it (see [Redacting sensitive values](/application/logger#redacting-sensitive-values)).
+- **Logger پیش از خواندن `.env` توسط `ConfigModule` ساخته می‌شود**، بنابراین `NODE_ENV` را از محیط فرایند می‌خواند، جایی که پلتفرم شما آن را در محیط Production تنظیم می‌کند.
+- **`redact` یک لایهٔ محافظتی است.** هر جا یک Property با یکی از این نام‌ها در یک Object ثبت‌شده در Log، در هر عمقی و صرف‌نظر از بزرگی یا کوچکی حروف ظاهر شود، مقدار آن به‌صورت `"[REDACTED]"` نوشته می‌شود. حتی اگر کسی حین اشکال‌زدایی کل بدنهٔ یک Request یا Headerها را Log کند، رمز عبور و Tokenها در Logها ثبت نمی‌شوند. این قابلیت Objectها را پوشش می‌دهد نه رشته‌ها را: خود پیام همان‌گونه که هست چاپ می‌شود، بنابراین هرگز یک Secret را درون آن قرار ندهید (بخش [پوشاندن مقادیر حساس](/application/logger#پوشاندن-مقادیر-حساس) را ببینید).
 
-A log line worth having: a failed sign-in, with the address as a structured param, not in the message:
+یک خط Log ارزشمند: یک ورود ناموفق، با نشانی ایمیل به‌صورت یک Parameter ساختاریافته و نه درون پیام:
 
 ```typescript
 @@filename(src/auth/auth.controller)
@@ -1568,29 +1568,29 @@ export class AuthController {
 }
 ```
 
-A wrong password in development:
+یک رمز عبور اشتباه در محیط توسعه:
 
 ```bash
 WARN [AuthController] Sign-in failed { email: 'ada@example.com' }
 ```
 
-The same in production, with `NODE_ENV=production`:
+همان مورد در محیط Production، با `NODE_ENV=production`:
 
 ```json
 {"level":"warn","pid":19998,"timestamp":1795163181664,"message":"Sign-in failed","context":"AuthController","params":{"email":"ada@example.com"}}
 ```
 
-A log search can now count failed sign-ins per address, which is how you notice someone guessing at one account despite the rate limit. With [NestJS Observe](/observability/overview) installed, each line written during a request also carries that request's trace id (see [Logging in production](/application/logger#logging-in-production)).
+اکنون با جست‌وجو در Logها می‌توانید تعداد ورودهای ناموفق را به ازای هر نشانی ایمیل بشمارید. به این ترتیب متوجه می‌شوید که کسی با وجود Rate Limit در تلاش است رمز عبور یک حساب را حدس بزند. با نصب [NestJS Observe](/observability/overview)، هر خط نوشته‌شده در طول یک Request، شناسهٔ Trace آن Request را نیز همراه دارد (بخش [Log گرفتن در Production](/application/logger#logging-in-production) را ببینید).
 
-#### Test it
+#### Test کردن
 
-End-to-end tests boot the real `AppModule` with two changes. The database is [PGlite](https://pglite.dev), PostgreSQL compiled to WebAssembly, with the real migrations applied, so the tests need no server. And `PasswordHasher` uses a cheaper scrypt cost, since the default one takes a few hundred milliseconds and 128 MiB of memory per hash, on purpose. The tests use the Vitest setup of a standard Nest project, and send requests with `app.inject()`, which the Node adapter provides, so they don't need a listening server either:
+End-to-End Testها `AppModule` واقعی را با دو تغییر راه‌اندازی می‌کنند. پایگاه‌داده [PGlite](https://pglite.dev) یعنی PostgreSQL کامپایل‌شده به WebAssembly همراه با Migrationهای واقعی اعمال‌شده است، بنابراین Testها به Server نیازی ندارند. همچنین `PasswordHasher` از هزینهٔ scrypt کمتری استفاده می‌کند، زیرا هزینهٔ پیش‌فرض عمداً چند صد میلی‌ثانیه و 128 MiB حافظه به ازای هر Hash مصرف می‌کند. Testها از تنظیمات Vitest یک پروژهٔ استاندارد Nest استفاده می‌کنند و Requestها را با `app.inject()`، که Node Adapter فراهم می‌کند، ارسال می‌کنند تا نیازی به یک Server در حال Listen نیز نداشته باشند:
 
 ```bash
 $ npm i --save-dev @nestjs/testing vitest vite @electric-sql/pglite
 ```
 
-The test configuration gives the application the environment it validates at startup:
+پیکربندی Test محیطی را که برنامه هنگام راه‌اندازی اعتبارسنجی می‌کند در اختیار آن می‌گذارد:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -1609,7 +1609,7 @@ export default defineConfig({
 });
 ```
 
-The tests cover a request without a token, notes that only their owner sees, and refresh-token rotation:
+Testها Request بدون Token، یادداشت‌هایی که تنها مالکشان می‌بیند و Rotate شدن Refresh Token را پوشش می‌دهند:
 
 ```typescript
 @@filename(test/notes.e2e-spec)
@@ -1703,7 +1703,7 @@ describe('Notes API (e2e)', () => {
 });
 ```
 
-PGlite has a single connection, so two requests never truly race there. The refresh-token store's guarantees are about races, so test the store itself on a real PostgreSQL server, with a connection pool, against the cases `@nestjs/authentication/testing` provides. `concurrent: true` adds parallel refreshes of one token, which a store that reads and then writes fails:
+PGlite تنها یک اتصال دارد، بنابراین دو Request هرگز واقعاً آنجا با هم رقابت نمی‌کنند. تضمین‌های Refresh Token Store مربوط به Race Conditionها هستند، بنابراین خود Store را روی یک PostgreSQL Server واقعی همراه با Connection Pool و در برابر حالت‌هایی که `@nestjs/authentication/testing` فراهم می‌کند آزمایش کنید. گزینهٔ `concurrent: true` یک حالت آزمایشی برای تازه‌سازی موازی با یک Token واحد اضافه می‌کند. اگر Store خواندن و نوشتن را در دو مرحلهٔ جداگانه انجام دهد، این Test شکست می‌خورد:
 
 ```typescript
 @@filename(test/refresh-token.store.e2e-spec)
@@ -1739,13 +1739,13 @@ describe.skipIf(!url)('DrizzleRefreshTokenStore', () => {
 });
 ```
 
-Add a script to `package.json`, and run both against a database of their own (the store test truncates its table):
+یک Script به `package.json` اضافه کنید و هر دو را روی یک پایگاه‌دادهٔ اختصاصی اجرا کنید (Test مربوط به Store جدول خود را خالی می‌کند):
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Create the test database once, then run both files:
+یک بار پایگاه‌دادهٔ Test را بسازید، سپس هر دو فایل را اجرا کنید:
 
 ```bash
 $ docker exec notes-db psql -U postgres -c "CREATE DATABASE notes_test"
@@ -1755,27 +1755,27 @@ $ TEST_DATABASE_URL=postgres://postgres:notes@localhost:5432/notes_test npm run 
       Tests  8 passed (8)
 ```
 
-#### Production checklist
+#### چک‌لیست Production
 
-- **Set `NODE_ENV` to `production`.** The authentication module then refuses to start while a feature it uses has no store, instead of keeping tokens in one process's memory.
-- **Keep `JWT_SECRET` in your platform's secret store**, injected at runtime, not in an image or a committed `.env` file. Anyone who has it can sign tokens for any user.
-- **Run `drizzle-kit migrate` as a release step**, before the new version starts, not from every instance at startup.
-- **Set `CORS_ORIGINS` to your web app's origins**, with their scheme (`https://`) and no path. Leave it empty if no browser calls the API.
-- **Collect the JSON logs from stdout** with your platform's log driver, rather than writing files from the process.
-- **Use shared storage for the throttler** once you run more than one instance, and pass `trustProxy` to `NodeAdapter` behind a load balancer.
-- **Size the servers for scrypt.** Each hash at the default cost uses 128 MiB, on the libuv thread pool (four threads unless you set `UV_THREADPOOL_SIZE`). Sign-in bursts queue behind each other; the throttler bounds them.
-- **Point the platform's probes at the health checks**: liveness at `/health/live`, readiness at `/health/ready`. Shutdown hooks are on, so a deploy's `SIGTERM` closes the server and the pool before the process exits.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/overview) then records requests per route with their latency and failure rate, a trace of each one with its SQL queries, and unhandled errors grouped into defects, with an email when a new one appears (see [Error monitoring](/observability/error-monitoring)). Shutdown hooks are on, so the SDK sends its last batch on a deploy's `SIGTERM`.
-- **Decide what a password reset or a stolen device ends.** `TokenService.revokeAll()` revokes every refresh token of a user, and access tokens that were already issued expire within 15 minutes.
+- **مقدار `NODE_ENV` را روی `production` تنظیم کنید.** در این حالت Authentication Module تا زمانی که یکی از قابلیت‌های مورد استفاده‌اش Store نداشته باشد، به‌جای نگهداری Tokenها در حافظهٔ یک فرایند، از راه‌اندازی خودداری می‌کند.
+- **`JWT_SECRET` را در Secret Store پلتفرم خود نگه دارید** تا در زمان اجرا تزریق شود، نه در یک Image یا یک فایل `.env` که Commit شده است. هر کسی آن را داشته باشد می‌تواند برای هر کاربری Token امضا کند.
+- **`drizzle-kit migrate` را به‌عنوان یک مرحلهٔ انتشار اجرا کنید**، پیش از شروع نسخهٔ جدید و نه از سوی هر Instance هنگام راه‌اندازی.
+- **`CORS_ORIGINS` را روی Originهای برنامهٔ وب خود تنظیم کنید**، همراه با Scheme (`https://`) و بدون مسیر. اگر هیچ مرورگری API را فراخوانی نمی‌کند آن را خالی بگذارید.
+- با Log Driver پلتفرم خود، **Logهای JSON را از stdout جمع‌آوری کنید**، به‌جای نوشتن فایل از داخل فرایند.
+- به‌محض اجرای بیش از یک Instance، **از فضای ذخیره‌سازی مشترک برای Throttler استفاده کنید** و پشت Load Balancer گزینهٔ `trustProxy` را به `NodeAdapter` ارسال کنید.
+- **ظرفیت Serverها را متناسب با scrypt تنظیم کنید.** هر Hash با هزینهٔ پیش‌فرض 128 MiB روی Thread Pool متعلق به libuv مصرف می‌کند (چهار Thread مگر اینکه `UV_THREADPOOL_SIZE` را تنظیم کنید). موج‌های ورود پشت سر هم در صف قرار می‌گیرند؛ Throttler آن‌ها را محدود می‌کند.
+- **Probeهای پلتفرم را به سمت Health Checkها تنظیم کنید**: Liveness روی `/health/live` و Readiness روی `/health/ready`. Shutdown Hookها فعال هستند، بنابراین `SIGTERM` مربوط به Deploy پیش از خروج فرایند، Server و Pool را می‌بندد.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/overview) برای هر Route، Requestها را همراه با Latency و نرخ شکست ثبت می‌کند. برای هر Request هم یک Trace شامل SQL Queryهای آن ثبت می‌کند. خطاهای مدیریت‌نشده را در قالب Defectها گروه‌بندی می‌کند و هر بار که Defect جدیدی ظاهر شود، ایمیل می‌فرستد (بخش [پایش خطا](/observability/error-monitoring) را ببینید). Shutdown Hookها فعال هستند، بنابراین SDK هنگام `SIGTERM` در Deploy آخرین دستهٔ خود را ارسال می‌کند.
+- **تصمیم بگیرید بازنشانی رمز عبور یا سرقت یک دستگاه به چه چیزهایی پایان دهد.** `TokenService.revokeAll()` همهٔ Refresh Tokenهای یک کاربر را لغو می‌کند و Access Tokenهایی که از قبل صادر شده‌اند ظرف 15 دقیقه منقضی می‌شوند.
 
-The [authentication chapter's checklist](/security/authentication#production-checklist) covers the rest, for when the API adds sessions for a web app, email verification or two-factor authentication.
+[چک‌لیست فصل Authentication](/security/authentication#production-checklist) بقیهٔ موارد را پوشش می‌دهد، برای زمانی که API، Sessionهای یک برنامهٔ وب، تأیید ایمیل یا Two-Factor Authentication را اضافه کند.
 
-#### What's next
+#### گام‌های بعدی
 
-The API has the parts most production APIs need, and each one can grow from its chapter:
+این API بخش‌هایی را دارد که بیشتر APIهای Production به آن‌ها نیاز دارند و می‌توانید هر بخش را با کمک فصل مربوط به آن گسترش دهید:
 
-- Let users reset a forgotten password and verify their email address: [Authentication](/security/authentication#verify-email-addresses).
-- Share notes, with permissions checked per record: [Authorization](/security/authorization).
-- Send email, or run work in the background: [Mail](/application/mail) and [Queues](/application/queues).
-- See what it does in production, request by request: [Observability](/observability/overview).
-- Build on the same foundation: an [e-commerce backend](/tutorials/ecommerce-backend), a [multi-tenant SaaS backend](/tutorials/multi-tenant-saas), a [project-management API](/tutorials/project-management-api), a [real-time chat backend](/tutorials/realtime-chat), a [booking system](/tutorials/booking-system), [emails and background jobs](/tutorials/background-jobs), a [file upload service](/tutorials/file-uploads), or an [AI chat backend](/tutorials/ai-chat-backend).
+- به کاربران اجازه دهید رمز عبور فراموش‌شده را بازنشانی کنند و نشانی ایمیل خود را تأیید کنند: [Authentication](/security/authentication#authentication).
+- یادداشت‌ها را با بررسی مجوز به ازای هر Record به اشتراک بگذارید: [Authorization](/security/authorization).
+- ایمیل ارسال کنید یا کارها را در پس‌زمینه اجرا کنید: [ایمیل](/application/mail) و [Queueها](/application/queues).
+- ببینید در محیط Production چه کاری انجام می‌دهد، Request به Request: [Observability](/observability/overview).
+- روی همین پایه بسازید: یک [Backend فروشگاه اینترنتی](/tutorials/ecommerce-backend)، یک [Backend از نوع Multi-Tenant SaaS](/tutorials/multi-tenant-saas)، یک [API مدیریت پروژه](/tutorials/project-management-api)، یک [Backend چت بلادرنگ](/tutorials/realtime-chat)، یک [سیستم رزرو](/tutorials/booking-system)، [ایمیل‌ها و Jobهای پس‌زمینه](/tutorials/background-jobs)، یک [سرویس آپلود فایل](/tutorials/file-uploads) یا یک [Backend چت هوش مصنوعی](/tutorials/ai-chat-backend).

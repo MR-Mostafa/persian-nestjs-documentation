@@ -1,43 +1,43 @@
-### Build microservices in Node.js with RabbitMQ
+### ساخت Microserviceها در Node.js با RabbitMQ
 
-Build microservices in Node.js and TypeScript with NestJS and RabbitMQ: events, request-response, retries, dead letters, and no lost messages.
+Microserviceهایی در Node.js و TypeScript با NestJS و RabbitMQ بسازید: Eventها، Request-Response، Retryها، Dead Letterها و بدون از دست رفتن هیچ پیامی.
 
-The application is a small online shop split in two services. The **orders** service is an HTTP API that takes orders and keeps them in PostgreSQL. The **fulfillment** service is a worker with a database of its own: it prepares a shipment for every order. The services talk over [RabbitMQ](https://www.rabbitmq.com/), through the RabbitMQ transport of `@nestjs/microservices`. Sending a message is one call. The work is in what happens around it: the service that crashes halfway through a message, the message that fails every time, the message that arrives twice, the broker that is down when an order commits, and the service that doesn't answer.
+این برنامه یک فروشگاه آنلاین کوچک است که به دو Service تقسیم شده است. Service **orders** یک HTTP API است که سفارش‌ها را دریافت می‌کند و آن‌ها را در PostgreSQL نگه می‌دارد. Service **fulfillment** یک Worker با پایگاه‌دادهٔ اختصاصی خودش است که برای هر سفارش یک مرسوله آماده می‌کند. این دو Service از طریق [RabbitMQ](https://www.rabbitmq.com/) و با استفاده از RabbitMQ Transport در `@nestjs/microservices` با هم ارتباط برقرار می‌کنند. ارسال یک پیام تنها یک فراخوانی است. چالش اصلی مدیریت اتفاق‌هایی است که در این فرایند رخ می‌دهند: از کار افتادن یک Service در میانهٔ پردازش پیام، پیامی که هر بار با خطا مواجه می‌شود، پیامی که دو بار می‌رسد، از دسترس خارج بودن Broker هنگام Commit شدن یک سفارش، و پاسخ ندادن یک Service.
 
-By the end, the two services will:
+در پایان، این دو Service کارهای زیر را انجام می‌دهند:
 
-- Live in one [Nest CLI monorepo](/cli/monorepo#monorepo-mode), and share their message contracts as Zod schemas from a [library](/cli/libraries), validated by the sender and by the receiver.
-- Announce every order with an `order.placed` **event**, published through the [transactional outbox](/reliability/outbox): an order is never announced unless it committed, and never committed without being announced, even when RabbitMQ is down.
-- Acknowledge each event only once it's handled, so a worker that crashes or throws loses nothing.
-- Retry a failing event a bounded number of times, then move it to a dead-letter queue, and move a message that breaks its contract there at once.
-- Handle each event once, although RabbitMQ delivers at least once.
-- Ask the fulfillment service where an order's shipment is with a **request** that times out, and answer the HTTP client with a 503 when no answer comes.
-- Share the events between several worker instances, and finish the events in flight when an instance shuts down.
-- Prove all of it in tests against a real RabbitMQ and PostgreSQL.
+- در یک [Nest CLI Monorepo](/cli/monorepo#monorepo-mode) کنار هم قرار می‌گیرند و قراردادهای پیام خود را به‌صورت Zod Schema از یک [کتابخانه](/cli/libraries) به اشتراک می‌گذارند تا هم فرستنده و هم گیرنده پیام‌ها را اعتبارسنجی کنند.
+- هر سفارش را با یک **Event** به نام `order.placed` اعلام می‌کنند که از طریق [Transactional Outbox](/reliability/outbox) منتشر می‌شود: سفارش تنها پس از Commit شدن اعلام می‌شود و هر سفارشی که Commit شود، حتماً اعلام خواهد شد، حتی زمانی که RabbitMQ از دسترس خارج است.
+- هر Event را تنها پس از پردازش آن Acknowledge می‌کنند تا در صورت از کار افتادن یا پرتاب خطا توسط Worker هیچ داده‌ای از دست نرود.
+- پردازش یک Event ناموفق را فقط به تعداد دفعات مشخصی تکرار می‌کنند، سپس آن را به Dead-Letter Queue منتقل می‌کنند و پیامی را که قرارداد خود را نقض کند بلافاصله به آنجا می‌برند.
+- هر Event را تنها یک بار پردازش می‌کنند، هرچند RabbitMQ تحویل At-Least-Once دارد.
+- وضعیت مرسولهٔ یک سفارش را با یک **Request** دارای Timeout از Service مربوط به fulfillment می‌پرسند و در صورت نیامدن پاسخ، به HTTP Client کد 503 می‌دهند.
+- Eventها را میان چند Instance از Worker تقسیم می‌کنند و هنگام توقف یک Instance، پردازش Eventهای در حال اجرا را به پایان می‌رسانند.
+- همهٔ این موارد را در Testها روی یک RabbitMQ و PostgreSQL واقعی اثبات می‌کنند.
 
-The orders service has no sign-in, to keep this tutorial about services talking to each other. To add it, follow [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts), whose conventions (Zod validation, configuration checked at startup, security headers, CORS, OpenAPI, JSON logs, health checks) both services follow.
+Service مربوط به orders ورود کاربر ندارد تا تمرکز این آموزش روی ارتباط میان Serviceها بماند. برای افزودن آن، آموزش [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) را دنبال کنید که هر دو Service از قراردادهای آن (اعتبارسنجی با Zod، بررسی پیکربندی هنگام راه‌اندازی، Headerهای امنیتی، CORS، OpenAPI، Logهای JSON و Health Checkها) پیروی می‌کنند.
 
-These are the endpoints of the orders service, and the section that adds each one:
+در ادامه، Endpointهای Service مربوط به orders و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /orders`, `GET /orders/:id`, `GET /health/live`, `GET /health/ready`, `GET /docs` | [Build the orders API](/tutorials/microservices-rabbitmq#build-the-orders-api) |
-| `GET /orders/:id/shipment` | [Ask another service with request-response](/tutorials/microservices-rabbitmq#ask-another-service-with-request-response) |
+| `POST /orders`, `GET /orders/:id`, `GET /health/live`, `GET /health/ready`, `GET /docs` | [ساخت Orders API](/tutorials/microservices-rabbitmq#ساخت-orders-api) |
+| `GET /orders/:id/shipment` | [پرسش از یک Service دیگر با Request-Response](/tutorials/microservices-rabbitmq#پرسش-از-یک-service-دیگر-با-request-response) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-microservices-rabbitmq](https://github.com/nestjs/example-microservices-rabbitmq), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-microservices-rabbitmq](https://github.com/nestjs/example-microservices-rabbitmq) قرار دارد.
 
-And these are the messages between the services:
+و این‌ها پیام‌های میان Serviceها هستند:
 
-| Message | Style | Queue | Section |
+| پیام | سبک | Queue | بخش |
 | --- | --- | --- | --- |
-| `order.placed` | Event, from orders to fulfillment | `fulfillment.events` | [Publish events with the transactional outbox](/tutorials/microservices-rabbitmq#publish-events-with-the-transactional-outbox) |
-| `shipment.find` | Request-response, from orders to fulfillment | `fulfillment.requests` | [Ask another service with request-response](/tutorials/microservices-rabbitmq#ask-another-service-with-request-response) |
+| `order.placed` | Event، از orders به fulfillment | `fulfillment.events` | [انتشار Eventها با Transactional Outbox](/tutorials/microservices-rabbitmq#انتشار-eventها-با-transactional-outbox) |
+| `shipment.find` | Request-Response، از orders به fulfillment | `fulfillment.requests` | [پرسش از یک Service دیگر با Request-Response](/tutorials/microservices-rabbitmq#پرسش-از-یک-service-دیگر-با-request-response) |
 
-You need Node.js 22 or later, and Docker to run RabbitMQ and PostgreSQL.
+به Node.js نسخهٔ 22 یا بالاتر و Docker برای اجرای RabbitMQ و PostgreSQL نیاز دارید.
 
-#### Create the workspace
+#### ایجاد Workspace
 
-Create a project with the [Nest CLI](/cli/overview), then add a second application and a library to it. Adding a project converts the workspace to [monorepo mode](/cli/monorepo#monorepo-mode): each application moves to `apps/`, and the library goes to `libs/`, importable from both as `@app/contracts`:
+یک پروژه با [Nest CLI](/cli/overview) بسازید، سپس دومین برنامه و یک کتابخانه به آن اضافه کنید. افزودن یک پروژه، Workspace را به [حالت Monorepo](/cli/monorepo#monorepo-mode) تبدیل می‌کند: هر برنامه به `apps/` منتقل می‌شود و کتابخانه به `libs/` می‌رود و از هر دو برنامه با نام `@app/contracts` قابل Import است:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -47,9 +47,9 @@ $ nest generate app fulfillment
 $ nest generate library contracts --prefix @app
 ```
 
-`nest new` installs the [NestJS Observe SDK](/observability/sdk), `@nestjs/observe`, in the workspace's `package.json`, and wires it into the orders application it generates. `nest generate app` keeps the dependency, but doesn't wire the SDK into the application it adds. The services' own files below wire it into both, each with a `serviceId` of its own, so each service reports under its own name.
+دستور `nest new`، [NestJS Observe SDK](/observability/sdk) یعنی `@nestjs/observe` را در `package.json` Workspace نصب و به برنامهٔ orders تولیدشده متصل می‌کند. دستور `nest generate app` این وابستگی را حفظ می‌کند اما SDK را به برنامهٔ جدید متصل نمی‌کند. فایل‌های اختصاصی Serviceها در ادامه آن را به هر دو متصل می‌کنند، هر کدام با `serviceId` اختصاصی خودش تا هر Service با نام خودش گزارش دهد.
 
-Both services build and run from the workspace's root, with the dependencies of its one `package.json`. Install the [Node adapter](/http/performance#node-adapter) and the packages of the JWT tutorial, then `@nestjs/microservices` with the two packages its RabbitMQ transport needs, and `@nestjs/outbox`. The Express adapter and supertest that the CLI installed aren't needed:
+هر دو Service از ریشهٔ Workspace و با وابستگی‌های همان یک `package.json` Build و اجرا می‌شوند. [Node Adapter](/http/performance#node-adapter) و پکیج‌های آموزش JWT، سپس `@nestjs/microservices` همراه با دو پکیج مورد نیاز RabbitMQ Transport آن، و `@nestjs/outbox` را نصب کنید. به Express Adapter و supertest، که CLI نصب کرده است، نیازی نیست:
 
 ```bash
 $ npm uninstall @nestjs/platform-express @types/express supertest @types/supertest
@@ -58,13 +58,13 @@ $ npm i --save @nestjs/microservices amqplib amqp-connection-manager @nestjs/out
 $ npm i --save-dev drizzle-kit@rc @types/pg
 ```
 
-The CLI generated a sample controller, service and tests in each project. Remove them; every file this tutorial needs is listed below:
+CLI در هر پروژه یک Controller، یک Service و چند Test نمونه ساخته است. آن‌ها را حذف کنید؛ همهٔ فایل‌های مورد نیاز این آموزش در ادامه آمده‌اند:
 
 ```bash
 $ rm -r apps/orders/src apps/orders/test apps/fulfillment/src apps/fulfillment/test libs/contracts/src
 ```
 
-Run RabbitMQ with its management UI, and PostgreSQL. Each service owns its data, so each gets a database of its own, and neither reads the other's tables:
+RabbitMQ را همراه با رابط کاربری مدیریت آن و همچنین PostgreSQL اجرا کنید. هر Service مالک داده‌های خودش است، بنابراین هر کدام یک پایگاه‌دادهٔ اختصاصی می‌گیرد و هیچ‌یک جدول‌های دیگری را نمی‌خواند:
 
 ```bash
 $ docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:4-management
@@ -72,27 +72,27 @@ $ docker run -d --name shop-db -e POSTGRES_PASSWORD=shop -p 5432:5432 postgres:1
 $ docker exec shop-db psql -U postgres -c "CREATE DATABASE orders" -c "CREATE DATABASE fulfillment"
 ```
 
-The management UI is at `http://localhost:15672`, with the user `guest` and the password `guest`. It shows the queues, the messages in them and the consumers of each, which is the quickest way to see what the next sections do.
+رابط کاربری مدیریت در `http://localhost:15672` با نام کاربری `guest` و رمز عبور `guest` در دسترس است. این رابط Queueها، پیام‌های داخل آن‌ها و Consumerهای هر کدام را نشان می‌دهد که سریع‌ترین راه برای دیدن عملکرد بخش‌های بعدی است.
 
-Each service reads its configuration from a `.env` file of its own. The orders service's is `apps/orders/.env`:
+هر Service پیکربندی خود را از یک فایل `.env` اختصاصی می‌خواند. فایل مربوط به orders در `apps/orders/.env` قرار دارد:
 
 ```bash
 DATABASE_URL=postgres://postgres:shop@localhost:5432/orders
 RABBITMQ_URL=amqp://guest:guest@localhost:5672
 ```
 
-The fulfillment service's is `apps/fulfillment/.env`, with its own database:
+فایل `apps/fulfillment/.env` نیز پیکربندی fulfillment، از جمله تنظیمات پایگاه‌دادهٔ اختصاصی آن را در بر دارد:
 
 ```bash
 DATABASE_URL=postgres://postgres:shop@localhost:5432/fulfillment
 RABBITMQ_URL=amqp://guest:guest@localhost:5672
 ```
 
-#### Share the message contracts
+#### اشتراک‌گذاری قراردادهای پیام
 
-A message is an API between two services that are deployed separately, so its shape needs the same care as an HTTP endpoint's. The contracts live in the library, as Zod schemas: the orders service checks every event against them before it sends it, and the fulfillment service checks every message it receives.
+یک پیام، نوعی API میان دو Service است که جداگانه Deploy می‌شوند؛ بنابراین طراحی ساختار آن به‌اندازهٔ طراحی یک HTTP Endpoint به دقت نیاز دارد. قراردادها به‌صورت Zod Schema در کتابخانه قرار دارند: Service مربوط به orders هر Event را پیش از ارسال بر اساس آن‌ها بررسی می‌کند و Service مربوط به fulfillment هر پیام دریافتی را بررسی می‌کند.
 
-The `order.placed` event, and the envelope the outbox wraps it in:
+Event `order.placed` و Envelope که Outbox این Event را در آن قرار می‌دهد:
 
 ```typescript
 @@filename(libs/contracts/src/orders.events)
@@ -132,7 +132,7 @@ export const orderPlacedEnvelopeSchema = outboxEnvelope(orderPlacedSchema);
 export type OrderPlacedEnvelope = z.infer<typeof orderPlacedEnvelopeSchema>;
 ```
 
-The request for a shipment, and its answer:
+Request مربوط به یک مرسوله و پاسخ آن:
 
 ```typescript
 @@filename(libs/contracts/src/fulfillment.requests)
@@ -152,7 +152,7 @@ export const shipmentSchema = z.object({
 export type Shipment = z.infer<typeof shipmentSchema>;
 ```
 
-The queues are part of the contract too. The RabbitMQ transport declares its queue on both sides: the consumer when it starts listening, and every producer when it connects, so a message sent before the consumer ever ran still has a queue to land in. RabbitMQ refuses a declaration whose options differ from the existing queue's (`PRECONDITION_FAILED`, and the channel closes), so both sides take them from here:
+Queueها نیز بخشی از قرارداد هستند. RabbitMQ Transport، Queue خود را در هر دو سمت اعلان می‌کند: Consumer هنگام شروع گوش دادن، و هر Producer هنگام اتصال، تا پیامی که پیش از اجرای Consumer ارسال شده همچنان یک Queue برای قرار گرفتن داشته باشد. RabbitMQ اعلانی را که گزینه‌هایش با Queue موجود متفاوت باشد رد می‌کند (`PRECONDITION_FAILED` و Channel بسته می‌شود)، بنابراین هر دو سمت آن‌ها را از اینجا می‌گیرند:
 
 ```typescript
 @@filename(libs/contracts/src/queues)
@@ -192,12 +192,12 @@ export const fulfillmentRequestsQueueOptions: QueueOptions = {
 };
 ```
 
-- **Two queues.** Events and requests go to queues of their own. A request in the events queue would wait behind every event ahead of it, and after a burst of orders it would time out.
-- **A quorum queue for events.** Quorum queues are replicated across the nodes of a RabbitMQ cluster, and they count deliveries: after `x-delivery-limit` redeliveries, the broker dead-letters a message instead of delivering it again. RabbitMQ 4 counts a delivery when the consumer's connection drops before it acknowledged the message, not when the consumer requeues the message itself, so the limit catches an event that kills its consumer every time. The retries of an event that merely fails are counted by the worker, in [Retry, then dead-letter](/tutorials/microservices-rabbitmq#retry-then-dead-letter).
-- **A dead-letter queue.** `deadLetterExchange: ''` is the default exchange, which routes by queue name, so the broker's dead letters go to `fulfillment.events.dead`, where the worker moves its own too.
-- **A time to live for requests.** A request that waits in its queue longer than the caller's timeout is answered to nobody, so the broker drops it.
+- **دو Queue.** Eventها و Requestها به Queueهای اختصاصی خود می‌روند. یک Request در Queue مربوط به Eventها پشت تمام Eventهای پیش از خود منتظر می‌ماند و پس از موجی از سفارش‌ها Timeout می‌خورد.
+- **یک Quorum Queue برای Eventها.** Quorum Queueها میان گره‌های یک Cluster از RabbitMQ تکثیر می‌شوند و تعداد تحویل‌ها را می‌شمارند: پس از `x-delivery-limit` بار تحویل مجدد، Broker به‌جای تحویل دوبارهٔ پیام، آن را Dead-Letter می‌کند. RabbitMQ 4 تحویل را زمانی می‌شمارد که اتصال Consumer پیش از Acknowledge کردن پیام قطع شود، نه زمانی که خود Consumer پیام را دوباره در صف می‌گذارد؛ بنابراین این محدودیت هر Event را که هر بار Consumer خود را از کار می‌اندازد شناسایی می‌کند. تلاش‌های مجدد برای Eventهایی که صرفاً با خطا مواجه می‌شوند توسط Worker در بخش [تلاش مجدد، سپس Dead-Letter](/tutorials/microservices-rabbitmq#تلاش-مجدد،-سپس-dead-letter) شمرده می‌شوند.
+- **یک Dead-Letter Queue.** مقدار `deadLetterExchange: ''` همان Exchange پیش‌فرض است که بر اساس نام Queue مسیریابی می‌کند؛ بنابراین Dead Letterهای Broker به `fulfillment.events.dead` می‌روند، همان جایی که Worker نیز Dead Letterهای خود را منتقل می‌کند.
+- **یک Time to Live برای Requestها.** اگر یک Request بیش از Timeout فراخوانی‌کننده در Queue منتظر بماند، پاسخش به کسی نمی‌رسد؛ بنابراین Broker آن را کنار می‌گذارد.
 
-The library's entry file exports all three:
+فایل ورودی کتابخانه هر سه را Export می‌کند:
 
 ```typescript
 @@filename(libs/contracts/src/index)
@@ -206,9 +206,9 @@ export * from './orders.events.js';
 export * from './queues.js';
 ```
 
-#### Build the orders API
+#### ساخت Orders API
 
-The orders service is an HTTP API like the JWT tutorial's, on the Node adapter, with its configuration validated at startup. The broker's URL joins the database's:
+Service مربوط به orders یک HTTP API شبیه آموزش JWT روی Node Adapter است که پیکربندی آن هنگام راه‌اندازی اعتبارسنجی می‌شود. URL مربوط به Broker در کنار URL پایگاه‌داده قرار می‌گیرد:
 
 ```typescript
 @@filename(apps/orders/src/config)
@@ -230,7 +230,7 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-An order keeps its items as JSON, the way the event carries them:
+هر سفارش اقلام خود را به‌صورت JSON نگه می‌دارد، همان‌گونه که Event آن‌ها را حمل می‌کند:
 
 ```typescript
 @@filename(apps/orders/src/database/schema)
@@ -252,7 +252,7 @@ export const orders = pgTable('orders', {
 export type Order = typeof orders.$inferSelect;
 ```
 
-Each service has its own `drizzle.config.ts` and migrations folder. drizzle-kit runs from the workspace's root, so the config loads the service's `.env` itself:
+هر Service فایل `drizzle.config.ts` و پوشهٔ Migrationهای اختصاصی خودش را دارد. drizzle-kit از ریشهٔ Workspace اجرا می‌شود، بنابراین فایل پیکربندی، `.env` مربوط به Service را خودش بارگذاری می‌کند:
 
 ```typescript
 @@filename(apps/orders/drizzle.config)
@@ -274,14 +274,14 @@ export default defineConfig({
 });
 ```
 
-Generate the first migration and apply it (see [Migrations](/data/drizzle#migrations)):
+نخستین Migration را بسازید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --config apps/orders/drizzle.config.ts --name=orders
 $ npx drizzle-kit migrate --config apps/orders/drizzle.config.ts
 ```
 
-The request body is the event's schema without the fields the service sets, so the API can't accept an order that the event would reject:
+بدنهٔ Request همان Schema مربوط به Event بدون Fieldهایی است که Service تنظیم می‌کند، بنابراین API نمی‌تواند سفارشی را بپذیرد که Event آن را رد می‌کند:
 
 ```typescript
 @@filename(apps/orders/src/orders/orders.schemas)
@@ -293,7 +293,7 @@ export const placeOrderSchema = orderPlacedSchema.pick({ customerEmail: true, sh
 export type PlaceOrderDto = z.infer<typeof placeOrderSchema>;
 ```
 
-The controller places and reads orders:
+Controller سفارش‌ها را ثبت می‌کند و می‌خواند:
 
 ```typescript
 @@filename(apps/orders/src/orders/orders.controller)
@@ -320,7 +320,7 @@ export class OrdersController {
 }
 ```
 
-The orders module registers it with the service, which the next section writes:
+Orders Module آن را همراه با Service ثبت می‌کند که در بخش بعدی نوشته می‌شود:
 
 ```typescript
 @@filename(apps/orders/src/orders/orders.module)
@@ -335,7 +335,7 @@ import { OrdersService } from './orders.service.js';
 export class OrdersModule {}
 ```
 
-The health checks are the JWT tutorial's, without the authentication decorators. Readiness checks the database. It doesn't check RabbitMQ, on purpose: while the broker is down, the service keeps taking orders, as the next section shows, so taking it out of the load balancer would only turn a delayed shipment into a failed order:
+Health Checkها مشابه آموزش JWT و بدون Decoratorهای Authentication هستند. Readiness پایگاه‌داده را بررسی می‌کند و عمداً RabbitMQ را بررسی نمی‌کند: هنگام قطعی Broker، Service همچنان سفارش می‌پذیرد، همان‌طور که بخش بعدی نشان می‌دهد؛ بنابراین اگر Service را از Load Balancer خارج کنیم، به‌جای اینکه ارسال مرسوله به تأخیر بیفتد، ثبت سفارش شکست می‌خورد:
 
 ```typescript
 @@filename(apps/orders/src/health/database.health)
@@ -363,7 +363,7 @@ export class DatabaseHealthIndicator {
 }
 ```
 
-The controller exposes liveness and readiness:
+Controller، Liveness و Readiness را ارائه می‌دهد:
 
 ```typescript
 @@filename(apps/orders/src/health/health.controller)
@@ -394,7 +394,7 @@ export class HealthController {
 }
 ```
 
-The health module imports Terminus:
+Health Module، Terminus را Import می‌کند:
 
 ```typescript
 @@filename(apps/orders/src/health/health.module)
@@ -411,7 +411,7 @@ import { HealthController } from './health.controller.js';
 export class HealthModule {}
 ```
 
-`main.ts` sets the security headers, CORS from `CORS_ORIGINS`, JSON logs in production and the OpenAPI document, as in the JWT tutorial (see [Set security headers and CORS](/tutorials/rest-api-jwt-authentication#set-security-headers-and-cors)). It passes `ObserveInstrument`, which the root module of [the next section](/tutorials/microservices-rabbitmq#publish-events-with-the-transactional-outbox) exports, in the application options, the third argument with an adapter:
+`main.ts` مانند آموزش JWT، Headerهای امنیتی، CORS از `CORS_ORIGINS`، Logهای JSON در محیط Production و سند OpenAPI را تنظیم می‌کند (بخش [تنظیم Headerهای امنیتی و CORS](/tutorials/rest-api-jwt-authentication#تنظیم-headerهای-امنیتی-و-cors) را ببینید). این فایل `ObserveInstrument` را که Root Module بخش [بعد](/tutorials/microservices-rabbitmq#publish-events-with-the-transactional-outbox) Export می‌کند، در گزینه‌های برنامه یعنی آرگومان سوم هنگام استفاده از Adapter ارسال می‌کند:
 
 ```typescript
 @@filename(apps/orders/src/main)
@@ -441,15 +441,15 @@ SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, documen
 await app.listen(config.get('PORT', { infer: true }));
 ```
 
-The root module, with the outbox that the next section explains, is the last file of the orders service.
+Root Module همراه با Outbox، که بخش بعدی توضیح می‌دهد، آخرین فایل Service مربوط به orders است.
 
-#### Publish events with the transactional outbox
+#### انتشار Eventها با Transactional Outbox
 
-When an order commits, the fulfillment service must hear about it. The obvious code saves the order, then calls `client.emit('order.placed', ...)`. Those are two writes to two systems, and no transaction spans them: if the process dies or RabbitMQ is down between the two, the order exists and no shipment is ever prepared. Emitting first is no better: if the insert then fails, a shipment is prepared for an order that doesn't exist.
+وقتی یک سفارش Commit می‌شود، Service مربوط به fulfillment باید از آن مطلع شود. کد سرراست، سفارش را ذخیره می‌کند و سپس `client.emit('order.placed', ...)` را فراخوانی می‌کند. این‌ها دو عملیات نوشتن در دو سیستم جداگانه هستند و در یک Transaction مشترک قرار ندارند: اگر بین این دو مرحله فرایند متوقف شود یا RabbitMQ از دسترس خارج باشد، سفارش وجود دارد اما هرگز مرسوله‌ای آماده نمی‌شود. Emit کردن در ابتدا هم بهتر نیست: اگر درج بعدی شکست بخورد، برای سفارشی که وجود ندارد مرسوله آماده می‌شود.
 
-[`@nestjs/outbox`](/reliability/outbox) turns the event into a row. `outbox.add()` inserts it in the **same transaction** as the order, so both commit or neither does. A relay then publishes committed messages, and retries until the broker takes them. Its `ClientProxyTransport` publishes through a `ClientProxy` with `emit()`, the same call you would make without an outbox, and the RabbitMQ client's `emit()` completes only once the broker has confirmed the message (publisher confirms), so "published" means RabbitMQ has it.
+[`@nestjs/outbox`](/reliability/outbox) Event را به یک ردیف تبدیل می‌کند. `outbox.add()` آن را در **همان Transaction** مربوط به سفارش درج می‌کند تا هر دو Commit شوند یا هیچ‌یک. سپس یک Relay پیام‌های Commit شده را منتشر می‌کند و آن‌قدر دوباره تلاش می‌کند تا Broker آن‌ها را بپذیرد. `ClientProxyTransport` مربوط به Relay، پیام‌ها را از طریق یک `ClientProxy` با `emit()` منتشر می‌کند، یعنی همان فراخوانی‌ای که بدون Outbox انجام می‌دادید، و `emit()` در RabbitMQ Client تنها زمانی کامل می‌شود که Broker پیام را تأیید کرده باشد (Publisher Confirms)؛ بنابراین «منتشرشده» یعنی RabbitMQ آن را دریافت کرده است.
 
-The service inserts the order and adds the event through the same `tx`:
+Service سفارش را درج می‌کند و Event را از طریق همان `tx` اضافه می‌کند:
 
 ```typescript
 @@filename(apps/orders/src/orders/orders.service)
@@ -501,11 +501,11 @@ export class OrdersService {
 }
 ```
 
-- **The event is validated in the transaction.** `orderPlacedSchema.parse()` throws on an event the fulfillment service would reject, and the order rolls back with it. A bug in the producer fails one request with a 500, instead of sending a message that can never be processed.
-- **The key is the order's id.** Messages with the same key are published one at a time, in the order their transactions committed, so a later event about the same order (a cancellation) never overtakes this one on its way to the broker.
-- **`notify()` after the commit** wakes the relay, so the event goes out at once instead of at the next poll.
+- **Event درون Transaction اعتبارسنجی می‌شود.** `orderPlacedSchema.parse()` برای Event نامعتبر از نظر Service مربوط به fulfillment خطا پرتاب می‌کند و سفارش همراه با آن Rollback می‌شود. یک Bug در Producer به‌جای ارسال پیامی که هرگز قابل پردازش نیست، باعث شکست یک Request با کد 500 می‌شود.
+- **کلید برابر شناسهٔ سفارش است.** پیام‌های دارای کلید یکسان یکی‌یکی و به ترتیب Commit شدن Transactionهای خود منتشر می‌شوند، بنابراین یک Event بعدی دربارهٔ همان سفارش (مثلاً لغو سفارش) در مسیر Broker هرگز از این یکی جلو نمی‌زند.
+- **`notify()` پس از Commit**، Relay را بیدار می‌کند تا Event به‌جای انتظار تا Poll بعدی، بلافاصله ارسال شود.
 
-The root module registers the outbox with its store, and the RabbitMQ client it publishes through:
+Root Module، Outbox را همراه با Store آن و RabbitMQ Client مورد استفاده برای انتشار ثبت می‌کند:
 
 ```typescript
 @@filename(apps/orders/src/app.module)
@@ -588,36 +588,36 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- **`PostgresOutboxStore`** keeps the outbox's messages in the orders database, in a schema of its own, `nest_outbox`, which it creates and migrates at startup in development (see [Keep messages in your database](/reliability/outbox#keep-messages-in-your-database)). Your migrations don't create it.
-- **The client takes the shared queue and its options**, so it declares `fulfillment.events` exactly as the worker does. `persistent: true` asks the broker to keep each message on disk: the client's default is `false`.
-- **`ClientsModule` is in the outbox's `imports`**, because `ClientProxyTransport(FULFILLMENT_EVENTS)` is a class that Nest instantiates inside `OutboxModule`, where it injects the client by its name.
-- **`retry`** keeps a message for 30 to 60 minutes of attempts, enough for a broker restart or a short outage. After that, the message moves to the outbox's own dead letters, where `OutboxDeadLetters` can requeue it (see [Retries and the dead-letter queue](/reliability/outbox#retries-and-the-dead-letter-queue)).
-- **`ObserveModule` comes first** in `imports`, as the [SDK's quick start](/observability/sdk#quick-start) does: modules shut down in reverse order, so it stops last, and sends what the others recorded (see [Shutdown](/observability/sdk#shutdown)). `createObserveModule()` returns it with `ObserveInstrument`, which `main.ts` passes to Nest.
-- **The key pair is empty until you link the project.** Without one, the SDK sends nothing, and says so at startup. `npx @nestjs/observe link`, run in the workspace's root, writes `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` into the root `.env`, and adds `--env-file .env` to the `nest start` scripts, so they're in the environment before `AppModule` is imported, when the SDK reads them: `ConfigModule` loads `apps/orders/.env` too late for that (see [Linking from the terminal](/observability/sdk#linking-from-the-terminal)). Keys are scoped to a project, so the fulfillment service, started by the same script, uses the same pair (see [First project](/observability/overview#first-project)).
+- **`PostgresOutboxStore`** پیام‌های Outbox را در پایگاه‌دادهٔ سفارش‌ها و در یک Schema اختصاصی به نام `nest_outbox` نگه می‌دارد که در محیط توسعه هنگام راه‌اندازی آن را می‌سازد و Migrate می‌کند (بخش [نگهداری پیام‌ها در پایگاه‌دادهٔ خودتان](/reliability/outbox#keep-messages-in-your-database) را ببینید). Migrationهای شما آن را نمی‌سازند.
+- **Client همان Queue مشترک و گزینه‌های آن را می‌گیرد** تا `fulfillment.events` را دقیقاً مانند Worker اعلان کند. گزینهٔ `persistent: true` از Broker می‌خواهد هر پیام را روی Disk نگه دارد: مقدار پیش‌فرض Client برابر `false` است.
+- **`ClientsModule` در `imports` مربوط به Outbox قرار دارد**، زیرا `ClientProxyTransport(FULFILLMENT_EVENTS)` یک کلاس است که Nest درون `OutboxModule` از آن نمونه می‌سازد و Client را با نامش در آن تزریق می‌کند.
+- **`retry`** یک پیام را برای 30 تا 60 دقیقه تلاش مجدد نگه می‌دارد که برای راه‌اندازی مجدد Broker یا یک قطعی کوتاه کافی است. پس از آن، پیام به Dead Letterهای خود Outbox می‌رود که `OutboxDeadLetters` می‌تواند آن را دوباره در صف بگذارد (بخش [Retryها و Dead-Letter Queue](/reliability/outbox#retries-and-the-dead-letter-queue) را ببینید).
+- **`ObserveModule` در `imports` اول می‌آید**، همانند [شروع سریع SDK](/observability/sdk#quick-start): Moduleها به ترتیب معکوس متوقف می‌شوند، بنابراین آخرین موردی است که متوقف می‌شود و آنچه را بقیه ثبت کرده‌اند ارسال می‌کند (بخش [توقف](/observability/sdk#shutdown) را ببینید). `createObserveModule()` آن را همراه با `ObserveInstrument` برمی‌گرداند که `main.ts` به Nest ارسال می‌کند.
+- **تا زمانی که پروژه را متصل نکنید، جفت کلید خالی است.** بدون آن، SDK چیزی ارسال نمی‌کند و هنگام راه‌اندازی این موضوع را اعلام می‌کند. اجرای `npx @nestjs/observe link` در ریشهٔ Workspace مقادیر `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` را در `.env` ریشه می‌نویسد و `--env-file .env` را به Scriptهای `nest start` اضافه می‌کند تا پیش از Import شدن `AppModule` و زمانی که SDK آن‌ها را می‌خواند در محیط موجود باشند: `ConfigModule` فایل `apps/orders/.env` را دیرتر از این زمان بارگذاری می‌کند (بخش [اتصال از Terminal](/observability/sdk#اتصال-از-terminal) را ببینید). کلیدها به یک پروژه محدود هستند، بنابراین Service مربوط به fulfillment، که با همان Script اجرا می‌شود، از همان جفت کلید استفاده می‌کند (بخش [نخستین پروژه](/observability/overview#نخستین-پروژه) را ببینید).
 
-Start the orders service. It's the workspace's default project, so `nest start` without a name starts it:
+Service مربوط به orders را اجرا کنید. این پروژهٔ پیش‌فرض Workspace است، بنابراین `nest start` بدون نام آن را اجرا می‌کند:
 
 ```bash
 $ npm run start
 ```
 
-At startup, the outbox logs its store, which created its schema:
+هنگام راه‌اندازی، Outbox نام Store خود را که Schema آن را ساخته است در Log ثبت می‌کند:
 
 ```bash
 LOG [OutboxModule] OutboxStorage: PostgresOutboxStore
 LOG [OutboxModule] PostgresOutboxStore: migrated schema "nest_outbox" to version 1.
 ```
 
-Place an order. It commits, and its event waits in `fulfillment.events` for a worker, which the next section adds (the management UI shows one message ready in that queue):
+یک سفارش ثبت کنید. سفارش Commit می‌شود و Event آن در `fulfillment.events` منتظر یک Worker می‌ماند که در بخش بعدی اضافه می‌شود (رابط کاربری مدیریت یک پیام آماده در آن Queue نشان می‌دهد):
 
 ```bash
 $ curl localhost:3000/orders --json '{"customerEmail":"ada@example.com","shippingAddress":"1 Analytical Way, London","items":[{"sku":"KB-01","quantity":2}]}'
 {"id":"0e32101b-33a4-483b-84fc-e2f438df69f9","customerEmail":"ada@example.com","shippingAddress":"1 Analytical Way, London","items":[{"sku":"KB-01","quantity":2}],"createdAt":"2026-11-23T19:41:15.833Z"}
 ```
 
-#### Consume events in the fulfillment worker
+#### مصرف Eventها در Fulfillment Worker
 
-The fulfillment service has its own configuration, with one more setting: how many events an instance handles at the same time.
+Service مربوط به fulfillment پیکربندی اختصاصی خودش را دارد، با یک تنظیم بیشتر: هر Instance چند Event را به‌صورت هم‌زمان پردازش کند.
 
 ```typescript
 @@filename(apps/fulfillment/src/config)
@@ -635,7 +635,7 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-Its table holds one shipment per order. The order's id is the primary key, which is what makes a second delivery of the same event harmless, as [Handle each event once](/tutorials/microservices-rabbitmq#handle-each-event-once) shows:
+جدول آن برای هر سفارش یک مرسوله نگه می‌دارد. شناسهٔ سفارش Primary Key است که همین باعث می‌شود تحویل دوم همان Event بی‌خطر باشد، همان‌طور که بخش [پردازش هر Event تنها یک بار](/tutorials/microservices-rabbitmq#پردازش-هر-event-تنها-یک-بار) نشان می‌دهد:
 
 ```typescript
 @@filename(apps/fulfillment/src/database/schema)
@@ -652,7 +652,7 @@ export const shipments = pgTable('shipments', {
 });
 ```
 
-Its drizzle-kit config is the orders service's, with its own paths:
+پیکربندی drizzle-kit آن مانند Service مربوط به orders اما با مسیرهای اختصاصی خودش است:
 
 ```typescript
 @@filename(apps/fulfillment/drizzle.config)
@@ -674,18 +674,18 @@ export default defineConfig({
 });
 ```
 
-Generate its migration, and apply it to its own database:
+Migration آن را بسازید و روی پایگاه‌دادهٔ اختصاصی خودش اعمال کنید:
 
 ```bash
 $ npx drizzle-kit generate --config apps/fulfillment/drizzle.config.ts --name=shipments
 $ npx drizzle-kit migrate --config apps/fulfillment/drizzle.config.ts
 ```
 
-##### Acknowledge after the work is done
+##### Acknowledge کردن پس از اتمام کار
 
-By default, the RabbitMQ transport doesn't acknowledge messages at all (`noAck` is `true`): the broker deletes a message the moment it hands it to the worker. A worker that crashes in the middle of an event loses it. With `noAck: false`, the broker keeps each message until the worker acknowledges it with `channel.ack()`, and redelivers it, to this instance or another one, if the worker's connection drops first (see [Message acknowledgement](/microservices/rabbitmq#message-acknowledgement)).
+به‌طور پیش‌فرض، RabbitMQ Transport اصلاً پیام‌ها را Acknowledge نمی‌کند (`noAck` برابر `true` است): Broker به‌محض تحویل پیام به Worker آن را حذف می‌کند. اگر یک Worker در میانهٔ پردازش یک Event از کار بیفتد، آن را از دست می‌دهد. با `noAck: false`، Broker هر پیام را تا زمانی که Worker با `channel.ack()` آن را Acknowledge کند نگه می‌دارد و اگر اتصال Worker پیش از آن قطع شود، پیام را دوباره به همین Instance یا Instance دیگر تحویل می‌دهد (بخش [تأیید دریافت پیام](/microservices/rabbitmq#message-acknowledgement) را ببینید).
 
-Manual acknowledgement has a trap: when a handler throws, Nest logs the error and does nothing else. The message stays unacknowledged, neither retried nor dead-lettered, holding one of the instance's prefetch slots until the channel closes, and then it comes back. A message that fails validation in a pipe never reaches the handler's body at all, so a `try`/`catch` there can't settle it either. An [interceptor](/interceptors) sees both, because the pipes and the handler run inside its `next.handle()`:
+در Acknowledge دستی باید به نکته‌ای توجه کرد: وقتی یک Handler خطا پرتاب کند، Nest خطا را Log می‌کند و کار دیگری انجام نمی‌دهد. پیام تأییدنشده باقی می‌ماند. پردازش آن دوباره امتحان نمی‌شود و به Dead-Letter Queue هم نمی‌رود. پیام تا زمان بسته شدن Channel یکی از Slotهای Prefetch آن Instance را اشغال می‌کند و پس از آن دوباره تحویل داده می‌شود. پیامی که در یک Pipe در اعتبارسنجی رد شود اصلاً به بدنهٔ Handler نمی‌رسد، بنابراین یک `try`/`catch` در آنجا هم نمی‌تواند تکلیف آن را مشخص کند. یک [Interceptor](/interceptors) هر دو را می‌بیند، زیرا Pipeها و Handler درون `next.handle()` آن اجرا می‌شوند:
 
 ```typescript
 @@filename(apps/fulfillment/src/messaging/rmq-ack.interceptor)
@@ -759,15 +759,15 @@ export class RmqAckInterceptor implements NestInterceptor {
 }
 ```
 
-- **`ack()` only after the handler resolved.** The handler writes to the database and resolves after the commit, so an acknowledged event is always a committed shipment. A crash before `ack()` leaves the event in the queue.
-- **A retry is a copy.** After a failure, the interceptor publishes the message again, to the back of the queue, with its attempt number in an `x-attempt` header, waits for the broker to confirm the copy, and only then acknowledges the original. Returning the message with `nack(message, false, true)` would be shorter, but RabbitMQ 4 doesn't count such a requeue against the delivery limit, and the message carries no attempt number: one that fails every time would loop forever. A crash between the copy and the `ack()` leaves two copies, which [Handle each event once](/tutorials/microservices-rabbitmq#handle-each-event-once) makes harmless.
-- **The last attempt goes to the dead-letter queue**, the same way, with the error in an `x-error` header, so whoever reads the dead letter sees why it failed.
-- **The backoff holds the message.** Waiting before the retry keeps one of the instance's prefetch slots busy. When the database is down, that's what you want: the worker slows down instead of burning through its attempts in milliseconds. A delay queue (a queue with a message TTL that dead-letters back into `fulfillment.events`) frees the slot instead, at the cost of more queues to declare.
-- **A closed channel is caught.** If the connection dropped while the handler ran, `ack()` throws, and the broker has already put the message back for another consumer.
+- **`ack()` تنها پس از Resolve شدن Handler.** Handler در پایگاه‌داده می‌نویسد و پس از Commit، Resolve می‌شود، بنابراین تأیید هر Event به این معناست که مرسولهٔ مربوط به آن حتماً Commit شده است. از کار افتادن برنامه پیش از `ack()`، Event را در Queue باقی می‌گذارد.
+- **هر Retry یک نسخهٔ تازه است.** پس از خطا، Interceptor پیام را دوباره در انتهای Queue همراه با شمارهٔ تلاش آن در Header `x-attempt` منتشر می‌کند، منتظر تأیید نسخهٔ جدید توسط Broker می‌ماند و تنها پس از آن پیام اصلی را Acknowledge می‌کند. برگرداندن پیام با `nack(message, false, true)` کوتاه‌تر بود، اما RabbitMQ 4 چنین Requeue کردنی را در محدودیت تحویل نمی‌شمارد و پیام شمارهٔ تلاشی با خود ندارد: پیامی که هر بار شکست می‌خورد تا ابد در حلقه می‌افتد. از کار افتادن بین انتشار نسخهٔ جدید و `ack()` دو نسخه باقی می‌گذارد که بخش [پردازش هر Event تنها یک بار](/tutorials/microservices-rabbitmq#پردازش-هر-event-تنها-یک-بار) آن را بی‌خطر می‌کند.
+- **پس از آخرین تلاش ناموفق، پیام به Dead-Letter Queue می‌رود**، به همان روش و همراه با خطا در Header `x-error`، تا هر کسی Dead Letter را می‌خواند ببیند چرا ناموفق بوده است.
+- **Backoff پیام را نگه می‌دارد.** انتظار پیش از تلاش مجدد یکی از Slotهای Prefetch آن Instance را مشغول نگه می‌دارد. وقتی پایگاه‌داده از دسترس خارج است، دقیقاً همین را می‌خواهید: Worker به‌جای اینکه ظرف چند میلی‌ثانیه به سقف دفعات تلاش برسد، سرعت خود را کم می‌کند. در مقابل، یک Delay Queue (یک Queue با Message TTL که پس از انقضای پیام، آن را از طریق سازوکار Dead-Letter به `fulfillment.events` برمی‌گرداند) این Slot را آزاد می‌کند، به بهای اعلان Queueهای بیشتر.
+- **خطای بسته بودن Channel مدیریت می‌شود.** اگر هنگام اجرای Handler اتصال قطع شده باشد، `ack()` خطا پرتاب می‌کند و Broker از قبل پیام را برای یک Consumer دیگر برگردانده است.
 
-> info **Hint** If dead-lettering a failed message straight away is enough, without retries, the transport can do it for you: the `nackOnInternalError` option of `@nestjs/microservices` 12.6.1 and later rejects a message, without requeue, when its handler fails with an internal error (see [Message acknowledgement](/microservices/rabbitmq#message-acknowledgement)). This service retries an event first, so it settles messages itself.
+> info **نکته** اگر فرستادن فوری یک پیام ناموفق به Dead-Letter بدون تلاش مجدد کافی است، خود Transport می‌تواند این کار را برایتان انجام دهد: گزینهٔ `nackOnInternalError` در `@nestjs/microservices` نسخهٔ 12.6.1 و بالاتر هنگام شکست Handler با یک خطای داخلی، پیام را بدون Requeue رد می‌کند (بخش [تأیید دریافت پیام](/microservices/rabbitmq#message-acknowledgement) را ببینید). این Service ابتدا پردازش Event را دوباره امتحان می‌کند، بنابراین خودش تکلیف پیام‌ها را مشخص می‌کند.
 
-A validation failure is a different kind of failure: retrying a message that breaks its contract can't fix it. The validation pipe throws this exception, which the interceptor moves to the dead-letter queue at once:
+خطای اعتبارسنجی نوع متفاوتی از خطاست: تلاش مجدد برای پیامی که قرارداد خود را نقض کرده آن را اصلاح نمی‌کند. Validation Pipe این Exception را پرتاب می‌کند و Interceptor بلافاصله پیام نامعتبر را به Dead-Letter Queue منتقل می‌کند:
 
 ```typescript
 @@filename(apps/fulfillment/src/messaging/invalid-message.exception)
@@ -788,11 +788,11 @@ export class InvalidMessageException extends RpcException {
 }
 ```
 
-##### Retry, then dead-letter
+##### تلاش مجدد، سپس Dead-Letter
 
-A message that fails every time, a poison message, must not loop forever. The interceptor tries an event 5 times (`MAX_ATTEMPTS`), with 15 seconds of backoff in all, then moves it to `fulfillment.events.dead`. A message that kills the worker before the interceptor can catch anything, with an out-of-memory error for example, comes back each time the broker sees the worker's connection drop. The quorum queue's delivery limit dead-letters that one, after 5 redeliveries.
+پیامی که هر بار با خطا مواجه می‌شود، یعنی یک Poison Message، نباید تا ابد در حلقه بماند. Interceptor یک Event را 5 بار (`MAX_ATTEMPTS`) با مجموع 15 ثانیه Backoff امتحان می‌کند و سپس آن را به `fulfillment.events.dead` منتقل می‌کند. پیامی که پیش از آنکه Interceptor بتواند خطایی را بگیرد Worker را از کار می‌اندازد، مثلاً با خطای تمام شدن حافظه، هر بار که Broker قطع شدن اتصال Worker را می‌بیند برمی‌گردد. محدودیت تحویل Quorum Queue پس از 5 بار تحویل مجدد آن را Dead-Letter می‌کند.
 
-The transport declares only the queue it consumes, and RabbitMQ silently drops a message routed to a queue that doesn't exist, dead letters included. So the worker declares the dead-letter queue itself, at startup, before it consumes anything:
+Transport تنها Queue مورد مصرف خود را اعلان می‌کند، و RabbitMQ پیامی را که به یک Queue ناموجود مسیریابی شود، از جمله Dead Letterها، بی‌صدا کنار می‌گذارد. بنابراین Worker خودش هنگام راه‌اندازی و پیش از مصرف هر پیامی، Dead-Letter Queue را اعلان می‌کند:
 
 ```typescript
 @@filename(apps/fulfillment/src/messaging/dead-letter-queue)
@@ -825,15 +825,15 @@ export class DeadLetterQueue implements OnApplicationBootstrap {
 }
 ```
 
-If RabbitMQ can't be reached when the worker starts, this declaration fails, and so does the startup: the platform restarts the worker until the broker answers. Once the worker runs, the transport reconnects by itself whenever its connection drops.
+اگر هنگام راه‌اندازی Worker، RabbitMQ در دسترس نباشد، این اعلان شکست می‌خورد و راه‌اندازی نیز متوقف می‌شود: پلتفرم Worker را آن‌قدر دوباره اجرا می‌کند تا Broker پاسخ دهد. پس از شروع به کار Worker، هرگاه اتصال قطع شود Transport به‌طور خودکار دوباره متصل می‌شود.
 
-A dead letter keeps its body. One the worker moved there has the `x-attempts` and `x-error` headers; one the broker moved after the delivery limit has `x-death` headers instead, with the reason `delivery_limit`. Read them in the management UI's **Get messages** panel of `fulfillment.events.dead`, fix the cause, and move the messages back with a [shovel](https://www.rabbitmq.com/docs/shovel), the management UI's **Move messages**, once the plugin is enabled.
+یک Dead Letter بدنهٔ خود را حفظ می‌کند. پیامی که Worker به آنجا منتقل کرده دارای Headerهای `x-attempts` و `x-error` است؛ پیامی که Broker پس از محدودیت تحویل منتقل کرده، در عوض Headerهای `x-death` با دلیل `delivery_limit` دارد. آن‌ها را در پنل **Get messages** مربوط به `fulfillment.events.dead` در رابط کاربری مدیریت بخوانید، علت را برطرف کنید و پس از فعال کردن Plugin، پیام‌ها را با یک [Shovel](https://www.rabbitmq.com/docs/shovel) (گزینهٔ **Move messages** در رابط کاربری مدیریت) برگردانید.
 
-##### Handle each event once
+##### پردازش هر Event تنها یک بار
 
-RabbitMQ delivers at least once. A worker that commits a shipment and dies before `ack()` gets the event again, and so does the outbox relay's retry of a publish whose confirmation was lost. The consumer has to make the second delivery a no-op.
+RabbitMQ تحویل At-Least-Once دارد. اگر Worker پس از Commit کردن مرسوله و پیش از `ack()` از کار بیفتد، همان Event دوباره به آن تحویل داده می‌شود. اگر تأییدیهٔ انتشار پیام گم شود و Outbox Relay دوباره آن را منتشر کند نیز همین اتفاق می‌افتد. Consumer باید تحویل دوم را بی‌اثر کند.
 
-Here, the shipment's primary key is the order's id, and the insert is one statement that does nothing on conflict:
+در اینجا Primary Key مرسوله برابر شناسهٔ سفارش است و درج یک دستور واحد است که در صورت تعارض کاری انجام نمی‌دهد:
 
 ```typescript
 @@filename(apps/fulfillment/src/shipments/shipments.service)
@@ -876,11 +876,11 @@ export class ShipmentsService {
 }
 ```
 
-`createFor()` answers whether this delivery created the shipment, from what the `INSERT` returned. A service that first selects the shipment, then inserts it when it isn't there, has a gap between the two: two copies of the event that run at the same time, on two instances or on one with a prefetch count above one, both find nothing, and the second insert fails with a unique violation, which the interceptor then retries. The [tests](/tutorials/microservices-rabbitmq#test-it) catch exactly that.
+`createFor()` از روی آنچه `INSERT` برگردانده مشخص می‌کند آیا در این نوبت تحویل پیام، مرسوله ایجاد شده است یا نه. اگر Service ابتدا مرسوله را Select کند و سپس در نبود آن درج کند، بین این دو مرحله شکاف وجود دارد: دو نسخه از Event در اجرای هم‌زمان روی دو Instance یا روی یک Instance با Prefetch Count بیشتر از یک، هر دو چیزی پیدا نمی‌کنند و درج دوم با خطای Unique Violation شکست می‌خورد و Interceptor دوباره آن را امتحان می‌کند. [Testها](/tutorials/microservices-rabbitmq#test-it) دقیقاً همین خطا را آشکار می‌کنند.
 
-> info **Hint** When an event's effect isn't a row with a natural key, for example an email, record the message's `id` from the envelope in a table of processed messages, with a primary key on it, in the same transaction as the effect. `OutboxInbox` from `@nestjs/outbox` is such a table, as the outbox chapter's [analytics service](/reliability/outbox#publish-to-the-analytics-microservice) shows.
+> info **نکته** وقتی اثر یک Event ردیفی با کلید طبیعی نیست، برای مثال ارسال یک ایمیل، مقدار `id` پیام را از Envelope بگیرید و در همان Transaction مربوط به اثر، آن را به‌عنوان Primary Key در جدول پیام‌های پردازش‌شده ثبت کنید. `OutboxInbox` از `@nestjs/outbox` چنین جدولی است، همان‌طور که بخش [Analytics Microservice](/reliability/outbox#publish-to-the-analytics-microservice) در فصل Outbox نشان می‌دهد.
 
-The controller handles the event. The pipe validates the envelope against the contract, and the interceptor acknowledges it:
+Controller، Event را پردازش می‌کند. Pipe، Envelope را در برابر قرارداد اعتبارسنجی می‌کند و Interceptor آن را Acknowledge می‌کند:
 
 ```typescript
 @@filename(apps/fulfillment/src/shipments/shipments.controller)
@@ -911,7 +911,7 @@ export class ShipmentsController {
 }
 ```
 
-The shipments module registers the controller and the service:
+Shipments Module، Controller و Service را ثبت می‌کند:
 
 ```typescript
 @@filename(apps/fulfillment/src/shipments/shipments.module)
@@ -926,9 +926,9 @@ import { ShipmentsService } from './shipments.service.js';
 export class ShipmentsModule {}
 ```
 
-##### Start the worker
+##### راه‌اندازی Worker
 
-The worker listens on two queues: events, with manual acknowledgement, and requests, which [the next section](/tutorials/microservices-rabbitmq#ask-another-service-with-request-response) uses. The options of both servers live in one file, which the tests use too:
+Worker روی دو Queue گوش می‌دهد: Eventها با Acknowledge دستی، و Requestها که [بخش بعدی](/tutorials/microservices-rabbitmq#ask-another-service-with-request-response) از آن‌ها استفاده می‌کند. گزینه‌های هر دو Server در یک فایل قرار دارند که Testها نیز از آن استفاده می‌کنند:
 
 ```typescript
 @@filename(apps/fulfillment/src/messaging/transport)
@@ -972,17 +972,17 @@ export const requestsServer = (config: Config): RmqOptions => ({
 });
 ```
 
-- **`prefetchCount`** is how many unacknowledged events the broker sends one instance at a time, and so how many it handles at once. The transport's default is `0`, no limit: the first instance to connect would take every message in the queue, and the others would sit idle.
-- **`gracefulShutdown`** makes closing the server cancel its consumer first, then wait up to `gracePeriod` for the events being handled, before it closes the channel. See [Run several workers](/tutorials/microservices-rabbitmq#run-several-workers).
-- **Requests are acknowledged automatically** (`noAck` keeps its default). A request lost in a crash costs nothing: its caller times out and can ask again. An event lost in a crash is a shipment that never happens.
+- **`prefetchCount`** مشخص می‌کند Broker هر بار چند Event تأییدنشده به یک Instance ارسال کند و در نتیجه چند Event هم‌زمان پردازش شوند. مقدار پیش‌فرض Transport برابر `0` یعنی بدون محدودیت است: نخستین Instance متصل‌شده همهٔ پیام‌های Queue را می‌گرفت و بقیه بیکار می‌ماندند.
+- **`gracefulShutdown`** باعث می‌شود Server هنگام توقف ابتدا Consumer خود را لغو کند، سپس حداکثر تا `gracePeriod` منتظر پایان پردازش Eventها بماند و در آخر Channel خود را ببندد. بخش [اجرای چند Worker](/tutorials/microservices-rabbitmq#اجرای-چند-worker) را ببینید.
+- **Requestها به‌طور خودکار Acknowledge می‌شوند** (`noAck` مقدار پیش‌فرض خود را حفظ می‌کند). از دست رفتن یک Request هنگام از کار افتادن هزینه‌ای ندارد: فراخوانی‌کننده Timeout می‌خورد و می‌تواند دوباره بپرسد. از دست رفتن یک Event هنگام از کار افتادن یعنی مرسوله‌ای که هرگز ارسال نمی‌شود.
 
-The worker's root module registers an `ObserveModule` of its own, its database and the dead-letter queue. Its `health/` folder is a copy of the orders service's, since both check their own database:
+Root Module متعلق به Worker یک `ObserveModule` اختصاصی خودش، پایگاه‌داده و Dead-Letter Queue را ثبت می‌کند. پوشهٔ `health/` آن همان نسخهٔ Service مربوط به orders است، زیرا هر دو پایگاه‌دادهٔ اختصاصی خودشان را بررسی می‌کنند:
 
 ```bash
 $ cp -r apps/orders/src/health apps/fulfillment/src/health
 ```
 
-Its root module:
+Root Module آن:
 
 ```typescript
 @@filename(apps/fulfillment/src/app.module)
@@ -1023,7 +1023,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-The worker is a [hybrid application](/faq/hybrid-application): an HTTP server for the platform's health checks, and the two RabbitMQ servers. `listen()` comes before `startAllMicroservices()`, so every module has finished initializing, and the dead-letter queue exists, before the first message arrives. `instrument` goes in the options of `NestFactory.create()`, the call that creates the application, which `connectMicroservice()` then adds the RabbitMQ servers to:
+Worker یک [Hybrid Application](/faq/hybrid-application) است: یک HTTP Server برای Health Checkهای پلتفرم، و دو RabbitMQ Server. دستور `listen()` پیش از `startAllMicroservices()` می‌آید تا پیش از رسیدن نخستین پیام، همهٔ Moduleها مقداردهی اولیه شده باشند و Dead-Letter Queue وجود داشته باشد. `instrument` در گزینه‌های `NestFactory.create()` قرار می‌گیرد، یعنی فراخوانی‌ای که برنامه را می‌سازد و سپس `connectMicroservice()`، Serverهای RabbitMQ را به آن اضافه می‌کند:
 
 ```typescript
 @@filename(apps/fulfillment/src/main)
@@ -1055,13 +1055,13 @@ await app.listen(config.get('PORT', { infer: true }));
 await app.startAllMicroservices();
 ```
 
-Start the worker from another terminal, on port 3001:
+Worker را از Terminal دیگری روی Port 3001 اجرا کنید:
 
 ```bash
 $ npm run start -- fulfillment
 ```
 
-It takes the order that was waiting in the queue:
+سفارشی را که در Queue منتظر بود برمی‌دارد:
 
 ```bash
 LOG [NestApplication] Nest application successfully started
@@ -1070,11 +1070,11 @@ LOG [NestMicroservice] Nest microservice successfully started
 LOG [ShipmentsController] Shipment created for order 0e32101b-33a4-483b-84fc-e2f438df69f9
 ```
 
-#### Ask another service with request-response
+#### پرسش از یک Service دیگر با Request-Response
 
-Events are the default between services: the orders service doesn't wait for the fulfillment service, doesn't need it to be up, and doesn't know who else listens. Some questions need an answer now, though, because an HTTP client is waiting for it. `GET /orders/:id/shipment` asks the fulfillment service where the order's shipment is, with `send()` and `@MessagePattern()`, request-response over RabbitMQ.
+Eventها روش پیش‌فرض میان Serviceها هستند: Service مربوط به orders منتظر Service مربوط به fulfillment نمی‌ماند، نیازی به روشن بودن آن ندارد و نمی‌داند چه کس دیگری گوش می‌دهد. با این حال برخی پرسش‌ها همین حالا پاسخ می‌خواهند، زیرا یک HTTP Client منتظر آن است. مسیر `GET /orders/:id/shipment` با `send()` و `@MessagePattern()` به‌صورت Request-Response روی RabbitMQ از Service مربوط به fulfillment می‌پرسد مرسولهٔ سفارش در چه وضعیتی است.
 
-The worker answers from its database. Add the handler to its controller:
+Worker از روی پایگاه‌دادهٔ خود پاسخ می‌دهد. Handler را به Controller آن اضافه کنید:
 
 ```typescript
 @@filename(apps/fulfillment/src/shipments/shipments.controller)
@@ -1117,9 +1117,9 @@ export class ShipmentsController {
 }
 ```
 
-The request is validated by the same pipe. An invalid one gets an error reply instead of a dead letter, since requests aren't acknowledged.
+Request توسط همان Pipe اعتبارسنجی می‌شود. یک Request نامعتبر به‌جای رفتن به Dead-Letter پاسخ خطا می‌گیرد، زیرا Worker دریافت Requestها را به‌صورت دستی تأیید نمی‌کند.
 
-On the orders side, a small client sends the request, and waits for the answer for at most `REQUEST_TIMEOUT_MS`:
+در سمت orders، یک Client کوچک Request را ارسال می‌کند و حداکثر به مدت `REQUEST_TIMEOUT_MS` منتظر پاسخ می‌ماند:
 
 ```typescript
 @@filename(apps/orders/src/orders/fulfillment.client)
@@ -1154,13 +1154,13 @@ export class FulfillmentClient {
 }
 ```
 
-- **A timeout is required.** Over RabbitMQ, `send()` doesn't fail when the fulfillment service is down: the request waits in `fulfillment.requests` for a consumer, and `send()` has no timeout of its own, so the HTTP request would hang. The RxJS `timeout()` operator ends the wait (see [Handling timeouts](/microservices/basics#handling-timeouts)).
-- **No answer is a 503.** Unmapped, the `TimeoutError` would reach the client as a 500, which says the orders service is broken. `503 Service Unavailable` says a dependency is, and that the same request may work later.
-- **The request doesn't outlive its caller.** The queue's message TTL is the same timeout, so a request nobody took in time is dropped, rather than answered to a client that has given up when the worker comes back.
-- **The answer is validated too**, with the contract's `shipmentSchema`, so a fulfillment service that changed its answer fails here, loudly.
-- **Never call `send()` inside a database transaction.** It holds the transaction, and its connection, open for as long as the other service takes to answer.
+- **Timeout الزامی است.** روی RabbitMQ، وقتی Service مربوط به fulfillment از دسترس خارج باشد، `send()` شکست نمی‌خورد: Request در `fulfillment.requests` منتظر یک Consumer می‌ماند و `send()` به‌خودی‌خود Timeout ندارد، بنابراین HTTP Request معلق می‌ماند. عملگر `timeout()` در RxJS به این انتظار پایان می‌دهد (بخش [مدیریت Timeoutها](/microservices/basics#handling-timeouts) را ببینید).
+- **نبود پاسخ برابر 503 است.** بدون نگاشت، `TimeoutError` به‌صورت 500 به Client می‌رسید که یعنی Service مربوط به orders خراب است. `503 Service Unavailable` می‌گوید یکی از وابستگی‌ها از دسترس خارج است و همان Request ممکن است بعداً موفق شود.
+- **عمر Request از مهلت انتظار فراخوانی‌کننده بیشتر نمی‌شود.** Message TTL در Queue برابر همان Timeout است. اگر هیچ‌یک از Consumerها به‌موقع Request را دریافت نکند، Broker آن را کنار می‌گذارد تا پس از بازگشت Worker، پاسخی برای Client که دیگر منتظر نیست ارسال نشود.
+- **پاسخ نیز اعتبارسنجی می‌شود**، با `shipmentSchema` موجود در قرارداد، تا اگر Service مربوط به fulfillment پاسخ خود را تغییر داده باشد، در همین نقطه به‌صراحت خطا دهد.
+- **هرگز `send()` را درون یک Transaction پایگاه‌داده فراخوانی نکنید.** این کار Transaction و اتصال آن را به اندازهٔ زمان پاسخ‌گویی Service دیگر باز نگه می‌دارد.
 
-The controller returns the shipment, or a 404 while the worker hasn't prepared it yet:
+Controller مرسوله را برمی‌گرداند، یا تا زمانی که Worker هنوز آن را آماده نکرده پاسخ 404 می‌دهد:
 
 ```typescript
 @@filename(apps/orders/src/orders/orders.controller)
@@ -1201,7 +1201,7 @@ export class OrdersController {
 }
 ```
 
-The orders module registers the request client, on the requests queue with its shared options:
+Orders Module، Request Client را روی Queue مربوط به Requestها با گزینه‌های مشترک آن ثبت می‌کند:
 
 ```typescript
 @@filename(apps/orders/src/orders/orders.module)
@@ -1237,29 +1237,29 @@ import { OrdersService } from './orders.service.js';
 export class OrdersModule {}
 ```
 
-The client replies through RabbitMQ's direct reply-to (`amq.rabbitmq.reply-to`), its default `replyQueue`: no reply queue to declare or clean up.
+Client از طریق Direct Reply-To در RabbitMQ (`amq.rabbitmq.reply-to`)، یعنی `replyQueue` پیش‌فرض آن، پاسخ می‌دهد: هیچ Reply Queue برای اعلان یا پاک‌سازی وجود ندارد.
 
-#### Run several workers
+#### اجرای چند Worker
 
-Start a second instance of the worker, on another port. RabbitMQ hands each event to one of the queue's consumers, so the instances share the work, **competing consumers**, with no coordination between them:
+دومین Instance از Worker را روی یک Port دیگر اجرا کنید. RabbitMQ هر Event را به یکی از Consumerهای Queue تحویل می‌دهد، بنابراین Instanceها بدون هیچ هماهنگی میان خود کار را تقسیم می‌کنند (**Competing Consumers**):
 
 ```bash
 $ PORT=3002 npm run start -- fulfillment
 ```
 
-Each instance holds at most `PREFETCH_COUNT` unacknowledged events, so a slow instance doesn't hoard messages that an idle one could handle. Raise it for throughput while the handler mostly waits on the database, and keep it at the pool size or below, since each event in flight holds a connection while it writes.
+هر Instance حداکثر `PREFETCH_COUNT` عدد Event تأییدنشده نگه می‌دارد تا یک Instance کند پیام‌هایی را انباشته نکند که یک Instance بیکار می‌تواند پردازش کند. وقتی Handler عمدتاً منتظر پایگاه‌داده می‌ماند، آن را برای Throughput بیشتر افزایش دهید و در حد اندازهٔ Pool یا کمتر نگه دارید، زیرا هر Event در حال اجرا هنگام نوشتن یک اتصال را اشغال می‌کند.
 
-Events for different orders can now be handled at the same time, on different instances, and in any order. That's fine for `order.placed`, which is the only event of its order. Once an order has more events, a cancellation can be handled before the placement it cancels: write each handler so that it doesn't depend on the order of arrival (a cancellation that finds no shipment records one as cancelled, and the placement's `INSERT ... ON CONFLICT DO NOTHING` then leaves it so), or give the order's events to one consumer.
+اکنون Eventهای سفارش‌های مختلف می‌توانند هم‌زمان، روی Instanceهای متفاوت و به هر ترتیبی پردازش شوند. این برای `order.placed` که تنها Event سفارش خود است مشکلی ندارد. وقتی یک سفارش Eventهای بیشتری داشته باشد، ممکن است Event لغو سفارش پیش از Event ثبت همان سفارش پردازش شود: هر Handler را طوری بنویسید که به ترتیب رسیدن وابسته نباشد (اگر هنگام لغو، مرسوله‌ای پیدا نشود، یک مرسوله با وضعیت لغوشده ثبت می‌شود و بعداً دستور `INSERT ... ON CONFLICT DO NOTHING` مربوط به ثبت سفارش، آن را تغییر نمی‌دهد)، یا Eventهای هر سفارش را به یک Consumer بدهید.
 
-##### Shut down without losing an event
+##### توقف بدون از دست رفتن Event
 
-A deploy sends `SIGTERM`. With `enableShutdownHooks()`, the worker closes its servers. With `gracefulShutdown`, each server first cancels its consumer, so the broker sends this instance nothing more, then waits for the handlers in flight, up to `gracePeriod`, and closes its channel only then. The events in flight finish, and are acknowledged. An event whose handler outlasts the grace period is still unacknowledged when the channel closes, so the broker gives it to another instance: it's handled twice, which the insert makes harmless. Give the platform's shutdown timeout (Kubernetes' `terminationGracePeriodSeconds`) more than `gracePeriod`, so the process isn't killed while it waits.
+هر Deploy، Signal `SIGTERM` می‌فرستد. با `enableShutdownHooks()`، Worker، Serverهای خود را می‌بندد. با `gracefulShutdown`، هر Server ابتدا Consumer خود را لغو می‌کند تا Broker دیگر پیامی به این Instance نفرستد، سپس حداکثر تا `gracePeriod` منتظر Handlerهای در حال اجرا می‌ماند و تنها پس از آن Channel خود را می‌بندد. Eventهای در حال اجرا به پایان می‌رسند و Acknowledge می‌شوند. اگر اجرای Handler یک Event بیش از Grace Period طول بکشد، هنگام بسته شدن Channel آن Event هنوز تأیید نشده است و Broker آن را به Instance دیگری تحویل می‌دهد. در نتیجه Event دو بار پردازش می‌شود، اما نحوهٔ درج مرسوله مانع از ایجاد مشکل می‌شود. Shutdown Timeout پلتفرم (مانند `terminationGracePeriodSeconds` در Kubernetes) را بیشتر از `gracePeriod` تنظیم کنید تا فرایند حین انتظار به‌اجبار متوقف نشود.
 
-The orders service drains too. On `SIGTERM`, the outbox relay stops claiming messages, finishes the publishes in flight, and releases the rest for another instance, before the RabbitMQ client closes. A message whose publish was cut short is still in the outbox, and goes out from the next instance.
+Service مربوط به orders نیز پیش از توقف کارهای در حال اجرا را به پایان می‌رساند. با دریافت `SIGTERM`، Outbox Relay برداشتن پیام‌های جدید را متوقف می‌کند، انتشارهای در حال اجرا را تمام می‌کند و بقیه را پیش از بسته شدن RabbitMQ Client برای Instance دیگر آزاد می‌کند. پیامی که انتشار آن نیمه‌کاره مانده همچنان در Outbox است و از Instance بعدی ارسال می‌شود.
 
-#### Try it
+#### امتحان کنید
 
-With both services and two worker instances running, place an order and ask for its shipment:
+در حالی که هر دو Service و دو Instance از Worker در حال اجرا هستند، یک سفارش ثبت کنید و مرسولهٔ آن را بخواهید:
 
 ```bash
 $ curl localhost:3000/orders --json '{"customerEmail":"grace@example.com","shippingAddress":"7 Compiler Street, Arlington","items":[{"sku":"KB-01","quantity":1},{"sku":"MS-02","quantity":1}]}'
@@ -1268,13 +1268,13 @@ $ curl localhost:3000/orders/c384ae0e-0577-42b1-9e88-32f106eb55dc/shipment
 {"orderId":"c384ae0e-0577-42b1-9e88-32f106eb55dc","status":"preparing","items":[{"sku":"KB-01","quantity":1},{"sku":"MS-02","quantity":1}],"createdAt":"2026-11-23T19:42:23.768Z"}
 ```
 
-One of the two workers logs it. Place a few more, and both workers' logs show some of them:
+یکی از دو Worker آن را Log می‌کند. چند سفارش دیگر ثبت کنید تا Log هر دو Worker بخشی از آن‌ها را نشان دهد:
 
 ```bash
 LOG [ShipmentsController] Shipment created for order c384ae0e-0577-42b1-9e88-32f106eb55dc
 ```
 
-Stop RabbitMQ, and place an order. The orders service still accepts it, in a few milliseconds: the order and its event commit together, and the relay keeps trying:
+RabbitMQ را متوقف کنید و یک سفارش ثبت کنید. Service مربوط به orders همچنان آن را در چند میلی‌ثانیه می‌پذیرد: سفارش و Event آن با هم Commit می‌شوند و Relay به تلاش ادامه می‌دهد:
 
 ```bash
 $ docker stop rabbitmq
@@ -1284,7 +1284,7 @@ HTTP/1.1 201 Created
 {"id":"4b41b558-e7d9-42dc-bfa8-6b2932396d13","customerEmail":"ada@example.com","shippingAddress":"1 Analytical Way, London","items":[{"sku":"KB-01","quantity":1}],"createdAt":"2026-11-23T19:42:39.505Z"}
 ```
 
-The orders service logs each attempt, with a growing wait:
+Service مربوط به orders هر تلاش را با زمان انتظار فزاینده Log می‌کند:
 
 ```bash
 ERROR [ClientProxy] Disconnected from RMQ. Trying to reconnect.
@@ -1296,7 +1296,7 @@ WARN [OutboxRelay] Retrying order.placed 01a209ee-9195-7167-9b4f-2048f3cc3e6e in
 WARN [OutboxRelay] Retrying order.placed 01a209ee-9195-7167-9b4f-2048f3cc3e6e in 19064ms (attempt 6 of 70 failed): Error: Connection lost. Trying to reconnect...
 ```
 
-Start RabbitMQ again. The client reconnects, the relay's next attempt publishes the event, and a worker prepares the shipment:
+RabbitMQ را دوباره اجرا کنید. Client دوباره متصل می‌شود، تلاش بعدی Relay، Event را منتشر می‌کند و یکی از Workerها مرسوله را آماده می‌کند:
 
 ```bash
 $ docker start rabbitmq
@@ -1304,7 +1304,7 @@ LOG [ClientProxy] Successfully connected to RMQ broker
 LOG [ShipmentsController] Shipment created for order 4b41b558-e7d9-42dc-bfa8-6b2932396d13
 ```
 
-Now stop both workers, and ask for a shipment. The request waits in its queue until the timeout, and three seconds later the client gets a 503:
+حالا هر دو Worker را متوقف کنید و وضعیت یک مرسوله را بخواهید. Request تا زمان Timeout در Queue خود منتظر می‌ماند و سه ثانیه بعد Client پاسخ 503 می‌گیرد:
 
 ```bash
 $ curl -i localhost:3000/orders/4b41b558-e7d9-42dc-bfa8-6b2932396d13/shipment
@@ -1313,26 +1313,26 @@ HTTP/1.1 503 Service Unavailable
 {"message":"The fulfillment service is unavailable, try again later","error":"Service Unavailable","statusCode":503}
 ```
 
-Finally, start a worker again, and publish a message that breaks the contract, the way a buggy producer would. The management API publishes it to the default exchange, which routes it to `fulfillment.events`:
+در پایان، دوباره یک Worker اجرا کنید و پیامی منتشر کنید که قرارداد را نقض می‌کند، همان‌طور که یک Producer دارای Bug انجام می‌دهد. Management API پیام را در Exchange پیش‌فرض منتشر می‌کند و این Exchange آن را به `fulfillment.events` می‌فرستد:
 
 ```bash
 $ curl -u guest:guest localhost:15672/api/exchanges/%2F/amq.default/publish --json '{"routing_key":"fulfillment.events","properties":{},"payload":"{\"pattern\":\"order.placed\",\"data\":{\"id\":\"x\",\"payload\":{\"orderId\":\"not-a-uuid\"}}}","payload_encoding":"string"}'
 {"routed":true}
 ```
 
-The worker moves it to the dead-letter queue at once, without a retry:
+Worker آن را بلافاصله و بدون تلاش مجدد به Dead-Letter Queue منتقل می‌کند:
 
 ```bash
 ERROR [RmqAckInterceptor] Dead-lettered order.placed after 1 attempt(s): {"message":"Invalid message","issues":["topic: Invalid input: expected string, received undefined",...,"payload.orderId: Invalid UUID",...]}
 ```
 
-`fulfillment.events.dead` now holds it, with `x-attempts: 1` and the validation issues in `x-error`.
+اکنون `fulfillment.events.dead` آن را همراه با `x-attempts: 1` و مشکلات اعتبارسنجی در `x-error` نگه می‌دارد.
 
-#### Test it
+#### Test کردن
 
-The guarantees on this page are about crashes, redeliveries, timeouts and outages, which a mock broker can't reproduce. The tests run against a real RabbitMQ and PostgreSQL, with a virtual host and two databases of their own, since they purge the queues and truncate the tables. They start the services in the test process, and send HTTP requests with `app.inject()`, which the Node adapter provides.
+تضمین‌های این صفحه دربارهٔ Crashها، تحویل‌های مجدد، Timeoutها و قطعی‌ها هستند که یک Mock Broker نمی‌تواند آن‌ها را شبیه‌سازی کند. Testها روی یک RabbitMQ و PostgreSQL واقعی، همراه با یک Virtual Host و دو پایگاه‌دادهٔ اختصاصی اجرا می‌شوند، زیرا Queueها را پاک و جدول‌ها را خالی می‌کنند. آن‌ها Serviceها را در فرایند Test اجرا می‌کنند و HTTP Requestها را با `app.inject()` که Node Adapter فراهم می‌کند ارسال می‌کنند.
 
-Add the test settings to the `vitest.config.e2e.ts` the CLI generated. The tests take the broker and the databases from `TEST_*` variables:
+تنظیمات Test را به `vitest.config.e2e.ts` تولیدشده توسط CLI اضافه کنید. Testها Broker و پایگاه‌داده‌ها را از متغیرهای `TEST_*` می‌گیرند:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -1356,7 +1356,7 @@ export default defineConfig({
 });
 ```
 
-The helpers start worker instances, read the dead-letter queue, and run a TCP proxy in front of the broker. Closing the proxy cuts every connection through it, the way a crash or a network outage does, without stopping the broker for the other connections:
+Helperها Instanceهای Worker را اجرا می‌کنند، Dead-Letter Queue را می‌خوانند و یک TCP Proxy در مسیر اتصال به Broker اجرا می‌کنند. بستن Proxy همهٔ اتصال‌های عبوری از آن را دقیقاً مانند یک Crash یا قطعی شبکه قطع می‌کند، بدون اینکه Broker برای سایر اتصال‌ها متوقف شود:
 
 ```typescript
 @@filename(apps/fulfillment/test/support)
@@ -1491,7 +1491,7 @@ export async function eventually<T>(check: () => Promise<T>, timeout = 20_000): 
 }
 ```
 
-The worker's tests publish events the way the orders service does, and cover the consumer's guarantees. `vi.mock()` shortens the interceptor's backoff, so the five attempts take milliseconds:
+Testهای Worker، Eventها را به همان شیوهٔ Service مربوط به orders منتشر می‌کنند و تضمین‌های Consumer را پوشش می‌دهند. `vi.mock()` زمان Backoff در Interceptor را کوتاه می‌کند تا پنج تلاش در چند میلی‌ثانیه انجام شوند:
 
 ```typescript
 @@filename(apps/fulfillment/test/shipments.e2e-spec)
@@ -1712,10 +1712,10 @@ describe.skipIf(!rabbitmqUrl || !fulfillmentDatabaseUrl)('Fulfillment worker (e2
 });
 ```
 
-- **The crash test** blocks the first worker's handler, so the event is in flight and unacknowledged, then cuts its connection. The broker gives the event to the second worker, which creates the shipment.
-- **The shutdown tests** close a worker with an event in flight: within the grace period, the handler finishes and nothing is redelivered; past it, the event goes to the next worker.
+- **Test مربوط به Crash**، Handler مربوط به Worker اول را مسدود می‌کند تا Event در حال اجرا و تأییدنشده باشد، سپس اتصال آن را قطع می‌کند. Broker، Event را به Worker دوم می‌دهد تا مرسوله را بسازد.
+- **Testهای Shutdown** یک Worker را در حالی که Event در حال اجراست می‌بندند: اگر Handler در مهلت Grace Period کارش را به پایان برساند، چیزی دوباره تحویل داده نمی‌شود و اگر کار آن بیش از این مهلت طول بکشد، Event به Worker بعدی می‌رسد.
 
-The end-to-end tests run both services. The orders service reaches the broker through the proxy, so a test can take RabbitMQ away from it alone:
+Testهای End-to-End هر دو Service را اجرا می‌کنند. Service مربوط به orders از طریق Proxy به Broker می‌رسد، بنابراین یک Test می‌تواند RabbitMQ را تنها از دسترس آن خارج کند:
 
 ```typescript
 @@filename(apps/orders/test/orders.e2e-spec)
@@ -1860,9 +1860,9 @@ describe.skipIf(!rabbitmqUrl || !ordersDatabaseUrl)('Orders to fulfillment (e2e)
 });
 ```
 
-The rollback test lets `outbox.add()` write the event, then fails the transaction, as a lost database connection would: the order and its event disappear together, and the next order is the only one that ships. The outage test places an order with the broker unreachable, checks that nothing was shipped while the event waits in the outbox, and that it ships once the broker is back.
+Test مربوط به Rollback اجازه می‌دهد `outbox.add()`، Event را بنویسد و سپس Transaction را مانند قطع اتصال پایگاه‌داده با خطا مواجه می‌کند: سفارش و Event آن با هم ناپدید می‌شوند و سفارش بعدی تنها موردی است که ارسال می‌شود. Test قطعی، هنگامی که Broker در دسترس نیست سفارشی ثبت می‌کند، بررسی می‌کند که تا وقتی Event در Outbox منتظر است چیزی ارسال نشده، و پس از بازگشت Broker ارسال می‌شود.
 
-Create the test databases and the virtual host once, then run both files:
+یک بار پایگاه‌داده‌های Test و Virtual Host را بسازید، سپس هر دو فایل را اجرا کنید:
 
 ```bash
 $ docker exec shop-db psql -U postgres -c "CREATE DATABASE orders_test" -c "CREATE DATABASE fulfillment_test"
@@ -1877,25 +1877,25 @@ $ npm run test:e2e
       Tests  12 passed (12)
 ```
 
-Replace the insert in `createFor()` with a `SELECT` followed by an `INSERT`, and the first test fails: it holds both copies of the event until both have arrived, as two instances would run them, and the second insert hits the primary key. Remove `@UseInterceptors(RmqAckInterceptor)`, and the invalid message is never dead-lettered: it stays unacknowledged in the worker until the worker stops.
+درج موجود در `createFor()` را با یک `SELECT` و به دنبال آن `INSERT` جایگزین کنید؛ نخستین Test شکست می‌خورد: این Test هر دو نسخهٔ Event را تا رسیدن هر دو نگه می‌دارد، همان‌طور که دو Instance آن‌ها را اجرا می‌کردند، و درج دوم قید Primary Key را نقض می‌کند. `@UseInterceptors(RmqAckInterceptor)` را حذف کنید؛ پیام نامعتبر هرگز به Dead-Letter نمی‌رود و تا توقف Worker به‌صورت تأییدنشده در آن باقی می‌ماند.
 
-#### Production checklist
+#### چک‌لیست Production
 
-The JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies to the orders service. For the services and the broker:
+[چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT برای Service مربوط به orders نیز صدق می‌کند. برای Serviceها و Broker:
 
-- **Run the migrations as a release step**, for each service against its own database, and the outbox's with `npx @nestjs/outbox migrate` in the orders service's: with `NODE_ENV=production`, the outbox store doesn't migrate at startup.
-- **Run RabbitMQ as a cluster of three nodes.** A quorum queue replicates its messages to a majority of the nodes, and keeps working while one is down. Give the services every node's URL in `urls`, so they connect to another node when one goes away.
-- **Give each service a broker user of its own.** The image's `guest` user has a password everyone knows. Create a user per service, with permissions on the queues it uses only, and connect with `amqps://` across networks.
-- **Alert on the dead-letter queue.** A message in `fulfillment.events.dead` is an order without a shipment. Alert on its length, read the `x-error` and `x-death` headers, and move the messages back once the cause is fixed.
-- **Watch the queue's depth and the outbox's lag.** A growing `fulfillment.events` means the workers can't keep up: add instances. A growing `lagMs` from `OutboxRelay.stats()` means the orders service can't publish (see [Run several instances](/reliability/outbox#run-several-instances)).
-- **Version the contracts.** During a rolling deploy, old and new versions of both services exchange messages. Add fields as optional, remove them only once no producer sends them, and give a breaking change a new topic, such as `order.placed.v2`.
-- **Size `gracePeriod` below the platform's shutdown timeout**, and keep handlers well under it.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in each service's environment on the platform: `start:prod` doesn't load `.env`. With [NestJS Observe](/observability/overview) in both services, the RabbitMQ transport carries the trace id in each message's headers, so `GET /orders/:id/shipment` and the fulfillment service's answer show up as one trace (see [Distributed tracing](/observability/distributed-tracing#tcp-redis-nats-and-other-microservice-transports)).
+- **Migrationها را به‌عنوان یک مرحلهٔ انتشار اجرا کنید**، برای هر Service روی پایگاه‌دادهٔ اختصاصی خودش، و Migration مربوط به Outbox را با `npx @nestjs/outbox migrate` در پایگاه‌دادهٔ orders: با `NODE_ENV=production`، Outbox Store هنگام راه‌اندازی Migrate نمی‌کند.
+- **RabbitMQ را به‌صورت یک Cluster سه‌گره‌ای اجرا کنید.** یک Quorum Queue پیام‌های خود را در اکثریت گره‌ها تکثیر می‌کند و هنگام از کار افتادن یک گره همچنان کار می‌کند. URL همهٔ گره‌ها را در `urls` به Serviceها بدهید تا هنگام از دسترس خارج شدن یک گره به گره دیگر متصل شوند.
+- **به هر Service یک کاربر Broker اختصاصی بدهید.** کاربر `guest` موجود در Image رمز عبوری دارد که همه می‌دانند. به ازای هر Service یک کاربر با مجوز فقط روی Queueهای مورد استفادهٔ آن بسازید و در ارتباطات شبکه‌ای با `amqps://` متصل شوید.
+- **روی Dead-Letter Queue هشدار تنظیم کنید.** هر پیام در `fulfillment.events.dead` یعنی سفارشی بدون مرسوله. روی طول آن هشدار بگذارید، Headerهای `x-error` و `x-death` را بخوانید و پس از رفع علت، پیام‌ها را برگردانید.
+- **عمق Queue و تأخیر Outbox را زیر نظر بگیرید.** رشد `fulfillment.events` یعنی Workerها توان همگام شدن با بار را ندارند: Instance اضافه کنید. رشد `lagMs` از `OutboxRelay.stats()` یعنی Service مربوط به orders نمی‌تواند منتشر کند (بخش [اجرای چند Instance](/reliability/outbox#run-several-instances) را ببینید).
+- **قراردادها را نسخه‌گذاری کنید.** حین Rolling Deploy، نسخه‌های قدیمی و جدید هر دو Service با هم پیام ردوبدل می‌کنند. Fieldهای جدید را اختیاری اضافه کنید، آن‌ها را تنها زمانی حذف کنید که همهٔ Producerها ارسال آن‌ها را متوقف کرده باشند و برای تغییر ناسازگار یک Topic جدید مانند `order.placed.v2` تعیین کنید.
+- **مقدار `gracePeriod` را کمتر از Shutdown Timeout پلتفرم تنظیم کنید** و زمان اجرای Handlerها را کاملاً کمتر از آن نگه دارید.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط هر Service روی پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. با وجود [NestJS Observe](/observability/overview) در هر دو Service، RabbitMQ Transport شناسهٔ Trace را در Headerهای هر پیام حمل می‌کند، بنابراین `GET /orders/:id/shipment` و پاسخ Service مربوط به fulfillment به‌صورت یک Trace واحد نمایش داده می‌شوند (بخش [Distributed Tracing](/observability/distributed-tracing#distributed-tracing) را ببینید).
 
-#### What's next
+#### گام‌های بعدی
 
-- Add sign-in, and show customers only their own orders: [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts).
-- Take stock and payments in the orders service: [Build an e-commerce backend](/tutorials/ecommerce-backend) and [Accept payments with webhooks](/tutorials/payments-webhooks).
-- Route events to several services with an exchange and `wildcards`, or set message options with `RmqRecordBuilder`: [RabbitMQ](/microservices/rabbitmq).
-- Handle events in-process too, with retries and dead letters in your own database: [Outbox](/reliability/outbox#handle-orderplaced-in-process).
-- Validate payloads, guard handlers and map errors in a microservice: [Pipes](/microservices/pipes), [Guards](/microservices/guards) and [Exception filters](/microservices/exception-filters).
+- ورود کاربران را اضافه کنید و به مشتریان تنها سفارش‌های خودشان را نشان دهید: [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts).
+- مدیریت موجودی و پرداخت‌ها را به Service مربوط به orders اضافه کنید: [ساخت Backend فروشگاه اینترنتی](/tutorials/ecommerce-backend) و [پذیرش پرداخت‌ها با Webhookها](/tutorials/payments-webhooks).
+- Eventها را با یک Exchange و `wildcards` به چند Service مسیریابی کنید، یا گزینه‌های پیام را با `RmqRecordBuilder` تنظیم کنید: [RabbitMQ](/microservices/rabbitmq).
+- Eventها را به‌صورت درون‌فرایندی نیز همراه با Retryها و Dead Letterها در پایگاه‌دادهٔ خودتان پردازش کنید: [Outbox](/reliability/outbox#outbox).
+- Payloadها را اعتبارسنجی کنید، از Handlerها محافظت کنید و خطاها را در یک Microservice نگاشت کنید: [Pipeها](/microservices/pipes)، [Guardها](/microservices/guards) و [Exception Filterها](/microservices/exception-filters).

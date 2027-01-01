@@ -1,36 +1,36 @@
-### Build a multi-tenant SaaS backend in Node.js
+### ساخت یک Backend از نوع Multi-Tenant SaaS در Node.js
 
-Build a multi-tenant SaaS backend in Node.js with NestJS and PostgreSQL: organizations, roles, email invitations, and every query scoped to its tenant.
+یک Backend از نوع Multi-Tenant SaaS در Node.js با NestJS و PostgreSQL بسازید: سازمان‌ها، نقش‌ها، دعوت‌نامه‌های ایمیلی و محدودسازی هر Query به Tenant مربوط به آن.
 
-The application has organizations that users create and join, members with the roles owner, admin and member, and projects that belong to one organization and that nobody outside it can see. A multi-tenant backend is ordinary CRUD with one rule that must never break: a request only ever touches the data of its own tenant. This tutorial spends its time on that rule, and on the few places where getting it right takes more than a `WHERE` clause: invitations, role changes, and the last owner of an organization.
+این برنامه دارای سازمان‌هایی است که کاربران ایجاد می‌کنند و به آن‌ها می‌پیوندند، اعضایی با نقش‌های Owner، Admin و Member، و پروژه‌هایی که به یک سازمان تعلق دارند و هیچ‌کس خارج از آن نمی‌تواند آن‌ها را ببیند. یک Backend از نوع Multi-Tenant، همان CRUD معمولی است با یک قاعده که هرگز نباید شکسته شود: هر Request تنها با داده‌های Tenant خودش سروکار دارد. تمرکز این آموزش بر همین قاعده و مواردی است که برای رعایت آن‌ها یک بند `WHERE` کافی نیست: دعوت‌نامه‌ها، تغییر نقش‌ها و آخرین Owner یک سازمان.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Take the organization from the route, as in `/orgs/:orgId/projects`, and check the caller's membership once per request, in a guard that answers 404 to anyone who isn't a member.
-- Put the organization's id in the `WHERE` clause of every query, so an id from another tenant finds nothing.
-- Invite people by email with [`@nestjs/mail`](/application/mail), through links that work once, and only for the address they were sent to.
-- Change roles and remove members with conditional statements, so an organization never loses its last owner, even when two owners step down at the same moment.
-- Record every change to an organization's members and invitations, and every deleted project, in an audit log, in the same transaction as the change.
-- Build the projects' service once per organization, in a durable DI sub-tree, with the organization's id fixed when it's created.
-- Prove the tenant boundary and the last-owner rule in tests against PostgreSQL.
+- سازمان را از Route دریافت می‌کند، مانند `/orgs/:orgId/projects`، و عضویت فراخوانی‌کننده را یک بار به ازای هر Request در یک Guard بررسی می‌کند که به هر غیرعضوی پاسخ 404 می‌دهد.
+- شناسهٔ سازمان را در بند `WHERE` هر Query قرار می‌دهد تا جست‌وجو با شناسهٔ متعلق به Tenant دیگر نتیجه‌ای نداشته باشد.
+- افراد را از طریق ایمیل با [`@nestjs/mail`](/application/mail) و با لینک‌هایی دعوت می‌کند که تنها یک بار و تنها برای همان نشانی ایمیل مقصد کار می‌کنند.
+- با دستورهای شرطی، نقش‌ها را تغییر می‌دهد و اعضا را حذف می‌کند تا یک سازمان هرگز آخرین Owner خود را از دست ندهد، حتی زمانی که دو Owner دقیقاً هم‌زمان کناره‌گیری کنند.
+- هر تغییر در اعضا و دعوت‌نامه‌های یک سازمان و هر پروژهٔ حذف‌شده را در یک Audit Log و در همان Transaction مربوط به تغییر ثبت می‌کند.
+- Service پروژه‌ها را یک بار به ازای هر سازمان در یک زیردرخت DI از نوع Durable می‌سازد، به‌طوری‌که شناسهٔ سازمان هنگام ساخت آن تثبیت شده باشد.
+- مرز میان Tenantها و قاعدهٔ آخرین Owner را در Testها روی PostgreSQL اثبات می‌کند.
 
-It starts from the API of [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication), which signs users in with access and refresh tokens, validates requests with Zod, and keeps its data in PostgreSQL through Drizzle. This tutorial doesn't explain those parts again.
+این آموزش از API بخش [ساخت REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) شروع می‌شود که ورود کاربران را با Access Token و Refresh Token انجام می‌دهد، Requestها را با Zod اعتبارسنجی می‌کند و داده‌های خود را از طریق Drizzle در PostgreSQL نگه می‌دارد. این آموزش آن بخش‌ها را دوباره توضیح نمی‌دهد.
 
-These are the endpoints, and the section that adds each one:
+در ادامه، Endpointها و بخشی را که هر یک را اضافه می‌کند می‌بینید:
 
-| Endpoint | Section |
+| Endpoint | بخش |
 | --- | --- |
-| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [Start from the JWT API](/tutorials/multi-tenant-saas#start-from-the-jwt-api) |
-| `POST /orgs`, `GET /orgs`, `GET /orgs/:orgId/audit-events` | [Create organizations](/tutorials/multi-tenant-saas#create-organizations) |
-| `GET /orgs/:orgId/projects`, `POST /orgs/:orgId/projects`, `GET /orgs/:orgId/projects/:projectId`, `DELETE /orgs/:orgId/projects/:projectId` | [Scope every query to the organization](/tutorials/multi-tenant-saas#scope-every-query-to-the-organization) |
-| `GET /orgs/:orgId/members`, `PATCH /orgs/:orgId/members/:userId`, `DELETE /orgs/:orgId/members/:userId` | [Never lose the last owner](/tutorials/multi-tenant-saas#never-lose-the-last-owner) |
-| `POST /orgs/:orgId/invitations`, `POST /invitations/accept` | [Invite members by email](/tutorials/multi-tenant-saas#invite-members-by-email) |
+| `POST /auth/sign-up`, `POST /auth/token`, `POST /auth/token/refresh`, `POST /auth/token/revoke`, `GET /me`, `GET /health/live`, `GET /health/ready` | [شروع از JWT API](/tutorials/multi-tenant-saas#شروع-از-jwt-api) |
+| `POST /orgs`, `GET /orgs`, `GET /orgs/:orgId/audit-events` | [ایجاد سازمان‌ها](/tutorials/multi-tenant-saas#ایجاد-سازمانها) |
+| `GET /orgs/:orgId/projects`, `POST /orgs/:orgId/projects`, `GET /orgs/:orgId/projects/:projectId`, `DELETE /orgs/:orgId/projects/:projectId` | [محدود کردن هر Query به سازمان](/tutorials/multi-tenant-saas#محدود-کردن-هر-query-به-سازمان) |
+| `GET /orgs/:orgId/members`, `PATCH /orgs/:orgId/members/:userId`, `DELETE /orgs/:orgId/members/:userId` | [هرگز آخرین Owner را از دست ندهید](/tutorials/multi-tenant-saas#هرگز-آخرین-owner-را-از-دست-ندهید) |
+| `POST /orgs/:orgId/invitations`, `POST /invitations/accept` | [دعوت اعضا از طریق ایمیل](/tutorials/multi-tenant-saas#دعوت-اعضا-از-طریق-ایمیل) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-multi-tenant-saas](https://github.com/nestjs/example-multi-tenant-saas), with its tests and a CI workflow.
+> info **نکته** برنامهٔ تکمیل‌شده همراه با Testها و یک CI Workflow در GitHub با نام [nestjs/example-multi-tenant-saas](https://github.com/nestjs/example-multi-tenant-saas) قرار دارد.
 
-#### Start from the JWT API
+#### شروع از JWT API
 
-Create the project, and install everything this tutorial uses. These are the JWT tutorial's packages plus `@nestjs/mail`:
+پروژه را ایجاد کنید و هر آنچه در این آموزش استفاده می‌شود نصب کنید. این‌ها پکیج‌های آموزش JWT به‌علاوهٔ `@nestjs/mail` هستند:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -41,25 +41,25 @@ $ npm i --save @nestjs/platform-node zod @nestjs/config @nestjs/drizzle drizzle-
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-Then take these files from the [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts), as they are:
+سپس این فایل‌ها را عیناً از [آموزش تکمیل‌شدهٔ JWT](/tutorials/rest-api-jwt-authentication#sign-users-in-with-jwts) بردارید:
 
-- `src/main.ts`, `drizzle.config.ts` and `vitest.config.e2e.ts`
-- everything under `src/auth/`, `src/users/` and `src/health/`
+- `src/main.ts`، `drizzle.config.ts` و `vitest.config.e2e.ts`
+- همهٔ فایل‌های زیر `src/auth/`، `src/users/` و `src/health/`
 - `test/refresh-token.store.e2e-spec.ts`
 
-Leave out `src/notes/` and the JWT tutorial's `drizzle/` folder: this application's first migration comes from its own schema, in the next section. Rename the notes to the new application where they're named: the `realm` in `JwtAuth` and the title of the OpenAPI document in `main.ts`. Add the test script to `package.json`:
+`src/notes/` و پوشهٔ `drizzle/` مربوط به آموزش JWT را کنار بگذارید: نخستین Migration این برنامه از Schema اختصاصی خودش در بخش بعدی ساخته می‌شود. هر جا نام notes آمده است آن را به نام برنامهٔ جدید تغییر دهید: مقدار `realm` در `JwtAuth` و عنوان سند OpenAPI در `main.ts`. Script مربوط به Test را به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-Start a PostgreSQL server with a database of the application's own:
+یک PostgreSQL Server همراه با یک پایگاه‌دادهٔ اختصاصی برای این برنامه اجرا کنید:
 
 ```bash
 $ docker run -d --name saas-db -e POSTGRES_PASSWORD=saas -e POSTGRES_DB=saas -p 5432:5432 postgres:17
 ```
 
-Add its URL and a `JWT_SECRET` to `.env`, as in the JWT tutorial:
+مانند آموزش JWT، URL آن و یک `JWT_SECRET` را به `.env` اضافه کنید:
 
 ```bash
 DATABASE_URL=postgres://postgres:saas@localhost:5432/saas
@@ -67,7 +67,7 @@ DATABASE_URL=postgres://postgres:saas@localhost:5432/saas
 JWT_SECRET=
 ```
 
-Invitation emails link to your frontend, so the configuration gains its address:
+ایمیل‌های دعوت به Frontend شما لینک می‌دهند، بنابراین نشانی آن نیز به پیکربندی اضافه می‌شود:
 
 ```typescript
 @@filename(src/config)
@@ -92,7 +92,7 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 ```
 
-The root module is the JWT tutorial's, with this tutorial's feature modules, the mail module, which [Invite members by email](/tutorials/multi-tenant-saas#invite-members-by-email) explains, and a strategy for durable providers, which [Give each organization its own DI sub-tree](/tutorials/multi-tenant-saas#give-each-organization-its-own-di-sub-tree) explains:
+Root Module همان نسخهٔ آموزش JWT است همراه با Feature Moduleهای این آموزش، Mail Module، که بخش [دعوت اعضا از طریق ایمیل](/tutorials/multi-tenant-saas#دعوت-اعضا-از-طریق-ایمیل) آن را توضیح می‌دهد، و یک Strategy برای Durable Providerها که بخش [اختصاص زیردرخت DI مجزا به هر سازمان](/tutorials/multi-tenant-saas#اختصاص-زیردرخت-di-مجزا-به-هر-سازمان) آن را توضیح می‌دهد:
 
 ```typescript
 @@filename(src/app.module)
@@ -183,9 +183,9 @@ export class AppModule implements OnModuleInit {
 }
 ```
 
-#### Design the schema
+#### طراحی Schema
 
-The whole schema, in one file. The users and refresh tokens are the JWT tutorial's:
+کل Schema در یک فایل قرار دارد. جدول‌های کاربران و Refresh Tokenها همان نسخهٔ آموزش JWT هستند:
 
 ```typescript
 @@filename(src/database/schema)
@@ -307,24 +307,24 @@ export type Role = (typeof memberships.$inferSelect)['role'];
 export type Project = typeof projects.$inferSelect;
 ```
 
-- **A membership is keyed by organization and user.** The guard in the next section looks one up on every request, and that's a primary-key read. A user can't belong to an organization twice.
-- **Every table a tenant owns has an `org_id`, and its index starts with it.** Every query of those tables filters on it, so every query can use the index.
-- **Invitations store a hash of their token**, as the JWT tutorial's refresh tokens do. Someone who reads the table, or a backup of it, can't accept an invitation with what they find there.
-- **The audit log is a table like the others**, written by the same transactions as the changes it records.
-- **Deleting an organization cascades** to its memberships, projects, invitations and audit events. Nothing in this tutorial deletes one, but when you add it, nothing of the tenant is left behind.
+- **کلید هر عضویت ترکیبی از شناسهٔ سازمان و شناسهٔ کاربر است.** Guard بخش بعدی در هر Request عضویت را با همین Primary Key جست‌وجو می‌کند. یک کاربر نمی‌تواند دو بار عضو یک سازمان باشد.
+- **هر جدولی که متعلق به یک Tenant است ستون `org_id` دارد و Index آن با همین ستون شروع می‌شود.** هر Query روی آن جدول‌ها بر اساس آن فیلتر می‌کند، بنابراین هر Query می‌تواند از Index استفاده کند.
+- **دعوت‌نامه‌ها Hash مربوط به Token خود را ذخیره می‌کنند**، همانند Refresh Tokenها در آموزش JWT. کسی که جدول یا یک نسخهٔ پشتیبان آن را بخواند نمی‌تواند با آنچه آنجا پیدا می‌کند دعوت‌نامه‌ای را بپذیرد.
+- **Audit Log جدولی مانند سایر جدول‌هاست** و هر تغییر در همان Transaction که آن را اعمال می‌کند، در این جدول ثبت می‌شود.
+- **حذف یک سازمان به‌صورت Cascade** به عضویت‌ها، پروژه‌ها، دعوت‌نامه‌ها و رویدادهای Audit آن نیز سرایت می‌کند. هیچ بخشی در این آموزش سازمانی را حذف نمی‌کند، اما وقتی این قابلیت را اضافه کنید چیزی از Tenant باقی نمی‌ماند.
 
-Generate the migration and apply it (see [Migrations](/data/drizzle#migrations)):
+Migration را بسازید و اعمال کنید (بخش [Migrationها](/data/drizzle#migrationها) را ببینید):
 
 ```bash
 $ npx drizzle-kit generate --name=saas
 $ npx drizzle-kit migrate
 ```
 
-#### Resolve the organization from the route
+#### شناسایی سازمان از روی Route
 
-Every route that belongs to an organization has its id in the path: `/orgs/:orgId/projects`, `/orgs/:orgId/members`. Before any of them runs, something has to answer two questions: is the signed-in user a member of that organization, and is their role enough for this route? A [guard](/guards) answers both, with one query, and leaves the answer on the request for the handler.
+هر Route متعلق به یک سازمان، شناسهٔ آن را در مسیر خود دارد: `/orgs/:orgId/projects`، `/orgs/:orgId/members`. پیش از اجرای هر یک از آن‌ها، بخشی باید به دو پرسش پاسخ دهد: آیا کاربر واردشده عضو آن سازمان هست و آیا نقش او برای این Route کافی است؟ یک [Guard](/guards) با یک Query واحد به هر دو پاسخ می‌دهد و پاسخ را روی Request برای Handler قرار می‌دهد.
 
-The membership's type, and two decorators to go with the guard. `@MinRole()` declares the lowest role a route accepts, as [Setting roles per handler](/guards#setting-roles-per-handler) describes, and `@CurrentMembership()` is a [param decorator](/custom-decorators#param-decorators) that injects what the guard loaded:
+Type عضویت و دو Decorator همراه Guard. `@MinRole()` کمترین نقش مجاز برای یک Route را اعلان می‌کند، همان‌طور که بخش [تنظیم نقش‌ها به ازای هر Handler](/guards#setting-roles-per-handler) توضیح می‌دهد، و `@CurrentMembership()` یک [Param Decorator](/custom-decorators#param-decorators) است که آنچه را Guard بارگذاری کرده تزریق می‌کند:
 
 ```typescript
 @@filename(src/organizations/membership)
@@ -350,7 +350,7 @@ export const CurrentMembership = createParamDecorator(
 );
 ```
 
-The guard looks up the membership for the route's `:orgId`, checks the role the route asks for, and leaves the membership on the request:
+Guard عضویت را برای `:orgId` موجود در Route جست‌وجو می‌کند، نقش مورد نیاز Route را بررسی می‌کند و عضویت را روی Request قرار می‌دهد:
 
 ```typescript
 @@filename(src/organizations/organization.guard)
@@ -404,19 +404,19 @@ export class OrganizationGuard implements CanActivate {
 const notFound = () => new NotFoundException('Organization not found');
 ```
 
-- **The guard runs after authentication.** Nest runs global guards first, so by the time a controller's `@UseGuards()` runs, `@nestjs/authentication` has verified the token and set `request.user`.
-- **The id is validated in the guard.** Guards run before pipes, so the `schema` option of `@Param()` hasn't checked `orgId` yet. Without the check, `/orgs/not-a-uuid/projects` would reach PostgreSQL, which rejects the string for a `uuid` column, and the client would get a 500.
-- **A non-member gets a 404**, the same answer as an organization that doesn't exist, as for other users' notes in the JWT tutorial. A 403 would confirm that the id belongs to someone.
-- **A member whose role is too low gets a 403.** They know the organization exists; the status tells them that their role, not their sign-in, is the problem.
-- **`getAllAndOverride()` reads the method's `@MinRole()` first, then the class's.** A controller can set a default for its routes, and a route can raise it. Without either, any member gets in.
+- **Guard پس از Authentication اجرا می‌شود.** Nest ابتدا Global Guardها را اجرا می‌کند، بنابراین وقتی نوبت به اجرای `@UseGuards()` یک Controller می‌رسد، `@nestjs/authentication` پیش‌تر Token را اعتبارسنجی کرده و `request.user` را تنظیم کرده است.
+- **شناسه درون Guard اعتبارسنجی می‌شود.** Guardها پیش از Pipeها اجرا می‌شوند، بنابراین گزینهٔ `schema` در `@Param()` هنوز `orgId` را بررسی نکرده است. بدون این بررسی، `/orgs/not-a-uuid/projects` به PostgreSQL می‌رسید که این رشته را برای یک ستون `uuid` رد می‌کند و Client پاسخ 500 می‌گرفت.
+- **غیرعضو پاسخ 404 می‌گیرد**، همان پاسخی که برای سازمانی ناموجود داده می‌شود، مانند یادداشت‌های کاربران دیگر در آموزش JWT. پاسخ 403 تأیید می‌کرد که این شناسه متعلق به کسی است.
+- **عضوی که نقشش کافی نباشد پاسخ 403 می‌گیرد.** او می‌داند سازمان وجود دارد؛ این وضعیت به او می‌گوید مشکل از نقش اوست، نه از ورودش.
+- **`getAllAndOverride()` ابتدا `@MinRole()` متد و سپس مقدار مربوط به کلاس را می‌خواند.** یک Controller می‌تواند برای Routeهای خود حداقل نقش پیش‌فرض را تعیین کند و هر Route می‌تواند نقش بالاتری بخواهد. بدون هیچ‌یک از این دو، هر عضوی اجازهٔ ورود دارد.
 
-Each controller below applies the guard with `@UseGuards(OrganizationGuard)`. Nest instantiates it in the controller's module and injects its dependencies there, so it needs no provider entry.
+هر Controller در ادامه این Guard را با `@UseGuards(OrganizationGuard)` اعمال می‌کند. Nest از آن در Module مربوط به Controller نمونه می‌سازد و وابستگی‌هایش را آنجا تزریق می‌کند، بنابراین نیازی به ثبت در Providerها ندارد.
 
-> info **Hint** Why a guard, and not a policy of [`@nestjs/authorization`](/security/authorization)? That package's global guard runs before a controller's guards, so a `@Can()` check couldn't use the membership this guard loads, and it denies with a 403 where a non-member should get a 404. Once permissions grow beyond a ladder of roles, call a policy from your services with the membership as an argument, as [Check orders record by record](/security/authorization#check-orders-record-by-record) does with an order.
+> info **نکته** چرا یک Guard و نه یک Policy از [`@nestjs/authorization`](/security/authorization)؟ Global Guard آن پکیج پیش از Guardهای یک Controller اجرا می‌شود، بنابراین بررسی `@Can()` نمی‌توانست از عضویتی که این Guard بارگذاری می‌کند استفاده کند، و در جایی که غیرعضو باید 404 بگیرد پاسخ 403 می‌داد. وقتی مجوزها از یک سلسله‌مراتب ساده از نقش‌ها فراتر رفتند، یک Policy را از Serviceهای خود با ارسال عضویت به‌عنوان آرگومان فراخوانی کنید، همان‌طور که بخش [بررسی سفارش‌ها Record به Record](/security/authorization#بررسی-سفارشها-record-به-record) با یک سفارش انجام می‌دهد.
 
-#### Create organizations
+#### ایجاد سازمان‌ها
 
-Changes to who belongs to an organization, and as what, go into its audit log, and so do deleted projects. Each entry is written by the change's own transaction: if the change rolls back, so does its entry, and every change that committed has one. A helper makes the rule visible at each call:
+تغییرات مربوط به اینکه چه کسی و با چه نقشی به یک سازمان تعلق دارد در Audit Log آن ثبت می‌شوند و پروژه‌های حذف‌شده نیز همین‌طور. هر ورودی در همان Transaction مربوط به تغییر نوشته می‌شود: اگر تغییر Rollback شود، ورودی آن نیز Rollback می‌شود و هر تغییری که Commit شده باشد یک ورودی دارد. یک Helper این قاعده را در هر فراخوانی آشکار می‌کند:
 
 ```typescript
 @@filename(src/audit/audit)
@@ -431,7 +431,7 @@ export async function audit(tx: Pick<NodePgDatabase, 'insert'>, entry: AuditEntr
 }
 ```
 
-Creating an organization takes a name, and changing a member's role takes the new role:
+برای ایجاد یک سازمان باید نام آن و برای تغییر نقش یک عضو باید نقش جدید را مشخص کنید:
 
 ```typescript
 @@filename(src/organizations/organizations.schemas)
@@ -448,7 +448,7 @@ export const changeRoleSchema = z.object({
 export type ChangeRoleDto = z.infer<typeof changeRoleSchema>;
 ```
 
-The service creates organizations, lists the signed-in user's, and reads an organization's audit log:
+Service سازمان‌ها را ایجاد می‌کند، سازمان‌های کاربر واردشده را فهرست می‌کند و Audit Log یک سازمان را می‌خواند:
 
 ```typescript
 @@filename(src/organizations/organizations.service)
@@ -501,8 +501,8 @@ export class OrganizationsService {
 }
 ```
 
-- **Creating an organization is one transaction**: the organization, its first owner, and the audit entry. An organization without an owner can't be left behind by a failure halfway.
-- **`GET /orgs` starts from the user's memberships**, so it lists the organizations they belong to, and nothing else, without a guard.
+- **ایجاد یک سازمان یک Transaction واحد است**: سازمان، نخستین Owner آن و ورودی Audit. اگر در میانهٔ کار خطایی رخ دهد، سازمانی بدون Owner باقی نمی‌ماند.
+- **`GET /orgs` از عضویت‌های کاربر شروع می‌شود**، بنابراین بدون نیاز به Guard، سازمان‌هایی را که کاربر عضو آن‌هاست، و نه هیچ چیز دیگر، فهرست می‌کند.
 
 ```typescript
 @@filename(src/organizations/organizations.controller)
@@ -536,11 +536,11 @@ export class OrganizationsController {
 }
 ```
 
-`POST /orgs` and `GET /orgs` have no `:orgId`, so they don't take the guard: any signed-in user can create an organization. The audit log's route does, and it's for admins and owners.
+Routeهای `POST /orgs` و `GET /orgs` هیچ `:orgId` ندارند، بنابراین از این Guard استفاده نمی‌کنند: هر کاربر واردشده می‌تواند سازمانی بسازد. Route مربوط به Audit Log این Guard را دارد و مخصوص Adminها و Ownerها است.
 
-#### Scope every query to the organization
+#### محدود کردن هر Query به سازمان
 
-Projects belong to an organization. A new project takes a name and an optional description:
+پروژه‌ها به یک سازمان تعلق دارند. یک پروژهٔ جدید نام و یک توضیح اختیاری می‌گیرد:
 
 ```typescript
 @@filename(src/projects/projects.schemas)
@@ -553,7 +553,7 @@ export const createProjectSchema = z.object({
 export type CreateProjectDto = z.infer<typeof createProjectSchema>;
 ```
 
-Every query in the service takes the organization's id, and puts it in the `WHERE` clause next to the project's id:
+هر Query در Service شناسهٔ سازمان را می‌گیرد و آن را در بند `WHERE` در کنار شناسهٔ پروژه قرار می‌دهد:
 
 ```typescript
 @@filename(src/projects/projects.service)
@@ -618,7 +618,7 @@ function notFound(): never {
 }
 ```
 
-The controller takes the organization's id from the membership the guard loaded:
+Controller شناسهٔ سازمان را از عضویتی می‌گیرد که Guard بارگذاری کرده است:
 
 ```typescript
 @@filename(src/projects/projects.controller)
@@ -661,7 +661,7 @@ export class ProjectsController {
 }
 ```
 
-Register the controller and the service in the projects module:
+Controller و Service را در Projects Module ثبت کنید:
 
 ```typescript
 @@filename(src/projects/projects.module)
@@ -676,16 +676,16 @@ import { ProjectsService } from './projects.service.js';
 export class ProjectsModule {}
 ```
 
-The two checks protect different things, and each one needs the other:
+این دو بررسی از چیزهای متفاوتی محافظت می‌کنند و هر یک به دیگری نیاز دارد:
 
-- **The guard** checks that the user belongs to the organization in the URL.
-- **The `WHERE` clause** checks that the project belongs to that organization. Without it, a member of Acme could read Globex's project through `/orgs/<Acme's id>/projects/<Globex's project id>`: the guard would let them in, since they belong to Acme, and the query would find the project by its id alone.
+- **Guard** بررسی می‌کند که کاربر به سازمان موجود در URL تعلق دارد.
+- **بند `WHERE`** بررسی می‌کند که پروژه به همان سازمان تعلق دارد. بدون آن، یک عضو Acme می‌توانست پروژهٔ Globex را از طریق `/orgs/<Acme's id>/projects/<Globex's project id>` بخواند: Guard به او اجازهٔ ورود می‌داد، زیرا عضو Acme است، و Query پروژه را صرفاً با شناسه‌اش پیدا می‌کرد.
 
-The organization id comes from the membership the guard loaded, not from the URL, so the handlers can't use an id the guard didn't check. The next section moves the id into the service itself. Another tenant's project is a 404, like one that doesn't exist. Deleting a project needs an admin, and writes an audit entry in the same transaction as the `DELETE`.
+شناسهٔ سازمان از عضویتی می‌آید که Guard بارگذاری کرده است، نه از URL، تا Handlerها نتوانند از شناسه‌ای استفاده کنند که Guard بررسی نکرده است. بخش بعدی این شناسه را به درون خود Service منتقل می‌کند. درخواست پروژهٔ یک Tenant دیگر هم مانند درخواست پروژه‌ای ناموجود، پاسخ 404 می‌گیرد. حذف یک پروژه به نقش Admin نیاز دارد و یک ورودی Audit در همان Transaction مربوط به `DELETE` می‌نویسد.
 
-#### Give each organization its own DI sub-tree
+#### اختصاص زیردرخت DI مجزا به هر سازمان
 
-`ProjectsService` is a singleton, and every one of its methods takes the organization's id. Nest can also build a provider for one organization, with the id fixed when it's created: a [durable provider](/fundamentals/injection-scopes#durable-providers). A request-scoped provider is built again for every request. A durable one is built once per group of requests, here once per organization, and reused for the group's later requests. A **context id strategy** tells Nest which group a request belongs to:
+`ProjectsService` یک Singleton است و هر یک از متد‌های آن شناسهٔ سازمان را دریافت می‌کند. Nest می‌تواند برای هر سازمان یک Provider اختصاصی نیز بسازد که شناسه هنگام ساخت در آن تثبیت شده باشد: یک [Durable Provider](/fundamentals/injection-scopes#durable-providers). یک Provider از نوع Request-Scoped برای هر Request دوباره ساخته می‌شود. یک Durable Provider یک بار به ازای هر گروه از Requestها، در اینجا یک بار به ازای هر سازمان، ساخته می‌شود و برای Requestهای بعدی آن گروه دوباره استفاده می‌شود. یک **Context ID Strategy** به Nest می‌گوید هر Request به کدام گروه تعلق دارد:
 
 ```typescript
 @@filename(src/tenancy/organization-context-id.strategy)
@@ -730,13 +730,13 @@ export class OrganizationContextIdStrategy implements ContextIdStrategy {
 }
 ```
 
-- **`attach()` reads `request.params.orgId`.** On the Node adapter, the route's parameters are already set when it runs: logging `request.params` from `attach()` showed the `orgId` of every `/orgs/:orgId/projects` request.
-- **It runs before every guard, authentication included**, so the id is still the client's input. Only a UUID gets a tree of its own. Anything else gets the request's own context id, so nothing durable is shared or kept for it.
-- **The number of trees is capped.** The example in the chapter keeps a `Map` that grows with every new id, and anyone, signed in or not, can send made-up UUIDs. Past `maxTrees`, the strategy forgets the organization it used least recently. Nest keeps a provider's instances in a `WeakMap` keyed by the context id object (`InstanceWrapper` in `@nestjs/core`), so a forgotten organization's instances can be garbage-collected once its last request has finished. In a run with `--expose-gc` and a cap of two, the evicted organization's instance was collected, and its next request built a new one.
-- **The payload is what durable providers get as `REQUEST`**, and it holds only what the strategy puts there: the organization's id. The signed-in user isn't in it, and neither is anything else from the request.
-- **Only requests that reach a request-scoped controller call `attach()`.** The routes under `/auth`, `/me` and `/orgs` (without an id) are served by singletons, and never do.
+- **`attach()` مقدار `request.params.orgId` را می‌خواند.** روی Node Adapter، Parameterهای Route هنگام اجرای آن از قبل تنظیم شده‌اند: Log گرفتن از `request.params` درون `attach()`، مقدار `orgId` هر Request روی `/orgs/:orgId/projects` را نشان داد.
+- **پیش از همهٔ Guardها، از جمله Authentication، اجرا می‌شود**، بنابراین شناسه همچنان ورودی Client است. تنها یک UUID درخت اختصاصی خودش را می‌گیرد. هر چیز دیگری Context ID خود Request را می‌گیرد، بنابراین هیچ چیز Durable برای آن به اشتراک گذاشته یا نگه داشته نمی‌شود.
+- **تعداد درخت‌ها سقف دارد.** مثال آن فصل یک `Map` نگه می‌دارد که با هر شناسهٔ جدید رشد می‌کند و هر کسی، چه واردشده و چه واردنشده، می‌تواند UUIDهای ساختگی بفرستد. وقتی تعداد درخت‌ها از `maxTrees` فراتر برود، Strategy سازمانی را که بیشترین زمان از آخرین استفاده از درخت آن گذشته است، از Map حذف می‌کند. Nest Instanceهای یک Provider را در یک `WeakMap` با کلید Object مربوط به Context ID (`InstanceWrapper` در `@nestjs/core`) نگه می‌دارد، بنابراین پس از پایان آخرین Request سازمانی که از Map حذف شده است، Instanceهای آن می‌توانند Garbage-Collect شوند. در یک اجرا با `--expose-gc` و سقف دو، Garbage Collector حافظهٔ Instance سازمان حذف‌شده از Map را آزاد کرد و Request بعدی آن یک Instance جدید ساخت.
+- **Payload همان چیزی است که Durable Providerها به‌عنوان `REQUEST` دریافت می‌کنند** و تنها آنچه را Strategy آنجا قرار داده نگه می‌دارد: شناسهٔ سازمان. کاربر واردشده در آن نیست و هیچ چیز دیگری از Request نیز در آن وجود ندارد.
+- **تنها Requestهایی که به یک Controller از نوع Request-Scoped می‌رسند `attach()` را فراخوانی می‌کنند.** Routeهای زیر `/auth`، `/me` و `/orgs` (بدون شناسه) توسط Singletonها پاسخ داده می‌شوند و هرگز چنین نمی‌کنند.
 
-Register the strategy once, before the first request. `AppModule` does it in `onModuleInit()`, so the end-to-end tests, which don't run `main.ts`, get it too:
+Strategy را یک بار، پیش از نخستین Request، ثبت کنید. `AppModule` این کار را در `onModuleInit()` انجام می‌دهد تا Testهای End-to-End، که `main.ts` را اجرا نمی‌کنند، نیز آن را دریافت کنند:
 
 ```typescript
 @@filename(src/app.module)
@@ -756,7 +756,7 @@ export class AppModule implements OnModuleInit {
 }
 ```
 
-`ProjectsService` becomes durable. It injects `REQUEST`, takes the organization's id from it in its constructor, and adds it to every query itself:
+`ProjectsService` به Durable تبدیل می‌شود. `REQUEST` را تزریق می‌کند، شناسهٔ سازمان را در Constructor خود از آن می‌گیرد و خودش به هر Query اضافه می‌کند:
 
 ```typescript
 @@filename(src/projects/projects.service)
@@ -835,7 +835,7 @@ function notFound(): never {
 }
 ```
 
-Its methods no longer take the id, so the controller stops passing it:
+متد‌های آن دیگر شناسه را نمی‌گیرند، بنابراین Controller نیز ارسال آن را متوقف می‌کند:
 
 ```typescript
 @@filename(src/projects/projects.controller)
@@ -880,38 +880,38 @@ export class ProjectsController {
 }
 ```
 
-Restart the application, and list the projects of two organizations six times, interleaved, as a member of both. The `BOB`, `ACME` and `GLOBEX` variables are set as in [Try it](/tutorials/multi-tenant-saas#try-it):
+برنامه را دوباره راه‌اندازی کنید و پروژه‌های دو سازمان را شش بار به‌صورت یکی‌درمیان به‌عنوان عضو هر دو فهرست کنید. متغیرهای `BOB`، `ACME` و `GLOBEX` همانند بخش [امتحان کنید](/tutorials/multi-tenant-saas#امتحان-کنید) تنظیم شده‌اند:
 
 ```bash
 $ for org in $ACME $ACME $GLOBEX $ACME $GLOBEX $GLOBEX; do curl -s -o /dev/null -w '%{http_code} ' localhost:3000/orgs/$org/projects -H "$BOB"; done
 200 200 200 200 200 200
 ```
 
-The application's log has one line per organization, from each service's constructor at the organization's first request:
+Log برنامه یک خط به ازای هر سازمان دارد، از Constructor هر Service هنگام نخستین Request آن سازمان:
 
 ```bash
 LOG [ProjectsService] Created for organization dcf74914-8aff-4ea0-938f-8054466e6e4b
 LOG [ProjectsService] Created for organization a679e0ce-fb7c-449e-89d9-644c25f82783
 ```
 
-- **Durability bubbles up.** `ProjectsController` depends on a durable provider and on nothing else that's request-scoped, so it's durable too: one instance per organization, built with the service at the organization's first request, as the hint in [Durable providers](/fundamentals/injection-scopes#durable-providers) describes. The other controllers and services stay singletons. A provider that injected a request-scoped provider that isn't durable would make everything that depends on it request-scoped, built for every request.
-- **What it costs.** Every request to the projects routes now runs `attach()` and a `Map` lookup, and the first request of each organization builds its controller and service. A request-scoped service would build both for every request (see [Performance](/fundamentals/injection-scopes#performance)). This tutorial didn't measure the difference.
-- **The constructor runs before the guards.** Nest builds a request-scoped controller and its dependencies before it runs any guard. For an id that isn't a UUID, the constructor throws the 404 the guard would answer. For a well-formed id of an organization that doesn't exist, or a request without a token, the tree is built, and the guards then refuse the request. The cap bounds how many such trees there are.
-- **The tree is a cache, not an authorization boundary.** `OrganizationGuard` still decides whether the caller may use the organization, from the same route parameter the strategy reads. They must read the same one: with a strategy that put every organization in one tree, the tenant test at the end of this tutorial fails, because Bob reads Acme's project through Globex's URL, which his membership of Globex lets him use.
-- **Nothing that belongs to a user or a request goes into a durable provider.** Every request of the organization shares the instance, so a field one request sets is what the next one reads, whoever sends it. Take the user as an argument, as `remove()` takes the actor's id from `@CurrentUser()`, which reads the request being handled even in a durable controller. In a request-scoped provider that isn't durable, `REQUEST` is the HTTP request itself, with the payload's fields assigned to it, but its constructor runs before the guards as well: `request.user` is still empty there, and set by the time a handler calls a method.
+- **ویژگی Durable در زنجیرهٔ وابستگی‌ها به سطوح بالاتر منتقل می‌شود.** `ProjectsController` به یک Durable Provider وابسته است و به هیچ چیز Request-Scoped دیگری وابسته نیست، بنابراین خودش نیز Durable است: یک Instance به ازای هر سازمان که همراه با Service در نخستین Request آن سازمان ساخته می‌شود، همان‌طور که نکتهٔ بخش [Durable Providerها](/fundamentals/injection-scopes#durable-providers) توضیح می‌دهد. سایر Controllerها و Serviceها Singleton باقی می‌مانند. اگر یک Provider، یک Request-Scoped Provider غیر Durable را تزریق کند، هر چیزی را که به آن وابسته است به Request-Scoped تبدیل می‌کند تا برای هر Request ساخته شود.
+- **هزینهٔ این رویکرد.** هر Request به Routeهای پروژه‌ها اکنون `attach()` و یک جست‌وجو در `Map` را اجرا می‌کند و نخستین Request هر سازمان، Controller و Service آن را می‌سازد. یک Service از نوع Request-Scoped هر دو را برای هر Request می‌ساخت (بخش [کارایی](/fundamentals/injection-scopes#performance) را ببینید). این آموزش این تفاوت را اندازه‌گیری نکرده است.
+- **Constructor پیش از Guardها اجرا می‌شود.** Nest یک Controller از نوع Request-Scoped و وابستگی‌های آن را پیش از اجرای هر Guard می‌سازد. برای شناسه‌ای که UUID نیست، Constructor همان 404 را پرتاب می‌کند که Guard پاسخ می‌داد. برای یک شناسهٔ دارای قالب درست متعلق به سازمانی ناموجود، یا یک Request بدون Token، درخت ساخته می‌شود و سپس Guardها Request را رد می‌کنند. سقف تعداد درخت‌ها جلوی رشد بی‌رویهٔ چنین درخت‌هایی را می‌گیرد.
+- **درخت یک Cache است، نه مرز Authorization.** همچنان `OrganizationGuard` از روی همان Route Parameter خوانده‌شده توسط Strategy تصمیم می‌گیرد آیا فراخوانی‌کننده مجاز به استفاده از سازمان هست یا نه. هر دو باید یک Parameter یکسان را بخوانند: اگر Strategy همهٔ سازمان‌ها را در یک درخت واحد قرار دهد، Test مربوط به Tenant در پایان این آموزش شکست می‌خورد، زیرا Bob پروژهٔ Acme را از طریق URL متعلق به Globex می‌خواند که عضویتش در Globex اجازهٔ استفاده از آن را به او می‌دهد.
+- **هیچ چیز متعلق به یک کاربر یا یک Request وارد یک Durable Provider نمی‌شود.** همهٔ Requestهای سازمان از یک Instance مشترک استفاده می‌کنند، بنابراین هر Field تنظیم‌شده توسط یک Request، توسط Request بعدی خوانده می‌شود، صرف‌نظر از اینکه چه کسی آن را فرستاده است. کاربر را به‌عنوان آرگومان بگیرید، همان‌طور که `remove()` شناسهٔ کنشگر را از `@CurrentUser()` می‌گیرد که حتی در یک Durable Controller، Request در حال پردازش را می‌خواند. در یک Request-Scoped Provider غیر Durable، `REQUEST` خود HTTP Request است که Fieldهای Payload روی آن تنظیم شده‌اند، اما Constructor آن نیز پیش از Guardها اجرا می‌شود: `request.user` در Constructor هنوز خالی است، اما وقتی Handler متدی را فراخوانی می‌کند، مقدار آن از قبل تنظیم شده است.
 
-With one database, passing the id, as in the previous section, keeps queries just as scoped, and every provider a singleton. A durable tree pays off when each organization needs an object of its own that's worth building once, such as a connection pool to the organization's own database, created in the same constructor.
+با یک پایگاه‌دادهٔ واحد، ارسال شناسه مانند بخش قبل Queryها را به همان اندازه محدود نگه می‌دارد و همهٔ Providerها را Singleton حفظ می‌کند. استفاده از درخت Durable زمانی به‌صرفه است که هر سازمان به یک Object اختصاصی نیاز داشته باشد و بهتر باشد آن را فقط یک بار بسازید، مانند یک Connection Pool به پایگاه‌دادهٔ اختصاصی آن سازمان که در همان Constructor ساخته می‌شود.
 
-#### Never lose the last owner
+#### هرگز آخرین Owner را از دست ندهید
 
-Owners and admins manage the members. The rules:
+Ownerها و Adminها اعضا را مدیریت می‌کنند. قواعد:
 
-- Admins change the roles of members and admins, and remove them. Only owners make owners, and only owners change or remove an owner.
-- An organization always has at least one owner.
+- Adminها نقش Memberها و Adminها را تغییر می‌دهند و آن‌ها را حذف می‌کنند. فقط Ownerها می‌توانند نقش Owner را به کسی بدهند، نقش یک Owner را تغییر دهند یا او را حذف کنند.
+- یک سازمان همیشه دست‌کم یک Owner دارد.
 
-The second rule is the hard one. The obvious version counts the owners, and demotes only if there are two or more. Two owners who step down at the same moment both count two owners, both demotions go ahead, and the organization has none. A conditional `UPDATE` with the count in its `WHERE` clause doesn't help either: the two statements update different rows, so neither waits for the other, and each one's count still sees two owners. A [test](/tutorials/multi-tenant-saas#test-it) at the end of this tutorial runs ten such races: without the lock below, nine or ten of the ten organizations ended up with no owner, in every run.
+قاعدهٔ دوم بخش دشوار کار است. راه ساده این است که تعداد Ownerها را بشماریم و تنها در صورتی نقش یک Owner را تنزل دهیم که سازمان دست‌کم دو Owner داشته باشد. اگر دو Owner هم‌زمان کناره‌گیری کنند، هر دو تعداد Ownerها را دو می‌بینند، هر دو تنزل مقام انجام می‌شود و سازمان بدون Owner می‌ماند. یک `UPDATE` شرطی با شمارش در بند `WHERE` آن نیز کمکی نمی‌کند: دو دستور ردیف‌های متفاوتی را به‌روزرسانی می‌کنند، بنابراین هیچ‌یک منتظر دیگری نمی‌ماند و نتیجهٔ شمارش برای هر دو همچنان دو Owner است. یک [Test](/tutorials/multi-tenant-saas#test-it) در پایان این آموزش ده رقابت این‌چنینی را اجرا می‌کند: بدون Lock زیر، نه یا ده سازمان از ده سازمان در هر اجرا بدون Owner می‌ماندند.
 
-The fix is to take the organization's row lock before touching its memberships. Changes to one organization's memberships then run one at a time, and each one sees what the previous one committed:
+راه‌حل این است که پیش از دست زدن به عضویت‌های یک سازمان، Lock ردیف خود سازمان را بگیریم. در این صورت تغییرات عضویت‌های یک سازمان یکی‌یکی اجرا می‌شوند و هر کدام آنچه را قبلی Commit کرده می‌بیند:
 
 ```typescript
 @@filename(src/organizations/members.service)
@@ -1049,11 +1049,11 @@ export class MembersService {
 }
 ```
 
-- **`lock()` runs first in every membership change.** `SELECT ... FOR UPDATE` on the organization's row makes a second change of the same organization wait until the first one commits. Only membership changes take the lock, and only for their own organization: reads, project writes and other organizations don't wait.
-- **The actor's role is read again under the lock.** The guard read it when the request started, and another change may have demoted or removed the actor since. With the guard's copy, in an organization with three owners, Ada could remove Bob while Bob demotes Ada, and both would succeed, though neither order of the two allows it. Under PostgreSQL's default isolation level, each statement sees the data committed before it started, so the read after the lock sees the change that held it. An actor who is no longer an admin or an owner gets a 403, and one who is no longer a member a 404.
-- **The rules about the target are in the statement's `WHERE` clause**: its current role, and whether another owner remains. The `UPDATE` also starts after the lock is granted, so when two owners step down at once, the second one's subquery sees the first one's demotion, and the second demotion changes no row.
-- **No row changed: `refuse()` says why**, reading under the same lock: 404 when the user isn't a member, 403 when an admin touched an owner, and 409 when the change would leave no owner.
-- **The audit entry is written only when a row changed**, by the same transaction. A refused change records nothing, and if writing the entry fails, the change rolls back with it.
+- **`lock()` در هر تغییر عضویت اول اجرا می‌شود.** دستور `SELECT ... FOR UPDATE` روی ردیف سازمان باعث می‌شود تغییر دوم روی همان سازمان تا Commit شدن تغییر اول منتظر بماند. تنها تغییرات عضویت این Lock را می‌گیرند و آن هم تنها برای سازمان خودشان: خواندن‌ها، نوشتن‌های پروژه و سایر سازمان‌ها منتظر نمی‌مانند.
+- **نقش کنشگر دوباره تحت Lock خوانده می‌شود.** Guard آن را هنگام شروع Request خوانده است و ممکن است تغییر دیگری از آن زمان نقش کنشگر را تنزل داده یا او را حذف کرده باشد. اگر به نقشی که Guard در ابتدای Request خوانده بود تکیه می‌کردیم، در سازمانی با سه Owner، Ada می‌توانست Bob را حذف کند و هم‌زمان Bob می‌توانست نقش Ada را تنزل دهد و هر دو موفق می‌شدند، هرچند هیچ‌یک از دو ترتیب اجرا چنین اجازه‌ای نمی‌دهد. در سطح Isolation پیش‌فرض PostgreSQL، هر دستور داده‌های Commit شده پیش از شروع خود را می‌بیند، بنابراین پس از گرفتن Lock، نتیجهٔ تغییر قبلی که Lock را در اختیار داشت، قابل مشاهده است. کنشگری که دیگر Admin یا Owner نیست پاسخ 403 می‌گیرد و کسی که دیگر عضو نیست پاسخ 404.
+- **قواعد مربوط به هدف در بند `WHERE` دستور قرار دارند**: نقش فعلی آن و اینکه آیا Owner دیگری باقی می‌ماند یا نه. دستور `UPDATE` نیز پس از اعطای Lock شروع می‌شود، بنابراین وقتی دو Owner هم‌زمان کناره‌گیری کنند، Subquery دومی تنزل مقام اولی را می‌بیند و تنزل مقام دوم هیچ ردیفی را تغییر نمی‌دهد.
+- **هیچ ردیفی تغییر نکرد: `refuse()` دلیل آن را می‌گوید** و تحت همان Lock می‌خواند: 404 وقتی کاربر عضو نباشد، 403 وقتی یک Admin بخواهد نقش یک Owner را تغییر دهد یا او را حذف کند و 409 وقتی تغییر باعث شود سازمان بدون Owner بماند.
+- **ورودی Audit تنها زمانی نوشته می‌شود که ردیفی تغییر کرده باشد**، توسط همان Transaction. یک تغییر ردشده چیزی ثبت نمی‌کند و اگر نوشتن ورودی شکست بخورد، تغییر همراه با آن Rollback می‌شود.
 
 ```typescript
 @@filename(src/organizations/members.controller)
@@ -1095,7 +1095,7 @@ export class MembersController {
 }
 ```
 
-Register both controllers and both services in the organizations module:
+هر دو Controller و هر دو Service را در Organizations Module ثبت کنید:
 
 ```typescript
 @@filename(src/organizations/organizations.module)
@@ -1112,11 +1112,11 @@ import { OrganizationsService } from './organizations.service.js';
 export class OrganizationsModule {}
 ```
 
-#### Invite members by email
+#### دعوت اعضا از طریق ایمیل
 
-An admin invites someone by their email address. The invitation mail holds a link with a token, and following it adds the signed-in user to the organization. [`@nestjs/mail`](/application/mail) sends it. The root module registered `MailModule` with `LogMailTransport`, which logs every mail, links included, instead of sending it. In production, switch to SMTP or an email API, as [Send in production](/application/mail#send-in-production) shows; the module warns at startup when `NODE_ENV` is `production` and the transport is one for development.
+یک Admin فردی را با نشانی ایمیل او دعوت می‌کند. ایمیل دعوت حاوی لینکی با یک Token است و دنبال کردن آن کاربر واردشده را به سازمان اضافه می‌کند. [`@nestjs/mail`](/application/mail) آن را ارسال می‌کند. Root Module، `MailModule` را با `LogMailTransport` ثبت کرده است که به‌جای ارسال، هر ایمیل را همراه با لینک‌های آن Log می‌کند. در محیط Production به SMTP یا یک API ایمیل بروید، همان‌طور که بخش [ارسال در Production](/application/mail#send-in-production) نشان می‌دهد؛ Module هنگام راه‌اندازی، وقتی `NODE_ENV` برابر `production` و Transport مخصوص توسعه باشد، هشدار می‌دهد.
 
-A mail class renders the invitation. It's small enough to write inline with the `html` tagged template, which escapes every value it inserts, so an organization named `<b>Acme</b>` arrives as text, not markup:
+یک کلاس Mail دعوت‌نامه را Render می‌کند. آن‌قدر کوچک است که بتوان آن را به‌صورت Inline با Tagged Template `html` نوشت که هر مقدار درج‌شده را Escape می‌کند، بنابراین نام سازمانی مثل `<b>Acme</b>` به‌صورت متن به دست گیرنده می‌رسد، نه Markup:
 
 ```typescript
 @@filename(src/invitations/invitation.mail)
@@ -1145,7 +1145,7 @@ export class InvitationMail implements Mailable<InvitationMailData> {
 }
 ```
 
-An invitation names an address and a role, and accepting one takes the token from the link:
+یک دعوت‌نامه نشانی ایمیل و نقش را مشخص می‌کند و پذیرش آن، Token را از لینک می‌گیرد:
 
 ```typescript
 @@filename(src/invitations/invitations.schemas)
@@ -1165,7 +1165,7 @@ export const acceptInvitationSchema = z.object({
 export type AcceptInvitationDto = z.infer<typeof acceptInvitationSchema>;
 ```
 
-The service creates the invitation and sends the mail, and spends the token when someone accepts:
+Service دعوت‌نامه را ایجاد و ایمیل را ارسال می‌کند، و وقتی کسی بپذیرد Token را مصرف می‌کند:
 
 ```typescript
 @@filename(src/invitations/invitations.service)
@@ -1280,14 +1280,14 @@ export class InvitationsService {
 }
 ```
 
-- **The token is 32 random bytes, and only its SHA-256 is stored.** The token itself exists in the mail and nowhere else.
-- **Inviting the same address again replaces the invitation**, with an upsert on the organization and the address. The earlier link stops working, since its hash is gone.
-- **The mail is sent after the transaction commits.** Sending inside it would keep the transaction open, holding its connection and locks, for as long as the mail server takes to answer. If the send fails, the client gets an error and the invitation exists, so inviting again sends a fresh link. When a mail must never be lost, send it through the outbox instead, as [Send after the order commits](/application/mail#send-after-the-order-commits) shows.
-- **Accepting takes the invitation with `DELETE ... RETURNING`, as its first statement.** Two requests with the same token can't both get the row: the second one waits for the first one's transaction, and then finds nothing. The token is spent exactly once, with nothing to mark as used.
-- **The invitation is only for the address it was sent to.** The `DELETE` matches the signed-in user's email too, so a forwarded link doesn't let someone else join, and doesn't spend the invitation either. Expired invitations match nothing.
-- **Accepting when you're already a member keeps your role.** `onConflictDoNothing()` leaves the existing membership as it is, rather than turning an owner into a member.
+- **Token برابر 32 بایت تصادفی است و تنها SHA-256 آن ذخیره می‌شود.** خود Token تنها در ایمیل وجود دارد و نه هیچ جای دیگر.
+- **دعوت دوباره از همان نشانی جایگزین دعوت‌نامهٔ قبلی می‌شود**، با یک Upsert روی سازمان و نشانی. لینک قبلی دیگر کار نمی‌کند، زیرا Hash آن از بین رفته است.
+- **ایمیل پس از Commit شدن Transaction ارسال می‌شود.** اگر ایمیل درون Transaction ارسال شود، تا زمان پاسخ Mail Server، این Transaction باز می‌ماند و اتصال و Lockهایش را در اختیار دارد. اگر ارسال شکست بخورد، Client خطا می‌گیرد و دعوت‌نامه وجود دارد، بنابراین دعوت دوباره یک لینک تازه ارسال می‌کند. وقتی ایمیلی هرگز نباید از دست برود، آن را از طریق Outbox ارسال کنید، همان‌طور که بخش [ارسال پس از Commit شدن سفارش](/application/mail#ارسال-پس-از-commit-شدن-سفارش) نشان می‌دهد.
+- **در فرایند پذیرش، نخستین دستور یعنی `DELETE ... RETURNING` دعوت‌نامه را حذف می‌کند و برمی‌گرداند.** اگر دو Request با یک Token ارسال شوند، فقط یکی از آن‌ها می‌تواند ردیف را دریافت کند: دومی منتظر Transaction اولی می‌ماند و سپس چیزی پیدا نمی‌کند. Token دقیقاً یک بار مصرف می‌شود، بدون نیاز به علامت‌گذاری به‌عنوان استفاده‌شده.
+- **دعوت‌نامه تنها برای همان نشانی است که به آن ارسال شده.** دستور `DELETE` ایمیل کاربر واردشده را نیز تطبیق می‌دهد، بنابراین یک لینک Forward شده به فرد دیگری اجازهٔ پیوستن نمی‌دهد و دعوت‌نامه را نیز مصرف نمی‌کند. دعوت‌نامه‌های منقضی‌شده با چیزی تطابق نمی‌یابند.
+- **پذیرش در حالی که از قبل عضو هستید نقشتان را حفظ می‌کند.** `onConflictDoNothing()` عضویت موجود را همان‌گونه که هست نگه می‌دارد، به‌جای اینکه یک Owner را به Member تبدیل کند.
 
-Inviting takes an admin. Accepting takes any signed-in user, so its route is outside `/orgs/:orgId`:
+دعوت کردن به نقش Admin نیاز دارد. پذیرش برای هر کاربر واردشده باز است، بنابراین Route آن خارج از `/orgs/:orgId` قرار دارد:
 
 ```typescript
 @@filename(src/invitations/invitations.controller)
@@ -1328,7 +1328,7 @@ export class InvitationsController {
 }
 ```
 
-Register the controller, the service and the mail class in the invitations module:
+Controller، Service و کلاس Mail را در Invitations Module ثبت کنید:
 
 ```typescript
 @@filename(src/invitations/invitations.module)
@@ -1344,17 +1344,17 @@ import { InvitationsService } from './invitations.service.js';
 export class InvitationsModule {}
 ```
 
-The request body of `POST /orgs/:orgId/invitations` names an email, so the JWT tutorial's `account` throttler counts it, per invited address and IP address: an admin can invite one address five times in 15 minutes, which is also a fair limit on how much mail one inbox gets from you.
+بدنهٔ Request مربوط به `POST /orgs/:orgId/invitations` یک ایمیل دارد، بنابراین Throttler `account` از آموزش JWT آن را به ازای هر نشانی دعوت‌شده و نشانی IP شمارش می‌کند: یک Admin می‌تواند یک نشانی را پنج بار در 15 دقیقه دعوت کند؛ این در عین حال محدودیت معقولی برای تعداد ایمیل‌هایی است که یک صندوق ورودی از شما دریافت می‌کند.
 
-#### Try it
+#### امتحان کنید
 
-Start the application:
+برنامه را اجرا کنید:
 
 ```bash
 $ npm run start
 ```
 
-Sign up Ada, Bob and Carol, as in the JWT tutorial, and keep their access tokens (shortened here and below):
+Ada، Bob و Carol را مانند آموزش JWT ثبت‌نام کنید و Access Tokenهای آن‌ها را نگه دارید (اینجا و در ادامه کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
@@ -1364,7 +1364,7 @@ $ BOB="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 $ CAROL="Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
 ```
 
-Ada creates Acme, and Bob creates Globex. Each one is the owner of the organization they created:
+Ada سازمان Acme را ایجاد می‌کند و Bob سازمان Globex را. هر یک Owner سازمانی است که ساخته است:
 
 ```bash
 $ curl localhost:3000/orgs -H "$ADA" --json '{"name":"Acme"}'
@@ -1375,7 +1375,7 @@ $ ACME=1a01c225-98f1-405b-8603-91b4598b2862
 $ GLOBEX=3bde374d-da6b-496b-8ddc-5accb192b6ec
 ```
 
-Ada adds a project to Acme. For Bob, Acme doesn't exist, and from Globex's routes, neither does Acme's project:
+Ada پروژه‌ای به Acme اضافه می‌کند. برای Bob، Acme وجود ندارد و از طریق Routeهای Globex نیز نمی‌توان پروژهٔ Acme را دید:
 
 ```bash
 $ curl localhost:3000/orgs/$ACME/projects -H "$ADA" --json '{"name":"Website redesign"}'
@@ -1390,7 +1390,7 @@ $ curl localhost:3000/orgs/not-a-uuid/projects -H "$BOB"
 {"message":"Organization not found","error":"Not Found","statusCode":404}
 ```
 
-Ada invites Bob as an admin, and Carol as a member. The response doesn't contain the token; only the mail does:
+Ada، Bob را به‌عنوان Admin و Carol را به‌عنوان Member دعوت می‌کند. Response حاوی Token نیست؛ تنها ایمیل آن را دارد:
 
 ```bash
 $ curl localhost:3000/orgs/$ACME/invitations -H "$ADA" --json '{"email":"bob@example.com","role":"admin"}'
@@ -1399,7 +1399,7 @@ $ curl localhost:3000/orgs/$ACME/invitations -H "$ADA" --json '{"email":"carol@e
 {"id":"ccf6b16b-419d-43ca-b4c0-ddf073b89ffe","email":"carol@example.com","role":"member","expiresAt":"2026-11-26T22:02:35.138Z","createdAt":"2026-11-19T22:02:35.139Z"}
 ```
 
-The application's log shows each mail, with its text part at the `debug` level:
+Log برنامه هر ایمیل را همراه با بخش متنی آن در سطح `debug` نشان می‌دهد:
 
 ```bash
 LOG [LogMailTransport] "Join Acme" to bob@example.com
@@ -1410,7 +1410,7 @@ Accept the invitation (http://localhost:5173/invitations/accept?token=CqkmdRyyci
 The link works once, within 7 days.
 ```
 
-Carol can't use Bob's link. Bob can, once:
+Carol نمی‌تواند از لینک Bob استفاده کند. خود Bob فقط یک بار می‌تواند از آن استفاده کند:
 
 ```bash
 $ curl localhost:3000/invitations/accept -H "$CAROL" --json '{"token":"CqkmdRyycidnm9PMyB9nxIDoepD3rn0E-b7YctKK6u4"}'
@@ -1423,7 +1423,7 @@ $ curl localhost:3000/orgs -H "$BOB"
 [{"id":"1a01c225-98f1-405b-8603-91b4598b2862","name":"Acme","createdAt":"2026-11-19T22:02:34.959Z","role":"admin"},{"id":"3bde374d-da6b-496b-8ddc-5accb192b6ec","name":"Globex","createdAt":"2026-11-19T22:02:34.999Z","role":"owner"}]
 ```
 
-Carol accepts her invitation the same way. As a member, she sees the members, and can't invite anyone:
+Carol دعوت‌نامهٔ خود را به همین شکل می‌پذیرد. به‌عنوان Member، اعضا را می‌بیند و نمی‌تواند کسی را دعوت کند:
 
 ```bash
 $ curl localhost:3000/orgs/$ACME/members -H "$CAROL"
@@ -1435,7 +1435,7 @@ $ BOB_ID=da02b285-ec5c-419e-a6e4-9efaa8e3d87f
 $ CAROL_ID=b25e382d-62c2-47c5-8f58-3680c6af6dc1
 ```
 
-Bob, an admin, can't make an owner or touch one. Ada, the only owner, can't step down until there's another:
+Bob به‌عنوان Admin نمی‌تواند کسی را Owner کند، نقش یک Owner را تغییر دهد یا او را حذف کند. Ada به‌عنوان تنها Owner تا زمانی که Owner دیگری نباشد نمی‌تواند کناره‌گیری کند:
 
 ```bash
 $ curl -X PATCH localhost:3000/orgs/$ACME/members/$CAROL_ID -H "$BOB" --json '{"role":"owner"}'
@@ -1452,7 +1452,7 @@ $ curl -X PATCH localhost:3000/orgs/$ACME/members/$BOB_ID -H "$BOB" --json '{"ro
 {"message":"An organization needs at least one owner","error":"Conflict","statusCode":409}
 ```
 
-Bob, now the owner, removes Carol, and Ada, an admin, deletes the project (both answer `204 No Content`). The audit log has every change, newest first, and nothing for the requests that were refused:
+Bob، که اکنون Owner است، Carol را حذف می‌کند و Ada به‌عنوان Admin پروژه را حذف می‌کند (هر دو پاسخ `204 No Content` می‌دهند). Audit Log همهٔ تغییرات را به ترتیب از جدیدترین به قدیمی‌ترین دارد و هیچ چیز برای Requestهای ردشده ثبت نکرده است:
 
 ```bash
 $ curl -X DELETE localhost:3000/orgs/$ACME/members/$CAROL_ID -H "$BOB"
@@ -1469,11 +1469,11 @@ $ curl -s localhost:3000/orgs/$ACME/audit-events -H "$BOB" | jq -c '.[] | {actio
 {"action":"organization.created","data":{"name":"Acme"}}
 ```
 
-Each entry also has its `id`, the `orgId`, the `actorId` of who made the change, and `createdAt`.
+هر ورودی همچنین دارای `id`، `orgId`، `actorId` فرد انجام‌دهندهٔ تغییر و `createdAt` است.
 
-#### Test it
+#### Test کردن
 
-The guarantees that matter here are about tenants and races: a member of one organization gets nothing of another's, an invitation is spent once, and two owners can't step down into an organization with no owner. An in-process database such as PGlite has a single connection, where requests never truly race, so these tests run against a real PostgreSQL server, through a connection pool, with `app.inject()` sending requests that run at the same time. The mail transport is replaced by `InMemoryMailTransport`, which keeps the mails it receives, so the test can follow the link in the invitation (see [Testing](/application/mail#testing) in the mail chapter):
+تضمین‌هایی که اینجا اهمیت دارند دربارهٔ Tenantها و رقابت‌ها هستند: عضو یک سازمان هیچ چیز از سازمان دیگری دریافت نمی‌کند، یک دعوت‌نامه تنها یک بار مصرف می‌شود و دو Owner نمی‌توانند هم‌زمان کناره‌گیری کنند و سازمانی بدون Owner باقی بگذارند. یک پایگاه‌دادهٔ درون‌فرایندی مانند PGlite تنها یک اتصال دارد که در آن Requestها هرگز واقعاً با هم رقابت نمی‌کنند، بنابراین این Testها روی یک PostgreSQL Server واقعی و از طریق یک Connection Pool اجرا می‌شوند و `app.inject()` Requestهایی را به‌صورت هم‌زمان ارسال می‌کند. Mail Transport با `InMemoryMailTransport` جایگزین می‌شود که ایمیل‌های دریافتی را نگه می‌دارد تا Test بتواند لینک داخل دعوت‌نامه را دنبال کند (بخش [Test کردن](/application/mail#testing) در فصل ایمیل را ببینید):
 
 ```typescript
 @@filename(test/organizations.e2e-spec)
@@ -1684,12 +1684,12 @@ describe.skipIf(!url)('SaaS API (e2e)', () => {
 });
 ```
 
-- **The tenant test tries both ways in.** Through Acme's URLs, the guard stops Bob. Through his own organization's URLs, the guard lets him in, and only the `WHERE` clause stands between him and Acme's project.
-- **The durable-provider tests count the services that were created**, by spying on `Logger`: five requests for one organization create one, and ten interleaved requests for two organizations create one for each, while each organization's projects stay its own. Make `ProjectsService` request-scoped but not durable, and both fail, with one service per request.
-- **The race tests run ten races at once**, two requests per organization. In the first, both owners step down; the test then checks the database: one owner left in each, and one audit entry for the one demotion that happened. In the second, Ada removes Bob while Bob demotes Ada, with Carol as a third owner, so only the re-read of the actor's role can stop the second request.
-- **The extra owner memberships are inserted directly**, to set the races up in one statement. Everything the tests check goes through the API.
+- **Test مربوط به Tenant هر دو راه ورود را امتحان می‌کند.** از طریق URLهای Acme، Guard جلوی Bob را می‌گیرد. از طریق URLهای سازمان خودش، Guard به او اجازهٔ ورود می‌دهد و تنها بند `WHERE` میان او و پروژهٔ Acme قرار دارد.
+- **Testهای Durable Provider تعداد Serviceهای ساخته‌شده را می‌شمارند**، با Spy روی `Logger`: با پنج Request برای یک سازمان تنها یک Service ساخته می‌شود. با ده Request یکی‌درمیان برای دو سازمان، برای هر سازمان یک Service ساخته می‌شود و پروژه‌های هر سازمان نیز از دیگری جدا می‌مانند. `ProjectsService` را Request-Scoped اما غیر Durable کنید؛ هر دو Test شکست می‌خورند، چون برای هر Request یک Service ساخته می‌شود.
+- **Testهای Race ده رقابت را هم‌زمان اجرا می‌کنند**، دو Request به ازای هر سازمان. در اولی، هر دو Owner برای کناره‌گیری اقدام می‌کنند؛ سپس Test پایگاه‌داده را بررسی می‌کند: در هر کدام یک Owner باقی مانده و برای یک تنزل مقامی که رخ داده یک ورودی Audit ثبت شده است. در دومی، Ada، Bob را حذف می‌کند در حالی که Bob نقش Ada را تنزل می‌دهد و Carol سومین Owner است، بنابراین تنها خواندن مجدد نقش کنشگر می‌تواند جلوی Request دوم را بگیرد.
+- **عضویت‌های Owner اضافی مستقیماً درج می‌شوند** تا رقابت‌ها در یک دستور آماده شوند. هر آنچه Testها بررسی می‌کنند از طریق API عبور می‌کند.
 
-Create a database of their own, since the tests truncate the tables, and run them. The JWT tutorial's [refresh-token store test](/tutorials/rest-api-jwt-authentication#test-it) applies here unchanged, and both files truncate tables of the same database, so run them one after the other:
+یک پایگاه‌دادهٔ اختصاصی بسازید، زیرا Testها جدول‌ها را خالی می‌کنند، و آن‌ها را اجرا کنید. [Test مربوط به Refresh Token Store](/tutorials/rest-api-jwt-authentication#test-it) از آموزش JWT اینجا بدون تغییر صدق می‌کند و هر دو فایل جدول‌های یک پایگاه‌دادهٔ واحد را خالی می‌کنند، پس آن‌ها را یکی پس از دیگری اجرا کنید:
 
 ```bash
 $ docker exec saas-db psql -U postgres -c "CREATE DATABASE saas_test"
@@ -1699,25 +1699,25 @@ $ TEST_DATABASE_URL=postgres://postgres:saas@localhost:5432/saas_test npm run te
       Tests  11 passed (11)
 ```
 
-Remove `FOR UPDATE` from `lock()`, and both race tests fail: both owners step down, and nine or ten of the ten organizations are left with no owner. Keep the lock but use the guard's role instead of the one `lock()` reads, and the second test fails: Bob is removed, and Ada is demoted by him anyway.
+`FOR UPDATE` را از `lock()` حذف کنید؛ هر دو Test مربوط به Race شکست می‌خورند: هر دو Owner کناره‌گیری می‌کنند و نه یا ده سازمان از ده سازمان بدون Owner باقی می‌مانند. Lock را نگه دارید اما به‌جای نقشی که `lock()` می‌خواند از نقشی استفاده کنید که Guard خوانده است؛ Test دوم شکست می‌خورد: Bob حذف می‌شود، اما همچنان می‌تواند نقش Ada را تنزل دهد.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies. For a multi-tenant backend in particular:
+همهٔ موارد موجود در [چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT اینجا هم صدق می‌کند. به‌طور خاص برای یک Backend از نوع Multi-Tenant:
 
-- **Put every tenant-owned query behind the organization id.** The rule in this tutorial is that the id comes from the membership the guard loaded, or from a durable provider built for the route parameter the guard checked, and goes into the `WHERE` clause of every statement. Review new queries for it, and keep a test like the tenant test above for every new resource.
-- **Consider row-level security as a second line of defense.** PostgreSQL can refuse rows of other tenants even to a query that forgot its `WHERE` clause, with a policy on `org_id` that reads a setting your code sets per transaction (`set_config('app.org_id', ..., true)`). Superusers bypass it, and so does the owner of a table unless the table forces it, so the application then connects as a role of its own. See [Row security policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html).
-- **Rate-limit per tenant after the membership check, not before.** The throttler's guard is global, so it runs before `OrganizationGuard`, and before authentication. A throttler tracker keyed by the `:orgId` of the URL would let anyone, member or not, use up an organization's budget. Count per organization where the membership is known: in the guard, or in a service, with a store shared by all instances.
-- **Send invitations with a real transport, and through the outbox when they must not be lost.** `LogMailTransport` writes the invitation links into the logs; logs are shipped and kept, so it's for development only. See [Send in production](/application/mail#send-in-production) and [Send after the order commits](/application/mail#send-after-the-order-commits).
-- **Delete expired invitations.** Accepting ignores them, but they stay in the table. A daily job with [`@nestjs/schedule`](/application/task-scheduling) that deletes rows past `expires_at` is enough.
-- **Keep the audit log append-only.** Nothing in the application updates or deletes audit events. Grant the application's database role `INSERT` and `SELECT` on `audit_events` only, so a bug or a stolen connection can't rewrite history either.
-- **Keep membership transactions short.** They hold the organization's lock until they commit. Nothing in them waits on anything but the database, and the invitation mail goes out after the commit; keep it that way.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the platform's environment: `start:prod` doesn't load `.env`. [NestJS Observe](/observability/overview) then records every request with a trace of its spans, SQL statements included. To see which users and tenants are affected, its `getUserId` option populates the **Users** view with per-user activity (see [Associating users with telemetry](/observability/sdk#associating-users-with-telemetry)), and a tag on the request's span, added with `TracerService`, makes the organization id visible in the dashboard (see [Tags and custom attributes](/observability/sdk#tags-and-custom-attributes)).
+- **هر Query متعلق به Tenant را به شناسهٔ سازمان مقید کنید.** قاعده در این آموزش این است که شناسه از عضویت بارگذاری‌شده توسط Guard، یا از یک Durable Provider ساخته‌شده برای Route Parameter بررسی‌شده توسط Guard می‌آید و در بند `WHERE` هر دستور قرار می‌گیرد. Queryهای جدید را از این نظر بازبینی کنید و برای هر Resource جدید یک Test مانند Test مربوط به Tenant در بالا نگه دارید.
+- **Row-Level Security را به‌عنوان خط دفاع دوم در نظر بگیرید.** PostgreSQL می‌تواند با یک Policy روی ستون `org_id` دسترسی به ردیف‌های سایر Tenantها را حتی برای Query فاقد بند `WHERE` مسدود کند. این Policy مقداری را می‌خواند که کد شما در هر Transaction تنظیم می‌کند (`set_config('app.org_id', ..., true)`). Superuserها آن را دور می‌زنند و مالک یک جدول نیز همین‌طور، مگر اینکه جدول آن را اجباری کند؛ بنابراین برنامه در این حالت با نقش اختصاصی خودش متصل می‌شود. بخش [Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) را ببینید.
+- **Rate Limit به ازای هر Tenant را پس از بررسی عضویت اعمال کنید، نه پیش از آن.** Guard مربوط به Throttler سراسری است، بنابراین پیش از `OrganizationGuard` و پیش از Authentication اجرا می‌شود. یک Throttler Tracker کلیدگذاری‌شده با `:orgId` موجود در URL به هر کسی، عضو یا غیرعضو، اجازه می‌دهد سهمیهٔ یک سازمان را مصرف کند. شمارش به ازای هر سازمان را جایی انجام دهید که عضویت مشخص است: در Guard یا در یک Service، با یک Store مشترک میان همهٔ Instanceها.
+- **دعوت‌نامه‌ها را با یک Transport واقعی و در جایی که نباید از دست بروند از طریق Outbox ارسال کنید.** `LogMailTransport` لینک‌های دعوت را در Logها می‌نویسد؛ Logها منتقل و نگهداری می‌شوند، بنابراین تنها برای محیط توسعه است. بخش‌های [ارسال در Production](/application/mail#send-in-production) و [ارسال پس از Commit شدن سفارش](/application/mail#ارسال-پس-از-commit-شدن-سفارش) را ببینید.
+- **دعوت‌نامه‌های منقضی‌شده را حذف کنید.** این دعوت‌نامه‌ها در فرایند پذیرش نادیده گرفته می‌شوند، اما در جدول باقی می‌مانند. یک Job روزانه که با [`@nestjs/schedule`](/application/task-scheduling) ردیف‌هایی را حذف کند که زمان `expires_at` آن‌ها گذشته است کافی است.
+- **Audit Log را به‌صورت Append-Only نگه دارید.** هیچ بخشی در برنامه رویدادهای Audit را به‌روزرسانی یا حذف نمی‌کند. به نقش پایگاه‌دادهٔ برنامه تنها مجوزهای `INSERT` و `SELECT` روی `audit_events` بدهید تا یک Bug یا اتصال سرقت‌شده نیز نتواند تاریخچه را بازنویسی کند.
+- **Transactionهای عضویت را کوتاه نگه دارید.** آن‌ها تا زمان Commit، Lock سازمان را نگه می‌دارند. در این Transactionها فقط برای دریافت پاسخ از پایگاه‌داده منتظر می‌مانیم و ایمیل دعوت پس از Commit ارسال می‌شود؛ همین رویه را حفظ کنید.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط پلتفرم به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` فایل `.env` را بارگذاری نمی‌کند. در این صورت [NestJS Observe](/observability/overview) هر Request را همراه با Trace مربوط به Spanهای آن، از جمله دستورهای SQL، ثبت می‌کند. برای دیدن اینکه کدام کاربران و Tenantها تحت تأثیر قرار گرفته‌اند، گزینهٔ `getUserId` آن نمای **Users** را با فعالیت به ازای هر کاربر پر می‌کند (بخش [نسبت دادن کاربران به Telemetry](/observability/sdk#associating-users-with-telemetry) را ببینید)، و یک Tag روی Span مربوط به Request، که با `TracerService` اضافه می‌شود، شناسهٔ سازمان را در Dashboard قابل‌مشاهده می‌کند (بخش [Tagها و Attributeهای سفارشی](/observability/sdk#tagها-و-attributeهای-سفارشی) را ببینید).
 
-#### What's next
+#### گام‌های بعدی
 
-- Give roles finer permissions, record by record: [Authorization](/security/authorization).
-- Send the invitation from a queue, with retries, outside the request: [Mail](/application/mail) and [Queues](/application/queues).
-- Let members sign in with Google, or with their company's Microsoft directory: [Authentication](/security/authentication#add-sign-in-with-google).
-- See per-tenant activity, slow routes and errors in production: [Observability](/observability/overview).
-- Build an e-commerce backend on the same foundation: [Build an e-commerce backend](/tutorials/ecommerce-backend).
+- به نقش‌ها مجوزهای دقیق‌تر، Record به Record، بدهید: [Authorization](/security/authorization).
+- دعوت‌نامه را از طریق یک Queue، همراه با Retryها و خارج از Request ارسال کنید: [ایمیل](/application/mail) و [Queueها](/application/queues).
+- به اعضا اجازه دهید با Google یا با Microsoft Directory شرکتشان وارد شوند: [Authentication](/security/authentication#authentication).
+- فعالیت به ازای هر Tenant، Routeهای کند و خطاها را در محیط Production ببینید: [Observability](/observability/overview).
+- روی همین پایه یک Backend فروشگاه اینترنتی بسازید: [ساخت Backend فروشگاه اینترنتی](/tutorials/ecommerce-backend).

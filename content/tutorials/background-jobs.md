@@ -1,31 +1,31 @@
-### Send emails and run background jobs in Node.js
+### ارسال ایمیل و اجرای Background Jobها در Node.js
 
-Send emails and run background jobs in Node.js with NestJS and BullMQ: retries, emails that never go out twice, scheduled jobs, and clean shutdown.
+ارسال ایمیل و اجرای Background Jobها در Node.js با NestJS و BullMQ: تلاش‌های مجدد، ایمیل‌هایی که هرگز دو بار ارسال نمی‌شوند، Jobهای زمان‌بندی‌شده و Graceful Shutdown.
 
-It adds email to the notes API of the JWT tutorial: a welcome email after sign-up, and an evening digest of the notes each user changed that day, sent from a BullMQ queue so that no request waits for a mail server. Sending an email is one call. Sending it from the background, reliably, is where the work is: the job must not be lost between the database and the queue, a job that runs twice must not send twice, a scheduled job must run once however many instances the API has, and a deploy must not cut a send in half.
+این آموزش قابلیت ارسال ایمیل را به API یادداشت‌های آموزش JWT اضافه می‌کند: یک ایمیل خوش‌آمدگویی پس از ثبت‌نام و یک خلاصهٔ عصرگاهی از یادداشت‌هایی که هر کاربر در آن روز تغییر داده است؛ هر دو از طریق یک BullMQ Queue ارسال می‌شوند تا هیچ‌یک از Requestها منتظر Mail Server نمانند. ارسال یک ایمیل تنها یک فراخوانی است. ارسال قابل‌اعتماد آن در پس‌زمینه بخش اصلی کار است: Job نباید میان پایگاه‌داده و Queue گم شود، اگر یک Job دو بار اجرا شود نباید دو بار ایمیل بفرستد، یک Job زمان‌بندی‌شده باید صرف‌نظر از تعداد Instanceهای API تنها یک بار اجرا شود و یک Deploy نباید ارسال را نیمه‌کاره قطع کند.
 
-By the end, the API will:
+در پایان، این API کارهای زیر را انجام می‌دهد:
 
-- Send mail with [`@nestjs/mail`](/application/mail): mail classes that render escaped HTML, written to the console in development and sent over SMTP in production.
-- Send every email from a [BullMQ](/application/queues) queue, with retries and exponential backoff, and finished jobs removed on a schedule you set.
-- Hand the welcome email from the sign-up transaction to the queue with the [transactional outbox](/reliability/outbox), so a crash or a Redis outage can't lose it, and sign-up doesn't fail when Redis is down.
-- Send each email once, even when its job runs twice at the same moment.
-- Queue the evening digest with [`@nestjs/schedule`](/application/task-scheduling), on one instance of the application, with [`@nestjs/locks`](/reliability/locks).
-- Finish the email in flight when a deploy stops the process, and run the workers in a process of their own when you need to.
-- Prove all of it in tests against PostgreSQL and Redis.
+- ارسال ایمیل با [`@nestjs/mail`](/application/mail): کلاس‌های ایمیل، HTML با نویسه‌های Escape شده تولید می‌کنند. ایمیل‌ها در محیط توسعه در کنسول چاپ و در Production از طریق SMTP ارسال می‌شوند.
+- ارسال هر ایمیل از طریق یک Queue در [BullMQ](/application/queues)، همراه با تلاش‌های مجدد و Backoff نمایی و حذف Jobهای تمام‌شده طبق زمان‌بندی دلخواه شما.
+- سپردن ایمیل خوش‌آمدگویی از Transaction ثبت‌نام به Queue از طریق [Transactional Outbox](/reliability/outbox)، تا از کار افتادن برنامه یا قطعی Redis نتواند آن را از بین ببرد و ثبت‌نام هنگام از دسترس خارج شدن Redis شکست نخورد.
+- ارسال هر ایمیل تنها یک بار، حتی اگر Job آن دو بار در یک لحظه اجرا شود.
+- قرار دادن خلاصهٔ عصرگاهی در Queue با [`@nestjs/schedule`](/application/task-scheduling) روی یک Instance از برنامه با [`@nestjs/locks`](/reliability/locks).
+- به پایان رساندن ایمیل در حال ارسال هنگام متوقف شدن Process در یک Deploy، و اجرای Workerها در یک Process اختصاصی در صورت نیاز.
+- اثبات همهٔ این موارد در Testها روی PostgreSQL و Redis.
 
-It starts from the API of [Build a REST API with JWT authentication](/tutorials/rest-api-jwt-authentication), which signs users in and keeps their notes in PostgreSQL through Drizzle. This tutorial doesn't explain those parts again. It adds no endpoints; these are the emails, and the section that adds each one:
+این آموزش از API ساخته‌شده در [ساخت یک REST API با Authentication مبتنی بر JWT](/tutorials/rest-api-jwt-authentication) شروع می‌شود که امکان ورود کاربران را فراهم می‌کند و یادداشت‌هایشان را از طریق Drizzle در PostgreSQL نگه می‌دارد. این آموزش آن بخش‌ها را دوباره توضیح نمی‌دهد و هیچ Endpoint جدیدی اضافه نمی‌کند؛ ایمیل‌ها و بخشی که هرکدام را اضافه می‌کند به این شرح است:
 
-| Email | Sent when | Section |
+| ایمیل | زمان ارسال | بخش |
 | --- | --- | --- |
-| Welcome | `POST /auth/sign-up` commits | [Hand the welcome email to the queue](/tutorials/background-jobs#hand-the-welcome-email-to-the-queue) |
-| Digest | Every evening at 18:00 UTC, to each user who changed notes that day | [Send the digest from one instance](/tutorials/background-jobs#send-the-digest-from-one-instance) |
+| خوش‌آمدگویی | هنگام Commit شدن `POST /auth/sign-up` | [سپردن ایمیل خوش‌آمدگویی به Queue](/tutorials/background-jobs#سپردن-ایمیل-خوشآمدگویی-به-queue) |
+| خلاصهٔ روزانه | هر عصر ساعت 18:00 UTC برای هر کاربری که آن روز یادداشتی تغییر داده است | [ارسال خلاصهٔ روزانه از یک Instance](/tutorials/background-jobs#ارسال-خلاصهٔ-روزانه-از-یک-instance) |
 
-> info **Hint** The finished application is on GitHub as [nestjs/example-background-jobs](https://github.com/nestjs/example-background-jobs), with its tests and a CI workflow.
+> info **نکته** برنامهٔ نهایی به همراه Testها و یک Workflow برای CI در GitHub با نام [nestjs/example-background-jobs](https://github.com/nestjs/example-background-jobs) قرار دارد.
 
-#### Start from the JWT API
+#### شروع از JWT API
 
-Create the project, and install the JWT tutorial's packages, plus the five this tutorial adds: the mailer, BullMQ with its Nest module and its Redis client, the outbox, the scheduler and the locks:
+پروژه را بسازید و پکیج‌های آموزش JWT به‌علاوهٔ پنج پکیج جدید این آموزش را نصب کنید: Mailer، BullMQ به همراه Nest Module و Redis Client آن، Outbox، Scheduler و Lockها:
 
 ```bash
 $ npm i -g @nestjs/cli
@@ -37,31 +37,31 @@ $ npm i --save @nestjs/mail @nestjs/bullmq bullmq ioredis @nestjs/outbox @nestjs
 $ npm i --save-dev drizzle-kit@rc @types/pg @nestjs/testing vitest vite
 ```
 
-Then take these files from the [finished JWT tutorial](/tutorials/rest-api-jwt-authentication#test-it), as they are:
+سپس این فایل‌ها را بدون تغییر از [آموزش کامل JWT](/tutorials/rest-api-jwt-authentication#test-it) بردارید:
 
-- `src/main.ts` and `drizzle.config.ts`
-- everything under `src/auth/`, `src/users/`, `src/notes/` and `src/health/`, and `src/database/schema.ts`
+- `src/main.ts` و `drizzle.config.ts`
+- همهٔ فایل‌های زیر `src/auth/`، `src/users/`، `src/notes/` و `src/health/` و همچنین `src/database/schema.ts`
 - `test/refresh-token.store.e2e-spec.ts`
 
-Leave out the JWT tutorial's `drizzle/` folder, since the next steps change the schema and generate one migration for all of it, and `test/notes.e2e-spec.ts`, which runs the application on PGlite: from now on the application also needs Redis, and the tests at the end of this tutorial run it against both servers. Add the test script to `package.json`:
+پوشهٔ `drizzle/` آموزش JWT (زیرا گام‌های بعدی Schema را تغییر می‌دهند و یک Migration واحد برای همهٔ آن تولید می‌کنند) و همچنین `test/notes.e2e-spec.ts` را که برنامه را روی PGlite اجرا می‌کند کنار بگذارید: از این پس برنامه به Redis نیز نیاز دارد و Testهای پایان این آموزش آن را روی هر دو Server اجرا می‌کنند. Script مربوط به Test را به `package.json` اضافه کنید:
 
 ```json
 "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
 ```
 
-BullMQ keeps its jobs in [Redis](https://redis.io). Run one next to the JWT tutorial's PostgreSQL container:
+BullMQ، Jobهای خود را در [Redis](https://redis.io) نگه می‌دارد. یک Instance از آن را کنار Container مربوط به PostgreSQL آموزش JWT اجرا کنید:
 
 ```bash
 $ docker run -d --name notes-redis -p 6379:6379 redis:7
 ```
 
-Add its URL to `.env`, next to `DATABASE_URL` and `JWT_SECRET`:
+URL آن را در `.env` کنار `DATABASE_URL` و `JWT_SECRET` اضافه کنید:
 
 ```bash
 REDIS_URL=redis://localhost:6379
 ```
 
-The configuration schema gains the Redis URL and the mail settings. A missing `SMTP_URL` stops the application at startup when it's needed, instead of failing the first email:
+URL مربوط به Redis و تنظیمات ایمیل به Schema پیکربندی اضافه می‌شوند. اگر `SMTP_URL` لازم باشد و تنظیم نشده باشد، برنامه هنگام راه‌اندازی متوقف می‌شود تا خطا به زمان ارسال نخستین ایمیل موکول نشود:
 
 ```typescript
 @@filename(src/config)
@@ -95,7 +95,7 @@ export const envSchema = z
 export type Env = z.infer<typeof envSchema>;
 ```
 
-One table joins the schema, after `notes`. Each row is an email the workers send, keyed by what makes it unique, and the next sections explain its columns:
+یک جدول پس از `notes` به Schema اضافه می‌شود. هر ردیف نمایندهٔ ایمیلی است که Workerها ارسال می‌کنند و کلید آن بر اساس ویژگی‌هایی تعیین می‌شود که آن ایمیل را از بقیه متمایز می‌کنند. در بخش‌های بعدی، ستون‌های جدول را توضیح می‌دهیم:
 
 ```typescript
 @@filename(src/database/schema)
@@ -115,14 +115,14 @@ export const sentEmails = pgTable('sent_emails', {
 });
 ```
 
-Generate the migration and apply it, as in the JWT tutorial:
+Migration را مانند آموزش JWT تولید و اعمال کنید:
 
 ```bash
 $ npx drizzle-kit generate --name=notes
 $ npx drizzle-kit migrate
 ```
 
-The root module registers everything this tutorial adds. Each part is explained in the section that uses it:
+Root Module هر آنچه را این آموزش اضافه می‌کند ثبت می‌کند. هر بخش در قسمت مربوط به خود توضیح داده می‌شود:
 
 ```typescript
 @@filename(src/app.module)
@@ -234,14 +234,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 export class AppModule {}
 ```
 
-- `MailModule` sends the mail ([Write the emails](/tutorials/background-jobs#write-the-emails)).
-- `BullModule.forRootAsync()` connects BullMQ to Redis, from `REDIS_URL`. A database number in the URL's path, such as `redis://localhost:6379/1`, keeps the jobs apart from anything else on the server.
-- `OutboxModule` and `PostgresOutboxStore` take the welcome email from the sign-up transaction to the queue ([Hand the welcome email to the queue](/tutorials/background-jobs#hand-the-welcome-email-to-the-queue)).
-- `ScheduleModule`, `LocksModule`, `RedisModule` and `RedisLockStore` run the digest on one instance ([Send the digest from one instance](/tutorials/background-jobs#send-the-digest-from-one-instance)).
+- `MailModule` ایمیل‌ها را ارسال می‌کند ([نوشتن ایمیل‌ها](/tutorials/background-jobs#نوشتن-ایمیلها)).
+- `BullModule.forRootAsync()`، BullMQ را از روی `REDIS_URL` به Redis متصل می‌کند. شمارهٔ پایگاه‌داده در مسیر URL (مانند `redis://localhost:6379/1`) Jobها را از هر چیز دیگری روی Server جدا نگه می‌دارد.
+- `OutboxModule` و `PostgresOutboxStore` ایمیل خوش‌آمدگویی را از Transaction ثبت‌نام به Queue می‌سپارند ([سپردن ایمیل خوش‌آمدگویی به Queue](/tutorials/background-jobs#سپردن-ایمیل-خوشآمدگویی-به-queue)).
+- `ScheduleModule`، `LocksModule`، `RedisModule` و `RedisLockStore` خلاصهٔ روزانه را روی یک Instance اجرا می‌کنند ([ارسال خلاصهٔ روزانه از یک Instance](/tutorials/background-jobs#ارسال-خلاصهٔ-روزانه-از-یک-instance)).
 
-#### Write the emails
+#### نوشتن ایمیل‌ها
 
-`MailModule` takes a **transport**, which is how mail leaves the application, and a default sender. Pick the transport from the environment, so the same build runs everywhere:
+`MailModule` یک **Transport** (شیوهٔ خروج ایمیل از برنامه) و یک فرستندهٔ پیش‌فرض می‌پذیرد. Transport را از محیط انتخاب کنید تا همان Build همه‌جا اجرا شود:
 
 ```typescript
 @@filename(src/emails/mail-transport)
@@ -255,9 +255,9 @@ export function mailTransport(kind: 'log' | 'smtp', smtpUrl?: string): MailTrans
 }
 ```
 
-`LogMailTransport` writes each mail to the console, the recipients and the subject at `log` level and the text at `debug`, and sends nothing, which is what you want while you develop. `SmtpTransport` speaks SMTP itself, requires STARTTLS on port 587, and with `pool: true` reuses its connections. [Send in production](/application/mail#send-in-production) covers its options and the HTTP providers' transports (Resend, Postmark, SendGrid, SES), any of which takes its place here.
+`LogMailTransport` هر ایمیل را در کنسول می‌نویسد (گیرندگان و موضوع را در سطح `log` و متن را در سطح `debug`) و هیچ ایمیلی ارسال نمی‌کند، که دقیقاً همان چیزی است که در محیط توسعه می‌خواهید. `SmtpTransport` خودش با SMTP ارتباط برقرار می‌کند، روی پورت 587 به STARTTLS نیاز دارد و با `pool: true` از اتصال‌هایش دوباره استفاده می‌کند. بخش [ارسال در Production](/application/mail#send-in-production) گزینه‌های آن و Transportهای سرویس‌دهندگان HTTP (مانند Resend، Postmark، SendGrid و SES) را پوشش می‌دهد که هرکدام می‌توانند اینجا جایگزین شوند.
 
-An email is a **mail class**: a provider whose `render()` turns typed data into a subject and a body. The welcome email gets the user:
+هر ایمیل یک **کلاس ایمیل** است: یک Provider که `render()` آن داده‌های دارای نوع را به موضوع و بدنه تبدیل می‌کند. ایمیل خوش‌آمدگویی کاربر را دریافت می‌کند:
 
 ```typescript
 @@filename(src/emails/welcome.mail)
@@ -280,7 +280,7 @@ export class WelcomeMail implements Mailable<User> {
 }
 ```
 
-The digest gets the day and the titles of the notes changed that day:
+خلاصهٔ روزانه، تاریخ روز و عنوان یادداشت‌های تغییریافته در آن روز را دریافت می‌کند:
 
 ```typescript
 @@filename(src/emails/digest.mail)
@@ -310,13 +310,13 @@ export class DigestMail implements Mailable<Digest> {
 }
 ```
 
-The `html` tagged template escapes every value it inserts, so a note titled `<script>` reaches the mail as `&lt;script&gt;`, and arrays of nested `html` templates, like the list items, are inserted as they are. The mailer derives the plain-text part from the HTML. Longer mails can live in template files instead, rendered by `FileTemplateEngine` in a layout every mail shares: see [Write the order confirmation mail](/application/mail#write-the-order-confirmation-mail).
+Tagged Template به نام `html` هر مقداری را که درج می‌کند Escape می‌کند، بنابراین یادداشتی با عنوان `<script>` به‌صورت `&lt;script&gt;` به ایمیل می‌رسد و آرایه‌های قالب‌های `html` تودرتو (مانند آیتم‌های فهرست) همان‌طور که هستند درج می‌شوند. Mailer بخش متنی ساده را از روی HTML استخراج می‌کند. ایمیل‌های طولانی‌تر می‌توانند در فایل‌های قالب قرار بگیرند که توسط `FileTemplateEngine` در یک چیدمان مشترک میان همهٔ ایمیل‌ها Render می‌شوند: بخش [نوشتن ایمیل تأیید سفارش](/application/mail#نوشتن-ایمیل-تأیید-سفارش) را ببینید.
 
-#### Queue the emails
+#### قرار دادن ایمیل‌ها در Queue
 
-A mail server takes hundreds of milliseconds to accept a message, sometimes seconds, and sometimes it's down. None of that belongs in a request. The API adds a **job** to a queue instead, and a **worker** sends the email in the background, retrying when the server fails.
+پذیرش یک پیام توسط Mail Server صدها میلی‌ثانیه و گاهی چند ثانیه طول می‌کشد و گاهی نیز Server از دسترس خارج است. هیچ‌یک از این‌ها جایگاهی درون یک Request ندارد. در عوض API یک **Job** به Queue اضافه می‌کند و یک **Worker** ایمیل را در پس‌زمینه ارسال و هنگام خطای Server دوباره تلاش می‌کند.
 
-The producer is a small provider. Each job carries ids, not the email address, so the worker reads the user when it runs, and always sends to the current address:
+Producer یک Provider کوچک است. هر Job به‌جای نشانی ایمیل، شناسه‌ها را در بر دارد؛ بنابراین Worker هنگام اجرا اطلاعات کاربر را می‌خواند و همیشه به نشانی فعلی او ارسال می‌کند:
 
 ```typescript
 @@filename(src/emails/email.jobs)
@@ -372,13 +372,13 @@ export class EmailJobs {
 }
 ```
 
-- **`attempts` and `backoff`.** A job fails when the worker throws, and BullMQ runs it again after the backoff: 2 seconds, then 4, 8 and so on, ten attempts over about 17 minutes. Size it to the outages you expect from your mail provider. After the last attempt the job moves to the failed set.
-- **`removeOnComplete` and `removeOnFail`.** By default BullMQ keeps every finished job in Redis, forever. Here completed jobs go after a day (or past the 10,000 most recent), and failed ones after a week, long enough to look at them. Ages are in seconds.
-- **`jobId`.** Every email has a key, such as `welcome-<user id>`. Used as the job's id, it makes adding the same email twice a no-op while the first job is still in Redis. Once `removeOnComplete` removed it, the same id can be added again, so the job id alone doesn't make an email unique: the `sent_emails` table does, in [Send each email once](/tutorials/background-jobs#send-each-email-once). BullMQ refuses integer ids, and most ids with a `:` in them, hence the dashes.
+- **`attempts` و `backoff`.** یک Job وقتی Worker خطا پرتاب کند شکست می‌خورد و BullMQ پس از Backoff دوباره آن را اجرا می‌کند: 2 ثانیه، سپس 4، 8 و به همین ترتیب؛ ده تلاش در طول حدود 17 دقیقه. آن را متناسب با قطعی‌های مورد انتظار از سرویس‌دهندهٔ ایمیل خود تنظیم کنید. پس از آخرین تلاش، Job به مجموعهٔ Failed منتقل می‌شود.
+- **`removeOnComplete` و `removeOnFail`.** به‌صورت پیش‌فرض BullMQ تمام Jobهای تمام‌شده را برای همیشه در Redis نگه می‌دارد. در اینجا Jobهای تکمیل‌شده پس از یک روز (یا وقتی دیگر جزو 10,000 مورد اخیر نباشند) و موارد ناموفق پس از یک هفته (به اندازهٔ کافی برای بررسی آن‌ها) حذف می‌شوند. مدت‌ها برحسب ثانیه هستند.
+- **`jobId`.** هر ایمیل یک کلید دارد، مانند `welcome-<user id>`. استفاده از آن به‌عنوان شناسهٔ Job باعث می‌شود افزودن دوبارهٔ همان ایمیل تا زمانی که نخستین Job هنوز در Redis است بی‌اثر باشد. پس از آنکه `removeOnComplete` آن را حذف کرد، همان شناسه دوباره قابل افزودن است؛ بنابراین شناسهٔ Job به‌تنهایی ایمیل را یکتا نمی‌کند و جدول `sent_emails` در بخش [ارسال یک‌بارهٔ هر ایمیل](/tutorials/background-jobs#ارسال-یکبارهٔ-هر-ایمیل) این کار را انجام می‌دهد. BullMQ شناسه‌های عددی صحیح و بیشتر شناسه‌های دارای `:` را رد می‌کند، به همین دلیل از خط تیره استفاده شده است.
 
-The options are passed on every `add()`, rather than as the queue's defaults, so they sit next to the jobs they apply to. [Job options](/application/queues#job-options) lists the others, such as `delay` and `priority`.
+این گزینه‌ها به‌جای پیش‌فرض‌های Queue، در هر فراخوانی `add()` ارسال می‌شوند تا کنار Jobهایی قرار بگیرند که روی آن‌ها اعمال می‌شوند. بخش [گزینه‌های Job](/application/queues#گزینههای-job) سایر گزینه‌ها مانند `delay` و `priority` را فهرست می‌کند.
 
-The feature module registers the queue, and the providers of the next sections:
+Feature Module این Queue و Providerهای بخش‌های بعدی را ثبت می‌کند:
 
 ```typescript
 @@filename(src/emails/emails.module)
@@ -412,14 +412,14 @@ import { WelcomeMailHandler } from './welcome-mail.handler.js';
 export class EmailsModule {}
 ```
 
-#### Hand the welcome email to the queue
+#### سپردن ایمیل خوش‌آمدگویی به Queue
 
-Sign-up inserts the user. Where should it add the welcome job?
+هنگام ثبت‌نام، اطلاعات کاربر درج می‌شود. Job خوش‌آمدگویی را در کدام مرحله باید اضافه کرد؟
 
-- **Inside the database transaction, before it commits:** Redis isn't part of the transaction. The worker can pick the job up before the commit, and find no user. Or the transaction rolls back after the job was added, and someone gets a welcome email for an account that doesn't exist.
-- **After the commit:** the job always finds the user. But the two writes still go to two systems with nothing tying them together. A crash or a deploy between the commit and `queue.add()` loses the email, and while Redis is down, sign-up fails with a 500 for an account that was created, and the user may try again.
+- **درون Transaction پایگاه‌داده، پیش از Commit شدن آن:** Redis بخشی از Transaction نیست. Worker می‌تواند پیش از Commit شدن، Job را بردارد و هیچ کاربری پیدا نکند. یا ممکن است Transaction پس از افزوده شدن Job، Rollback شود و فردی برای حسابی که وجود ندارد ایمیل خوش‌آمدگویی دریافت کند.
+- **پس از Commit:** Job همیشه کاربر را پیدا می‌کند. اما این دو عملیات نوشتن همچنان در دو سیستم جداگانه انجام می‌شوند و هیچ‌چیز آن‌ها را به هم پیوند نمی‌دهد. اگر بین Commit و `queue.add()` برنامه از کار بیفتد یا Deploy شود، ایمیل از دست می‌رود و تا زمانی که Redis از دسترس خارج باشد، ثبت‌نام برای حسابی که ایجاد شده با خطای 500 شکست می‌خورد و کاربر ممکن است دوباره تلاش کند.
 
-For a welcome email, the second option with the error caught and logged may be enough. When the job must not be lost, use the [transactional outbox](/reliability/outbox). `outbox.add()` writes a message to a table of the same database, **in the same transaction** as the user, so both commit or neither does. A relay then hands committed messages to a handler, and retries it with backoff until it succeeds:
+برای یک ایمیل خوش‌آمدگویی، شاید گزینهٔ دوم با گرفتن و Log کردن خطا کافی باشد. اما وقتی Job نباید از دست برود، از [Transactional Outbox](/reliability/outbox) استفاده کنید. `outbox.add()` پیامی را در جدولی از همان پایگاه‌داده و **در همان Transaction** کاربر می‌نویسد؛ بنابراین یا هر دو Commit می‌شوند یا هیچ‌کدام. سپس یک Relay پیام‌هایی را که Commit شده‌اند به یک Handler می‌سپارد و تا زمان موفقیت با Backoff دوباره تلاش می‌کند:
 
 ```typescript
 @@filename(src/auth/credentials.service)
@@ -473,7 +473,7 @@ export class CredentialsService {
 }
 ```
 
-`UsersRepository.create()` takes the transaction, so the insert runs in it:
+`UsersRepository.create()` شیء Transaction را دریافت می‌کند تا Insert درون آن اجرا شود:
 
 ```typescript
 @@filename(src/users/users.repository)
@@ -490,7 +490,7 @@ export class CredentialsService {
   }
 ```
 
-The handler runs after the commit, and adds the job:
+Handler پس از Commit اجرا می‌شود و Job را اضافه می‌کند:
 
 ```typescript
 @@filename(src/emails/welcome-mail.handler)
@@ -514,17 +514,17 @@ export class WelcomeMailHandler {
 }
 ```
 
-- **Nothing to create.** `PostgresOutboxStore`, registered in the root module, keeps its messages in a schema of its own, `nest_outbox`, which it creates and migrates at startup outside production. In production, apply its migrations as a release step with `npx @nestjs/outbox migrate`, next to `npx drizzle-kit migrate` (see [Keep messages in your database](/reliability/outbox#keep-messages-in-your-database)).
-- **Pass the transaction, never the database.** `outbox.add()` refuses the database itself, whose writes would commit on their own.
-- **`notify()`** wakes the relay right after the commit. Without it, the message goes out at the next poll, a second later.
-- **Redis down is a delay, not an error.** While `queue.add()` fails or hangs, the relay counts each attempt as failed and retries it with backoff, 20 times by default over 30 to 60 minutes. Sign-up has already answered 201. A message that never succeeds moves to the outbox's dead letters (see [Retries and the dead-letter queue](/reliability/outbox#retries-and-the-dead-letter-queue)).
-- **Twice is harmless.** The relay delivers at least once, and the handler's inbox (`consumer`) skips most repeats. One that slips through adds a job whose id already exists, and BullMQ ignores it.
+- **نیازی به ایجاد چیزی نیست.** `PostgresOutboxStore` ثبت‌شده در Root Module پیام‌های خود را در یک Schema اختصاصی به نام `nest_outbox` نگه می‌دارد و بیرون از محیط Production هنگام راه‌اندازی آن را می‌سازد و Migrate می‌کند. در Production، Migrationهای آن را در مرحلهٔ انتشار با `npx @nestjs/outbox migrate` کنار `npx drizzle-kit migrate` اعمال کنید (بخش [نگهداری پیام‌ها در پایگاه‌داده](/reliability/outbox#نگهداری-پیامها-در-پایگاهداده) را ببینید).
+- **Transaction را ارسال کنید، هرگز خود پایگاه‌داده را ارسال نکنید.** `outbox.add()` خود پایگاه‌داده را (که نوشتن‌هایش مستقل Commit می‌شوند) رد می‌کند.
+- **`notify()`** بلافاصله پس از Commit، Relay را بیدار می‌کند. بدون آن، پیام در Poll بعدی، یک ثانیه بعد، ارسال می‌شود.
+- **قطعی Redis فقط باعث تأخیر می‌شود و خطایی برای کاربر ایجاد نمی‌کند.** تا زمانی که `queue.add()` شکست بخورد یا معلق بماند، Relay هر تلاش را ناموفق می‌شمارد و با Backoff (به‌صورت پیش‌فرض 20 بار در طول 30 تا 60 دقیقه) دوباره تلاش می‌کند. ثبت‌نام از پیش پاسخ 201 داده است. پیامی که هرگز موفق نشود به Dead Letterهای Outbox منتقل می‌شود (بخش [تلاش‌های مجدد و Dead Letter Queue](/reliability/outbox#retries-and-the-dead-letter-queue) را ببینید).
+- **دو بار اجرا شدن بی‌خطر است.** Relay دست‌کم یک بار تحویل می‌دهد و Inbox مربوط به Handler (`consumer`) از بیشتر تکرارها صرف‌نظر می‌کند. موردی که عبور کند، یک Job با شناسهٔ تکراری اضافه می‌کند و BullMQ آن را نادیده می‌گیرد.
 
-#### Send each email once
+#### ارسال یک‌بارهٔ هر ایمیل
 
-A job can run more than once. BullMQ retries a job that failed, even when its email had already gone out before the failure, and runs a job again when its worker stopped renewing its lock, after a crash or a long event-loop stall. The producer can add the same email twice too: the outbox delivers at least once, and the digest could be queued again after its job was removed. Each of these must not reach the user as a second email.
+یک Job ممکن است بیش از یک بار اجرا شود. BullMQ برای Job ناموفق دوباره تلاش می‌کند، حتی وقتی ایمیل آن پیش از خطا ارسال شده باشد، و اگر Worker به‌دلیل از کار افتادن یا توقف طولانی Event Loop دیگر Lock مربوط به Job را تمدید نکند، BullMQ آن Job را دوباره اجرا می‌کند. Producer نیز می‌تواند همان ایمیل را دو بار اضافه کند: Outbox دست‌کم یک بار تحویل می‌دهد و خلاصهٔ روزانه ممکن است پس از حذف شدن Job خود دوباره در Queue گذاشته شود. هیچ‌یک از این موارد نباید به‌صورت ایمیل دوم به کاربر برسد.
 
-The `sent_emails` table records each email by its key. Before a worker sends, it **claims** the email with one conditional statement, and records it as sent once the mail server accepted it:
+جدول `sent_emails` هر ایمیل را با کلید آن ثبت می‌کند. پیش از آنکه Worker ایمیلی بفرستد، آن را با یک دستور شرطی واحد **Claim** می‌کند و پس از پذیرش توسط Mail Server، آن را به‌عنوان ارسال‌شده ثبت می‌کند:
 
 ```typescript
 @@filename(src/emails/sent-emails.repository)
@@ -580,13 +580,13 @@ export class SentEmailsRepository {
 }
 ```
 
-- **The claim is one statement.** `INSERT ... ON CONFLICT DO UPDATE ... WHERE` inserts the row, or takes over a claim that nobody finished within 5 minutes. Of two workers racing for the same email, PostgreSQL lets one of them insert the row; the other's statement waits for that insert to commit, then changes nothing. A `SELECT` to check for the row followed by an `INSERT` would let both through: the test at the end of this tutorial shows it.
-- **The loser doesn't send.** If the email is marked sent, its job completes as `already sent`. If it's still being sent, the job throws, and BullMQ's retry, a few seconds later, finds it sent.
-- **A failed send gives the claim back.** The job's next attempt claims it again. Without that, a mail server that refused the first attempt would leave a claim that blocks every retry for 5 minutes.
-- **No transaction is held open during the send.** The claim commits on its own, so the send holds no database connection and no row lock for as long as the mail server takes.
-- **A window remains.** A worker that crashes after the mail server accepted the email, before the `UPDATE`, leaves a claim without `sent_at`. Five minutes later a retry sends it again, with the same `idempotencyKey` (below), so the duplicate carries the same `Message-ID`, which Gmail and other receivers use to drop it. Over Resend, the key is an idempotency key the provider enforces. That's as close to exactly once as email gets.
+- **Claim یک دستور واحد است.** دستور `INSERT ... ON CONFLICT DO UPDATE ... WHERE` ردیف را درج می‌کند یا Claim ناتمامی را که ظرف 5 دقیقه تکمیل نشده تصاحب می‌کند. از میان دو Worker که برای یک ایمیل رقابت می‌کنند، PostgreSQL به یکی اجازهٔ درج ردیف را می‌دهد؛ دستور دیگری منتظر Commit شدن آن Insert می‌ماند و سپس هیچ تغییری نمی‌دهد. یک `SELECT` برای بررسی وجود ردیف و به دنبال آن یک `INSERT` اجازهٔ عبور به هر دو را می‌داد: Test پایان این آموزش آن را نشان می‌دهد.
+- **Worker بازندهٔ رقابت ایمیلی نمی‌فرستد.** اگر ایمیل ارسال‌شده علامت‌گذاری شده باشد، Job آن با وضعیت `already sent` تکمیل می‌شود. اگر هنوز در حال ارسال باشد، Job خطا پرتاب می‌کند و تلاش مجدد BullMQ چند ثانیه بعد آن را ارسال‌شده می‌بیند.
+- **ارسال ناموفق، Claim را پس می‌دهد.** تلاش بعدی Job دوباره آن را Claim می‌کند. بدون این کار، اگر یک Mail Server نخستین تلاش را رد کرده باشد، یک Claim بر جا می‌گذارد که تمام تلاش‌های مجدد را به مدت 5 دقیقه مسدود می‌کند.
+- **در حین ارسال، هیچ‌یک از Transactionها باز نگه داشته نمی‌شوند.** Claim به‌طور مستقل Commit می‌شود، بنابراین در مدت انتظار برای پاسخ Mail Server، ارسال ایمیل هیچ‌یک از اتصال‌های پایگاه‌داده یا Row Lockها را در اختیار نمی‌گیرد.
+- **یک پنجرهٔ زمانی باقی می‌ماند.** اگر Worker پس از پذیرش ایمیل توسط Mail Server اما پیش از `UPDATE` از کار بیفتد، یک Claim بدون `sent_at` باقی می‌گذارد. پنج دقیقه بعد یک تلاش مجدد آن را دوباره با همان `idempotencyKey` (در پایین) می‌فرستد، بنابراین نسخهٔ تکراری همان Header `Message-ID` را دارد که Gmail و سایر گیرندگان از آن برای کنار گذاشتن پیام تکراری استفاده می‌کنند. روی Resend، این کلید یک Idempotency Key است که خود سرویس‌دهنده آن را اعمال می‌کند. این نزدیک‌ترین حالت ممکن به ارسال دقیقاً یک‌بارهٔ ایمیل است.
 
-The worker is a **processor**: a provider that extends `WorkerHost`, whose `process()` BullMQ calls for each job (see [Consumers](/application/queues#consumers)):
+Worker یک **Processor** است: یک Provider که از `WorkerHost` ارث می‌برد و BullMQ برای هر Job، متد `process()` آن را فراخوانی می‌کند (بخش [Consumerها](/application/queues#consumerها) را ببینید):
 
 ```typescript
 @@filename(src/emails/email.processor)
@@ -665,16 +665,16 @@ export class EmailProcessor extends WorkerHost {
 }
 ```
 
-- **`retry: false`.** The mailer retries transient failures three times by default. BullMQ retries the job already, over minutes instead of seconds; retries at both layers would multiply.
-- **`idempotencyKey`** is the email's key. The mailer derives the `Message-ID` header from it, so a resend of the same email carries the same one.
-- **`signal`** aborts a send after a minute, and the job's retry tries again. The claim lasts 5 minutes, so it must outlive the longest send: an SMTP exchange can otherwise take up to 5 minutes for the message data alone, and a second worker would take the claim over while the first one is still sending.
-- **`UnrecoverableError`** is BullMQ's: a job that throws it fails at once, without its remaining attempts. A mail error whose `permanent` flag is set, such as a 5xx SMTP reply (`550 User unknown`), won't succeed on the next attempt either. Every other error, a 4xx reply, a timeout or a dropped connection, is retried with the backoff.
-- **`concurrency: 5`** lets one process send five emails at a time. Each process that runs the worker adds five more.
-- **The user is read when the job runs.** A user deleted in the meantime gets nothing, and one who changed their address gets the email at the new one.
+- **`retry: false`.** Mailer به‌صورت پیش‌فرض در صورت بروز خطای گذرا سه بار دیگر برای ارسال ایمیل تلاش می‌کند. خود BullMQ نیز اجرای Job را در بازه‌ای چنددقیقه‌ای (به‌جای چندثانیه‌ای) تکرار می‌کند. اگر هر دو لایه دوباره تلاش کنند، تعداد تلاش‌های دو لایه در هم ضرب می‌شود.
+- **`idempotencyKey`** کلید ایمیل است. Mailer مقدار Header `Message-ID` را از آن استخراج می‌کند تا ارسال مجدد همان ایمیل، همان مقدار را داشته باشد.
+- **`signal`** ارسالی را که بیش از یک دقیقه طول بکشد Abort می‌کند و Job در تلاش مجدد دوباره آن را اجرا می‌کند. Claim به مدت 5 دقیقه دوام می‌آورد، بنابراین باید از طولانی‌ترین ارسال بیشتر باشد: در غیر این صورت یک تبادل SMTP می‌تواند تنها برای دادهٔ پیام تا 5 دقیقه طول بکشد و Worker دومی درحالی‌که اولی هنوز در حال ارسال است، Claim را تصاحب می‌کند.
+- **`UnrecoverableError`** متعلق به BullMQ است: اگر یک Job آن را پرتاب کند، بلافاصله و بدون مصرف تلاش‌های باقی‌مانده شکست می‌خورد. اگر پرچم `permanent` برای خطای ارسال ایمیل فعال باشد (برای نمونه، در پاسخ SMTP از نوع 5xx مثل `550 User unknown`)، تلاش بعدی هم شکست خواهد خورد. در صورت بروز هر خطای دیگری مانند پاسخ 4xx، Timeout یا قطع اتصال، ارسال با Backoff تکرار می‌شود.
+- **`concurrency: 5`** به یک Process اجازه می‌دهد پنج ایمیل را هم‌زمان ارسال کند. هر یک از Processهایی که Worker را اجرا می‌کنند پنج مورد دیگر اضافه می‌کند.
+- **اطلاعات کاربر هنگام اجرای Job خوانده می‌شود.** کاربری که در این میان حذف شده باشد چیزی دریافت نمی‌کند و کاربری که نشانی خود را تغییر داده ایمیل را در نشانی جدید دریافت می‌کند.
 
-#### Send the digest from one instance
+#### ارسال خلاصهٔ روزانه از یک Instance
 
-Every evening at 18:00 UTC, each user who changed notes that day gets a digest of them. Two queries, one for who gets a digest and one for its content:
+هر عصر ساعت 18:00 UTC، هر کاربری که آن روز یادداشت‌هایی را تغییر داده باشد، خلاصه‌ای از همان یادداشت‌ها دریافت می‌کند. دو Query وجود دارد، یکی برای اینکه چه کسانی خلاصه دریافت می‌کنند و دیگری برای محتوای آن:
 
 ```typescript
 @@filename(src/emails/digest.repository)
@@ -716,7 +716,7 @@ function changedOn(day: string) {
 }
 ```
 
-A scheduled job queues one email job per user. Queuing is fast, and each digest then has its own retries: a mail server that refuses one address delays nobody else's digest:
+یک Job زمان‌بندی‌شده به‌ازای هر کاربر یک Job ایمیل در Queue می‌گذارد. قرار دادن در Queue سریع است و در این صورت هر خلاصه تلاش‌های مجدد خودش را دارد: اگر یک Mail Server نشانی کاربری را رد کند، خلاصهٔ هیچ‌کس دیگری به تأخیر نمی‌افتد:
 
 ```typescript
 @@filename(src/emails/digest.scheduler)
@@ -749,11 +749,11 @@ export class DigestScheduler {
 }
 ```
 
-`@nestjs/schedule` runs the method on every instance of the application. With three instances, three of them would query the notes and queue the same jobs. The job ids would make the extra jobs no-ops, but the work would still run three times, and a job that does something without a natural key, such as calling another service, would do it three times. `@OnOneInstance()` runs the method on one instance: the first one whose scheduler fires takes a lease on the job, renews it while it's up, and runs every tick, and the others skip theirs. If the owner dies, another instance takes over at its first tick after the lease expired, 30 seconds later. [Run each job on one instance](/reliability/locks#run-each-job-on-one-instance) explains the lease, and why ticks aren't caught up.
+`@nestjs/schedule` این متد را روی هر Instance از برنامه اجرا می‌کند. اگر سه Instance داشته باشیم، هر سه برای خواندن یادداشت‌ها Query اجرا می‌کنند و Jobهای یکسانی را در Queue می‌گذارند. شناسه‌های Job از اجرای Jobهای تکراری جلوگیری می‌کنند، اما کار زمان‌بندی همچنان سه بار انجام می‌شود و هر Job بدون کلید طبیعی (مانند فراخوانی یک Service دیگر) آن کار را سه بار انجام می‌دهد. `@OnOneInstance()` این متد را روی یک Instance اجرا می‌کند: وقتی Scheduler برای نخستین بار روی یکی از Instanceها فعال شود، آن Instance یک Lease روی Job می‌گیرد، تا زمانی که فعال است آن را تمدید می‌کند و هر Tick را اجرا می‌کند، و بقیه از Tickهای خود صرف‌نظر می‌کنند. اگر مالک از کار بیفتد، Instance دیگری در نخستین Tick پس از انقضای Lease (30 ثانیه بعد) کار را تحویل می‌گیرد. بخش [اجرای هر Job روی یک Instance](/reliability/locks#run-each-job-on-one-instance) نحوهٔ کار Lease و دلیل جبران نشدن Tickها را توضیح می‌دهد.
 
-The cron expression comes from `process.env.DIGEST_CRON`, read when the file is loaded, which is before `ConfigModule` reads `.env`. Set it in the process's environment, as the [Try it](/tutorials/background-jobs#try-it) section does, to see a digest without waiting for the evening.
+عبارت Cron از `process.env.DIGEST_CRON` می‌آید که هنگام بارگذاری فایل، یعنی پیش از خواندن `.env` توسط `ConfigModule`، خوانده می‌شود. آن را مانند بخش [امتحان کنید](/tutorials/background-jobs#امتحان-کنید) در محیط Process تنظیم کنید تا بدون انتظار تا عصر یک خلاصه را ببینید.
 
-The instances agree on who holds the lease through a **lock store** they share. `@nestjs/locks` defines the contract, `LockStore`, and keeps the locks in memory until you register one, which only excludes callers in the same process: with `NODE_ENV` set to `production`, it refuses to start that way. The API has Redis already, so the store is the one from [The store on Redis](/reliability/locks#the-store-on-redis), on its own ioredis client:
+Instanceها از طریق یک **Lock Store** مشترک بر سر مالک Lease توافق می‌کنند. `@nestjs/locks` قرارداد `LockStore` را تعریف می‌کند و تا زمانی که یک Store ثبت نکنید Lockها را در حافظه نگه می‌دارد که تنها از هم‌زمانی فراخوانی‌کنندگان درون همان Process جلوگیری می‌کند: با تنظیم `NODE_ENV` روی `production`، از راه‌اندازی به آن شکل سر باز می‌زند. API از پیش Redis دارد، بنابراین Store همان نمونهٔ بخش [پیاده‌سازی Store روی Redis](/reliability/locks#پیادهسازی-store-روی-redis) روی ioredis Client اختصاصی خودش است:
 
 ```typescript
 @@filename(src/redis/redis.module)
@@ -785,7 +785,7 @@ export class RedisModule implements OnApplicationShutdown {
 }
 ```
 
-The lock store implements `LockStore` on that client:
+Lock Store، Interface `LockStore` را روی همان Client پیاده‌سازی می‌کند:
 
 ```typescript
 @@filename(src/redis/redis-lock.store)
@@ -850,20 +850,20 @@ export class RedisLockStore implements LockStore {
 }
 ```
 
-Each method is one Lua script, which Redis runs atomically: of any number of instances that try to acquire the lease at the same moment, one gets it. Give that Redis persistence and `maxmemory-policy noeviction`: an evicted lock is a lost lock, and the fencing counter must never go back. `RedisLockStore` is registered in the root module, next to the outbox's store.
+هر متد یک Lua Script است که Redis آن را به‌صورت Atomic اجرا می‌کند: اگر چند Instance هم‌زمان برای گرفتن Lease تلاش کنند، فقط یکی از آن‌ها موفق می‌شود. برای آن Redis، قابلیت Persistence و `maxmemory-policy noeviction` را تنظیم کنید: اگر یک Lock، Evict شود از دست رفته است و شمارندهٔ Fencing هرگز نباید به عقب برگردد. `RedisLockStore` در Root Module کنار Outbox Store ثبت می‌شود.
 
-#### Shut down without losing an email
+#### خاموش شدن بدون از دست دادن ایمیل
 
-A deploy stops each old instance with `SIGTERM`. `main.ts` already calls `app.enableShutdownHooks()`, from the JWT tutorial, and every part of this tutorial uses the hooks it enables:
+یک Deploy هر Instance قدیمی را با `SIGTERM` متوقف می‌کند. `main.ts` از آموزش JWT از پیش `app.enableShutdownHooks()` را فراخوانی می‌کند و هر بخش این آموزش از Hookهایی که این فراخوانی فعال می‌کند بهره می‌برد:
 
-1. In the first phase, BullMQ's workers close: they take no new jobs, and wait for the jobs they're running to finish. The digest's lease goes back, so another instance's next tick takes it without waiting 30 seconds, and the outbox relay finishes what it's publishing.
-2. In the last phase, the queues close their Redis connections, the lock store's client quits, and the database pool ends. Nothing that a finishing job needs is closed before it finished.
+1. در فاز اول، Workerهای BullMQ بسته می‌شوند: هیچ Job جدیدی نمی‌پذیرند و منتظر پایان Jobهایی می‌مانند که در حال اجرای آن‌ها هستند. Lease خلاصهٔ روزانه پس داده می‌شود تا Tick بعدی Instance دیگر بدون 30 ثانیه انتظار آن را بگیرد، و Outbox Relay آنچه را در حال انتشار است تمام می‌کند.
+2. در فاز آخر، Queueها اتصال‌های Redis خود را می‌بندند، Client مربوط به Lock Store اتصال خود را می‌بندد و Pool پایگاه‌داده بسته می‌شود. تا پایان اجرای هر Job، تمام منابع مورد نیاز آن باز می‌مانند.
 
-The platform waits for that, but not forever: Kubernetes sends `SIGKILL` 30 seconds after `SIGTERM` by default (`terminationGracePeriodSeconds`). Keep it longer than your longest job. A process killed in the middle of a job loses nothing: BullMQ notices that the job's lock expired, and runs it again on another worker (see [stalled jobs](https://docs.bullmq.io/guide/workers/stalled-jobs) in the BullMQ documentation), where `sent_emails` takes care of the email that may have gone out.
+پلتفرم منتظر این روند می‌ماند، اما نه برای همیشه: Kubernetes به‌صورت پیش‌فرض 30 ثانیه پس از `SIGTERM`، Signal `SIGKILL` را می‌فرستد (`terminationGracePeriodSeconds`). این مدت را بیشتر از طولانی‌ترین Job خود نگه دارید. اگر یک Process در میانهٔ اجرای یک Job کشته شود، چیزی از دست نمی‌رود: BullMQ متوجه انقضای Lock مربوط به Job می‌شود و آن را روی Worker دیگری دوباره اجرا می‌کند (بخش [Stalled Jobs](https://docs.bullmq.io/guide/workers/stalled-jobs) را در مستندات BullMQ ببینید). در این مرحله، `sent_emails` وضعیت ایمیلی را که ممکن است قبلاً ارسال شده باشد بررسی می‌کند.
 
-##### Run the workers in a process of their own
+##### اجرای Workerها در یک Process اختصاصی
 
-Everything so far runs in one process: the API, the workers, the relay and the scheduler. That's a good start. Once sending mail competes with requests for CPU, or you want to scale the two apart, run the workers in their own processes. The application context runs the same modules without the HTTP server:
+تا اینجا همه چیز در یک Process اجرا می‌شود: API، Workerها، Relay و Scheduler. این شروع خوبی است. به‌محض اینکه ارسال ایمیل با Requestها بر سر CPU رقابت کند یا بخواهید این دو را جداگانه Scale کنید، Workerها را در Processهای اختصاصی خودشان اجرا کنید. Application Context همان Moduleها را بدون HTTP Server اجرا می‌کند:
 
 ```typescript
 @@filename(src/worker)
@@ -875,24 +875,24 @@ const app = await NestFactory.createApplicationContext(AppModule, { instrument: 
 app.enableShutdownHooks();
 ```
 
-Add a script for it to `package.json`:
+یک Script برای آن به `package.json` اضافه کنید:
 
 ```json
 "start:worker": "node dist/worker"
 ```
 
-Then start the API instances with `MAIL_WORKER=off`, which leaves `EmailProcessor` out of `EmailsModule` (it's read when the module file loads, like `DIGEST_CRON`, so set it in the environment), and the workers with `npm run start:worker`. The API instances add jobs, and the worker processes send them. The outbox relay and the digest scheduler can run in either kind of process: the relay shares its work through leases in PostgreSQL, and the digest runs on one instance wherever it is.
+سپس Instanceهای API را با `MAIL_WORKER=off` (که `EmailProcessor` را از `EmailsModule` کنار می‌گذارد؛ مانند `DIGEST_CRON` هنگام بارگذاری فایل Module خوانده می‌شود، پس آن را در محیط تنظیم کنید) و Workerها را با `npm run start:worker` راه‌اندازی کنید. Instanceهای API، Jobها را به Queue اضافه می‌کنند و Processهای Worker ایمیل‌ها را می‌فرستند. Outbox Relay و Scheduler خلاصهٔ روزانه می‌توانند در هر دو نوع Process اجرا شوند: Relay کار خود را از طریق Leaseها در PostgreSQL تقسیم می‌کند و خلاصهٔ روزانه هر کجا باشد روی یک Instance اجرا می‌شود.
 
-#### Try it
+#### امتحان کنید
 
-Build the application and start it, with the digest every ten seconds instead of every evening (a six-field expression starts with the seconds):
+برنامه را Build کنید و آن را به‌گونه‌ای راه‌اندازی کنید که خلاصهٔ روزانه به‌جای هر عصر، هر ده ثانیه اجرا شود (عبارت شش‌بخشی با ثانیه شروع می‌شود):
 
 ```bash
 $ npm run build
 $ DIGEST_CRON='*/10 * * * * *' npm run start:prod
 ```
 
-At startup, the outbox and the locks log their stores, and on the first start the outbox's store creates its schema:
+هنگام راه‌اندازی، Outbox و Lockها نام Storeهای خود را Log می‌کنند و در نخستین اجرا، Outbox Store، Schema خود را می‌سازد:
 
 ```bash
 LOG [OutboxModule] OutboxStorage: PostgresOutboxStore
@@ -900,14 +900,14 @@ LOG [LocksModule] LocksStorage: RedisLockStore
 LOG [OutboxModule] PostgresOutboxStore: migrated schema "nest_outbox" to version 1.
 ```
 
-Sign up. The response comes back before any email is sent (tokens shortened):
+ثبت‌نام کنید. پاسخ پیش از ارسال هر ایمیلی برمی‌گردد (Tokenها کوتاه شده‌اند):
 
 ```bash
 $ curl localhost:3000/auth/sign-up --json '{"email":"ada@example.com","password":"correct horse battery"}'
 {"accessToken":"eyJhbGciOiJIUzI1NiIs...","refreshToken":"...","expiresIn":900}
 ```
 
-A moment later the worker sends the welcome email, which the log transport writes to the console:
+لحظه‌ای بعد Worker ایمیل خوش‌آمدگویی را ارسال می‌کند که Log Transport آن را در کنسول چاپ می‌کند:
 
 ```bash
 LOG [LogMailTransport] "Welcome to Notes" to ada@example.com
@@ -916,7 +916,7 @@ DEBUG [LogMailTransport] Hi ada@example.com,
 your account is ready. On the days you change notes, we'll send you a digest of them in the evening.
 ```
 
-Add two notes, one of them with markup in its title:
+دو یادداشت اضافه کنید، یکی از آن‌ها با Markup در عنوانش:
 
 ```bash
 $ TOKEN=eyJhbGciOiJIUzI1NiIs...
@@ -924,7 +924,7 @@ $ curl localhost:3000/notes -H "Authorization: Bearer $TOKEN" --json '{"title":"
 $ curl localhost:3000/notes -H "Authorization: Bearer $TOKEN" --json '{"title":"Fix the <script> tag"}'
 ```
 
-At the next tick, the instance takes the digest's lease and queues Ada's digest. The text part shows the title as Ada wrote it; in the HTML part, it's escaped:
+در Tick بعدی، Instance Lease خلاصهٔ روزانه را می‌گیرد و خلاصهٔ Ada را در Queue می‌گذارد. بخش متنی عنوان را همان‌طور که Ada نوشته نشان می‌دهد؛ در بخش HTML، Escape شده است:
 
 ```bash
 LOG [Locks] DigestScheduler.enqueueDigests runs on this instance (lease "mail:daily-digest:owner", fencing token 1)
@@ -936,7 +936,7 @@ DEBUG [LogMailTransport] You changed 2 notes today:
 - Fix the <script> tag
 ```
 
-Start a second instance from another terminal. Its ticks are skipped, since the first instance holds the lease:
+Instance دوم را در یک Terminal دیگر راه‌اندازی کنید. از Tickهای آن صرف‌نظر می‌شود، زیرا Instance اول Lease را در اختیار دارد:
 
 ```bash
 $ PORT=3001 DIGEST_CRON='*/10 * * * * *' npm run start:prod
@@ -944,7 +944,7 @@ DEBUG [Locks] Skipped DigestScheduler.enqueueDigests: it runs on another instanc
 DEBUG [Locks] Skipped DigestScheduler.enqueueDigests: it runs on another instance
 ```
 
-The first instance keeps queuing Ada's digest every ten seconds, and no second digest goes out: the job's id is still in Redis, so BullMQ doesn't add it again, and the job ran once. Each email was sent once:
+Instance اول هر ده ثانیه خلاصهٔ Ada را در Queue می‌گذارد و هیچ خلاصهٔ دومی ارسال نمی‌شود: شناسهٔ Job هنوز در Redis است، بنابراین BullMQ آن را دوباره اضافه نمی‌کند و Job یک بار اجرا شده است. هر ایمیل یک بار ارسال شده است:
 
 ```bash
 $ docker exec notes-db psql -U postgres -d notes -c "SELECT key, sent_at FROM sent_emails"
@@ -954,7 +954,7 @@ $ docker exec notes-db psql -U postgres -d notes -c "SELECT key, sent_at FROM se
  digest-43a07bfa-3964-429c-b940-1d592c4d0f6a-2026-11-19 | 2026-11-19 22:15:20.026325+00
 ```
 
-Finally, stop Redis and sign up again. Sign-up still succeeds, as fast as before:
+در نهایت، Redis را متوقف کنید و دوباره ثبت‌نام کنید. ثبت‌نام همچنان به سرعت قبل موفق می‌شود:
 
 ```bash
 $ docker stop notes-redis
@@ -962,7 +962,7 @@ $ curl -s -o /dev/null -w '%{http_code} in %{time_total}s\n' localhost:3000/auth
 201 in 0.434314s
 ```
 
-The outbox can't hand the message to the queue, and retries. The digest's ticks fail too, since the lock store doesn't answer, and are skipped; ioredis also logs the refused connections. Start Redis again, and the welcome email goes out:
+Outbox نمی‌تواند پیام را به Queue بسپارد و دوباره تلاش می‌کند. Tickهای خلاصهٔ روزانه نیز شکست می‌خورند، زیرا Lock Store پاسخ نمی‌دهد، و از آن‌ها صرف‌نظر می‌شود؛ ioredis نیز اتصال‌های ردشده را Log می‌کند. Redis را دوباره راه‌اندازی کنید تا ایمیل خوش‌آمدگویی ارسال شود:
 
 ```bash
 WARN [OutboxRelay] Retrying user.signed-up 01a1f5e1-0d77-7110-8846-f7efc7ed9ad8 in 772ms (attempt 1 of 20 failed): OutboxPublishTimeoutError: Publish did not settle within 10000ms
@@ -971,11 +971,11 @@ $ docker start notes-redis
 LOG [LogMailTransport] "Welcome to Notes" to grace@example.com
 ```
 
-#### Test it
+#### Test کردن
 
-The tests run the real application against a real PostgreSQL server, through a pool, where two runs of the same job really race, and a real Redis, where BullMQ runs the jobs. Only delivery is replaced: `InMemoryMailTransport` from `@nestjs/mail` keeps every mail it receives, with helpers that find one, and `failNext()` makes the next send fail (see [Testing](/application/mail#testing)). A small subclass can also hold the next send open, as a slow mail server would.
+Testها برنامهٔ واقعی را روی یک PostgreSQL Server واقعی از طریق Pool (جایی که دو اجرای یک Job واقعاً رقابت می‌کنند) و یک Redis واقعی (جایی که BullMQ، Jobها را اجرا می‌کند) اجرا می‌کنند. تنها تحویل ایمیل جایگزین می‌شود: `InMemoryMailTransport` از `@nestjs/mail` هر ایمیلی را که دریافت کند همراه با Helperهایی برای یافتن آن نگه می‌دارد، و `failNext()` ارسال بعدی را به شکست می‌کشاند (بخش [Test کردن](/application/mail#testing) را ببینید). یک زیرکلاس کوچک نیز می‌تواند ارسال بعدی را مانند یک Mail Server با سرعت پایین باز نگه دارد.
 
-The Vitest configuration points the application at the tests' own Redis database, and moves the digest's schedule to a date that never comes during a test run, since the tests call it themselves:
+پیکربندی Vitest برنامه را به پایگاه‌دادهٔ Redis اختصاصی Testها هدایت می‌کند و زمان‌بندی خلاصهٔ روزانه را به تاریخی منتقل می‌کند که در طول اجرای Test هرگز نمی‌رسد، زیرا Testها خودشان آن را فراخوانی می‌کنند:
 
 ```typescript
 @@filename(vitest.config.e2e)
@@ -998,7 +998,7 @@ export default defineConfig({
 });
 ```
 
-The tests check the welcome email, a job running three times at once, retries and refusals, the digest on two instances, and shutdown:
+Testها ایمیل خوش‌آمدگویی، سه بار اجرای هم‌زمان یک Job، تلاش‌های مجدد و رد شدن‌ها، خلاصهٔ روزانه روی دو Instance و خاموش شدن را بررسی می‌کنند:
 
 ```typescript
 @@filename(test/emails.e2e-spec)
@@ -1195,12 +1195,12 @@ describe.skipIf(!url)('Emails (e2e)', () => {
 });
 ```
 
-- **Copies of a job race.** The first copy's send is held open, so the other two run while it's in flight: they find the claim, fail their first attempt, and their retries find the email sent. `attemptsMade` shows the race happened.
-- **The retry test uses the application's own job options.** The 451 reply is transient, so the job runs again after the 2-second backoff, and the second attempt sends the email.
-- **Two instances, one digest run.** Both instances' schedulers fire at once, and only one of the calls runs; the other resolves without running.
-- **Shutdown waits for the job in flight**, and the email's row is marked sent before `close()` resolves.
+- **نسخه‌های یک Job رقابت می‌کنند.** ارسال نسخهٔ اول باز نگه داشته می‌شود تا دو مورد دیگر در حین ارسال آن اجرا شوند: Claim را پیدا می‌کنند، نخستین تلاششان شکست می‌خورد و تلاش‌های مجددشان ایمیل را ارسال‌شده می‌یابند. `attemptsMade` نشان می‌دهد رقابت رخ داده است.
+- **Test تلاش مجدد از گزینه‌های Job خود برنامه استفاده می‌کند.** پاسخ 451 گذرا است، بنابراین Job پس از 2 ثانیه Backoff دوباره اجرا می‌شود و تلاش دوم ایمیل را ارسال می‌کند.
+- **دو Instance، یک اجرای خلاصهٔ روزانه.** Scheduler هر دو Instance هم‌زمان فعال می‌شود و تنها یکی از فراخوانی‌ها اجرا می‌شود؛ دیگری بدون اجرا به نتیجه می‌رسد.
+- **خاموش شدن منتظر Job در حال اجرا می‌ماند** و ردیف ایمیل پیش از به نتیجه رسیدن `close()` به‌عنوان ارسال‌شده علامت‌گذاری می‌شود.
 
-Create the test database, and run the tests with a Redis database number of their own, since they empty it. Both test files use the same database, so they run one after the other:
+پایگاه‌دادهٔ Test را بسازید و Testها را با شمارهٔ پایگاه‌دادهٔ Redis اختصاصی اجرا کنید، زیرا آن را خالی می‌کنند. هر دو فایل Test از یک پایگاه‌داده استفاده می‌کنند، بنابراین یکی پس از دیگری اجرا می‌شوند:
 
 ```bash
 $ docker exec notes-db psql -U postgres -c "CREATE DATABASE notes_test"
@@ -1210,25 +1210,25 @@ $ TEST_DATABASE_URL=postgres://postgres:notes@localhost:5432/notes_test TEST_RED
       Tests  11 passed (11)
 ```
 
-Replace the claim in `sendOnce()` with a `SELECT` for the row and an `INSERT` after the send, and "sends one email, however many times its job runs at once" fails: two of the three copies send the email.
+Claim در `sendOnce()` را با یک `SELECT` برای ردیف و یک `INSERT` پس از ارسال جایگزین کنید تا ببینید مورد «sends one email, however many times its job runs at once» شکست می‌خورد: دو مورد از سه نسخه ایمیل را ارسال می‌کنند.
 
-#### Production checklist
+#### چک‌لیست Production
 
-Everything in the JWT tutorial's [checklist](/tutorials/rest-api-jwt-authentication#production-checklist) applies. For the emails and the jobs in particular:
+تمام موارد موجود در [چک‌لیست](/tutorials/rest-api-jwt-authentication#production-checklist) آموزش JWT اینجا نیز صدق می‌کند. به‌طور خاص برای ایمیل‌ها و Jobها:
 
-- **Send through a real transport.** Set `MAIL_TRANSPORT=smtp` and `SMTP_URL`, or swap in an HTTP provider's transport. With `NODE_ENV=production`, the mail module warns at startup that `LogMailTransport` doesn't deliver mail. Configure SPF, DKIM and DMARC for the sending domain; the [mail chapter's checklist](/application/mail#production-checklist) covers the rest.
-- **Give Redis persistence and `maxmemory-policy noeviction`.** The queue's jobs and the locks live there. An evicted job is an email that never goes out, and an evicted lock lets a second instance run the digest.
-- **Apply the outbox's migrations on deploy**, with `npx @nestjs/outbox migrate`, next to `npx drizzle-kit migrate`. With `NODE_ENV=production`, the store doesn't migrate at startup, and refuses to start while its schema is behind. `npx @nestjs/outbox status` checks it in CI.
-- **Keep the grace period longer than the longest job**, so a deploy's `SIGTERM` lets the email in flight finish.
-- **Watch the failed set and the dead letters.** A job that used up its attempts stays in BullMQ's failed set for a week, and a message the outbox couldn't hand over moves to its dead letters. Alert on both.
-- **Prune what grows.** `sent_emails` gains a row per email, and the outbox's inbox a row per message: delete old rows from a scheduled job, keeping more than any redelivery window. Once notes grow, index `notes.updated_at` for the digest's query.
-- **Send at the rate your provider allows.** BullMQ's worker can take a rate limit (see [Rate limiting](https://docs.bullmq.io/guide/rate-limiting) in the BullMQ documentation); `concurrency` alone bounds parallel sends, not sends per second.
-- **Give production its own Observe key pair**, from the project's **API Keys** page, as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment of the API and the worker processes: `start:prod` and `start:worker` don't load `.env`. [NestJS Observe](/observability/dashboard) then records the email jobs and the digest's cron runs as jobs, with their queue wait time, attempt number and failure reason next to their duration, and a **job silence** rule alerts when a named job, such as the digest, hasn't reported for longer than you allow. `ObserveModule` comes before `BullModule` in `imports`, so a job still running at a deploy's `SIGTERM` is reported too (see [Shutdown](/observability/sdk#shutdown)).
+- **از طریق یک Transport واقعی ارسال کنید.** `MAIL_TRANSPORT=smtp` و `SMTP_URL` را تنظیم کنید یا Transport یک سرویس‌دهندهٔ HTTP را جایگزین کنید. با `NODE_ENV=production`، Mail Module هنگام راه‌اندازی هشدار می‌دهد که `LogMailTransport` ایمیل تحویل نمی‌دهد. SPF، DKIM و DMARC را برای دامنهٔ ارسال پیکربندی کنید؛ [چک‌لیست فصل ایمیل](/application/mail#production-checklist) بقیهٔ موارد را پوشش می‌دهد.
+- **برای Redis، قابلیت Persistence و `maxmemory-policy noeviction` تنظیم کنید.** Jobهای Queue و Lockها آنجا هستند. اگر Redis یک Job را از حافظه حذف کند، ایمیل آن هرگز ارسال نمی‌شود. اگر یک Lock را از حافظه حذف کند، Instance دوم هم می‌تواند Job خلاصهٔ روزانه را اجرا کند.
+- **Migrationهای Outbox را هنگام Deploy اعمال کنید**، با `npx @nestjs/outbox migrate` در کنار `npx drizzle-kit migrate`. با `NODE_ENV=production`، Store هنگام راه‌اندازی Migrate نمی‌کند و تا زمانی که Schema عقب باشد از راه‌اندازی سر باز می‌زند. `npx @nestjs/outbox status` آن را در CI بررسی می‌کند.
+- **Grace Period را طولانی‌تر از طولانی‌ترین Job نگه دارید** تا `SIGTERM` هنگام Deploy اجازه دهد ایمیل در حال ارسال تمام شود.
+- **مجموعهٔ Failed و Dead Letterها را پایش کنید.** Jobهایی که تلاش‌هایشان تمام شده به مدت یک هفته در مجموعهٔ Failed در BullMQ می‌مانند و پیامی که Outbox نتواند تحویل دهد به Dead Letterهای آن می‌رود. روی هر دو هشدار تعریف کنید.
+- **جدول‌هایی را که مدام بزرگ‌تر می‌شوند پاک‌سازی کنید.** `sent_emails` به‌ازای هر ایمیل یک ردیف و Inbox مربوط به Outbox به‌ازای هر پیام یک ردیف اضافه می‌کند: ردیف‌های قدیمی را با یک Job زمان‌بندی‌شده حذف کنید و مدت نگهداری ردیف‌ها را طولانی‌تر از همهٔ بازه‌های تحویل مجدد در نظر بگیرید. وقتی یادداشت‌ها زیاد شدند، `notes.updated_at` را برای Query خلاصهٔ روزانه Index کنید.
+- **با نرخی ارسال کنید که سرویس‌دهندهٔ شما مجاز می‌داند.** Worker در BullMQ می‌تواند Rate Limit بپذیرد (بخش [Rate Limiting](https://docs.bullmq.io/guide/rate-limiting) را در مستندات BullMQ ببینید)؛ `concurrency` به‌تنهایی ارسال‌های موازی را محدود می‌کند، نه تعداد ارسال در ثانیه را.
+- **برای محیط Production یک جفت کلید اختصاصی Observe در نظر بگیرید**. کلیدها را از صفحهٔ **API Keys** پروژه بگیرید و در محیط Processهای API و Worker به‌صورت `OBSERVE_APP_KEY` و `OBSERVE_APP_SECRET` تنظیم کنید. `start:prod` و `start:worker` فایل `.env` را بارگذاری نمی‌کنند. در این صورت [NestJS Observe](/observability/dashboard)، Jobهای ایمیل و اجراهای Cron خلاصهٔ روزانه را به‌عنوان Job، همراه با زمان انتظار در Queue، شمارهٔ تلاش و دلیل شکست در کنار مدت اجرا ثبت می‌کند، و یک قاعدهٔ **Job Silence** هنگامی که یک Job نام‌گذاری‌شده (مانند خلاصهٔ روزانه) بیش از حد مجاز گزارش ندهد هشدار می‌دهد. `ObserveModule` در `imports` پیش از `BullModule` قرار می‌گیرد تا Jobهایی که هنگام `SIGTERM` در Deploy هنوز در حال اجرا هستند نیز گزارش شوند (بخش [خاموش شدن](/observability/sdk#خاموش-شدن) را ببینید).
 
-#### What's next
+#### گام‌های بعدی
 
-- Verify email addresses and reset passwords, with the mail this tutorial set up: [Authentication](/security/authentication#verify-email-addresses).
-- Translate the emails into each user's language: [Send it in the customer's language](/application/mail#send-it-in-the-customers-language).
-- Run jobs on PostgreSQL instead of Redis: [Pluggable backends](/application/queues#pluggable-backends-postgresql).
-- Learn what the outbox guarantees, and how its relay shares work between instances: [Outbox](/reliability/outbox#delivery-guarantees).
-- Keep a long scheduled job from overlapping itself, and fence its writes: [Distributed locks](/reliability/locks#dont-let-a-long-run-overlap-itself).
+- تأیید نشانی‌های ایمیل و بازنشانی رمز عبور با سرویس ایمیلی که در این آموزش راه‌اندازی کردید: [Authentication](/security/authentication#authentication).
+- ترجمهٔ ایمیل‌ها به زبان هر کاربر: [ارسال به زبان مشتری](/application/mail#ارسال-به-زبان-مشتری).
+- اجرای Jobها روی PostgreSQL به‌جای Redis: [Backendهای قابل‌جایگزینی](/application/queues#pluggable-backends-postgresql).
+- آشنایی با تضمین‌های Outbox و نحوهٔ تقسیم کار Relay میان Instanceها: [Outbox](/reliability/outbox#outbox).
+- جلوگیری از هم‌پوشانی یک Job زمان‌بندی‌شدهٔ طولانی با خودش و Fence کردن نوشتن‌های آن: [Distributed Lockها](/reliability/locks#distributed-lockها).
